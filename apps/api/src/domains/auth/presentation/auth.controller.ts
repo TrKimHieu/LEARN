@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Post, Body, HttpCode, Req, Res, UseGuards } from '@nestjs/common';
+import { Controller, Delete, Get, Patch, Post, Body, HttpCode, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { HttpStatus } from '@nestjs/common';
 import { zodBody, ApiError } from '../../../core/exceptions/errors';
@@ -17,6 +17,12 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   nativeRefreshSchema,
+  verifyEmailSchema,
+  resetPasswordWithCodeSchema,
+  deleteAccountSchema,
+  type VerifyEmailInput,
+  type ResetPasswordWithCodeInput,
+  type DeleteAccountInput,
   CLIENT_HEADER,
   NATIVE_CLIENT,
   type ForgotPasswordInput,
@@ -83,6 +89,57 @@ export class AuthController {
   ) {
     await this.auth.resetPassword(body.token, body.newPassword, req.ip);
     // Mọi phiên đã bị thu hồi ở server; xoá luôn cookie của trình duyệt đang dùng.
+    res.clearCookie(REFRESH_COOKIE, cookieOptions());
+    return { ok: true };
+  }
+
+  /** Đặt lại mật khẩu bằng mã 6 số trong thư — dùng trên app mobile. */
+  @Post('reset-password-code')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard)
+  @Throttle(10, 900)
+  async resetPasswordWithCode(
+    @Body(zodBody(resetPasswordWithCodeSchema)) body: ResetPasswordWithCodeInput,
+    @Req() req: Request,
+  ) {
+    await this.auth.resetPasswordWithCode(body.email, body.code, body.newPassword, req.ip);
+    return { ok: true };
+  }
+
+  @Post('verify-email/send')
+  @HttpCode(HttpStatus.OK)
+  @Auth()
+  @UseGuards(RateLimitGuard)
+  @Throttle(5, 900)
+  async sendVerifyEmail(@CurrentUser() user: UserContext) {
+    await this.auth.sendVerificationCode(user.userId);
+    return { ok: true };
+  }
+
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  @Auth()
+  @UseGuards(RateLimitGuard)
+  @Throttle(10, 900)
+  async verifyEmail(
+    @CurrentUser() user: UserContext,
+    @Body(zodBody(verifyEmailSchema)) body: VerifyEmailInput,
+  ) {
+    return this.auth.verifyEmail(user.userId, body.code);
+  }
+
+  /** Xoá tài khoản — App Store / Google Play bắt buộc có trong app. */
+  @Delete('me')
+  @Auth()
+  @UseGuards(RateLimitGuard)
+  @Throttle(5, 900)
+  async deleteMe(
+    @CurrentUser() user: UserContext,
+    @Body(zodBody(deleteAccountSchema)) body: DeleteAccountInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.auth.deleteAccount(user.userId, body.password, req.ip);
     res.clearCookie(REFRESH_COOKIE, cookieOptions());
     return { ok: true };
   }

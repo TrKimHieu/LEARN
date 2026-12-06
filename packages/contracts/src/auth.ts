@@ -53,6 +53,27 @@ export const resetPasswordSchema = z
   })
   .strict();
 
+/** Mã 6 số gửi qua email — xác minh email và đặt lại mật khẩu trên mobile. */
+const otpCode = z.string().regex(/^\d{6}$/, 'Mã gồm 6 chữ số.');
+
+export const verifyEmailSchema = z.object({ code: otpCode }).strict();
+
+/** Đặt lại mật khẩu bằng mã trong thư (thay cho đường dẫn — dùng trên app mobile). */
+export const resetPasswordWithCodeSchema = z
+  .object({
+    email: z
+      .string()
+      .email()
+      .max(254)
+      .transform((v) => v.toLowerCase()),
+    code: otpCode,
+    newPassword: z.string().min(8).max(72),
+  })
+  .strict();
+
+/** Xoá tài khoản: nhập lại mật khẩu để xác nhận. */
+export const deleteAccountSchema = z.object({ password: z.string().min(1).max(72) }).strict();
+
 export const userPublicSchema = z.object({
   id: z.string(),
   email: z.string().email(),
@@ -102,6 +123,9 @@ export type PatchMeInput = z.infer<typeof patchMeSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+export type ResetPasswordWithCodeInput = z.infer<typeof resetPasswordWithCodeSchema>;
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export type UserPublic = z.infer<typeof userPublicSchema>;
 export type AuthResponse = z.infer<typeof authResponseSchema>;
 export type MeResponse = z.infer<typeof meResponseSchema>;
