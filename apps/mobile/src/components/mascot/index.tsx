@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { usePalette } from '@/theme/theme';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
 import {
@@ -260,15 +260,42 @@ function mascotBody(p: { scheme: 'light' | 'dark'; blockInk: string; fg: string 
   return p.scheme === 'dark' ? p.fg : p.blockInk;
 }
 
-/** Dấu hiệu thương hiệu — cùng hình với `LogoMark` của web, tĩnh (ADR 007 của LEARN). */
+/**
+ * Dấu hiệu thương hiệu — cùng hoạ tiết với `LogoMark` của web và
+ * `assets/logo/learn-mark.svg`: ô giấy kem bo góc, mascot Circle nhô từ góc dưới phải.
+ * Bỏ chữ "LEARN" của bản đầy đủ vì cỡ nhỏ không đọc được. Tĩnh (ADR 007 của LEARN).
+ * Màu cố định theo thương hiệu ở cả hai tông, không đảo như thân mascot động.
+ */
 export function LogoMark({ size = 28 }: { size?: number }) {
   const p = usePalette();
+  const clipId = 'learn-mark-clip';
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
-      <Circle cx={50} cy={50} r={50} fill={mascotBody(p)} />
-      <Ellipse cx={35.5} cy={43} rx={6.5} ry={9.5} fill={p.app} />
-      <Ellipse cx={64.5} cy={43} rx={6.5} ry={9.5} fill={p.app} />
-      <Path d="M36 63 Q50 72 64 63" fill="none" stroke={p.app} strokeWidth={5.5} strokeLinecap="round" />
+      <Rect x={3.125} y={3.125} width={93.75} height={93.75} rx={20.5} fill={p.paper} />
+      <Defs>
+        <ClipPath id={clipId}>
+          <Rect x={3.125} y={3.125} width={93.75} height={93.75} rx={20.5} />
+        </ClipPath>
+      </Defs>
+      <G clipPath={`url(#${clipId})`}>
+        <Circle cx={64.45} cy={68.36} r={48.83} fill={p.blockInk} />
+        <Ellipse
+          cx={44.43}
+          cy={57.13}
+          rx={5.66}
+          ry={11.52}
+          transform="rotate(-28 44.43 57.13)"
+          fill={p.paper}
+        />
+        <Ellipse
+          cx={68.85}
+          cy={41.02}
+          rx={5.66}
+          ry={11.52}
+          transform="rotate(-38 68.85 41.02)"
+          fill={p.paper}
+        />
+      </G>
     </Svg>
   );
 }
