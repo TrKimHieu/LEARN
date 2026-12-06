@@ -94,9 +94,9 @@ export function ErrorState({
 export function InlineError({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const p = usePalette();
   return (
-    <View accessibilityRole="alert" style={[styles.inline, { borderColor: p.fgMuted, backgroundColor: p.panel2 }, style]}>
-      <Icon name="alert" size={18} color={p.fg} />
-      <Txt variant="small" style={{ flex: 1 }}>
+    <View accessibilityRole="alert" style={[styles.inline, { borderColor: p.badLine, backgroundColor: p.badSoft }, style]}>
+      <Icon name="alert" size={18} color={p.bad} />
+      <Txt variant="small" style={{ flex: 1, color: p.bad }}>
         {children}
       </Txt>
     </View>

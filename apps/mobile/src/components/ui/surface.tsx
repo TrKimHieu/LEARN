@@ -8,12 +8,12 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { usePalette } from '@/theme/theme';
-import { radius, space } from '@/theme/tokens';
+import { radius, shadow, space } from '@/theme/tokens';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { Icon, type IconName } from './icon';
 import { Txt } from './text';
 
-/** Thẻ — nền panel, viền mảnh, không bóng (ADR 012 của LEARN: bề mặt yên tĩnh). */
+/** Thẻ — nền panel, viền 1px `line`, bóng nhẹ như web `shadow-card` (tông tối tắt bóng). */
 export function Card({
   children,
   style,
@@ -38,7 +38,9 @@ export function Card({
     borderColor: emphasis === 'strong' ? p.fgMuted : p.line,
     borderStyle: emphasis === 'dashed' ? 'dashed' : 'solid',
     padding: padded ? space.lg : 0,
+    // Giữ cắt góc cho ảnh bìa bên trong; iOS vì vậy không vẽ bóng, Android vẫn có elevation.
     overflow: 'hidden',
+    ...(p.scheme === 'light' ? shadow.card : null),
   };
   if (!onPress) return <View style={[base, style]}>{children}</View>;
   return (
@@ -53,7 +55,7 @@ export function Card({
   );
 }
 
-type BadgeTone = 'neutral' | 'strong' | 'outline';
+type BadgeTone = 'neutral' | 'strong' | 'outline' | 'info' | 'success' | 'warning' | 'danger';
 
 /** Nhãn trạng thái — luôn chữ (+ icon khi cần), không bao giờ chỉ bằng màu (UI-GUIDE §2). */
 export function Badge({
@@ -66,8 +68,17 @@ export function Badge({
   icon?: IconName;
 }) {
   const p = usePalette();
-  const bg = tone === 'strong' ? p.fgMuted : tone === 'outline' ? 'transparent' : p.muted;
-  const fg = tone === 'strong' ? p.panel : p.fgMuted;
+  // Viên pastel không viền như web; `danger` đảo màu (nền chữ chính) theo ADR 015.
+  const tones: Record<BadgeTone, [string, string]> = {
+    neutral: [p.muted, p.fgMuted],
+    strong: [p.fgMuted, p.panel],
+    outline: ['transparent', p.fgMuted],
+    info: [p.accentSoft, p.accent],
+    success: [p.okSoft, p.ok],
+    warning: [p.warnSoft, p.warn],
+    danger: [p.fg, p.app],
+  };
+  const [bg, fg] = tones[tone];
   return (
     <View
       style={[

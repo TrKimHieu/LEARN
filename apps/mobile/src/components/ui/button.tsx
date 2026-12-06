@@ -5,7 +5,7 @@ import { radius, space } from '@/theme/tokens';
 import { Icon, type IconName } from './icon';
 import { Txt } from './text';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
 const HEIGHT: Record<Size, number> = { sm: 40, md: 48, lg: 52 };
@@ -13,8 +13,8 @@ const HEIGHT: Record<Size, number> = { sm: 40, md: 48, lg: 52 };
 const EDGE = 4;
 
 /**
- * Nút — cùng bốn biến thể với web. `danger` theo ADR 015: viền đậm trên nền panel, khác hẳn khối
- * đặc của nút chính, và luôn đi kèm bước xác nhận ở chỗ gọi. Chiều cao tối thiểu 40 (vùng chạm
+ * Nút — cùng biến thể với web. `danger`: nền đỏ nhạt, chữ đỏ, viền + gờ đỏ (như web), luôn đi
+ * kèm bước xác nhận ở chỗ gọi. Chiều cao tối thiểu 40 (vùng chạm
  * ≥ 44 nhờ `hitSlop`).
  */
 export function Button({
@@ -46,15 +46,32 @@ export function Button({
   const inactive = disabled || loading;
   const reduced = useReducedMotion();
 
+  // Cùng bảng biến thể với web (`buttonClasses`): primary/secondary/danger nổi có gờ, soft/ghost phẳng.
   const bg =
-    variant === 'primary' ? p.primary : variant === 'secondary' ? p.panel : 'transparent';
+    variant === 'primary'
+      ? p.primary
+      : variant === 'secondary'
+        ? p.panel
+        : variant === 'danger'
+          ? p.badSoft
+          : variant === 'soft'
+            ? p.muted
+            : 'transparent';
   const bgPressed =
-    variant === 'primary' ? p.primaryPressed : variant === 'ghost' ? p.muted : p.panel2;
-  const fg = variant === 'primary' ? p.primaryFg : p.fg;
-  const border =
-    variant === 'secondary' ? p.lineStrong : variant === 'danger' ? p.fg : 'transparent';
-  // Nút "nổi" như web (`.tactile`): gờ màu đậm ở đáy; nhấn thì mặt nút lún xuống phủ gờ. Ghost thì phẳng.
-  const edge = variant === 'primary' ? p.primaryEdge : variant === 'ghost' ? null : border;
+    variant === 'primary'
+      ? p.primaryPressed
+      : variant === 'ghost'
+        ? p.muted
+        : variant === 'soft'
+          ? p.line
+          : variant === 'danger'
+            ? p.badSoft
+            : p.panel2;
+  const fg = variant === 'primary' ? p.primaryFg : variant === 'danger' ? p.bad : variant === 'ghost' ? p.fgMuted : p.fg;
+  const border = variant === 'secondary' ? p.lineStrong : variant === 'danger' ? p.badLine : 'transparent';
+  // Nút "nổi" như web (`.tactile`): gờ màu đậm ở đáy; nhấn thì mặt nút lún xuống phủ gờ.
+  const edge =
+    variant === 'primary' ? p.primaryEdge : variant === 'secondary' || variant === 'danger' ? border : null;
   const sink = edge && !reduced && !inactive;
 
   return (
@@ -86,9 +103,9 @@ export function Button({
             paddingVertical: space.sm,
             paddingHorizontal: size === 'sm' ? space.md : space.lg,
             // Mặt nút có gờ phía sau phải đặc, nếu không gờ lộ qua nền trong suốt của `danger`.
-            backgroundColor: pressed ? bgPressed : variant === 'danger' ? p.panel : bg,
+            backgroundColor: pressed ? bgPressed : bg,
             borderColor: border,
-            borderWidth: variant === 'danger' ? 1.5 : StyleSheet.hairlineWidth * 2,
+            borderWidth: variant === 'secondary' || variant === 'danger' ? 1 : 0,
             transform: [{ translateY: edge ? (pressed && sink ? 0 : -EDGE) : 0 }],
           },
         ]}

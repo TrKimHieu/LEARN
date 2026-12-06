@@ -30,7 +30,7 @@ export const Field = forwardRef<
           styles.box,
           {
             backgroundColor: p.panel,
-            borderColor: error ? p.fg : focused ? p.fgMuted : p.lineInput,
+            borderColor: error ? p.bad : focused ? p.fg : p.lineInput,
             borderWidth: error || focused ? 1.5 : 1,
             minHeight: multiline ? 120 : 48,
           },
@@ -67,8 +67,8 @@ export const Field = forwardRef<
       </View>
       {error ? (
         <View style={styles.row}>
-          <Icon name="alert" size={14} color={p.fg} />
-          <Txt variant="caption" style={{ flex: 1 }}>
+          <Icon name="alert" size={14} color={p.bad} />
+          <Txt variant="caption" style={{ flex: 1, color: p.bad, fontWeight: '600' }}>
             {error}
           </Txt>
         </View>
