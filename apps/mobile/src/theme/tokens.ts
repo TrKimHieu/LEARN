@@ -5,6 +5,8 @@
 export type Palette = {
   scheme: 'light' | 'dark';
   app: string;
+  /** Giấy kem của logo (web: --paper) — màu thương hiệu cố định ở cả hai tông. */
+  paper: string;
   panel: string;
   panel2: string;
   muted: string;
@@ -50,6 +52,7 @@ export type Palette = {
 export const light: Palette = {
   scheme: 'light',
   app: '#faf8f5',
+  paper: '#faf8f5',
   panel: '#ffffff',
   panel2: '#fbfaf7',
   muted: '#f3efe8',
@@ -89,6 +92,7 @@ export const light: Palette = {
 export const dark: Palette = {
   scheme: 'dark',
   app: '#16171f',
+  paper: '#faf8f5',
   panel: '#1f212c',
   panel2: '#262936',
   muted: '#2a2d3a',
