@@ -26,6 +26,10 @@ export interface AuthContextValue {
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
+  /** Cập nhật người dùng sau khi xác minh email. */
+  setVerifiedUser: (user: UserPublic) => void;
+  /** Xoá tài khoản (cần mật khẩu), rồi đăng xuất trên máy. */
+  deleteAccount: (password: string) => Promise<void>;
   retry: () => void;
   testing: boolean;
   enterTesting: () => Promise<void>;
@@ -152,6 +156,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [toGuest, exitTesting],
   );
 
+  const setVerifiedUser = useCallback((next: UserPublic) => {
+    setUser(next);
+    void writeLastUser(next);
+  }, []);
+
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      await apiFetch('/api/v1/auth/me', { method: 'DELETE', body: { password } });
+      await clearSession();
+      toGuest();
+    },
+    [toGuest],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -160,12 +178,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       logout: () => endSession('/api/v1/auth/logout'),
       logoutAll: () => endSession('/api/v1/auth/logout-all'),
+      setVerifiedUser,
+      deleteAccount,
       retry: () => setAttempt((n) => n + 1),
       testing,
       enterTesting,
       exitTesting,
     }),
-    [status, user, login, register, endSession, testing, enterTesting, exitTesting],
+    [status, user, login, register, endSession, setVerifiedUser, deleteAccount, testing, enterTesting, exitTesting],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -37,4 +37,25 @@ export class UserRepository {
   async updatePasswordHash(id: string, passwordHash: string, db: Db = this.prisma.client) {
     return db.user.update({ where: { id }, data: { passwordHash } });
   }
+
+  markEmailVerified(id: string, db: Db = this.prisma.client) {
+    return db.user.update({ where: { id }, data: { emailVerifiedAt: new Date() } });
+  }
+
+  /**
+   * Xoá tài khoản: xoá mềm + ẩn danh. Đổi email để email cũ đăng ký lại được (ràng buộc unique),
+   * bỏ hash mật khẩu để không ai đăng nhập lại được bằng tài khoản này.
+   */
+  softDelete(id: string, db: Db = this.prisma.client) {
+    return db.user.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+        email: `deleted-${id}@deleted.invalid`,
+        displayName: 'Người dùng đã xoá',
+        passwordHash: '!',
+        friendCode: null,
+      },
+    });
+  }
 }

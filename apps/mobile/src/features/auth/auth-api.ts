@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import type { ForgotPasswordInput, ResetPasswordInput } from '@/contracts';
+import type { ForgotPasswordInput, ResetPasswordInput, ResetPasswordWithCodeInput } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
 
 /**
@@ -20,5 +20,13 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (input: ResetPasswordInput) =>
       apiFetch('/api/v1/auth/reset-password', { method: 'POST', body: input }),
+  });
+}
+
+/** Đặt lại mật khẩu bằng mã 6 số trong thư — không cần mở web. */
+export function useResetPasswordWithCode() {
+  return useMutation({
+    mutationFn: (input: ResetPasswordWithCodeInput) =>
+      apiFetch('/api/v1/auth/reset-password-code', { method: 'POST', body: input }),
   });
 }

@@ -19,11 +19,17 @@ import {
   isResetTokenUsable,
   resetLink,
 } from '../infrastructure/repositories/password-reset-token';
+import { createOtp, otpMatches } from '../infrastructure/repositories/email-otp';
 
 const DAY_MS = 86_400_000;
 
 /** Tối đa ngần này thư đặt lại mật khẩu cho MỘT email mỗi giờ — chặn dùng form để spam hộp thư. */
 const RESET_MAIL_PER_HOUR = 3;
+/** Thư mã xác minh tối đa mỗi giờ cho một người dùng. */
+const VERIFY_MAIL_PER_HOUR = 5;
+/** Mã OTP sống 15 phút; nhập sai quá 5 lần thì mã bị huỷ, phải xin mã mới. */
+const OTP_TTL_SEC = 900;
+const OTP_MAX_TRIES = 5;
 
 /**
  * Hash argon2id của một mật khẩu không ai dùng, tính một lần lúc khởi động.
@@ -74,6 +80,7 @@ export class AuthService {
 
     // Gắn gói mặc định FREE cho người dùng mới (HANDBOOK §11).
     await this.ensureSubscription(user.id);
+    void this.sendVerificationCode(user.id).catch(() => undefined);
 
     const accessToken = await this.security.signAccessToken({
       sub: user.id,
@@ -235,14 +242,27 @@ export class AuthService {
     });
 
     const link = resetLink(env.APP_URL, token);
+    // Mã 6 số cho app mobile (đặt lại ngay trong app, không cần mở web). Cùng hạn với đường dẫn.
+    const otp = createOtp();
+    await this.redis.client.set(
+      `otp:reset:${user.id}`,
+      otp.codeHash,
+      'EX',
+      env.PASSWORD_RESET_TTL_MIN * 60,
+    );
+    await this.redis.client.del(`otp:reset:${user.id}:tries`);
     await this.mail.send({
       to: user.email,
       subject: 'Đặt lại mật khẩu LEARN',
       text: [
         `Chào ${user.displayName},`,
         ``,
-        `Có yêu cầu đặt lại mật khẩu cho tài khoản LEARN của bạn. Mở đường dẫn dưới đây để đặt`,
-        `mật khẩu mới (hiệu lực ${env.PASSWORD_RESET_TTL_MIN} phút, dùng được một lần):`,
+        `Có yêu cầu đặt lại mật khẩu cho tài khoản LEARN của bạn.`,
+        ``,
+        `Trên app LEARN, nhập mã: ${otp.code}`,
+        ``,
+        `Hoặc mở đường dẫn dưới đây trên trình duyệt`,
+        `(hiệu lực ${env.PASSWORD_RESET_TTL_MIN} phút, dùng được một lần):`,
         ``,
         link,
         ``,
@@ -285,6 +305,99 @@ export class AuthService {
       entityId: record.userId,
       ipAddress: ip,
     });
+  }
+
+  /** Đặt lại mật khẩu bằng mã 6 số trong thư. Mọi trường hợp sai trả CÙNG một lỗi. */
+  async resetPasswordWithCode(
+    email: string,
+    code: string,
+    newPassword: string,
+    ip?: string,
+  ): Promise<void> {
+    const invalid = () => ApiError.badRequest('Mã không đúng hoặc đã hết hạn.');
+    const user = await this.users.findByEmail(email);
+    if (!user) throw invalid();
+    const key = `otp:reset:${user.id}`;
+    await this.checkOtp(key, code, invalid);
+
+    const passwordHash = await hashPassword(newPassword);
+    await this.prisma.client.$transaction(async (tx) => {
+      await this.users.updatePasswordHash(user.id, passwordHash, tx);
+      await this.passwordResets.invalidateAllForUser(user.id, tx);
+      await this.refreshTokens.revokeAllForUser(user.id, tx);
+    });
+    await this.redis.client.del(key);
+    await this.audit.log({
+      actorId: user.id,
+      action: 'auth.password_reset',
+      entityType: 'User',
+      entityId: user.id,
+      ipAddress: ip,
+    });
+  }
+
+  /** Gửi mã xác minh email. Đã xác minh thì không gửi. */
+  async sendVerificationCode(userId: string): Promise<void> {
+    const user = await this.users.findById(userId);
+    if (!user || user.emailVerifiedAt) return;
+    const sent = await this.redis.incrWithTtl(`verifymail:${userId}`, 3600);
+    if (sent > VERIFY_MAIL_PER_HOUR) {
+      throw ApiError.badRequest('Bạn đã xin mã quá nhiều lần. Thử lại sau một giờ.');
+    }
+    const otp = createOtp();
+    await this.redis.client.set(`otp:verify:${userId}`, otp.codeHash, 'EX', OTP_TTL_SEC);
+    await this.redis.client.del(`otp:verify:${userId}:tries`);
+    await this.mail.send({
+      to: user.email,
+      subject: `Mã xác minh LEARN: ${otp.code}`,
+      text: [
+        `Chào ${user.displayName},`,
+        ``,
+        `Mã xác minh email của bạn là: ${otp.code}`,
+        ``,
+        `Mã có hiệu lực 15 phút. Nếu bạn không đăng ký LEARN, hãy bỏ qua thư này.`,
+      ].join('\n'),
+    });
+  }
+
+  async verifyEmail(userId: string, code: string) {
+    const key = `otp:verify:${userId}`;
+    await this.checkOtp(key, code, () => ApiError.badRequest('Mã không đúng hoặc đã hết hạn.'));
+    const user = await this.users.markEmailVerified(userId);
+    await this.redis.client.del(key);
+    return { user: toPublic(user) };
+  }
+
+  /** Xoá tài khoản (yêu cầu của App Store / Google Play): xác nhận mật khẩu, xoá mềm + ẩn danh. */
+  async deleteAccount(userId: string, password: string, ip?: string): Promise<void> {
+    const user = await this.users.findById(userId);
+    if (!user) throw ApiError.notFound();
+    if (!(await safeVerify(user.passwordHash, password))) {
+      throw ApiError.unauthenticated('Mật khẩu không đúng.');
+    }
+    await this.prisma.client.$transaction(async (tx) => {
+      await this.users.softDelete(userId, tx);
+      await this.refreshTokens.revokeAllForUser(userId, tx);
+      await this.passwordResets.invalidateAllForUser(userId, tx);
+    });
+    await this.audit.log({
+      actorId: userId,
+      action: 'auth.account_deleted',
+      entityType: 'User',
+      entityId: userId,
+      ipAddress: ip,
+    });
+  }
+
+  /** Kiểm mã OTP; sai quá OTP_MAX_TRIES lần thì huỷ mã (chống dò 10^6 mã). */
+  private async checkOtp(key: string, code: string, invalid: () => Error): Promise<void> {
+    const tries = await this.redis.incrWithTtl(`${key}:tries`, OTP_TTL_SEC);
+    if (tries > OTP_MAX_TRIES) {
+      await this.redis.client.del(key);
+      throw invalid();
+    }
+    if (!otpMatches(code, await this.redis.client.get(key))) throw invalid();
+    await this.redis.client.del(`${key}:tries`);
   }
 
   async revokeToken(rawToken: string) {

@@ -88,7 +88,7 @@ function OfflineBadge() {
 }
 
 function RootNavigator() {
-  const { status, retry, user, enterTesting } = useAuth();
+  const { status, retry, user, enterTesting, testing } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const p = usePalette();
 
@@ -119,7 +119,10 @@ function RootNavigator() {
     );
   }
 
-  const authed = status === 'authed';
+  const signedIn = status === 'authed';
+  // Email chưa xác minh: chỉ vào được màn nhập mã. Chế độ Testing dùng dữ liệu giả, bỏ qua.
+  const needsVerify = signedIn && !testing && !user?.emailVerifiedAt;
+  const authed = signedIn && !needsVerify;
 
   return (
     <>
@@ -142,6 +145,7 @@ function RootNavigator() {
           <Stack.Screen name="pricing" options={{ title: 'Bảng giá' }} />
           <Stack.Screen name="settings" options={{ title: 'Cài đặt' }} />
           <Stack.Screen name="settings-password" options={{ title: 'Đổi mật khẩu' }} />
+          <Stack.Screen name="delete-account" options={{ title: 'Xoá tài khoản' }} />
           <Stack.Screen name="friends" options={{ title: 'Bạn học' }} />
           <Stack.Screen name="focus" options={{ title: 'Pomodoro' }} />
           <Stack.Screen name="deck/[deckId]" options={{ title: 'Bộ thẻ' }} />
@@ -164,7 +168,10 @@ function RootNavigator() {
           <Stack.Screen name="admin/directory" options={{ title: 'Quản trị' }} />
           <Stack.Screen name="admin/ai-jobs/[jobId]" options={{ title: 'AI Job' }} />
         </Stack.Protected>
-        <Stack.Protected guard={!authed}>
+        <Stack.Protected guard={needsVerify}>
+          <Stack.Screen name="verify-email" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>

@@ -38,6 +38,13 @@ export default function SettingsScreen() {
         onPress={() => router.push(routes.pricing)}
       />
 
+      <Button
+        label="Xoá tài khoản"
+        variant="secondary"
+        icon="trash"
+        onPress={() => router.push(routes.deleteAccount)}
+      />
+
       <View style={{ gap: 2 }}>
         <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
           Ứng dụng {APP_VERSION} · Máy chủ {config.apiUrl}
