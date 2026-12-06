@@ -1,52 +1,141 @@
-# LEARN
+<p align="center">
+  <img src="apps/mobile/assets/logo/learn-logo.svg" alt="LEARN" width="160" />
+</p>
 
-**LEARN – Learning Enhancement and Adaptive Resource Navigator.**
+<h1 align="center">LEARN</h1>
 
-Monorepo for the LEARN API, background workers, web app (`apps/web`) and mobile app (`apps/mobile`). API and worker remain separate processes. One npm workspace and one root `package-lock.json`; web and mobile import `@learn/contracts` from `packages/contracts`. See `apps/web/README.md` and `apps/mobile/README.md` for the clients, and `docs/migration/github-vars.md` for CI variables.
+<p align="center"><b>Learning Enhancement and Adaptive Resource Navigator</b><br/>
+Biến tài liệu của bạn thành bài học, bài tập và flashcard, rồi nhắc ôn đúng lúc.</p>
 
-## Setup
+---
 
-Use Node 22+ and npm. Install once at the root, then run the backend checks from the root:
+## Giới thiệu
+
+Sinh viên có rất nhiều tài liệu (PDF, slide, ảnh chụp bài giảng) nhưng thiếu một cách học và ôn có hệ thống. LEARN giải quyết việc đó:
+
+1. **Tải tài liệu lên** (PDF, ảnh): app trích chữ, kể cả từ ảnh chụp nhờ OCR trên máy.
+2. **AI dựng khoá học**: chia thành bài học, sinh bài tập và chấm điểm.
+3. **AI sinh flashcard** từ tài liệu; người học duyệt thẻ nháp trước khi đưa vào bộ thẻ.
+4. **Ôn tập theo lặp lại ngắt quãng (SRS, SM-2)**: mỗi ngày app chỉ đưa những thẻ sắp quên, kèm thông báo nhắc ôn.
+5. **Giữ động lực**: chuỗi ngày học, điểm kinh nghiệm, bảng xếp hạng bạn học, Pomodoro.
+6. **Học được khi mất mạng**: bài và thẻ đã mở được lưu trên máy.
+
+Có hai ứng dụng dùng chung một máy chủ:
+
+|                            | Nền tảng                           | Dành cho                                   |
+| -------------------------- | ---------------------------------- | ------------------------------------------ |
+| **Mobile** (`apps/mobile`) | Android, iOS (Expo / React Native) | Học hằng ngày, ôn tập, chụp tài liệu       |
+| **Web** (`apps/web`)       | Trình duyệt (Next.js)              | Soạn và quản lý khoá học trên màn hình lớn |
+
+Tài khoản: đăng ký bằng email, **xác minh bằng mã 6 số gửi qua email**, quên mật khẩu bằng mã, xoá tài khoản ngay trong app. Chính sách quyền riêng tư: `/privacy` trên web.
+
+## Kiến trúc
+
+```
+ Mobile (Expo)  ─┐
+                 ├─ HTTPS ─▶ Caddy ─┬─▶ API (NestJS, :4000) ─┬─▶ PostgreSQL (Prisma)
+ Web (Next.js) ──┘                  │                        ├─▶ Redis (hàng đợi, rate limit, mã OTP)
+                                    │                        └─▶ MinIO / S3 (tài liệu tải lên)
+                                    └─▶ Web (:3000)
+                         Worker (BullMQ) ◀── Redis ──▶ trích chữ, gọi LLM sinh khoá học / flashcard
+```
+
+- **API và worker là hai tiến trình riêng**: việc nặng (trích chữ, gọi AI) chạy nền trong worker, API trả lời nhanh.
+- **Hợp đồng dữ liệu dùng chung**: mọi schema request/response viết bằng Zod trong `packages/contracts`. API, web và mobile cùng import nên không lệch kiểu. App mobile so `CONTRACTS_HASH` với `GET /api/v1/meta` để biết mình có đang dùng schema cũ hơn máy chủ không.
+- **Triển khai**: một máy EC2 (AWS, Sydney) chạy Docker Compose (`infra/onebox`). Merge vào `main` thì GitHub Actions build image, chạy migration và deploy.
+
+## Cấu trúc mã nguồn
+
+```
+apps/
+  api/        NestJS REST API, tiền tố /api/v1
+    src/domains/   auth, courses, documents, learning, flashcards, reviews,
+                   gamification, subscriptions, ai, feedback, admin
+                   (mỗi domain: application/ = nghiệp vụ, infrastructure/ = DB/Redis,
+                    presentation/ = controller)
+    src/core/      bảo mật (JWT, rate limit, phân quyền), SRS (SM-2), xử lý lỗi
+    src/infra/     Prisma, Redis, gửi mail (SMTP)
+  worker/     Tiến trình nền: trích chữ tài liệu, sinh khoá học / flashcard bằng LLM
+  compute/    Dịch vụ gọi LLM tách riêng (cổng 4500, xác thực bằng COMPUTE_TOKEN)
+  web/        Next.js (App Router); src/app = route, src/features = tính năng
+  mobile/     Expo Router; src/app = màn hình, src/features = tính năng,
+              src/lib = API client, offline cache (SQLite), thông báo
+packages/
+  contracts/  Schema Zod dùng chung (nguồn sự thật cho API ↔ client)
+  db/         Prisma schema, migration, seed
+  ai/         Lớp gọi nhà cung cấp LLM (OpenAI, Gemini, Anthropic, ...) và prompt
+  config/     ESLint, Prettier, tsconfig dùng chung
+infra/        Dockerfile, Docker Compose (local, sandbox, onebox staging), Caddy
+scripts/      Deploy, sandbox, công cụ contracts
+docs/         STRUCTURE.md, tiến độ (progress/), ghi chú di chuyển (migration/)
+```
+
+Mỗi app có `AGENTS.md` và `README.md` riêng với quy ước chi tiết.
+
+## Cách dùng
+
+### Dùng thử app
+
+- **Web**: mở địa chỉ staging của nhóm, đăng ký bằng email thật, nhập mã trong thư.
+- **Android**: cài bản thử nghiệm qua link Closed Testing trên Google Play (nhóm gửi), hoặc file APK từ workflow `mobile-apk`.
+- **Không có mạng / không có server**: trên màn lỗi kết nối, bấm **Testing** để dùng app với dữ liệu giả.
+
+### Chạy để phát triển
+
+Cần Node 22+, npm và Docker.
 
 ```sh
+# 1. Cài một lần ở thư mục gốc (một package-lock.json cho cả repo)
 npm ci
 npm run db:generate
-npm run lint
-npm run typecheck
-npm test
-npm run test:tooling
-npm run build
+
+# 2. Bật PostgreSQL, Redis, MinIO
+docker compose -f infra/docker-compose.yml up -d
+
+# 3. Tạo apps/api/.env từ infra/onebox/.env.example (DATABASE_URL, REDIS_URL, JWT, ...)
+#    MAIL_MODE=log: thư (mã xác minh, mã đặt lại) chỉ in ra log, không gửi thật.
+#    LLM_MODE=mock: không gọi AI thật.
+npm run db:migrate
+npm run db:seed
+
+# 4. Chạy API + worker
+npm run dev
+
+# 5. Web hoặc mobile (terminal khác)
+npm run dev:web
+npm run dev:mobile          # quét QR bằng Expo Go / dev build
 ```
 
-`npm ci` is the reproducibility gate. The current restricted environment cannot fetch every dependency; a locally materialized, lock-version-matched toolchain was used for verification. Its checks are not proof of a clean registry install. Details are in `docs/migration/verification-toolchain.json`.
+App mobile đọc địa chỉ API từ `EXPO_PUBLIC_API_URL` trong `apps/mobile/.env`. Chạy trên điện thoại thật thì đặt IP LAN của máy, ví dụ `http://192.168.1.10:4000`. Không cần backend: `npm run mock -w apps/mobile` chạy API giả.
 
-## Client contracts
+Gửi email thật: đặt `MAIL_MODE=smtp`, `SMTP_URL=smtps://user%40gmail.com:<app-password>@smtp.gmail.com:465`, `MAIL_FROM`. Không commit file `.env`.
+
+### Kiểm tra trước khi mở PR
 
 ```sh
-npm run contracts:hash
-npm run contracts:pack
-npm run contracts:consumer
+# Backend (ở gốc)
+npm run lint && npm run typecheck && npm test && npm run test:tooling && npm run build
+
+# Web / mobile
+npm run lint -w apps/web && npm run typecheck -w apps/web
+npm run lint -w apps/mobile && npm run typecheck -w apps/mobile && npm test -w apps/mobile
 ```
 
-Web and mobile in this repository use the workspace package directly. For other consumers, local candidate `@learn/api-contracts@1.0.0` and companion OpenAPI, synthetic fixtures, checksums and consumer evidence are written under `artifacts/api-contracts/1.0.0`. Nothing is published to a registry by these commands. A publisher can later ship the reviewed package to a registry that supports download without access to backend source.
+Sửa `packages/contracts` thì chạy `npm run contracts:hash` và giữ tương thích ngược: app đã cài vẫn gọi máy chủ mới.
 
-The package contains only compiled canonical DTO/Zod definitions and TypeScript declarations, with Zod as a peer. It does not contain server code, Prisma, AI prompts or source maps. The route inventory covers the real controllers; response payloads without a canonical Zod DTO are explicitly marked `not-yet-typed`. Zod refinements and authorization/quota rules remain enforced on the server. This candidate is not yet live-integration accepted.
-
-Contracts hash and min mobile version remain necessary for older installed applications. Do not replace compatibility policy with an exact hash equality requirement.
-
-## Isolated M1 sandbox
-
-Requires a running Docker daemon and the images referenced by the Compose file. This stack uses its own database name, role, ports and volumes:
+### Build app mobile
 
 ```sh
-npm run sandbox:up
-npm run build
-npm run sandbox:verify
-npm run sandbox:stop
+cd apps/mobile
+eas build -p android --profile preview      # APK cài thử
+eas build -p android --profile production   # .aab nộp Google Play
 ```
 
-The verifier checks PostgreSQL `15432`, Redis `16379` and MinIO `19000`, then applies existing migrations and test seed only to `learn_m1`. It starts the compiled API on loopback `4400` and worker with mock LLM, runs restored auth/quota integration suites and the upload → extract → generate → submit/progress workflow. Logs stay in ignored `.local/sandbox.log`; they may contain test session/reset details and must not be published. It refuses to reuse an unknown API or an existing application database.
+Các profile trong `eas.json` đặt sẵn `EXPO_PUBLIC_API_URL` trỏ staging. `versionCode` tự tăng mỗi lần build production.
 
-No production/dev database or volume is reset. `sandbox:stop` retains the isolated data for diagnosis. The MinIO images currently inherit upstream dev tags; pin reviewed digests before production use.
+## Tài liệu thêm
 
-See `docs/STRUCTURE.md`, `docs/migration/` and `docs/progress/STATE.md` for provenance, results and unresolved gates.
+- `docs/STRUCTURE.md`: quy ước cấu trúc backend.
+- `docs/progress/STATE.md`, `CHECKLIST.md`: tiến độ và việc còn mở.
+- `infra/aws/README.md`: hạ tầng AWS, quy trình deploy staging.
+- Sandbox tích hợp cô lập (DB/cổng riêng, không đụng dữ liệu thật): `npm run sandbox:up`, `npm run build`, `npm run sandbox:verify`, `npm run sandbox:stop`.

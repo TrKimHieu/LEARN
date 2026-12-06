@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Logo LEARN: mascot nhô lên từ góc dưới phải, chữ LEARN chạy theo cung tròn của mascot. -->
+  <defs>
+    <clipPath id="tile">
+      <rect x="32" y="32" width="960" height="960" rx="210" />
+    </clipPath>
+    <!-- Cung đồng tâm với thân mascot (tâm 660,700), bán kính lớn hơn để chữ nằm sát mép ngoài. -->
+    <path id="arc" d="M 148 514 A 545 545 0 0 1 641 155" />
+  </defs>
+
+  <rect x="32" y="32" width="960" height="960" rx="210" fill="#faf8f5" />
+
+  <g clip-path="url(#tile)">
+    <circle cx="660" cy="700" r="500" fill="#1e2233" />
+    <ellipse cx="455" cy="585" rx="58" ry="118" transform="rotate(-28 455 585)" fill="#faf8f5" />
+    <ellipse cx="705" cy="420" rx="58" ry="118" transform="rotate(-38 705 420)" fill="#faf8f5" />
+  </g>
+
+  <text
+    font-family="'Plus Jakarta Sans', 'Nunito', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif"
+    font-size="150"
+    font-weight="800"
+    letter-spacing="18"
+    fill="#1e2233"
+  >
+    <textPath href="#arc" startOffset="50%" text-anchor="middle">LEARN</textPath>
+  </text>
+
+</svg>
