@@ -1,33 +1,17 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Badge, Button, Card, ErrorState, Icon, InlineError, Skeleton, Txt } from '@/components/ui';
+import { Badge, Card, ErrorState, Icon, Skeleton, Txt } from '@/components/ui';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { humanizeCode } from '@/lib/format';
 import { space } from '@/theme/tokens';
-import { useCheckout, usePlans, useSubscription } from '@/features/settings/subscription-api';
+import { usePlans, useSubscription } from '@/features/settings/subscription-api';
 
 const INTERVAL_LABEL: Record<string, string> = { month: 'tháng', year: 'năm', week: 'tuần', day: 'ngày' };
 
-/** Các gói đăng ký và nút chọn gói. */
+/** Các gói đăng ký (chỉ xem; không mua trong app). */
 export function PlanList() {
   const plans = usePlans();
   const subscription = useSubscription();
-  const checkout = useCheckout();
-  const [upgrading, setUpgrading] = useState<string | null>(null);
-  const [upgradeError, setUpgradeError] = useState<string | null>(null);
   const currentCode = subscription.data?.planCode;
-
-  async function upgrade(planCode: string) {
-    setUpgradeError(null);
-    setUpgrading(planCode);
-    try {
-      await checkout.mutateAsync(planCode);
-    } catch (err) {
-      setUpgradeError(errorText(err, 'Không nâng cấp được gói, vui lòng thử lại.'));
-    } finally {
-      setUpgrading(null);
-    }
-  }
 
   if (plans.isLoading) return <Skeleton height={260} />;
 
@@ -44,7 +28,10 @@ export function PlanList() {
 
   return (
     <View style={{ gap: space.md }}>
-      {upgradeError && <InlineError>{upgradeError}</InlineError>}
+      {/* Bản trên store chưa bán gói trong app: Google Play / App Store bắt buộc dùng thanh toán của họ. */}
+      <Txt variant="small" tone="subtle">
+        Hiện ứng dụng chỉ có gói miễn phí. Các gói trả phí sẽ mở sau.
+      </Txt>
       {plans.data.map((plan) => {
         const current = plan.code === currentCode;
         return (
@@ -88,18 +75,7 @@ export function PlanList() {
               <Txt variant="smallStrong" style={{ textAlign: 'center', paddingVertical: space.sm }}>
                 Gói hiện tại
               </Txt>
-            ) : plan.isFutureExtension ? (
-              <Button label="Sắp có" variant="secondary" disabled fullWidth />
-            ) : (
-              <Button
-                label={upgrading === plan.code ? 'Đang xử lý…' : (plan.priceCents > 0 ? 'Nâng cấp' : 'Chọn gói này')}
-                variant={plan.priceCents > 0 ? 'primary' : 'secondary'}
-                fullWidth
-                loading={upgrading === plan.code}
-                disabled={upgrading !== null && upgrading !== plan.code}
-                onPress={() => void upgrade(plan.code)}
-              />
-            )}
+            ) : null}
           </Card>
         );
       })}

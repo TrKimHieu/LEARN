@@ -11,7 +11,7 @@ import { env } from '@/lib/env';
  * `/dev/ui` — 404 ở production (`notFound()` khi `NODE_ENV === 'production'`).
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = ['/login', '/register', '/forgot-password', '/pricing'];
+  const routes = ['/login', '/register', '/forgot-password', '/pricing', '/privacy'];
   return routes.map((path) => ({
     url: `${env.siteUrl}${path}`,
     lastModified: new Date(),

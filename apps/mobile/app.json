@@ -8,7 +8,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.learnapp.mobile"
+      "bundleIdentifier": "com.learnapp.mobile",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +21,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.learnapp.mobile"
+      "package": "com.learnapp.mobile",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png",
