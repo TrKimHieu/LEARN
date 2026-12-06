@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Screen, Txt } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
@@ -38,6 +38,12 @@ export default function SettingsScreen() {
         onPress={() => router.push(routes.pricing)}
       />
 
+      <Button
+        label="Chính sách quyền riêng tư"
+        variant="secondary"
+        icon="info"
+        onPress={() => void Linking.openURL(`${config.apiUrl}/privacy`)}
+      />
       <Button
         label="Xoá tài khoản"
         variant="secondary"

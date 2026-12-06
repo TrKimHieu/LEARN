@@ -157,7 +157,7 @@ export function QuotaNotice({
         onPress={() => router.navigate('/pricing')}
         style={{ marginTop: 4, textDecorationLine: 'underline' }}
       >
-        Nâng cấp gói để tiếp tục
+        Xem các gói
       </Txt>
     </Notice>
   );
