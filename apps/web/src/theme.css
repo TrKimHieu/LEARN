@@ -85,6 +85,7 @@
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
   --color-block-ink: var(--block-ink);
+  --color-paper: var(--paper);
   --color-ink-on-color: var(--ink-on-color);
 
   --color-spark: var(--spark);
@@ -92,6 +93,11 @@
   --shadow-card: var(--sh-card);
   --shadow-raised: var(--sh-raised);
   --shadow-overlay: var(--sh-overlay);
+}
+
+/* Giấy kem của logo — màu thương hiệu cố định, không đảo theo tông (logo không phải chữ). */
+:root {
+  --paper: #faf8f5;
 }
 
 /* Sáng — mặc định. Mọi cặp chữ/nền đạt WCAG AA; đo lại khi đổi màu. */

@@ -1,11 +1,18 @@
 <!--
-  Favicon = logo = nhân vật Circle, thân navy mặt trắng (ADR 018). Giữ đồng bộ thủ công với
-  apps/web/src/features/shell/logo-mark.tsx; file này là SVG tĩnh nên không dùng lại được
-  component React. Viền trắng mảnh để vẫn thấy được trên thanh tab tối.
+  Favicon = dấu hiệu LEARN, cùng hoạ tiết với `features/shell/logo-mark.tsx` và
+  `apps/mobile/assets/logo/learn-mark.svg`: ô giấy kem bo góc, mascot Circle nhô từ góc dưới phải.
+  Bỏ chữ "LEARN" của bản đầy đủ vì cỡ 16–32px không đọc được.
+  Giữ đồng bộ thủ công với `logo-mark.tsx`; file này là SVG tĩnh nên không dùng lại được
+  component React. Không viền: ô kem đủ tương phản trên cả thanh tab sáng và tối.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <circle cx="50" cy="50" r="48" fill="#18286a" stroke="#ffffff" stroke-width="4" />
-  <ellipse cx="35.5" cy="43" rx="6.5" ry="9.5" fill="#ffffff" />
-  <ellipse cx="64.5" cy="43" rx="6.5" ry="9.5" fill="#ffffff" />
-  <path d="M36 63 Q50 72 64 63" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" />
+  <rect x="3.125" y="3.125" width="93.75" height="93.75" rx="20.5" fill="#faf8f5" />
+  <clipPath id="tile">
+    <rect x="3.125" y="3.125" width="93.75" height="93.75" rx="20.5" />
+  </clipPath>
+  <g clip-path="url(#tile)">
+    <circle cx="64.45" cy="68.36" r="48.83" fill="#1e2233" />
+    <ellipse cx="44.43" cy="57.13" rx="5.66" ry="11.52" transform="rotate(-28 44.43 57.13)" fill="#faf8f5" />
+    <ellipse cx="68.85" cy="41.02" rx="5.66" ry="11.52" transform="rotate(-38 68.85 41.02)" fill="#faf8f5" />
+  </g>
 </svg>
