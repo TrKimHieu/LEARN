@@ -245,14 +245,19 @@ export function Mascot({ state, size = 96 }: { state: MascotState; size?: number
   return (
     <Animated.View aria-hidden style={{ width: size, height: size, transform }}>
       <Svg width={size} height={size} viewBox={VIEW_BOX}>
-        <Circle cx={BODY_R} cy={BODY_R} r={BODY_R} fill={p.primary} />
+        <Circle cx={BODY_R} cy={BODY_R} r={BODY_R} fill={mascotBody(p)} />
         {eyes.map((d, i) => (
-          <Path key={i} d={d} fill={p.panel} />
+          <Path key={i} d={d} fill={p.app} />
         ))}
-        <Path d={mouth} fill="none" stroke={p.panel} strokeWidth={MOUTH_STROKE} strokeLinecap="round" />
+        <Path d={mouth} fill="none" stroke={p.app} strokeWidth={MOUTH_STROKE} strokeLinecap="round" />
       </Svg>
     </Animated.View>
   );
+}
+
+/** Thân mascot như web: xanh than ở tông sáng; tông tối dùng màu chữ để không chìm vào nền. */
+function mascotBody(p: { scheme: 'light' | 'dark'; blockInk: string; fg: string }): string {
+  return p.scheme === 'dark' ? p.fg : p.blockInk;
 }
 
 /** Dấu hiệu thương hiệu — cùng hình với `LogoMark` của web, tĩnh (ADR 007 của LEARN). */
@@ -260,10 +265,10 @@ export function LogoMark({ size = 28 }: { size?: number }) {
   const p = usePalette();
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
-      <Circle cx={50} cy={50} r={50} fill={p.primary} />
-      <Ellipse cx={35.5} cy={43} rx={6.5} ry={9.5} fill={p.panel} />
-      <Ellipse cx={64.5} cy={43} rx={6.5} ry={9.5} fill={p.panel} />
-      <Path d="M36 63 Q50 72 64 63" fill="none" stroke={p.panel} strokeWidth={5.5} strokeLinecap="round" />
+      <Circle cx={50} cy={50} r={50} fill={mascotBody(p)} />
+      <Ellipse cx={35.5} cy={43} rx={6.5} ry={9.5} fill={p.app} />
+      <Ellipse cx={64.5} cy={43} rx={6.5} ry={9.5} fill={p.app} />
+      <Path d="M36 63 Q50 72 64 63" fill="none" stroke={p.app} strokeWidth={5.5} strokeLinecap="round" />
     </Svg>
   );
 }

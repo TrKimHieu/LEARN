@@ -22,3 +22,11 @@ it.each([light, dark])('keeps readable body, secondary and button text in $schem
   }
   expect(contrast(p.primaryFg, p.primary)).toBeGreaterThanOrEqual(4.5);
 });
+it.each([light, dark])('status and badge text readable on their soft fills in $scheme', (p) => {
+  for (const [fg, bg] of [
+    [p.ok, p.okSoft],
+    [p.bad, p.badSoft],
+    [p.warn, p.warnSoft],
+    [p.accent, p.accentSoft],
+  ] as const) expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+});

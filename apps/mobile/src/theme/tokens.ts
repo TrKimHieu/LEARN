@@ -20,6 +20,26 @@ export type Palette = {
   /** Gờ đáy của nút nổi (web: --primary-edge). */
   primaryEdge: string;
   primaryFg: string;
+  /** Liên kết, điểm nhấn trầm (web --accent*). */
+  accent: string;
+  accentSoft: string;
+  accentLine: string;
+  /** Nền xanh nhạt cho khối nổi bật (web --brand-soft). */
+  brandSoft: string;
+  amber: string;
+  amberSoft: string;
+  /** Thân mascot và logo (web --block-ink). */
+  blockInk: string;
+  /** Trạng thái — luôn đi kèm icon/chữ, màu chỉ là tín hiệu thứ hai (ADR 015). */
+  ok: string;
+  okSoft: string;
+  okLine: string;
+  bad: string;
+  badSoft: string;
+  badLine: string;
+  warn: string;
+  warnSoft: string;
+  warnLine: string;
   /** Four course-cover surfaces using website semantic colors. */
   cover: readonly [string, string, string, string];
   coverAccent: readonly [string, string, string, string];
@@ -44,6 +64,22 @@ export const light: Palette = {
   primaryPressed: '#2858cc',
   primaryEdge: '#1f47a8',
   primaryFg: '#ffffff',
+  accent: '#2d3142',
+  accentSoft: '#eceef4',
+  accentLine: '#c5c9d6',
+  brandSoft: '#e7eefd',
+  amber: '#ffd166',
+  amberSoft: '#fff4d6',
+  blockInk: '#1e2233',
+  ok: '#16704f',
+  okSoft: '#e6f4ec',
+  okLine: '#5cb88a',
+  bad: '#c72d53',
+  badSoft: '#fde8ed',
+  badLine: '#ef476f',
+  warn: '#8a6100',
+  warnSoft: '#fff4d6',
+  warnLine: '#ddae3c',
   cover: ['#e7eefd', '#fff4d6', '#e6f4ec', '#fde8ed'],
   coverAccent: ['#c5c9d6', '#ddae3c', '#5cb88a', '#ef476f'],
   coverInk: 'rgba(43,43,43,0.22)',
@@ -67,6 +103,22 @@ export const dark: Palette = {
   primaryPressed: '#2858cc',
   primaryEdge: '#4a78ec',
   primaryFg: '#ffffff',
+  accent: '#8fb2fa',
+  accentSoft: '#1c2a4d',
+  accentLine: '#3a5aa8',
+  brandSoft: '#1c2a4d',
+  amber: '#ffd166',
+  amberSoft: '#3a3220',
+  blockInk: '#1e2233',
+  ok: '#7fd6a4',
+  okSoft: '#16332a',
+  okLine: '#2f7a55',
+  bad: '#f58aa5',
+  badSoft: '#3a1d2a',
+  badLine: '#ef476f',
+  warn: '#ffd166',
+  warnSoft: '#3a3220',
+  warnLine: '#8a7430',
   cover: ['#1c2a4d', '#3a3220', '#16332a', '#3a1d2a'],
   coverAccent: ['#3a5aa8', '#8a7430', '#2f7a55', '#ef476f'],
   coverInk: 'rgba(227,227,227,0.2)',
@@ -81,6 +133,11 @@ export const font = {
   bold: 'Inter_700Bold',
   displaySemibold: 'PlusJakartaSans_600SemiBold',
   displayBold: 'PlusJakartaSans_700Bold',
+} as const;
+
+/** Bóng thẻ như web `--sh-card` (tông tối gần như tắt, viền gánh việc tách lớp). */
+export const shadow = {
+  card: { shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 15, shadowOffset: { width: 0, height: 8 }, elevation: 1 },
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
