@@ -11,6 +11,8 @@ export interface QuickState {
   firstAnswers: Record<string, Answer>;
   /** Câu sai lần đầu, đúng ở lượt làm lại. Điểm vẫn tính theo lần đầu. */
   fixed: string[];
+  /** Số câu đúng ngay lần đầu. */
+  firstCorrect: number;
   streak: number;
   bestStreak: number;
   checked: number;
@@ -22,6 +24,7 @@ export function startQuick(questionIds: string[]): QuickState {
     requeued: [],
     firstAnswers: {},
     fixed: [],
+    firstCorrect: 0,
     streak: 0,
     bestStreak: 0,
     checked: 0,
@@ -43,6 +46,7 @@ export function recordCheck(s: QuickState, answer: Answer, isCorrect: boolean): 
     requeued: requeue ? [...s.requeued, id] : s.requeued,
     firstAnswers: id in s.firstAnswers ? s.firstAnswers : { ...s.firstAnswers, [id]: answer },
     fixed: isCorrect && s.requeued.includes(id) ? [...s.fixed, id] : s.fixed,
+    firstCorrect: s.firstCorrect + (isCorrect && !(id in s.firstAnswers) ? 1 : 0),
     streak,
     bestStreak: Math.max(s.bestStreak, streak),
     checked: s.checked + 1,
@@ -89,4 +93,11 @@ export function optionMarks(
   } else return {};
   if (isCorrect) return { [picked]: 'ok' };
   return right ? { [picked]: 'bad', [right]: 'ok' } : { [picked]: 'bad' };
+}
+
+/** Số lượt mỗi chặng; bài dài nghỉ một nhịp sau mỗi chặng. */
+export const STAGE_SIZE = 10;
+
+export function isCheckpoint(s: QuickState): boolean {
+  return !isFinished(s) && s.checked > 0 && s.checked % STAGE_SIZE === 0;
 }

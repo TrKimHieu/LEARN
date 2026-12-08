@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SubmitExerciseInput } from '@learn/contracts';
 import {
   canCheck,
+  isCheckpoint,
   optionMarks,
   currentQuestion,
   isFinished,
@@ -99,5 +100,23 @@ describe('optionMarks', () => {
   });
   it('câu tự luận: không tô', () => {
     expect(optionMarks(short('q', 'x'), { acceptable: ['y'] }, false)).toEqual({});
+  });
+});
+
+describe('isCheckpoint', () => {
+  it('nghỉ sau mỗi 10 lượt, không nghỉ khi đã xong', () => {
+    let s = startQuick(Array.from({ length: 12 }, (_, i) => `q${i}`));
+    for (let i = 0; i < 9; i++) s = recordCheck(s, short(`q${i}`, 'x'), true);
+    expect(isCheckpoint(s)).toBe(false);
+    s = recordCheck(s, short('q9', 'x'), true);
+    expect(isCheckpoint(s)).toBe(true);
+    expect(s.firstCorrect).toBe(10);
+    s = recordCheck(s, short('q10', 'x'), false);
+    expect(s.firstCorrect).toBe(10);
+  });
+  it('bài ≤10 câu không có chặng nghỉ', () => {
+    let s = startQuick(['a']);
+    s = recordCheck(s, short('a', 'x'), true);
+    expect(isCheckpoint(s)).toBe(false);
   });
 });

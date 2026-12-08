@@ -32,6 +32,8 @@ import {
   submissionAnswers,
   type QuickState,
   optionMarks,
+  isCheckpoint,
+  STAGE_SIZE,
 } from './quick-queue';
 
 type Answer = SubmitExerciseInput['answers'][number];
@@ -82,6 +84,11 @@ export function QuickSession({
   const [verdict, setVerdict] = useState<{ answer: Answer; result: CheckResult } | null>(null);
   const [mood, setMood] = useState<MascotState>('listening');
   const [error, setError] = useState<string | null>(null);
+  /** Nghỉ giữa chặng (mỗi STAGE_SIZE lượt) ở bài dài. */
+  const [resting, setResting] = useState(false);
+  useEffect(() => {
+    if (resting) document.getElementById('stage-continue')?.focus();
+  }, [resting]);
   const startedAt = useRef(0);
   /** Chốt khi chấm xong câu cuối; màn lỗi nộp bài không tính vào thời gian. */
   const durationMs = useRef(0);
@@ -157,6 +164,7 @@ export function QuickSession({
       void finish(s);
     } else {
       focusQuestion.current = true;
+      if (isCheckpoint(s)) setResting(true);
     }
   }
 
@@ -178,6 +186,33 @@ export function QuickSession({
         ) : (
           <LoadingState rows={2} label="Đang nộp bài" />
         )}
+      </section>
+    );
+  }
+
+  if (resting) {
+    const stage = state.checked / STAGE_SIZE;
+    return (
+      <section className="mx-auto mt-10 max-w-md text-center" aria-labelledby="stage-title">
+        <Mascot state="celebrate" size={96} className="mx-auto" />
+        <h1 id="stage-title" className="mt-4 font-display text-2xl font-bold text-fg">
+          Xong chặng {stage}
+        </h1>
+        <p className="mt-2 text-sm text-fg-muted tabular-nums">
+          Đúng ngay lần đầu {state.firstCorrect} câu · chuỗi dài nhất {state.bestStreak} · còn{' '}
+          {state.queue.length} lượt
+        </p>
+        <Button
+          id="stage-continue"
+          className="mt-6"
+          onClick={() => {
+            setResting(false);
+            focusQuestion.current = true;
+          }}
+        >
+          Tiếp tục
+          <Icon name="arrow-right" size={16} />
+        </Button>
       </section>
     );
   }
