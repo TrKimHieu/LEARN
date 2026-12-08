@@ -212,7 +212,46 @@ export default function LessonReadPage({
   return (
     <div className={cn('mx-auto', editing ? 'max-w-3xl' : 'max-w-6xl')}>
       <article className="min-w-0 scroll-mt-24">
-        <BackLink href={`/courses/${courseId}`} label="Về khóa học" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackLink href={`/courses/${courseId}`} label="Về khóa học" />
+            {!editing && (
+              <div className="flex items-center gap-1">
+                {!confirmingDelete ? (
+                  <LessonMenu
+                    onPomodoro={
+                      pomodoro.stored && !pomodoro.stored.timer.running ? pomodoro.startFocus : undefined
+                    }
+                    onEdit={startEditing}
+                    onDelete={() => setConfirmingDelete(true)}
+                  />
+                ) : (
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                    role="group"
+                    aria-label="Xác nhận xoá"
+                  >
+                    <span className="text-sm font-semibold text-fg">Xoá bài học này?</span>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => void confirmDelete()}
+                      loading={deleteLesson.isPending}
+                    >
+                      {deleteLesson.isPending ? 'Đang xoá…' : 'Xác nhận xoá'}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmingDelete(false)}
+                      disabled={deleteLesson.isPending}
+                    >
+                      Huỷ
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+        </div>
 
         {/* ------------------------------------------------ đầu bài */}
         <header className="mt-6">
@@ -257,43 +296,6 @@ export default function LessonReadPage({
               </span>
             )}
 
-            {!editing && (
-              <div className="ml-auto flex items-center gap-1">
-                {!confirmingDelete ? (
-                  <LessonMenu
-                    onPomodoro={
-                      pomodoro.stored && !pomodoro.stored.timer.running ? pomodoro.startFocus : undefined
-                    }
-                    onEdit={startEditing}
-                    onDelete={() => setConfirmingDelete(true)}
-                  />
-                ) : (
-                  <div
-                    className="flex flex-wrap items-center gap-2"
-                    role="group"
-                    aria-label="Xác nhận xoá"
-                  >
-                    <span className="text-sm font-semibold text-fg">Xoá bài học này?</span>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => void confirmDelete()}
-                      loading={deleteLesson.isPending}
-                    >
-                      {deleteLesson.isPending ? 'Đang xoá…' : 'Xác nhận xoá'}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setConfirmingDelete(false)}
-                      disabled={deleteLesson.isPending}
-                    >
-                      Huỷ
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </header>
 
