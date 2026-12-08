@@ -312,9 +312,9 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
             </option>
           ))}
         </select>
-        {/* Việc của người soạn nội dung — `secondary`, không tranh với nút học. */}
+        {/* Chưa có bài mà tài liệu đã sẵn sàng: đây là việc chính. Có bài rồi thì nhường nút học. */}
         <Button
-          variant="secondary"
+          variant={hasExtractedDoc && lessonList.length === 0 ? 'primary' : 'secondary'}
           size="sm"
           onClick={requestGenerate}
           loading={generateLessons.isPending}
@@ -497,7 +497,11 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         </section>
 
         {/* ----------------------------------------------------- tài liệu */}
-        <section aria-labelledby="docs-title" className="min-w-0">
+        <section
+          id="tai-lieu"
+          aria-labelledby="docs-title"
+          className={cn('min-w-0 scroll-mt-24', docCount === 0 && !documents.isLoading && 'order-first')}
+        >
           <h2 id="docs-title" className="font-display text-lg font-semibold">
             <button
               type="button"
