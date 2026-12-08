@@ -10,6 +10,20 @@
 
 const RTF = new Intl.RelativeTimeFormat('vi', { numeric: 'auto' });
 
+const DATE = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' });
+const DATE_TIME = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'medium' });
+const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
+
+/** "19/9/2026". */
+export const formatDate = (iso: string | Date) => DATE.format(new Date(iso));
+/** "10:22:35 19/9/2026". */
+export const formatDateTime = (iso: string | Date) => DATE_TIME.format(new Date(iso));
+const TIME = new Intl.DateTimeFormat('vi-VN', { timeStyle: 'medium' });
+/** "10:22:35". */
+export const formatTime = (iso: string | Date) => TIME.format(new Date(iso));
+/** "$0.0123". */
+export const formatUsd = (n: number) => USD.format(n);
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;

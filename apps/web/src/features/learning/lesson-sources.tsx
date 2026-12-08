@@ -122,9 +122,9 @@ export function LessonSources({
           </InlineError>
         )}
         {open && sources.data && list.length === 0 && (
-          // Có thể xảy ra thật: tài liệu nguồn đã bị xoá khỏi khoá học sau khi sinh bài.
+          // Có thể xảy ra thật: tài liệu nguồn đã bị xóa khỏi khoá học sau khi sinh bài.
           <p className="rounded-control border border-dashed border-line px-4 py-3 text-sm text-fg-subtle">
-            Không còn đoạn nguồn nào. Tài liệu gốc có thể đã bị xoá khỏi khóa học.
+            Không còn đoạn nguồn nào. Tài liệu gốc có thể đã bị xóa khỏi khóa học.
           </p>
         )}
         {list.length > 0 && (

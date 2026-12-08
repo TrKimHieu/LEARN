@@ -43,10 +43,10 @@ const SECTIONS: { title: string; items: string[] }[] = [
     ],
   },
   {
-    title: 'Quyền của bạn và xoá tài khoản',
+    title: 'Quyền của bạn và xóa tài khoản',
     items: [
       'Bạn xem và sửa thông tin tài khoản trong mục Cài đặt.',
-      'Bạn xoá tài khoản ngay trong ứng dụng: Cài đặt → Xoá tài khoản. Tài khoản bị khoá ngay, thông tin cá nhân (email, tên) bị xoá, mọi phiên đăng nhập bị thu hồi; nội dung học tập không còn truy cập được.',
+      'Bạn xóa tài khoản ngay trong ứng dụng: Cài đặt → Xóa tài khoản. Tài khoản bị khoá ngay, thông tin cá nhân (email, tên) bị xóa, mọi phiên đăng nhập bị thu hồi; nội dung học tập không còn truy cập được.',
     ],
   },
   {

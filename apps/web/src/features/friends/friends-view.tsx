@@ -36,7 +36,7 @@ import { parseInvite } from './invite';
 export function FriendsView() {
   const friends = useFriends();
   const board = useLeaderboard();
-  const header = <PageHeader title="Bạn học" backLink={{ href: '/dashboard', label: 'Học' }} />;
+  const header = <PageHeader title="Bạn học" />;
 
   if (isFriendsUnavailable(friends.error)) {
     return (
@@ -305,7 +305,7 @@ function FriendList({ friends }: { friends: Friend[] }) {
                   loading={remove.isPending}
                   onClick={() => remove.mutate(f.userId, { onSettled: () => setConfirming(null) })}
                 >
-                  Xoá bạn
+                  Xóa bạn
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>
                   Giữ
@@ -318,7 +318,7 @@ function FriendList({ friends }: { friends: Friend[] }) {
                 </span>
                 <IconButton
                   icon="x"
-                  label={`Xoá ${f.displayName} khỏi bạn học`}
+                  label={`Xóa ${f.displayName} khỏi bạn học`}
                   size="sm"
                   onClick={() => setConfirming(f.userId)}
                 />

@@ -19,7 +19,7 @@ export function LoadingState({
   rows = 3,
   variant = 'card',
   className,
-  label = 'Đang tải',
+  label = 'Đang tải…',
 }: {
   rows?: number;
   variant?: 'card' | 'list' | 'text';

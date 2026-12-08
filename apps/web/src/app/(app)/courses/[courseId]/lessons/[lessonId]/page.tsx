@@ -186,7 +186,7 @@ export default function LessonReadPage({
         <EmptyState
           className="mt-6"
           title="Không tìm thấy bài học"
-          description="Bài học này không tồn tại hoặc đã bị xoá."
+          description="Bài học này không tồn tại hoặc đã bị xóa."
         />
       </>
     );
@@ -228,16 +228,16 @@ export default function LessonReadPage({
                   <div
                     className="flex flex-wrap items-center gap-2"
                     role="group"
-                    aria-label="Xác nhận xoá"
+                    aria-label="Xác nhận xóa"
                   >
-                    <span className="text-sm font-semibold text-fg">Xoá bài học này?</span>
+                    <span className="text-sm font-semibold text-fg">Xóa bài học này?</span>
                     <Button
                       variant="danger"
                       size="sm"
                       onClick={() => void confirmDelete()}
                       loading={deleteLesson.isPending}
                     >
-                      {deleteLesson.isPending ? 'Đang xoá…' : 'Xác nhận xoá'}
+                      {deleteLesson.isPending ? 'Đang xóa…' : 'Xác nhận xóa'}
                     </Button>
                     <Button
                       variant="ghost"
@@ -310,7 +310,7 @@ export default function LessonReadPage({
 
         {Boolean(deleteError) && (
           <InlineError className="mt-4">
-            {errorText(deleteError, 'Không xoá được, vui lòng thử lại.')}
+            {errorText(deleteError, 'Không xóa được, vui lòng thử lại.')}
           </InlineError>
         )}
 
@@ -445,7 +445,7 @@ export default function LessonReadPage({
 }
 
 
-/** Menu "…" gom Pomodoro, Sửa, Xoá (spec 2026-12-08 mục 4). Escape đóng và trả focus về nút. */
+/** Menu "…" gom Pomodoro, Sửa, Xóa (spec 2026-12-08 mục 4). Escape đóng và trả focus về nút. */
 function LessonMenu({
   onPomodoro,
   onEdit,
@@ -520,7 +520,7 @@ function LessonMenu({
             onClick={pick(onDelete)}
           >
             <Icon name="trash" size={15} />
-            Xoá
+            Xóa
           </button>
         </div>
       )}

@@ -404,7 +404,7 @@ function CardRow({
               loading={remove.isPending}
               onClick={() => remove.mutate(card.id)}
             >
-              Xác nhận xoá
+              Xác nhận xóa
             </Button>
             <Button size="sm" className="max-md:h-11" variant="secondary" onClick={() => setConfirming(false)}>
               Huỷ
@@ -418,21 +418,21 @@ function CardRow({
             </Button>
             <Button size="sm" className="max-md:h-11" variant="ghost" onClick={() => setConfirming(true)}>
               <Icon name="trash" size={15} />
-              Xoá
+              Xóa
             </Button>
           </>
         )}
       </div>
       {remove.isError && (
         <InlineError className="md:col-span-3">
-          {errorText(remove.error, 'Không xoá được thẻ, vui lòng thử lại.')}
+          {errorText(remove.error, 'Không xóa được thẻ, vui lòng thử lại.')}
         </InlineError>
       )}
     </Card>
   );
 }
 
-/** Xoá bộ thẻ ở cuối trang (spec mục 5): hành động phá huỷ không đứng cạnh nút Ôn tập. */
+/** Xóa bộ thẻ ở cuối trang (spec mục 5): hành động phá huỷ không đứng cạnh nút Ôn tập. */
 function DeleteDeck({ deck }: { deck: DeckSummary }) {
   const router = useRouter();
   const remove = useDeleteDeck(deck.id);
@@ -452,7 +452,7 @@ function DeleteDeck({ deck }: { deck: DeckSummary }) {
         {confirming ? (
           <div role="alert" className="max-w-xl text-sm">
             <p className="font-medium">
-              Xoá bộ thẻ &quot;<UserText>{deck.title}</UserText>&quot;?
+              Xóa bộ thẻ &quot;<UserText>{deck.title}</UserText>&quot;?
             </p>
             <p className="mt-1 text-fg-subtle">
               Các thẻ và lịch ôn trong bộ sẽ mất, không khôi phục được.
@@ -464,7 +464,7 @@ function DeleteDeck({ deck }: { deck: DeckSummary }) {
                 loading={remove.isPending}
                 onClick={() => void confirmDelete()}
               >
-                Xác nhận xoá
+                Xác nhận xóa
               </Button>
               <Button size="sm" className="max-md:h-11" variant="secondary" onClick={() => setConfirming(false)}>
                 Huỷ
@@ -474,12 +474,12 @@ function DeleteDeck({ deck }: { deck: DeckSummary }) {
         ) : (
           <Button size="sm" variant="ghost" className="max-md:h-11 text-bad" onClick={() => setConfirming(true)}>
             <Icon name="trash" size={15} />
-            Xoá bộ thẻ
+            Xóa bộ thẻ
           </Button>
         )}
         {remove.isError && (
           <InlineError className="mt-3">
-            {errorText(remove.error, 'Không xoá được bộ thẻ, vui lòng thử lại.')}
+            {errorText(remove.error, 'Không xóa được bộ thẻ, vui lòng thử lại.')}
           </InlineError>
         )}
       </div>

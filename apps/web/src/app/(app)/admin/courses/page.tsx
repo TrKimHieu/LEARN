@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDate } from '@/lib/format';
 import { useAdminCourses } from '@/features/admin/admin-api';
 import { StatusChip } from '@/features/admin/status-chip';
 import {
@@ -101,7 +102,7 @@ export default function AdminCoursesPage() {
                       {c.lessonCount}
                     </Td>
                     <Td className="whitespace-nowrap text-fg-subtle">
-                      {new Date(c.updatedAt).toLocaleDateString('vi-VN')}
+                      {formatDate(c.updatedAt)}
                     </Td>
                   </tr>
                 ))}

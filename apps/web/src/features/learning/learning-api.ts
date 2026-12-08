@@ -87,7 +87,7 @@ export function useReorderLessons(courseId: string) {
   });
 }
 
-/** Xoá Lesson — HANDBOOK §7.2 `DELETE /lessons/:id`. */
+/** Xóa Lesson — HANDBOOK §7.2 `DELETE /lessons/:id`. */
 export function useDeleteLesson(courseId: string) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDate } from '@/lib/format';
 import { useAdminSubscriptions } from '@/features/admin/admin-api';
 import { StatusChip } from '@/features/admin/status-chip';
 import {
@@ -65,7 +66,7 @@ export default function AdminSubscriptionsPage() {
                     </Td>
                     <Td className="whitespace-nowrap text-fg-subtle">
                       {s.currentPeriodEnd
-                        ? new Date(s.currentPeriodEnd).toLocaleDateString('vi-VN')
+                        ? formatDate(s.currentPeriodEnd)
                         : 'Không có'}
                     </Td>
                   </tr>
