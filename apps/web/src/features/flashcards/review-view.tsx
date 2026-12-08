@@ -247,6 +247,7 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
         />
       </div>
 
+      <ReviewTally grades={session.grades} />
       <div className="overflow-x-clip py-2">
         <SwipeCard
           key={card.id}
@@ -351,4 +352,22 @@ function ReviewKeys({ onFlip, onPick }: { onFlip: () => void; onPick: (side: Swi
     return () => document.removeEventListener('keydown', onKey);
   }, [onFlip, onPick]);
   return null;
+}
+
+/** Bộ đếm trong phiên: trái chưa thuộc (đỏ), phải thuộc (xanh), cùng phía với hướng vuốt. */
+function ReviewTally({ grades }: { grades: readonly Grade[] }) {
+  const again = grades.filter((g) => g === 'AGAIN').length;
+  const known = grades.length - again;
+  return (
+    <div className="mx-auto mb-3 flex max-w-xl items-center justify-between text-sm font-semibold tabular-nums">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-bad-line bg-bad-soft px-3 py-1 text-bad">
+        <Icon name="arrow-left" size={14} />
+        Chưa thuộc {again}
+      </span>
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-ok-line bg-ok-soft px-3 py-1 text-ok">
+        Thuộc {known}
+        <Icon name="arrow-right" size={14} />
+      </span>
+    </div>
+  );
 }
