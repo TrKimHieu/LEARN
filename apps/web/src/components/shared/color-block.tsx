@@ -4,6 +4,13 @@ import { cn } from '@/components/ui/cn';
 
 export type BlockTone = 'brand' | 'amber';
 
+export const COURSE_TONES: readonly BlockTone[] = ['brand', 'amber'];
+
+/** Giữ cùng một màu khóa học giữa danh sách `/courses` và trang chi tiết `/courses/[id]`. */
+export function courseTone(index: number): BlockTone {
+  return COURSE_TONES[((index % COURSE_TONES.length) + COURSE_TONES.length) % COURSE_TONES.length]!;
+}
+
 /** Mỗi tông có sẵn chữ đạt tương phản: xanh dương 5.0:1, amber 11.2:1. */
 const TONE: Record<BlockTone, string> = {
   brand: 'bg-brand text-on-brand',

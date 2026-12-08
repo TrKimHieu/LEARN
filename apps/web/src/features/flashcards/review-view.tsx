@@ -360,14 +360,14 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
       {canUndo && (
         <div
           role="status"
-          className="fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex w-fit items-center gap-3 rounded-full bg-block-ink px-4 py-2 text-sm text-white shadow-overlay lg:bottom-6"
+          className="fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex w-fit items-center gap-3 rounded-full bg-block-ink px-4 py-2 text-sm text-white shadow-overlay md:bottom-6"
         >
           Đã chấm thẻ vừa rồi
           <button
             type="button"
             onClick={undo}
             aria-keyshortcuts="Z"
-            className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-semibold text-brand-soft underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+            className="inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 py-1 font-semibold text-amber underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
           >
             <Icon name="retry" size={14} />
             Hoàn tác

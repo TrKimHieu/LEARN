@@ -113,7 +113,12 @@ export function Select({
     <div className={cn('relative', className)}>
       <select
         aria-invalid={invalid || undefined}
-        className={controlClass(invalid, 'h-11 cursor-pointer appearance-none pr-10')}
+        // Tên dài (vd tên khóa học) giữ một dòng và cắt `…`; tắt hẳn mũi tên gốc ở mọi engine
+        // (có trình duyệt vẫn vẽ ▼ khi chỉ có `appearance: none`) để chỉ còn chevron bên dưới.
+        className={controlClass(
+          invalid,
+          'h-11 cursor-pointer appearance-none truncate whitespace-nowrap pr-10 [-moz-appearance:none] [-webkit-appearance:none] [&::-ms-expand]:hidden [&::picker-icon]:hidden',
+        )}
         {...rest}
       >
         {children}
@@ -129,7 +134,7 @@ export function Select({
 
 /**
  * Ô mật khẩu có nút hiện/ẩn (NN/g — "Stop Password Masking"). Nút nằm ngoài `<label>`,
- * nhãn đổi theo trạng thái, `aria-pressed` cho công tắc hai trạng thái, vùng bấm 32px.
+ * nhãn đổi theo trạng thái, `aria-pressed` cho công tắc hai trạng thái, vùng bấm 44px trên mobile, 32px từ `md`.
  */
 export function PasswordInput({
   invalid = false,
@@ -154,7 +159,7 @@ export function PasswordInput({
         onClick={() => setVisible((v) => !v)}
         aria-pressed={visible}
         aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-        className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-fg-subtle hover:bg-muted hover:text-fg focus-ring-tight"
+        className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-control text-fg-subtle hover:bg-muted hover:text-fg focus-ring-tight md:right-1.5 md:size-8 md:rounded-md"
       >
         <Icon name={visible ? 'eye-off' : 'eye'} size={18} />
       </button>

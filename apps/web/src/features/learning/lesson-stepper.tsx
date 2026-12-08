@@ -15,8 +15,7 @@ import {
   stripTitleHeading,
 } from './lesson-steps';
 import { QuickQuestion } from './quick-question';
-import { StepToc } from './step-toc';
-import { STICKY_MASK } from './question-card';
+import { MobileStepToc, StepToc } from './step-toc';
 
 type Question = ExerciseRead['questions'][number];
 
@@ -126,6 +125,15 @@ export function LessonStepper({
             label={`Bước ${index + 1} trên ${sequence.length}`}
             size="xs"
           />
+          {steps.length > 1 && (
+            <MobileStepToc
+              steps={steps}
+              sequence={sequence}
+              current={index}
+              lessonTitle={lessonTitle}
+              onSelect={goTo}
+            />
+          )}
         </div>
 
         <div ref={container} tabIndex={-1} className="mt-8 outline-none">
@@ -134,8 +142,8 @@ export function LessonStepper({
 
         {last && sources}
 
-        {/* --------------------------------- thanh hành động dính đáy */}
-        <div className={`sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-10 mt-12 lg:bottom-4 ${STICKY_MASK}`}>
+        {/* Điện thoại để thanh điều hướng theo dòng chảy dưới nội dung để không đè chữ và không chồng lên dock; từ `md` (không còn dock) mới dính đáy. */}
+        <div className="mt-10 md:sticky md:bottom-4 md:z-10 md:mt-12 md:after:pointer-events-none md:after:absolute md:after:inset-x-0 md:after:top-full md:after:h-4 md:after:bg-app">
           <div className="flex items-center gap-2 rounded-card border border-line bg-panel p-2 shadow-overlay">
             {index > 0 && (
               <Button variant="ghost" size="sm" onClick={() => goTo(index - 1)}>

@@ -6,7 +6,12 @@ import { use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DOCUMENT_ACCEPT, type DocumentList } from '@learn/contracts';
-import { useCourse, useCourseDocuments, useDeleteCourse } from '@/features/courses/courses-api';
+import {
+  useCourse,
+  useCourseDocuments,
+  useCourses,
+  useDeleteCourse,
+} from '@/features/courses/courses-api';
 import {
   useDeleteDocument,
   useUploadDocument,
@@ -22,7 +27,7 @@ import { AiJobProgress } from '@/features/ai/ai-job-progress';
 import { LessonList } from '@/features/learning/lesson-list';
 import { docsStartOpen } from '@/features/courses/docs-disclosure';
 import { QuotaNotice } from '@/components/shared/quota-notice';
-import { ColorBlock } from '@/components/shared/color-block';
+import { ColorBlock, courseTone } from '@/components/shared/color-block';
 import { Mascot } from '@/components/shared/mascot';
 import {
   BackLink,
@@ -78,6 +83,9 @@ function docTone(status: string) {
 export default function CourseDetailPage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = use(params);
   const course = useCourse(courseId);
+  const allCourses = useCourses();
+  const courseIndex = allCourses.data?.courses.findIndex((c) => c.id === courseId) ?? -1;
+  const heroTone = courseIndex >= 0 ? courseTone(courseIndex) : 'brand';
   const documents = useCourseDocuments(courseId);
   const upload = useUploadDocument(courseId);
   const lessons = useLessons(courseId);
@@ -94,6 +102,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
   const [startedJobId, setStartedJobId] = useState<string | null>(null);
   const [generateError, setGenerateError] = useState<unknown>(null);
   const [reorderError, setReorderError] = useState<unknown>(null);
+  const [sortingLessons, setSortingLessons] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>('MEDIUM');
 
   const [confirmingGenerate, setConfirmingGenerate] = useState(false);
@@ -368,7 +377,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
       <BackLink href="/courses" label="Khóa học" />
 
       {/* ------------------------------------------------ đầu trang */}
-      <ColorBlock tone="amber" softOnDesktop className="mt-4 flex items-center gap-4 p-6">
+      <ColorBlock tone={heroTone} softOnDesktop className="mt-4 flex items-center gap-4 p-6">
         <header className="min-w-0 flex-1">
           <h1 className="line-clamp-3 pr-20 font-display text-[1.75rem] font-bold leading-tight md:pr-0 md:text-[2rem]">
             <UserText>{course.data.title}</UserText>
@@ -449,7 +458,24 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
       <div className="mt-8 grid max-w-3xl grid-cols-1 gap-12">
         {/* ----------------------------------------------------- lộ trình */}
         <section aria-labelledby="path-title" className="min-w-0">
-          <SectionTitle id="path-title">Lộ trình bài học</SectionTitle>
+          <SectionTitle
+            id="path-title"
+            action={
+              !activeJobId && lessonList.length > 1 ? (
+                <button
+                  type="button"
+                  aria-pressed={sortingLessons}
+                  onClick={() => setSortingLessons((on) => !on)}
+                  className="-my-2 inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-accent focus-ring md:hidden"
+                >
+                  <Icon name={sortingLessons ? 'check' : 'layers'} size={16} />
+                  {sortingLessons ? 'Xong' : 'Sắp xếp'}
+                </button>
+              ) : undefined
+            }
+          >
+            Lộ trình bài học
+          </SectionTitle>
 
           {/* Chưa có bài: sinh bài là việc duy nhất tiếp theo, nên đặt lên đầu. */}
           {lessons.data && lessonList.length === 0 && generateBlock}
@@ -490,6 +516,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
               courseId={courseId}
               onMove={(i, d) => void moveLesson(i, d)}
               reordering={reorderLessons.isPending}
+              sorting={sortingLessons}
             />
           )}
 

@@ -61,7 +61,7 @@ export function ForgotPasswordView() {
         </p>
         <Link
           href="/login"
-          className="mt-6 inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring"
+          className="mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring md:min-h-0"
         >
           <Icon name="arrow-left" size={16} />
           Quay lại đăng nhập
@@ -98,13 +98,14 @@ export function ForgotPasswordView() {
 
         <Button type="submit" fullWidth size="lg" loading={submitting}>
           {submitting ? 'Đang gửi…' : 'Gửi đường dẫn đặt lại'}
+          {!submitting && <Icon name="arrow-right" size={18} />}
         </Button>
 
         <p className="pt-2 text-center text-sm text-fg-subtle">
           Nhớ ra mật khẩu rồi?{' '}
           <Link
             href="/login"
-            className="rounded-md font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring"
+            className="-my-2 inline-flex min-h-11 items-center rounded-md font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring md:my-0 md:min-h-0"
           >
             Đăng nhập
           </Link>

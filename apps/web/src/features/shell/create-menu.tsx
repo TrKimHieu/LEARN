@@ -14,6 +14,9 @@ const ITEM =
 /** Menu '＋ Tạo': disclosure như `user-menu.tsx`. `bar` ở thanh trên (Website), `dock` ở dock điện thoại. */
 export function CreateMenu({ variant }: { variant: 'bar' | 'dock' | 'side' }) {
   const [open, setOpen] = useState(false);
+  // Sidebar cuộn dọc (`overflow-y-auto`) nên cắt mọi thứ tràn ngang: menu `side` dùng `fixed`
+  // theo vị trí nút để nổi ra ngoài sidebar, không sinh thanh cuộn ngang.
+  const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -31,13 +34,26 @@ export function CreateMenu({ variant }: { variant: 'bar' | 'dock' | 'side' }) {
         buttonRef.current?.focus();
       }
     };
+    const onResize = () => setOpen(false);
     document.addEventListener('pointerdown', onPointer);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', onResize, true);
     return () => {
       document.removeEventListener('pointerdown', onPointer);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onResize, true);
     };
   }, [open]);
+
+  const toggle = () => {
+    if (!open && side && buttonRef.current) {
+      const r = buttonRef.current.getBoundingClientRect();
+      setAnchor({ top: r.bottom + 8, left: r.left });
+    }
+    setOpen((v) => !v);
+  };
 
   return (
     <div ref={rootRef} className={cn('relative', !dock && 'hidden md:block')}>
@@ -48,7 +64,7 @@ export function CreateMenu({ variant }: { variant: 'bar' | 'dock' | 'side' }) {
         aria-controls={panelId}
         aria-label={dock ? 'Tạo' : undefined}
         title={side ? 'Tạo' : undefined}
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         className={
           dock
             ? 'grid size-14 cursor-pointer place-items-center rounded-full bg-brand text-on-brand focus-ring-dark'
@@ -73,13 +89,14 @@ export function CreateMenu({ variant }: { variant: 'bar' | 'dock' | 'side' }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: 0.1 } }}
             transition={{ duration: 0.15 }}
+            style={side && anchor ? { top: anchor.top, left: anchor.left } : undefined}
             className={cn(
-              'absolute z-50 w-64 max-w-[calc(100vw-1rem)] rounded-card border border-line bg-panel p-1.5 shadow-overlay',
+              'z-50 w-64 max-w-[calc(100vw-1rem)] rounded-card border border-line bg-panel p-1.5 shadow-overlay',
               dock
-                ? 'bottom-[4.5rem] left-1/2 -translate-x-1/2'
+                ? 'absolute bottom-[4.5rem] left-1/2 -translate-x-1/2'
                 : side
-                  ? 'left-0 top-12'
-                  : 'right-0 top-11',
+                  ? 'fixed'
+                  : 'absolute right-0 top-11',
             )}
           >
             {CREATE_ITEMS.map((item) => (

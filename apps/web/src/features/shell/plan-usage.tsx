@@ -46,7 +46,7 @@ export function PlanUsage({ onNavigate }: { onNavigate?: () => void }) {
         <Link
           href="/pricing"
           onClick={onNavigate}
-          className="rounded-md text-xs font-medium text-accent underline underline-offset-2 hover:no-underline focus-ring"
+          className="-my-2 inline-flex min-h-11 items-center rounded-md text-xs font-medium text-accent underline underline-offset-2 hover:no-underline focus-ring md:my-0 md:min-h-0"
         >
           Quản lý gói
         </Link>

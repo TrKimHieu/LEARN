@@ -54,21 +54,25 @@ export function LessonList({
   courseId,
   onMove,
   reordering,
+  sorting: controlledSorting,
 }: {
   lessons: LessonSummary[];
   courseId: string;
   onMove: (index: number, direction: -1 | 1) => void;
   reordering: boolean;
+  /** Khi cha truyền `sorting`, nút bật/tắt nằm cùng hàng tiêu đề mục ở cha. */
+  sorting?: boolean;
 }) {
-  const [sorting, setSorting] = useState(false);
+  const [internalSorting, setInternalSorting] = useState(false);
+  const sorting = controlledSorting ?? internalSorting;
   return (
     <>
-      {lessons.length > 1 && (
+      {controlledSorting === undefined && lessons.length > 1 && (
         <div className="mb-2 flex justify-end md:hidden">
           <button
             type="button"
             aria-pressed={sorting}
-            onClick={() => setSorting((on) => !on)}
+            onClick={() => setInternalSorting((on) => !on)}
             className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-accent focus-ring"
           >
             <Icon name={sorting ? 'check' : 'layers'} size={16} />

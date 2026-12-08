@@ -40,11 +40,11 @@ export function correctOptionId(correctAnswer: unknown): string | null {
   return typeof c.optionId === 'string' ? c.optionId : null;
 }
 
-/** Thanh hành động dính đáy — nằm trên thanh tab mobile, sát đáy từ `lg`. */
+/** Thanh hành động dính đáy — nằm trên thanh tab mobile, sát đáy từ `md` (khi dock ẩn). */
 /** Dải nền lấp khe giữa thanh dính và đáy màn hình, để chữ cuộn bên dưới không lộ ra. */
 export const STICKY_MASK =
-  'after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[calc(5.25rem+env(safe-area-inset-bottom,0px))] after:bg-app lg:after:h-4';
-export const STICKY_BAR = `sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-10 mt-8 lg:bottom-4 ${STICKY_MASK}`;
+  'after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[calc(5.25rem+env(safe-area-inset-bottom,0px))] after:bg-app md:after:h-4';
+export const STICKY_BAR = `sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-10 mt-8 md:bottom-4 ${STICKY_MASK}`;
 export const STICKY_PANEL =
   'flex items-center gap-4 rounded-card border border-line bg-panel shadow-overlay';
 
