@@ -175,7 +175,7 @@ function taskView(task: TodayTask): {
   }
 }
 
-function TaskRow({ task, done }: { task: TodayTask; done: boolean }) {
+export function TaskRow({ task, done }: { task: TodayTask; done: boolean }) {
   const v = taskView(task);
   return (
     <div className="flex items-center gap-3 px-4 py-3 sm:px-5">

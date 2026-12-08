@@ -35,7 +35,7 @@ const ITEM =
  * về nút) hoặc bấm ra ngoài. Gói/hạn mức và chọn giao diện ở đây thay vì chiếm chỗ cố
  * định trên màn — xem khi cần, không nhìn thấy mọi lúc.
  */
-export function UserMenu() {
+export function UserMenu({ placement = 'down' }: { placement?: 'down' | 'up' }) {
   const { user, logout, logoutAll } = useAuth();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -90,7 +90,10 @@ export function UserMenu() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -2, transition: { duration: 0.1 } }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-[3.25rem] md:top-12 z-50 w-72 rounded-card border border-line bg-panel p-1.5 shadow-overlay"
+            className={cn(
+              'absolute z-50 w-72 rounded-card border border-line bg-panel p-1.5 shadow-overlay',
+              placement === 'up' ? 'bottom-12 left-0' : 'right-0 top-[3.25rem] md:top-12',
+            )}
           >
             <div className="px-2.5 pb-3 pt-2">
               <p className="truncate text-sm font-semibold text-fg">
