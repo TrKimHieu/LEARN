@@ -1,6 +1,7 @@
 'use client';
 
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
+import { LessonSources } from '@/features/learning/lesson-sources';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -250,6 +251,10 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
             <p className="whitespace-pre-wrap border-t border-line pt-5 text-lg leading-relaxed text-fg-muted">
               <UserText full>{card.back}</UserText>
             </p>
+            {/* Chỉ sau khi lật: đoạn tài liệu chứa đáp án (spec mục 6, cách nhanh: nguồn của cả bài). */}
+            {card.kind === 'question' && card.courseId && card.lessonId && (
+              <LessonSources key={card.id} courseId={card.courseId} lessonId={card.lessonId} className="-mt-2" />
+            )}
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               {GRADES.map(({ grade, label }, i) => {
                 const hint = gradeHint(card.sm, grade);

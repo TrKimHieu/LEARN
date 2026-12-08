@@ -120,7 +120,8 @@ export default tseslint.config(
             // `home`: popup nhắc học khi mở web gắn vào khung app.
             shell: ['auth', 'settings', 'flashcards', 'home'],
             // `feedback` là lớp hỏi ý kiến dùng chung, mọi tính năng được đặt thẻ hỏi của nó.
-            flashcards: ['feedback'],
+            // `learning`: màn ôn hiện đoạn tài liệu gốc của câu bài tập (`LessonSources`).
+            flashcards: ['feedback', 'learning'],
             // Màn Học gom việc hôm nay từ dữ liệu học và thẻ đến hạn.
             home: ['learning', 'flashcards'],
             // Trang giá công khai: hook gói (`settings`), trạng thái đăng nhập (`auth`), tên thương hiệu (`shell`).
