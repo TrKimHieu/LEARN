@@ -93,19 +93,21 @@ export const dueFlashcardsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
-export const dueFlashcardSchema = flashcardSchema.pick({
-  id: true,
-  deckId: true,
-  front: true,
-  back: true,
-  dueAt: true,
-  intervalDays: true,
-  repetitions: true,
-}).extend({
-  /** Trạng thái SM-2, tùy chọn: máy chủ cũ không trả. */
-  easeFactor: z.number().optional(),
-  lapses: z.number().int().optional(),
-});
+export const dueFlashcardSchema = flashcardSchema
+  .pick({
+    id: true,
+    deckId: true,
+    front: true,
+    back: true,
+    dueAt: true,
+    intervalDays: true,
+    repetitions: true,
+  })
+  .extend({
+    /** Trạng thái SM-2, tùy chọn: máy chủ cũ không trả. */
+    easeFactor: z.number().optional(),
+    lapses: z.number().int().optional(),
+  });
 
 export const dueFlashcardsResponseSchema = z.object({
   cards: z.array(dueFlashcardSchema),

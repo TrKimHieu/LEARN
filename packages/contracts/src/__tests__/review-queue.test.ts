@@ -25,6 +25,8 @@ describe('review queue item', () => {
 
 describe('sm2 từ contracts', () => {
   it('GOOD ở lần lặp 2 cho 15 ngày', () => {
-    expect(sm2({ easeFactor: 2.5, intervalDays: 6, repetitions: 2, lapses: 0 }, 'GOOD').intervalDays).toBe(15);
+    expect(
+      sm2({ easeFactor: 2.5, intervalDays: 6, repetitions: 2, lapses: 0 }, 'GOOD').intervalDays,
+    ).toBe(15);
   });
 });
