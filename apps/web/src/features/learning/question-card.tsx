@@ -3,6 +3,7 @@
 import type { ExerciseRead, SubmitExerciseInput } from '@learn/contracts';
 import { UserText } from '@/components/ui/user-text';
 import { Card, Icon, cn } from '@/components/ui';
+import type { OptionMark } from './quick-queue';
 
 type Answer = SubmitExerciseInput['answers'][number];
 type Question = ExerciseRead['questions'][number];
@@ -52,6 +53,27 @@ const OPTION_ROW =
   'has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:[--edge:var(--brand)] ' +
   'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg';
 
+/** Màu lựa chọn sau khi kiểm tra; `!` để thắng kiểu `has-[:checked]`. */
+const MARK_ROW: Record<OptionMark, string> = {
+  ok: '!border-ok !bg-ok-soft [--edge:var(--ok)]',
+  bad: '!border-bad !bg-bad-soft [--edge:var(--bad)]',
+};
+
+function MarkText({ mark }: { mark: OptionMark | undefined }) {
+  if (!mark) return null;
+  return (
+    <span
+      className={cn(
+        'ml-auto flex shrink-0 items-center gap-1 text-xs font-semibold',
+        mark === 'ok' ? 'text-ok' : 'text-bad',
+      )}
+    >
+      <Icon name={mark === 'ok' ? 'check' : 'x'} size={14} strokeWidth={2.75} />
+      {mark === 'ok' ? 'Đáp án đúng' : 'Bạn chọn'}
+    </span>
+  );
+}
+
 function LetterChip({ children }: { children: React.ReactNode }) {
   return (
     <span className="grid size-8 shrink-0 place-items-center rounded-md border border-line-strong bg-panel text-xs font-semibold text-fg-muted transition-colors duration-200 group-has-[:checked]/opt:border-fg group-has-[:checked]/opt:bg-fg group-has-[:checked]/opt:text-panel">
@@ -66,6 +88,7 @@ export function QuestionCard({
   value,
   onChange,
   missing = false,
+  marks,
 }: {
   /** Bỏ trống thì không đánh số (câu hỏi nhanh chỉ có một câu). */
   index?: number;
@@ -74,6 +97,8 @@ export function QuestionCard({
   onChange: (a: Answer) => void;
   /** Bị bỏ trống khi người dùng bấm Nộp bài — đánh dấu ngay tại chỗ. */
   missing?: boolean;
+  /** Sau khi kiểm tra: tô lựa chọn đúng/sai (khoá optionId, hoặc 'true'/'false'). */
+  marks?: Record<string, OptionMark>;
 }) {
   const promptId = `prompt-${question.id}`;
   return (
@@ -106,7 +131,10 @@ export function QuestionCard({
       {question.type === 'MULTIPLE_CHOICE' && (
         <div role="radiogroup" aria-labelledby={promptId} className="mt-4 space-y-2">
           {question.options.map((opt) => (
-            <label key={opt.id} className={OPTION_ROW}>
+            <label
+              key={opt.id}
+              className={cn(OPTION_ROW, marks?.[opt.id] && MARK_ROW[marks[opt.id]!])}
+            >
               <input
                 type="radio"
                 name={question.id}
@@ -120,6 +148,7 @@ export function QuestionCard({
               <span className="text-fg">
                 <UserText full>{opt.content}</UserText>
               </span>
+              <MarkText mark={marks?.[opt.id]} />
             </label>
           ))}
         </div>
@@ -128,7 +157,14 @@ export function QuestionCard({
       {question.type === 'TRUE_FALSE' && (
         <div role="radiogroup" aria-labelledby={promptId} className="mt-4 grid grid-cols-2 gap-2">
           {[true, false].map((v) => (
-            <label key={String(v)} className={cn(OPTION_ROW, 'justify-center font-semibold')}>
+            <label
+              key={String(v)}
+              className={cn(
+                OPTION_ROW,
+                'justify-center font-semibold',
+                marks?.[String(v)] && MARK_ROW[marks[String(v)]!],
+              )}
+            >
               <input
                 type="radio"
                 name={question.id}
@@ -138,6 +174,11 @@ export function QuestionCard({
               />
               <Icon name={v ? 'check' : 'x'} size={16} className="text-fg-subtle" />
               <span className="text-fg">{v ? 'Đúng' : 'Sai'}</span>
+              {marks?.[String(v)] && (
+                <span className="sr-only">
+                  {marks[String(v)] === 'ok' ? ', đáp án đúng' : ', bạn chọn'}
+                </span>
+              )}
             </label>
           ))}
         </div>

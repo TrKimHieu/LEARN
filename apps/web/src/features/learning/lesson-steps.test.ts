@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  stripTitleHeading,
   buildSequence,
   clampStep,
   eligibleQuizIds,
@@ -95,5 +96,14 @@ describe('clampStep', () => {
     expect(clampStep('3', 5)).toBe(3);
     expect(clampStep('99', 5)).toBe(4);
     expect(clampStep('3', 0)).toBe(0);
+  });
+});
+
+describe('stripTitleHeading', () => {
+  it('bỏ tiêu đề đầu trùng tên bài', () => {
+    expect(stripTitleHeading('\n# Biên soạn: ThS. A\n\nNội dung', 'Biên soạn: ThS. A')).toBe('\nNội dung');
+  });
+  it('giữ tiêu đề khác tên bài', () => {
+    expect(stripTitleHeading('## Phần 1\nx', 'Bài 1')).toBe('## Phần 1\nx');
   });
 });

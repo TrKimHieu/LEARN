@@ -21,6 +21,7 @@ import type {
   ReviewQueueResponse,
   SubmitFlashcardReviewInput,
 } from '@learn/contracts';
+import { defaultDeckTitle } from './draft-target';
 import { apiFetch } from '@/lib/api-client';
 
 /** Một khóa gốc `['decks']` phủ danh sách và chi tiết: đổi thẻ thì số đếm của bộ cũng đổi. */
@@ -48,6 +49,16 @@ export function useCreateDeck() {
     mutationFn: (input: CreateDeckInput) =>
       apiFetch<DeckSummary>('/api/v1/decks', { method: 'POST', body: input }),
     onSuccess: () => client.invalidateQueries({ queryKey: DECKS }),
+  });
+}
+
+/** Gắn bộ vừa tạo từ thẻ nháp vào khoá nguồn (chưa biết `deckId` lúc dựng hook). */
+export function useAttachDeckToCourse() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ deckId, courseId }: { deckId: string; courseId: string }) =>
+      apiFetch<DeckSummary>(`/api/v1/decks/${deckId}`, { method: 'PATCH', body: { courseId } }),
+    onSettled: () => client.invalidateQueries({ queryKey: DECKS }),
   });
 }
 
@@ -268,5 +279,32 @@ export function useAcceptDrafts() {
       }),
     // Thẻ mới đến hạn ngay: số đếm của bộ và điều hướng đổi theo.
     onSuccess: () => client.invalidateQueries({ queryKey: DECKS }),
+  });
+}
+
+/**
+ * Lưu một thẻ vào bộ gắn khoá `courseId` (bộ đầu tiên của khoá); chưa có bộ thì tạo bộ mang tên
+ * khoá. Dùng cho "Lưu thành thẻ" ở câu sai.
+ */
+export function useSaveCardToCourse(courseId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (card: CreateFlashcardInput) => {
+      const { decks } = await client.fetchQuery({
+        queryKey: DECKS,
+        queryFn: () => apiFetch<DeckListResponse>('/api/v1/decks'),
+      });
+      let deckId = decks.find((d) => d.courseId === courseId)?.id;
+      if (!deckId) {
+        const { courses } = await client.fetchQuery({
+          queryKey: ['course-options'],
+          queryFn: () => apiFetch<{ courses: CourseSummary[] }>('/api/v1/workspace'),
+        });
+        const title = defaultDeckTitle(courses.find((c) => c.id === courseId)?.title ?? null);
+        deckId = (await apiFetch<DeckSummary>('/api/v1/decks', { method: 'POST', body: { title, courseId } })).id;
+      }
+      return apiFetch<Flashcard>(`/api/v1/decks/${deckId}/cards`, { method: 'POST', body: card });
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: DECKS }),
   });
 }

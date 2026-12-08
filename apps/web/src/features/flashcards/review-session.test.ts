@@ -7,7 +7,11 @@ import {
   progressLabel,
   reveal,
   startSession,
+  undoLast,
   toSessionCard,
+  gradeHint,
+  queueBreakdown,
+  onlyCourse,
 } from './review-session';
 
 const cards = [
@@ -96,14 +100,21 @@ describe('toSessionCard', () => {
     repetitions: 0,
   };
 
-  it('câu hỏi: mặt trước là đề, ngữ cảnh là Khoá · Bài', () => {
+  it('câu hỏi: mặt trước là đề, nhãn nguồn là Khoá · Bài tập · Bài', () => {
     expect(toSessionCard({ kind: 'question', ...base })).toEqual({
       kind: 'question',
       id: 'q1',
       front: 'Thủ đô?',
       back: 'Hà Nội',
-      context: 'Địa lý · Bài 1',
+      context: 'Địa lý · Bài tập · Bài 1',
+      courseId: 'c1',
+      lessonId: 'l1',
     });
+  });
+
+  it('câu hỏi có đủ trạng thái SM-2 thì giữ lại', () => {
+    const c = toSessionCard({ kind: 'question', ...base, easeFactor: 2.5, lapses: 0 });
+    expect(c.sm).toEqual({ easeFactor: 2.5, intervalDays: 0, repetitions: 0, lapses: 0 });
   });
 
   it('câu hỏi có giải thích thì nối sau đáp án', () => {
@@ -126,8 +137,50 @@ describe('toSessionCard', () => {
       id: 'f1',
       front: 'cat',
       back: 'mèo',
-      context: 'Từ vựng',
+      context: 'Từ vựng · Thẻ',
+      deckId: 'd1',
     });
+  });
+});
+
+const sm = (intervalDays: number, repetitions: number) => ({
+  easeFactor: 2.5,
+  intervalDays,
+  repetitions,
+  lapses: 0,
+});
+
+describe('gradeHint', () => {
+  it('thẻ mới: Tốt và Quên đều 1 ngày', () => {
+    expect(gradeHint(sm(0, 0), 'GOOD')).toBe('1 ngày');
+    expect(gradeHint(sm(0, 0), 'AGAIN')).toBe('1 ngày');
+  });
+  it('lần lặp 2: Tốt cho 15 ngày', () => {
+    expect(gradeHint(sm(6, 2), 'GOOD')).toBe('15 ngày');
+  });
+  it('thiếu trạng thái thì không có gợi ý', () => {
+    expect(gradeHint(undefined, 'GOOD')).toBeNull();
+  });
+});
+
+describe('queueBreakdown', () => {
+  const f = { kind: 'flashcard' as const, id: 'f', front: '', back: '' };
+  const q = { kind: 'question' as const, id: 'q', front: '', back: '' };
+  it('trộn thẻ và câu bài tập', () => {
+    expect(queueBreakdown([...Array(10).fill(f), q, q])).toBe('10 thẻ, 2 câu bài tập');
+  });
+  it('chỉ thẻ', () => {
+    expect(queueBreakdown([f, f, f])).toBe('3 thẻ');
+  });
+  it('phiên ôn một bộ (không có kind) tính là thẻ', () => {
+    expect(queueBreakdown([{ id: 'x', front: '', back: '' }])).toBe('1 thẻ');
+  });
+});
+
+describe('grades trong phiên', () => {
+  it('ghi lại mức đã chấm sau khi máy chủ xác nhận', () => {
+    const s = confirmPending(choose(reveal(startSession([{ id: 'a', front: '', back: '' }])), 'EASY', at, key));
+    expect(s.grades).toEqual(['EASY']);
   });
 });
 
@@ -141,5 +194,42 @@ describe('kind trên lượt chấm', () => {
     expect(first.pending?.kind).toBe('question');
     const second = choose(reveal(confirmPending(first)), 'GOOD', at, key);
     expect(second.pending?.kind).toBe('flashcard');
+  });
+});
+
+describe('onlyCourse', () => {
+  const cards = [
+    { kind: 'question' as const, id: 'q1', front: '', back: '', courseId: 'c1' },
+    { kind: 'question' as const, id: 'q2', front: '', back: '', courseId: 'c2' },
+    { kind: 'flashcard' as const, id: 'f1', front: '', back: '', deckId: 'd1' },
+    { kind: 'flashcard' as const, id: 'f2', front: '', back: '', deckId: 'd2' },
+  ];
+  const deckCourse = new Map<string, string | null>([['d1', 'c1'], ['d2', null]]);
+  it('giữ câu hỏi và thẻ thuộc khoá', () => {
+    expect(onlyCourse(cards, 'c1', deckCourse).map((c) => c.id)).toEqual(['q1', 'f1']);
+  });
+  it('không lọc khi không có khoá', () => {
+    expect(onlyCourse(cards, null, deckCourse)).toHaveLength(4);
+  });
+});
+
+describe('undoLast', () => {
+  it('quay về thẻ vừa chấm, mặt sau, bỏ lượt chấm', () => {
+    const cards = [
+      { id: 'a', front: 'A', back: 'a' },
+      { id: 'b', front: 'B', back: 'b' },
+    ];
+    let s = reveal(startSession(cards));
+    s = confirmPending(choose(s, 'GOOD', new Date(), () => 'k'));
+    const u = undoLast(s);
+    expect(u.index).toBe(0);
+    expect(u.reviewed).toBe(0);
+    expect(u.grades).toEqual([]);
+    expect(u.revealed).toBe(true);
+    expect(u.pending).toBeNull();
+  });
+  it('chưa chấm gì thì giữ nguyên', () => {
+    const s = startSession([{ id: 'a', front: 'A', back: 'a' }]);
+    expect(undoLast(s)).toBe(s);
   });
 });

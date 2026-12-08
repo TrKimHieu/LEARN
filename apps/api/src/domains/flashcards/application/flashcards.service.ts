@@ -161,6 +161,8 @@ export class FlashcardsService {
         dueAt: c.dueAt.toISOString(),
         intervalDays: c.intervalDays,
         repetitions: c.repetitions,
+        easeFactor: c.easeFactor,
+        lapses: c.lapses,
       })),
       dueCount,
       nextDueAt: nextDueAt?.toISOString() ?? null,

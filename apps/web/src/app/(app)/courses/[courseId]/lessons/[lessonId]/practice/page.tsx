@@ -1,5 +1,6 @@
 'use client';
 
+import { SaveCardButton } from '@/features/flashcards/save-card-button';
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import type { FeedbackItem } from '@/features/feedback/feedback-policy';
 import { UserText } from '@/components/ui/user-text';
@@ -211,7 +212,7 @@ function QuickPractice({
           onOpenExercise={onOpenExercise}
           backToLesson={backToLesson}
         />
-        <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
+        <DelayedFeedback lessonId={lessonId} />
       </>
     );
   }
@@ -331,7 +332,7 @@ function ExerciseSession({
           onOpenExercise={onOpenExercise}
           backToLesson={backToLesson}
         />
-        <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
+        <DelayedFeedback lessonId={lessonId} />
       </>
     );
   }
@@ -489,6 +490,16 @@ function ExercisePicker({
 
 /* ----------------------------------------------------------- kết quả */
 
+/** Hỏi cảm nhận sau 1,5 giây, nằm dưới kết quả để không che điểm. */
+function DelayedFeedback({ lessonId }: { lessonId: string }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setShow(true), 1500);
+    return () => window.clearTimeout(t);
+  }, []);
+  return show ? <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} /> : null;
+}
+
 function ResultScreen({
   courseId,
   lessonId,
@@ -568,6 +579,11 @@ function ResultScreen({
                 <p className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-semibold text-fg sm:justify-start">
                   <span>Chuỗi đúng dài nhất {summary.bestStreak}</span>
                   <span>{formatDuration(summary.durationMs)}</span>
+                </p>
+              )}
+              {summary && summary.fixed > 0 && (
+                <p className="mt-1 text-sm font-medium text-ok">
+                  Đã sửa đúng {summary.fixed} câu ở lượt làm lại. Điểm tính theo lần trả lời đầu.
                 </p>
               )}
               <p className="mt-1 max-w-sm text-sm font-medium text-fg-subtle">
@@ -689,6 +705,18 @@ function ResultScreen({
                   </dl>
                 )}
 
+                {!isCorrect && correctText && (
+                  <div className="mt-4">
+                    <SaveCardButton
+                      courseId={courseId}
+                      front={q.prompt}
+                      back={r?.explanation ? `${correctText}
+
+${r.explanation}` : correctText}
+                    />
+                  </div>
+                )}
+
                 {r?.explanation && (
                   <p className="mt-4 flex gap-2 rounded-control border border-accent-line bg-accent-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg-muted">
                     <Icon name="info" size={16} className="mt-0.5 shrink-0 text-accent" />
@@ -702,6 +730,16 @@ function ResultScreen({
           );
         })}
       </ol>
+
+      <p className="mt-6 text-center">
+        <ButtonLink
+          variant="secondary"
+          href={`/decks/generate?course=${courseId}&lesson=${lessonId}`}
+        >
+          <Icon name="layers" size={16} />
+          Tạo thẻ từ bài này
+        </ButtonLink>
+      </p>
 
       <div className={STICKY_BAR}>
         <div className={cn(STICKY_PANEL, 'justify-between p-2 pl-4')}>
@@ -726,13 +764,13 @@ function ResultScreen({
                 <Icon name="arrow-right" size={16} />
               </Button>
             )}
-            {result.passed && !nextExercise && result.lessonCompleted && nextLesson && (
+            {result.passed && !nextExercise && (
               <ButtonLink
-                href={`/courses/${courseId}/lessons/${nextLesson.id}`}
+                href={nextLesson ? `/courses/${courseId}/lessons/${nextLesson.id}` : '/dashboard'}
                 className="min-w-0"
-                aria-label={`Bài học tiếp theo: ${nextLesson.title}`}
+                aria-label={nextLesson ? `Tiếp tục: ${nextLesson.title}` : 'Tiếp tục'}
               >
-                <span className="truncate">Bài học tiếp theo</span>
+                <span className="truncate">Tiếp tục</span>
                 <Icon name="arrow-right" size={16} />
               </ButtonLink>
             )}

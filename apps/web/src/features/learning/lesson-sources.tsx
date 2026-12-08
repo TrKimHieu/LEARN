@@ -73,10 +73,12 @@ export function LessonSources({
   courseId,
   lessonId,
   defaultOpen = false,
+  className = 'mt-12',
 }: {
   courseId: string;
   lessonId: string;
   defaultOpen?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
@@ -87,7 +89,7 @@ export function LessonSources({
     <section
       id={SOURCES_ANCHOR}
       aria-labelledby={`${panelId}-title`}
-      className="mt-12 scroll-mt-24"
+      className={cn(className, 'scroll-mt-24')}
     >
       <div className="flex items-center justify-between gap-4 border-t border-line pt-6">
         <div className="min-w-0">

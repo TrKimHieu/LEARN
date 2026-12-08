@@ -3,7 +3,7 @@
 import type { ExerciseRead } from '@learn/contracts';
 import { useEffect, useMemo, useRef } from 'react';
 import { renderMarkdown } from '@/components/shared/markdown';
-import { Button, ButtonLink, Icon, ProgressBar } from '@/components/ui';
+import { Button, ButtonLink, Icon, ProgressBar, cn } from '@/components/ui';
 import { useQueryParam } from '@/lib/url-state';
 import {
   buildSequence,
@@ -12,6 +12,7 @@ import {
   isLastItem,
   splitSteps,
   type SequenceItem,
+  stripTitleHeading,
 } from './lesson-steps';
 import { QuickQuestion } from './quick-question';
 import { StepToc } from './step-toc';
@@ -39,7 +40,13 @@ export function LessonStepper({
   sources: React.ReactNode;
   navExtras: React.ReactNode;
 }) {
-  const steps = useMemo(() => splitSteps(contentMd), [contentMd]);
+  const steps = useMemo(() => {
+    const all = splitSteps(contentMd);
+    // Tên bài đã ở đầu trang: bỏ dòng tiêu đề trùng ở đầu bước đầu.
+    return all.map((s, i) =>
+      i === 0 ? { ...s, markdown: stripTitleHeading(s.markdown, lessonTitle) } : s,
+    );
+  }, [contentMd, lessonTitle]);
   const sequence = buildSequence(steps.length, eligibleQuizIds(quizQuestions));
   // `?step` dùng replace: Back rời bài học chứ không lùi từng bước (cố ý).
   const [rawStep, setRawStep] = useQueryParam('step');
@@ -105,7 +112,10 @@ export function LessonStepper({
   return (
     <div className="mt-8 gap-10 xl:grid xl:grid-cols-[minmax(0,1fr)_15rem]">
       <div className="min-w-0">
-        <div ref={progress} className="max-w-[72ch] scroll-mt-24">
+        <div
+          ref={progress}
+          className={cn('max-w-[72ch] scroll-mt-24', sequence.length < 2 && 'sr-only')}
+        >
           <p aria-hidden className="mb-2 text-xs font-medium text-fg-subtle">
             Bước {index + 1} trên {sequence.length}
           </p>
@@ -134,6 +144,17 @@ export function LessonStepper({
             )}
             <div className="flex min-w-0 flex-1 items-center gap-2">{navExtras}</div>
             <div className="flex shrink-0 items-center">
+              {last && (
+                <ButtonLink
+                  href={`/decks/generate?course=${courseId}&lesson=${lessonId}`}
+                  variant="ghost"
+                  className="mr-1"
+                  aria-label="Tạo thẻ từ bài này"
+                >
+                  <Icon name="layers" size={17} />
+                  <span className="max-sm:sr-only">Tạo thẻ</span>
+                </ButtonLink>
+              )}
               {last ? (
                 <ButtonLink href={`/courses/${courseId}/lessons/${lessonId}/practice`}>
                   <Icon name="target" size={17} />
