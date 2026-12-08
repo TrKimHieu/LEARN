@@ -1,5 +1,6 @@
 'use client';
 
+import { SaveCardButton } from '@/features/flashcards/save-card-button';
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import type { FeedbackItem } from '@/features/feedback/feedback-policy';
 import { UserText } from '@/components/ui/user-text';
@@ -702,6 +703,18 @@ function ResultScreen({
                       </div>
                     )}
                   </dl>
+                )}
+
+                {!isCorrect && correctText && (
+                  <div className="mt-4">
+                    <SaveCardButton
+                      courseId={courseId}
+                      front={q.prompt}
+                      back={r?.explanation ? `${correctText}
+
+${r.explanation}` : correctText}
+                    />
+                  </div>
                 )}
 
                 {r?.explanation && (
