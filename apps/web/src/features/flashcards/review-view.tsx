@@ -11,6 +11,7 @@ import {
   Card,
   EmptyState,
   ErrorState,
+  Icon,
   InlineError,
   ProgressBar,
   Skeleton,
@@ -23,6 +24,7 @@ import { usePageTitle } from '@/lib/use-page-title';
 import { markTodayDone } from '@/lib/today-store';
 import { useDecks, useDueCards, useReviewQueue, useSubmitReview } from './flashcards-api';
 import { summarize } from './review-summary';
+import { SwipeCard, type SwipeSide } from './swipe-card';
 import {
   GRADES,
   choose,
@@ -79,6 +81,7 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
   const submit = useSubmitReview();
   const router = useRouter();
   const [session, setSession] = useState<SessionState | null>(null);
+  const [fling, setFling] = useState<SwipeSide | null>(null);
 
   // Chụp danh sách thẻ một lần khi dữ liệu về lần đầu; từ đó phiên tự đi.
   useEffect(() => {
@@ -167,11 +170,11 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
           <h1 className="font-display text-2xl font-semibold">Xong {summary.total} mục</h1>
           <dl className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-control border border-ok-line bg-ok-soft p-3">
-              <dt className="text-xs font-semibold text-fg-muted">Nhớ tốt</dt>
+              <dt className="text-xs font-semibold text-fg-muted">Thuộc</dt>
               <dd className="mt-1 text-2xl font-bold tabular-nums text-fg">{summary.good}</dd>
             </div>
             <div className="rounded-control border border-bad-line bg-bad-soft p-3">
-              <dt className="text-xs font-semibold text-fg-muted">Cần ôn lại</dt>
+              <dt className="text-xs font-semibold text-fg-muted">Chưa thuộc</dt>
               <dd className="mt-1 text-2xl font-bold tabular-nums text-fg">{summary.again}</dd>
             </div>
           </dl>
@@ -180,7 +183,11 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             {remaining > 0 ? (
-              <Button className="max-md:h-11" loading={due.isFetching} onClick={() => void restart()}>
+              <Button
+                className="max-md:h-11"
+                loading={due.isFetching}
+                onClick={() => void restart()}
+              >
                 Ôn tiếp
               </Button>
             ) : (
@@ -213,14 +220,18 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
   }
 
   function onGrade(grade: Grade) {
-    const next = choose(session!, grade, new Date(), () => crypto.randomUUID());
+    // Vuốt được cả khi chưa lật: coi như đã xem.
+    const next = choose(reveal(session!), grade, new Date(), () => crypto.randomUUID());
     setSession(next);
     if (next.pending && next.pending !== session!.pending) send(next.pending);
   }
 
+  const flip = () => setSession((s) => (s ? { ...s, revealed: !s.revealed } : s));
+  const busy = session.pending !== null;
+
   return (
     <>
-      <ReviewKeys onReveal={() => setSession((s) => (s ? reveal(s) : s))} onGrade={onGrade} revealed={session.revealed} />
+      <ReviewKeys onFlip={flip} onPick={(side) => !busy && setFling(side)} />
       {back}
       <div className="mb-4 flex items-center gap-3">
         <span className="text-sm font-semibold tabular-nums text-fg-muted">
@@ -236,101 +247,108 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
         />
       </div>
 
-      <Card className="mx-auto flex max-w-2xl flex-col gap-6">
-        {card.context && (
-          <p className="-mb-4 truncate text-xs font-semibold uppercase tracking-wide text-fg-subtle">
-            <UserText>{card.context}</UserText>
-          </p>
-        )}
-        <p className="min-h-24 whitespace-pre-wrap text-xl font-medium leading-relaxed">
-          <UserText full>{card.front}</UserText>
-        </p>
+      <div className="overflow-x-clip py-2">
+        <SwipeCard
+          key={card.id}
+          flipped={session.revealed}
+          onFlip={flip}
+          fling={fling}
+          disabled={busy}
+          onSwipe={(side) => {
+            setFling(null);
+            onGrade(side === 'left' ? 'AGAIN' : 'GOOD');
+          }}
+          header={
+            card.context ? (
+              <span className="mb-2 block truncate text-xs font-semibold uppercase tracking-wide text-fg-subtle">
+                <UserText>{card.context}</UserText>
+              </span>
+            ) : null
+          }
+          front={<UserText full>{card.front}</UserText>}
+          back={<UserText full>{card.back}</UserText>}
+        />
+      </div>
 
-        {session.revealed ? (
-          <>
-            <p className="whitespace-pre-wrap border-t border-line pt-5 text-lg leading-relaxed text-fg-muted">
-              <UserText full>{card.back}</UserText>
-            </p>
-            {/* Chỉ sau khi lật: đoạn tài liệu chứa đáp án (spec mục 6, cách nhanh: nguồn của cả bài). */}
-            {card.kind === 'question' && card.courseId && card.lessonId && (
-              <LessonSources key={card.id} courseId={card.courseId} lessonId={card.lessonId} className="-mt-2" />
-            )}
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              {GRADES.map(({ grade, label }, i) => {
-                const hint = gradeHint(card.sm, grade);
-                return (
-                  <Button
-                    key={grade}
-                    variant={grade === 'GOOD' || session.pending?.grade === grade ? 'primary' : 'secondary'}
-                    className={cn('h-auto min-h-11 flex-col gap-0 py-1.5', GRADE_TONE[grade])}
-                    disabled={session.pending !== null && session.pending.grade !== grade}
-                    loading={submit.isPending && session.pending?.grade === grade}
-                    onClick={() => onGrade(grade)}
-                    aria-keyshortcuts={String(i + 1)}
-                  >
-                    <span>{label}</span>
-                    {hint && <span className="text-xs font-normal opacity-80">{hint}</span>}
-                  </Button>
-                );
-              })}
-            </div>
-            {submit.isError && session.pending && (
-              <div className="flex flex-wrap items-center gap-3">
-                <InlineError className="flex-1">
-                  {errorText(submit.error, 'Chưa gửi được Mức nhớ, vui lòng thử lại.')}
-                </InlineError>
-                <Button variant="secondary" onClick={() => send(session.pending!)}>
-                  Thử lại
-                </Button>
-              </div>
-            )}
-          </>
-        ) : (
-          <Button
-            className="h-11 self-start"
-            onClick={() => setSession((s) => (s ? reveal(s) : s))}
-            aria-keyshortcuts="Space"
-          >
-            Lật thẻ
+      <div className="mx-auto mt-5 grid max-w-xl grid-cols-2 gap-3">
+        {GRADES.map(({ grade, label }) => {
+          const hint = gradeHint(card.sm, grade);
+          const left = grade === 'AGAIN';
+          return (
+            <Button
+              key={grade}
+              variant="secondary"
+              className={cn(
+                'h-auto min-h-12 flex-col gap-0 py-2',
+                left
+                  ? 'border-bad-line text-bad hover:bg-bad-soft'
+                  : 'border-ok-line text-ok hover:bg-ok-soft',
+              )}
+              disabled={busy}
+              loading={submit.isPending && session.pending?.grade === grade}
+              onClick={() => setFling(left ? 'left' : 'right')}
+              aria-keyshortcuts={left ? 'ArrowLeft' : 'ArrowRight'}
+            >
+              <span className="flex items-center gap-1.5 font-semibold">
+                {left && <Icon name="arrow-left" size={16} />}
+                {label}
+                {!left && <Icon name="arrow-right" size={16} />}
+              </span>
+              {hint && <span className="text-xs font-normal opacity-80">Ôn lại sau {hint}</span>}
+            </Button>
+          );
+        })}
+      </div>
+      <p className="mx-auto mt-2 hidden max-w-xl text-center text-xs text-fg-subtle md:block">
+        Space lật thẻ · ← chưa thuộc · → thuộc
+      </p>
+
+      {submit.isError && session.pending && (
+        <div className="mx-auto mt-4 flex max-w-xl flex-wrap items-center gap-3">
+          <InlineError className="flex-1">
+            {errorText(submit.error, 'Chưa lưu được, vui lòng thử lại.')}
+          </InlineError>
+          <Button variant="secondary" onClick={() => send(session.pending!)}>
+            Thử lại
           </Button>
-        )}
-      </Card>
+        </div>
+      )}
+
+      {/* Sau khi lật: đoạn tài liệu chứa đáp án của câu bài tập. */}
+      {session.revealed && card.kind === 'question' && card.courseId && card.lessonId && (
+        <div className="mx-auto max-w-xl">
+          <LessonSources
+            key={card.id}
+            courseId={card.courseId}
+            lessonId={card.lessonId}
+            className="mt-6"
+          />
+        </div>
+      )}
     </>
   );
 }
 
-/** Màu theo mức (spec mục 6): Tốt là nút chính; màu không phải tín hiệu duy nhất, có chữ và khoảng ngày. */
-const GRADE_TONE: Record<Grade, string> = {
-  AGAIN: 'border-bad-line text-bad',
-  HARD: 'border-warn-line text-warn',
-  GOOD: '',
-  EASY: 'border-ok-line text-ok',
-};
-
-/** Space lật thẻ, 1–4 chấm Quên/Khó/Tốt/Dễ. Bỏ qua khi đang gõ trong ô nhập. */
-function ReviewKeys({
-  revealed,
-  onReveal,
-  onGrade,
-}: {
-  revealed: boolean;
-  onReveal: () => void;
-  onGrade: (g: Grade) => void;
-}) {
+/** Space lật thẻ, ←/→ (hoặc 1/2) chọn chưa thuộc/thuộc. Bỏ qua khi đang gõ trong ô nhập. */
+function ReviewKeys({ onFlip, onPick }: { onFlip: () => void; onPick: (side: SwipeSide) => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (e.ctrlKey || e.metaKey || e.altKey || t?.closest('input, textarea, select, [contenteditable]')) return;
-      if (!revealed && e.key === ' ') {
-        e.preventDefault();
-        onReveal();
+      if (
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        t?.closest('input, textarea, select, [contenteditable]')
+      )
         return;
-      }
-      const g = revealed ? GRADES[Number(e.key) - 1] : undefined;
-      if (g) onGrade(g.grade);
+      if (e.key === ' ') {
+        e.preventDefault();
+        onFlip();
+      } else if (e.key === 'ArrowLeft' || e.key === '1') onPick('left');
+      else if (e.key === 'ArrowRight' || e.key === '2') onPick('right');
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [revealed, onReveal, onGrade]);
+  }, [onFlip, onPick]);
   return null;
 }

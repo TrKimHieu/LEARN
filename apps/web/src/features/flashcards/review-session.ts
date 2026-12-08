@@ -92,12 +92,10 @@ export interface SessionState {
   grades: readonly Grade[];
 }
 
-/** Bốn Mức nhớ theo thứ tự từ quên đến dễ, nhãn tiếng Việt theo GLOSSARY.md. */
+/** Hai lựa chọn khi ôn: chưa thuộc (AGAIN) hoặc thuộc (GOOD). Máy chủ vẫn nhận đủ 4 mức. */
 export const GRADES: ReadonlyArray<{ grade: Grade; label: string }> = [
-  { grade: 'AGAIN', label: 'Quên' },
-  { grade: 'HARD', label: 'Khó' },
-  { grade: 'GOOD', label: 'Tốt' },
-  { grade: 'EASY', label: 'Dễ' },
+  { grade: 'AGAIN', label: 'Chưa thuộc' },
+  { grade: 'GOOD', label: 'Thuộc' },
 ];
 
 /** Danh sách thẻ được chụp lúc mở phiên: ôn xong một thẻ không làm đổi hàng đang đi. */
