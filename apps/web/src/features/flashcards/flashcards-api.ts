@@ -51,6 +51,16 @@ export function useCreateDeck() {
   });
 }
 
+/** Gắn bộ vừa tạo từ thẻ nháp vào khoá nguồn (chưa biết `deckId` lúc dựng hook). */
+export function useAttachDeckToCourse() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ deckId, courseId }: { deckId: string; courseId: string }) =>
+      apiFetch<DeckSummary>(`/api/v1/decks/${deckId}`, { method: 'PATCH', body: { courseId } }),
+    onSettled: () => client.invalidateQueries({ queryKey: DECKS }),
+  });
+}
+
 export function usePatchDeck(deckId: string) {
   const client = useQueryClient();
   return useMutation({

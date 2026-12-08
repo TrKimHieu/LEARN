@@ -23,8 +23,11 @@ import {
 import { errorDetail, errorText } from '@/lib/api-client';
 import { usePageTitle } from '@/lib/use-page-title';
 import { acceptLabel, selectAll, toggle, withoutIds } from './drafts-logic';
+import { defaultDeckTitle } from './draft-target';
 import {
   useAcceptDrafts,
+  useAttachDeckToCourse,
+  useCourseOptions,
   useDecks,
   useDeleteDraft,
   useDrafts,
@@ -43,7 +46,13 @@ export function DraftsView() {
 function Drafts() {
   usePageTitle('Thẻ nháp');
   const router = useRouter();
-  const jobId = useSearchParams().get('job') ?? undefined;
+  const params = useSearchParams();
+  const jobId = params.get('job') ?? undefined;
+  // Khoá nguồn (từ form sinh thẻ): bộ mới mang tên khoá và được gắn vào khoá.
+  const courseId = params.get('course') || null;
+  const courses = useCourseOptions();
+  const courseTitle = courses.data?.courses.find((c) => c.id === courseId)?.title ?? null;
+  const attach = useAttachDeckToCourse();
   const drafts = useDrafts(jobId);
   const decks = useDecks();
   const accept = useAcceptDrafts();
@@ -55,7 +64,8 @@ function Drafts() {
   const chosen = list.filter((d) => selected.has(d.id));
 
   const [target, setTarget] = useState('new');
-  const [newTitle, setNewTitle] = useState('Thẻ AI');
+  const [typedTitle, setNewTitle] = useState<string | null>(null);
+  const newTitle = typedTitle ?? defaultDeckTitle(courseTitle);
   const [titleError, setTitleError] = useState<string>();
 
   async function onAccept() {
@@ -70,6 +80,10 @@ function Drafts() {
     }
     try {
       const result = await accept.mutateAsync(parsed.data);
+      // Lỗi gắn khoá không làm mất thẻ: trang bộ thẻ vẫn có ô "Khóa học" để chọn lại.
+      if (courseId && target === 'new') {
+        await attach.mutateAsync({ deckId: result.deckId, courseId }).catch(() => undefined);
+      }
       router.push(`/decks/${result.deckId}`);
     } catch {
       /* hiện qua \`accept.error\` */

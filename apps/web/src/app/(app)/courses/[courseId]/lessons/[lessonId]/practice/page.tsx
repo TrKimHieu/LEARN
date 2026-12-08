@@ -211,7 +211,7 @@ function QuickPractice({
           onOpenExercise={onOpenExercise}
           backToLesson={backToLesson}
         />
-        <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
+        <DelayedFeedback lessonId={lessonId} />
       </>
     );
   }
@@ -331,7 +331,7 @@ function ExerciseSession({
           onOpenExercise={onOpenExercise}
           backToLesson={backToLesson}
         />
-        <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
+        <DelayedFeedback lessonId={lessonId} />
       </>
     );
   }
@@ -488,6 +488,16 @@ function ExercisePicker({
 }
 
 /* ----------------------------------------------------------- kết quả */
+
+/** Hỏi cảm nhận sau 1,5 giây, nằm dưới kết quả để không che điểm. */
+function DelayedFeedback({ lessonId }: { lessonId: string }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setShow(true), 1500);
+    return () => window.clearTimeout(t);
+  }, []);
+  return show ? <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} /> : null;
+}
 
 function ResultScreen({
   courseId,
@@ -703,6 +713,16 @@ function ResultScreen({
         })}
       </ol>
 
+      <p className="mt-6 text-center">
+        <ButtonLink
+          variant="secondary"
+          href={`/decks/generate?course=${courseId}&lesson=${lessonId}`}
+        >
+          <Icon name="layers" size={16} />
+          Tạo thẻ từ bài này
+        </ButtonLink>
+      </p>
+
       <div className={STICKY_BAR}>
         <div className={cn(STICKY_PANEL, 'justify-between p-2 pl-4')}>
           <BackLink href={backToLesson} label="Về bài học" />
@@ -726,13 +746,13 @@ function ResultScreen({
                 <Icon name="arrow-right" size={16} />
               </Button>
             )}
-            {result.passed && !nextExercise && result.lessonCompleted && nextLesson && (
+            {result.passed && !nextExercise && (
               <ButtonLink
-                href={`/courses/${courseId}/lessons/${nextLesson.id}`}
+                href={nextLesson ? `/courses/${courseId}/lessons/${nextLesson.id}` : '/dashboard'}
                 className="min-w-0"
-                aria-label={`Bài học tiếp theo: ${nextLesson.title}`}
+                aria-label={nextLesson ? `Tiếp tục: ${nextLesson.title}` : 'Tiếp tục'}
               >
-                <span className="truncate">Bài học tiếp theo</span>
+                <span className="truncate">Tiếp tục</span>
                 <Icon name="arrow-right" size={16} />
               </ButtonLink>
             )}

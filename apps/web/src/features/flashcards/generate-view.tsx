@@ -1,7 +1,8 @@
 'use client';
 
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import type { FormEvent } from 'react';
 import { generateFlashcardsSchema } from '@learn/contracts';
 import {
@@ -33,11 +34,21 @@ type SourceKind = 'lesson' | 'document';
 
 /** Chọn bài học hoặc tài liệu rồi nhờ AI sinh Thẻ nháp; theo dõi tiến độ tại chỗ, xong thì sang màn duyệt. */
 export function GenerateView() {
+  return (
+    <Suspense fallback={null}>
+      <Generate />
+    </Suspense>
+  );
+}
+
+function Generate() {
   usePageTitle('Sinh thẻ bằng AI');
   const courses = useCourseOptions();
-  const [courseId, setCourseId] = useState('');
+  // Mở từ "Tạo thẻ từ bài này": điền sẵn khoá + bài, người học chỉ bấm "Sinh thẻ".
+  const params = useSearchParams();
+  const [courseId, setCourseId] = useState(params.get('course') ?? '');
   const [kind, setKind] = useState<SourceKind>('lesson');
-  const [sourceId, setSourceId] = useState('');
+  const [sourceId, setSourceId] = useState(params.get('lesson') ?? '');
   const [count, setCount] = useState('10');
   const [error, setError] = useState<string>();
   const [jobId, setJobId] = useState<string | null>(null);
@@ -208,7 +219,7 @@ export function GenerateView() {
                 ]}
               />
               <p className="font-medium">Đã sinh xong thẻ nháp.</p>
-              <ButtonLink href={`/decks/drafts?job=${jobId}`} className="max-md:h-11">
+              <ButtonLink href={`/decks/drafts?job=${jobId}&course=${courseId}`} className="max-md:h-11">
                 Xem thẻ nháp
               </ButtonLink>
             </div>

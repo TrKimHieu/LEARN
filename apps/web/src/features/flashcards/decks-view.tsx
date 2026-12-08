@@ -31,6 +31,7 @@ import {
   useDrafts,
   useDueCount,
 } from './flashcards-api';
+import { groupDecks } from './draft-target';
 
 export function DecksView() {
   usePageTitle('Thẻ');
@@ -108,13 +109,10 @@ export function DecksView() {
       )}
 
       {data && data.decks.length > 0 && (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {data.decks.map((deck) => (
-            <li key={deck.id} className="min-w-0">
-              <DeckCard deck={deck} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <DeckGroup title="Theo khóa học" decks={groupDecks(data.decks).byCourse} />
+          <DeckGroup title="Bộ thẻ riêng" decks={groupDecks(data.decks).personal} />
+        </>
       )}
     </>
   );
@@ -213,5 +211,22 @@ function CreateDeckForm({ onDone }: { onDone: () => void }) {
         </div>
       </form>
     </Card>
+  );
+}
+
+/** Một nhóm bộ thẻ có tiêu đề; nhóm rỗng thì ẩn. */
+function DeckGroup({ title, decks }: { title: string; decks: DeckSummary[] }) {
+  if (decks.length === 0) return null;
+  return (
+    <section className="mt-8 first-of-type:mt-0">
+      <h2 className="mb-3 text-sm font-semibold text-fg-muted">{title}</h2>
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {decks.map((deck) => (
+          <li key={deck.id} className="min-w-0">
+            <DeckCard deck={deck} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
