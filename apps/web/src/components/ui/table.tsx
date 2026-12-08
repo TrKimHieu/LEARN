@@ -104,7 +104,7 @@ export function TableSkeleton({ columns, rows = 5 }: { columns: number; rows?: n
 }
 
 /**
- * Bảng không có dòng nào. Phân biệt *bộ lọc không khớp* (lối ra: nút Xoá bộ lọc) với
+ * Bảng không có dòng nào. Phân biệt *bộ lọc không khớp* (lối ra: nút Xóa bộ lọc) với
  * *hệ thống chưa có gì* (nói khi nào dữ liệu sẽ xuất hiện). Không mascot — đây là bảng
  * quản trị (UI-GUIDE §4c, ranh giới `[SPEC]` §13.1).
  */
@@ -113,7 +113,7 @@ export function TableEmpty({
   description,
   icon = 'search',
   onClearFilter,
-  clearLabel = 'Xoá bộ lọc',
+  clearLabel = 'Xóa bộ lọc',
 }: {
   title: string;
   description?: string;

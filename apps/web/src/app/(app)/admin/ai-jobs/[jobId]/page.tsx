@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDateTime, formatTime } from '@/lib/format';
 import { use, useState } from 'react';
 import { useAdminAiJobDetail, useAiJobAuditLog, useRetryAiJob } from '@/features/admin/admin-api';
 import { StatusChip, jobTypeLabel } from '@/features/admin/status-chip';
@@ -97,10 +98,10 @@ export default function AdminAiJobDetailPage({ params }: { params: Promise<{ job
           value={`${j.progress}%${j.progressLabel ? ` · ${j.progressLabel}` : ''}`}
         />
         <Fact label="Lượt thử" value={String(j.attempt)} />
-        <Fact label="Xếp hàng lúc" value={new Date(j.queuedAt).toLocaleString('vi-VN')} />
+        <Fact label="Xếp hàng lúc" value={formatDateTime(j.queuedAt)} />
         <Fact
           label="Hoàn tất lúc"
-          value={j.finishedAt ? new Date(j.finishedAt).toLocaleString('vi-VN') : 'Chưa xong'}
+          value={j.finishedAt ? formatDateTime(j.finishedAt) : 'Chưa xong'}
         />
       </div>
 
@@ -150,7 +151,7 @@ export default function AdminAiJobDetailPage({ params }: { params: Promise<{ job
                     {r.latencyMs}ms
                   </Td>
                   <Td className="whitespace-nowrap text-fg-subtle">
-                    {new Date(r.createdAt).toLocaleTimeString('vi-VN')}
+                    {formatTime(r.createdAt)}
                   </Td>
                 </tr>
               ))}
@@ -182,7 +183,7 @@ export default function AdminAiJobDetailPage({ params }: { params: Promise<{ job
                   {' · '}
                   {e.actorEmail ?? 'hệ thống'}
                   {' · '}
-                  {new Date(e.createdAt).toLocaleString('vi-VN')}
+                  {formatDateTime(e.createdAt)}
                 </span>
               </li>
             ))}

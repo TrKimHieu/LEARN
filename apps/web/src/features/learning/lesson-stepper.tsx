@@ -16,6 +16,7 @@ import {
 } from './lesson-steps';
 import { QuickQuestion } from './quick-question';
 import { StepToc } from './step-toc';
+import { STICKY_MASK } from './question-card';
 
 type Question = ExerciseRead['questions'][number];
 
@@ -134,7 +135,7 @@ export function LessonStepper({
         {last && sources}
 
         {/* --------------------------------- thanh hành động dính đáy */}
-        <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-10 mt-12 lg:bottom-4">
+        <div className={`sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-10 mt-12 lg:bottom-4 ${STICKY_MASK}`}>
           <div className="flex items-center gap-2 rounded-card border border-line bg-panel p-2 shadow-overlay">
             {index > 0 && (
               <Button variant="ghost" size="sm" onClick={() => goTo(index - 1)}>

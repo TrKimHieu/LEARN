@@ -30,7 +30,7 @@ export function CourseBanner({
               aria-label="Chọn khóa học"
               value={course.courseId}
               onChange={(e) => onSelect(e.target.value)}
-              className="mt-0.5 w-full max-w-full truncate rounded-md bg-transparent font-display text-lg font-bold outline-none focus-visible:ring-2 focus-visible:ring-white [&>option]:text-fg"
+              className="mt-0.5 w-full max-w-full truncate rounded-md bg-transparent font-display text-lg font-bold outline-none focus-visible:ring-2 focus-visible:ring-white [&>option]:bg-panel [&>option]:text-fg"
             >
               {courses.map((c) => (
                 <option key={c.courseId} value={c.courseId}>

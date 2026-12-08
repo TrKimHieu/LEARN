@@ -229,7 +229,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         <EmptyState
           className="mt-6"
           title="Không tìm thấy khóa học"
-          description="Khóa học này không tồn tại, đã bị xoá hoặc không thuộc tài khoản của bạn."
+          description="Khóa học này không tồn tại, đã bị xóa hoặc không thuộc tài khoản của bạn."
         />
       </>
     );
@@ -445,7 +445,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         />
       )}
 
-      {/* Một cột: học trước; việc quản lý (sinh bài, tài liệu, xoá) đi sau danh sách bài. */}
+      {/* Một cột: học trước; việc quản lý (sinh bài, tài liệu, xóa) đi sau danh sách bài. */}
       <div className="mt-8 grid max-w-3xl grid-cols-1 gap-12">
         {/* ----------------------------------------------------- lộ trình */}
         <section aria-labelledby="path-title" className="min-w-0">
@@ -579,11 +579,11 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         </section>
       </div>
 
-      <section aria-label="Xoá khóa học" className="mt-14 border-t border-line pt-6">
+      <section aria-label="Xóa khóa học" className="mt-14 border-t border-line pt-6">
         {confirmingDelete ? (
           <div role="alert" className="max-w-xl text-sm text-fg">
             <p className="font-medium">
-              Xoá khóa học &quot;<UserText>{course.data.title}</UserText>&quot;?
+              Xóa khóa học “<UserText>{course.data.title}</UserText>”?
             </p>
             <p className="mt-1 text-fg-subtle">
               Bài học, tài liệu và tiến độ của khóa này sẽ không còn hiển thị. Suất khóa học được
@@ -596,7 +596,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
                 loading={deleteCourse.isPending}
                 onClick={() => void handleDeleteCourse()}
               >
-                Xác nhận xoá
+                Xác nhận xóa
               </Button>
               <Button size="sm" variant="secondary" onClick={() => setConfirmingDelete(false)}>
                 Huỷ
@@ -611,12 +611,12 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
             onClick={() => setConfirmingDelete(true)}
           >
             <Icon name="trash" size={15} />
-            Xoá khóa học
+            Xóa khóa học
           </Button>
         )}
         {Boolean(deleteError) && (
           <InlineError className="mt-3">
-            {errorText(deleteError, 'Không xoá được khóa học, vui lòng thử lại.')}
+            {errorText(deleteError, 'Không xóa được khóa học, vui lòng thử lại.')}
           </InlineError>
         )}
       </section>
@@ -733,14 +733,14 @@ function DocumentRow({
           {doc.downloadUrl && !confirming && <OpenOriginal documentId={doc.id} />}
           {confirming ? (
             <>
-              <span className="text-fg-subtle">Xoá tài liệu này?</span>
+              <span className="text-fg-subtle">Xóa tài liệu này?</span>
               <Button
                 size="sm"
                 variant="danger"
                 loading={remove.isPending}
                 onClick={() => remove.mutate(doc.id)}
               >
-                Xác nhận xoá
+                Xác nhận xóa
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
                 Huỷ
@@ -752,14 +752,14 @@ function DocumentRow({
               onClick={() => setConfirming(true)}
               className="inline-flex min-h-11 items-center rounded-md text-fg-subtle underline underline-offset-2 hover:text-fg focus-ring md:min-h-0"
             >
-              Xoá tài liệu
+              Xóa tài liệu
             </button>
           )}
         </div>
       )}
       {remove.isError && (
         <InlineError className="mt-2">
-          {errorText(remove.error, 'Không xoá được tài liệu, vui lòng thử lại.')}
+          {errorText(remove.error, 'Không xóa được tài liệu, vui lòng thử lại.')}
         </InlineError>
       )}
     </li>

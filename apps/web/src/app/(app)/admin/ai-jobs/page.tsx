@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDateTime } from '@/lib/format';
 import Link from 'next/link';
 import { useAdminAiJobs } from '@/features/admin/admin-api';
 import { StatusChip, jobTypeLabel, statusLabel } from '@/features/admin/status-chip';
@@ -140,7 +141,7 @@ export default function AdminAiJobsPage() {
                       {j.progress}%
                     </Td>
                     <Td className="whitespace-nowrap text-fg-subtle">
-                      {new Date(j.queuedAt).toLocaleString('vi-VN')}
+                      {formatDateTime(j.queuedAt)}
                     </Td>
                     <Td align="right">
                       <Link

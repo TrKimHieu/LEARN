@@ -55,7 +55,7 @@ export function PricingView() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [upgradingCode, setUpgradingCode] = useState<string | null>(null);
-  // Huỷ gói xác nhận 2 nhịp, cùng mẫu với "Xoá bài học" — cùng mức hậu quả, cùng mẫu.
+  // Huỷ gói xác nhận 2 nhịp, cùng mẫu với "Xóa bài học" — cùng mức hậu quả, cùng mẫu.
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const sub = authed ? subscription.data : undefined;
 

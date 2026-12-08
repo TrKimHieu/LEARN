@@ -19,7 +19,7 @@ import { AuthHeading } from './auth-heading';
 /**
  * Đặt mật khẩu mới — FR-AUTH-07 bước 2.
  *
- * Token nằm ở fragment `#token=…` (máy chủ không bao giờ thấy trong log). Đọc xong thì xoá khỏi
+ * Token nằm ở fragment `#token=…` (máy chủ không bao giờ thấy trong log). Đọc xong thì xóa khỏi
  * thanh địa chỉ để token không nằm lại trong lịch sử trình duyệt hay bị chụp màn hình.
  */
 export function ResetPasswordView() {

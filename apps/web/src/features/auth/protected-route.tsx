@@ -24,27 +24,29 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Khung chờ mang hình dạng `AppShell` (ADR 012: thanh điều hướng trên cùng + nội dung) để
- * lúc vào app không giật một nhịp (UI-GUIDE §4c). Không import `AppShell` thật: nó cần
+ * Khung chờ mang hình dạng `AppShell` (sidebar trái từ `md`, thanh tài khoản trên điện thoại)
+ * để lúc vào app không giật bố cục (UI-GUIDE §4c). Không import `AppShell` thật: nó cần
  * `user`, thứ chưa có lúc `status === 'loading'`.
  */
 function AppShellSkeleton() {
   return (
     <div className="min-h-dvh bg-app" aria-busy="true" aria-live="polite">
-      <span className="sr-only">Đang tải</span>
-      <div className="border-b border-line bg-app">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-5 sm:px-8">
-          <Skeleton className="h-6 w-24" />
-          <Skeleton className="hidden h-4 w-56 md:block" />
-          <Skeleton className="ml-auto size-8" />
-        </div>
+      <span className="sr-only">Đang tải…</span>
+      <div className="fixed inset-y-0 left-0 hidden w-[72px] flex-col items-center gap-4 border-r border-line pt-5 md:flex xl:w-60">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className="size-8" />
+        ))}
       </div>
-      <div className="mx-auto max-w-5xl px-5 pt-14 sm:px-8">
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="mt-3 h-10 w-72" />
-        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <Skeleton className="h-44 rounded-card" />
-          <Skeleton className="h-44 rounded-card" />
+      <div className="flex h-14 items-center justify-end px-5 md:hidden">
+        <Skeleton className="size-8 rounded-full" />
+      </div>
+      <div className="md:pl-[72px] xl:pl-60">
+        <div className="mx-auto w-full max-w-6xl px-5 pt-2 sm:px-8 md:pt-8">
+          <Skeleton className="h-10 w-72" />
+          <div className="mt-8 grid gap-6 lg:grid-cols-2">
+            <Skeleton className="h-44 rounded-card" />
+            <Skeleton className="h-44 rounded-card" />
+          </div>
         </div>
       </div>
     </div>

@@ -16,7 +16,7 @@ export function ReminderSettings({ className }: { className?: string }) {
       )}
       {permission === 'denied' && (
         <p className="mt-1 text-sm text-fg-subtle">
-          Thông báo đang bị chặn trong trình duyệt.
+          Thông báo đang bị chặn trong trình duyệt. Bấm biểu tượng ổ khóa cạnh thanh địa chỉ, cho phép Thông báo rồi tải lại trang.
         </p>
       )}
       {permission !== 'unsupported' && permission !== 'denied' && (
