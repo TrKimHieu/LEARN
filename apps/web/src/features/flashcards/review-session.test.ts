@@ -7,6 +7,7 @@ import {
   progressLabel,
   reveal,
   startSession,
+  undoLast,
   toSessionCard,
   gradeHint,
   queueBreakdown,
@@ -209,5 +210,26 @@ describe('onlyCourse', () => {
   });
   it('không lọc khi không có khoá', () => {
     expect(onlyCourse(cards, null, deckCourse)).toHaveLength(4);
+  });
+});
+
+describe('undoLast', () => {
+  it('quay về thẻ vừa chấm, mặt sau, bỏ lượt chấm', () => {
+    const cards = [
+      { id: 'a', front: 'A', back: 'a' },
+      { id: 'b', front: 'B', back: 'b' },
+    ];
+    let s = reveal(startSession(cards));
+    s = confirmPending(choose(s, 'GOOD', new Date(), () => 'k'));
+    const u = undoLast(s);
+    expect(u.index).toBe(0);
+    expect(u.reviewed).toBe(0);
+    expect(u.grades).toEqual([]);
+    expect(u.revealed).toBe(true);
+    expect(u.pending).toBeNull();
+  });
+  it('chưa chấm gì thì giữ nguyên', () => {
+    const s = startSession([{ id: 'a', front: 'A', back: 'a' }]);
+    expect(undoLast(s)).toBe(s);
   });
 });

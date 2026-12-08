@@ -168,3 +168,16 @@ export function onlyCourse(
     c.kind === 'question' ? c.courseId === courseId : deckCourse.get(c.deckId ?? '') === courseId,
   );
 }
+
+/** Hoàn tác lượt chấm cuối (chưa gửi lên máy chủ): quay lại thẻ đó, mặt sau đang mở. */
+export function undoLast(state: SessionState): SessionState {
+  if (state.index === 0 || state.grades.length === 0) return state;
+  return {
+    ...state,
+    index: state.index - 1,
+    revealed: true,
+    pending: null,
+    reviewed: state.reviewed - 1,
+    grades: state.grades.slice(0, -1),
+  };
+}
