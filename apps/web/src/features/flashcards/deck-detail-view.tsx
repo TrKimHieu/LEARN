@@ -110,7 +110,6 @@ export function DeckDetailView({ deckId }: { deckId: string }) {
 }
 
 function DeckHeader({ deck }: { deck: DeckSummary }) {
-  const router = useRouter();
   const patch = usePatchDeck(deck.id);
   const courses = useCourseOptions();
   const [renaming, setRenaming] = useState(false);
