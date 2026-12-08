@@ -1,8 +1,8 @@
 'use client';
 
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BackLink,
   Button,
@@ -14,17 +14,22 @@ import {
   ProgressBar,
   Skeleton,
   UserText,
+  cn,
 } from '@/components/ui';
 import { absoluteTime } from '@/lib/format';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { usePageTitle } from '@/lib/use-page-title';
 import { markTodayDone } from '@/lib/today-store';
-import { useDueCards, useReviewQueue, useSubmitReview } from './flashcards-api';
+import { useDecks, useDueCards, useReviewQueue, useSubmitReview } from './flashcards-api';
+import { summarize } from './review-summary';
 import {
   GRADES,
   choose,
   confirmPending,
   currentCard,
+  gradeHint,
+  onlyCourse,
+  queueBreakdown,
   isFinished,
   progressLabel,
   reveal,
@@ -52,13 +57,23 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
   const deckDue = useDueCards(deckId, deckId !== null);
   const queue = useReviewQueue(deckId === null);
   const query = deckId ? deckDue : queue;
+  // `/review?course=<id>` (nút "Ôn N thẻ" trên lộ trình): chỉ mục của khoá đó.
+  const course = useSearchParams().get('course');
+  const decks = useDecks();
+  const deckCourse = useMemo(
+    () => new Map((decks.data?.decks ?? []).map((d) => [d.id, d.courseId])),
+    [decks.data],
+  );
+  const fromQueue = (q: NonNullable<typeof queue.data>): SessionSource => ({
+    cards: onlyCourse(q.items.map(toSessionCard), course, deckCourse),
+    dueCount: q.dueCount,
+    nextDueAt: q.nextDueAt,
+  });
   const source: SessionSource | undefined = deckId
     ? deckDue.data
-    : queue.data && {
-        cards: queue.data.items.map(toSessionCard),
-        dueCount: queue.data.dueCount,
-        nextDueAt: queue.data.nextDueAt,
-      };
+    : queue.data && (!course || decks.data)
+      ? fromQueue(queue.data)
+      : undefined;
   const due = { ...query, data: source, refetch: refetchSource };
   const submit = useSubmitReview();
   const router = useRouter();
@@ -78,13 +93,7 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
   async function refetchSource(): Promise<{ data: SessionSource | undefined }> {
     if (deckId) return { data: (await deckDue.refetch()).data };
     const fresh = (await queue.refetch()).data;
-    return {
-      data: fresh && {
-        cards: fresh.items.map(toSessionCard),
-        dueCount: fresh.dueCount,
-        nextDueAt: fresh.nextDueAt,
-      },
-    };
+    return { data: fresh && fromQueue(fresh) };
   }
 
   async function restart() {
@@ -137,7 +146,8 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
   }
 
   if (isFinished(session)) {
-    const remaining = Math.max(0, data.dueCount - session.reviewed);
+    const remaining = course ? 0 : Math.max(0, data.dueCount - session.reviewed);
+    const summary = summarize(session.grades, data.nextDueAt, new Date());
     return (
       <>
         {back}
@@ -152,18 +162,30 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
             },
           ]}
         />
-        <Card className="max-w-xl">
-          <h1 className="font-display text-2xl font-semibold">Xong {session.reviewed} thẻ</h1>
-          {remaining > 0 && <p className="mt-2 text-fg-muted">Còn {remaining} thẻ đến hạn.</p>}
+        <Card className="mx-auto max-w-xl">
+          <h1 className="font-display text-2xl font-semibold">Xong {summary.total} mục</h1>
+          <dl className="mt-5 grid grid-cols-2 gap-3">
+            <div className="rounded-control border border-ok-line bg-ok-soft p-3">
+              <dt className="text-xs font-semibold text-fg-muted">Nhớ tốt</dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-fg">{summary.good}</dd>
+            </div>
+            <div className="rounded-control border border-bad-line bg-bad-soft p-3">
+              <dt className="text-xs font-semibold text-fg-muted">Cần ôn lại</dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-fg">{summary.again}</dd>
+            </div>
+          </dl>
+          <p className="mt-4 text-sm text-fg-muted">
+            {remaining > 0 ? `Còn ${remaining} mục đến hạn.` : summary.nextLabel}
+          </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            {remaining > 0 && (
-              <Button
-                className="max-md:h-11"
-                loading={due.isFetching}
-                onClick={() => void restart()}
-              >
+            {remaining > 0 ? (
+              <Button className="max-md:h-11" loading={due.isFetching} onClick={() => void restart()}>
                 Ôn tiếp
               </Button>
+            ) : (
+              <ButtonLink href="/dashboard" className="max-md:h-11">
+                Học tiếp
+              </ButtonLink>
             )}
             <ButtonLink href={home} variant="secondary" className="max-md:h-11">
               {exitLabel}
@@ -197,22 +219,28 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
 
   return (
     <>
+      <ReviewKeys onReveal={() => setSession((s) => (s ? reveal(s) : s))} onGrade={onGrade} revealed={session.revealed} />
       {back}
       <div className="mb-4 flex items-center gap-3">
         <span className="text-sm font-semibold tabular-nums text-fg-muted">
           {progressLabel(session)}
+          <span className="font-normal text-fg-subtle"> · {queueBreakdown(session.cards)}</span>
         </span>
         <ProgressBar
           size="xs"
           value={session.index}
           max={session.cards.length}
-          label={`Đã ôn ${session.index} trên ${session.cards.length} thẻ`}
+          label={`Đã ôn ${session.index} trên ${session.cards.length} mục`}
           className="flex-1"
         />
       </div>
 
       <Card className="mx-auto flex max-w-2xl flex-col gap-6">
-        {card.context && <p className="-mb-4 text-sm text-fg-subtle">{card.context}</p>}
+        {card.context && (
+          <p className="-mb-4 truncate text-xs font-semibold uppercase tracking-wide text-fg-subtle">
+            <UserText>{card.context}</UserText>
+          </p>
+        )}
         <p className="min-h-24 whitespace-pre-wrap text-xl font-medium leading-relaxed">
           <UserText full>{card.front}</UserText>
         </p>
@@ -223,18 +251,23 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
               <UserText full>{card.back}</UserText>
             </p>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              {GRADES.map(({ grade, label }) => (
-                <Button
-                  key={grade}
-                  variant={session.pending?.grade === grade ? 'primary' : 'secondary'}
-                  className="h-11"
-                  disabled={session.pending !== null && session.pending.grade !== grade}
-                  loading={submit.isPending && session.pending?.grade === grade}
-                  onClick={() => onGrade(grade)}
-                >
-                  {label}
-                </Button>
-              ))}
+              {GRADES.map(({ grade, label }, i) => {
+                const hint = gradeHint(card.sm, grade);
+                return (
+                  <Button
+                    key={grade}
+                    variant={grade === 'GOOD' || session.pending?.grade === grade ? 'primary' : 'secondary'}
+                    className={cn('h-auto min-h-11 flex-col gap-0 py-1.5', GRADE_TONE[grade])}
+                    disabled={session.pending !== null && session.pending.grade !== grade}
+                    loading={submit.isPending && session.pending?.grade === grade}
+                    onClick={() => onGrade(grade)}
+                    aria-keyshortcuts={String(i + 1)}
+                  >
+                    <span>{label}</span>
+                    {hint && <span className="text-xs font-normal opacity-80">{hint}</span>}
+                  </Button>
+                );
+              })}
             </div>
             {submit.isError && session.pending && (
               <div className="flex flex-wrap items-center gap-3">
@@ -251,6 +284,7 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
           <Button
             className="h-11 self-start"
             onClick={() => setSession((s) => (s ? reveal(s) : s))}
+            aria-keyshortcuts="Space"
           >
             Lật thẻ
           </Button>
@@ -258,4 +292,40 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
       </Card>
     </>
   );
+}
+
+/** Màu theo mức (spec mục 6): Tốt là nút chính; màu không phải tín hiệu duy nhất, có chữ và khoảng ngày. */
+const GRADE_TONE: Record<Grade, string> = {
+  AGAIN: 'border-bad-line text-bad',
+  HARD: 'border-warn-line text-warn',
+  GOOD: '',
+  EASY: 'border-ok-line text-ok',
+};
+
+/** Space lật thẻ, 1–4 chấm Quên/Khó/Tốt/Dễ. Bỏ qua khi đang gõ trong ô nhập. */
+function ReviewKeys({
+  revealed,
+  onReveal,
+  onGrade,
+}: {
+  revealed: boolean;
+  onReveal: () => void;
+  onGrade: (g: Grade) => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || t?.closest('input, textarea, select, [contenteditable]')) return;
+      if (!revealed && e.key === ' ') {
+        e.preventDefault();
+        onReveal();
+        return;
+      }
+      const g = revealed ? GRADES[Number(e.key) - 1] : undefined;
+      if (g) onGrade(g.grade);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [revealed, onReveal, onGrade]);
+  return null;
 }
