@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <main
             id="main"
             tabIndex={-1}
-            className="min-w-0 flex-1 scroll-mt-20 pb-32 pt-2 outline-none md:pb-16 md:pt-8"
+            className="@container min-w-0 flex-1 scroll-mt-20 pb-36 pt-2 outline-none md:pb-16 md:pt-8"
           >
             <Reveal key={pathname}>{children}</Reveal>
           </main>

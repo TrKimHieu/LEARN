@@ -69,8 +69,8 @@ function LoginForm() {
   return (
     <>
       <AuthHeading
-        title="Chào mừng trở lại"
-        description="Đăng nhập để tiếp tục các khóa học và bài tập của bạn."
+        title="Đăng nhập"
+        description="Tiếp tục các khóa học, bài tập và thẻ ôn của bạn."
       />
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <Field label="Email" htmlFor="email" error={fieldError.email}>
@@ -95,7 +95,7 @@ function LoginForm() {
             </label>
             <Link
               href="/forgot-password"
-              className="rounded-md text-xs font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring"
+              className="-my-2 inline-flex min-h-11 items-center rounded-md text-xs font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring md:my-0 md:min-h-0"
             >
               Quên mật khẩu?
             </Link>
@@ -131,7 +131,7 @@ function LoginForm() {
           Chưa có tài khoản?{' '}
           <Link
             href="/register"
-            className="rounded-md font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring"
+            className="-my-2 inline-flex min-h-11 items-center rounded-md font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring md:my-0 md:min-h-0"
           >
             Đăng ký miễn phí
           </Link>

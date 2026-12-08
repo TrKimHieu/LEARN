@@ -17,7 +17,7 @@ export function BackLink({
     <Link
       href={href}
       className={cn(
-        'group inline-flex items-center gap-1 rounded-md text-sm font-medium text-fg-subtle transition-colors hover:text-fg focus-ring',
+        'group inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-medium text-fg-subtle transition-colors hover:text-fg focus-ring md:min-h-0',
         className,
       )}
     >

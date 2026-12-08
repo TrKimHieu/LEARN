@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { SubscriptionResponse } from '@learn/contracts';
 import {
@@ -16,6 +17,7 @@ import {
   Button,
   ButtonLink,
   Card,
+  EmptyState,
   ErrorState,
   Icon,
   InlineError,
@@ -46,6 +48,7 @@ const METRIC_LABEL: Record<string, string> = {
 /** Trang giá công khai: khách xem gói, người đã đăng nhập thấy thêm hạn mức đã dùng. */
 export function PricingView() {
   usePageTitle('Bảng giá');
+  const router = useRouter();
   const { status } = useAuth();
   const authed = status === 'authed';
   const plans = usePlans();
@@ -141,7 +144,18 @@ export function PricingView() {
           />
         )}
 
-        {plans.data && (
+        {plans.data && plans.data.length === 0 && (
+          <EmptyState
+            title="Chưa có gói dịch vụ nào đang mở"
+            description="Danh sách gói đang được cập nhật. Bạn vẫn có thể tiếp tục học bình thường với tài khoản hiện tại."
+            action={{
+              label: authed ? 'Về trang học' : 'Đăng nhập',
+              onClick: () => router.push(authed ? '/dashboard' : '/login'),
+            }}
+          />
+        )}
+
+        {plans.data && plans.data.length > 0 && (
           <div className="grid gap-4 md:grid-cols-3">
             {plans.data.map((plan) => {
               // Đã đăng nhập mà subscription lỗi/chưa tải: chưa biết gói nào đang dùng, không cho bấm.
@@ -294,13 +308,20 @@ function CancelControl({
 }
 
 function UsageCard({ sub }: { sub: SubscriptionResponse }) {
+  const entries = Object.entries(sub.usage);
   return (
     <Card padded={false} className="mt-8 overflow-hidden">
-      <p className="border-b border-line px-6 py-4 text-sm text-fg-subtle">
+      <p
+        className={cn(
+          'px-6 py-4 text-sm text-fg-subtle',
+          entries.length > 0 && 'border-b border-line',
+        )}
+      >
         Bạn đang dùng <b className="text-fg">{planLabel(sub.planCode)}</b>
       </p>
-      <div className="grid gap-5 p-6 sm:grid-cols-2">
-        {Object.entries(sub.usage).map(([metric, u]) => {
+      {entries.length > 0 && (
+        <div className="grid gap-5 p-6 sm:grid-cols-2">
+          {entries.map(([metric, u]) => {
           // Giới hạn theo từng tài liệu, không có số đã dùng để đo.
           if (u.window === 'per_document') {
             return (
@@ -346,8 +367,9 @@ function UsageCard({ sub }: { sub: SubscriptionResponse }) {
               )}
             </div>
           );
-        })}
-      </div>
+          })}
+        </div>
+      )}
     </Card>
   );
 }

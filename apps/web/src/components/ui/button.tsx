@@ -40,7 +40,7 @@ const SIZES: Record<Size, string> = {
 const BASE =
   'relative inline-flex items-center justify-center rounded-control font-semibold select-none ' +
   'whitespace-nowrap cursor-pointer transition-[background-color,border-color,color,transform] ' +
-  'duration-150 ease-out disabled:pointer-events-none disabled:opacity-45 ' +
+  'duration-150 ease-out disabled:pointer-events-none disabled:opacity-55 ' +
   // Mũi tên "đi tiếp" nhích 2px theo hướng của nó khi hover — nói "bấm là sang bước sau".
   '[&_[data-icon=arrow-right]]:transition-transform [&_[data-icon=arrow-right]]:duration-200 ' +
   'hover:[&_[data-icon=arrow-right]]:translate-x-0.5';
@@ -140,7 +140,7 @@ export function IconButton({
       className={cn(
         'grid shrink-0 cursor-pointer place-items-center rounded-control text-fg-muted transition-colors duration-150',
         'hover:bg-muted hover:text-fg disabled:pointer-events-none disabled:opacity-40 focus-ring',
-        size === 'sm' ? 'size-8' : 'size-10',
+        size === 'sm' ? 'size-11 md:size-8' : 'size-11 md:size-10',
         className,
       )}
       {...rest}

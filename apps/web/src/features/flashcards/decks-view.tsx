@@ -78,7 +78,7 @@ export function DecksView() {
 
       {isLoading && (
         <ul
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          className="grid gap-4 @min-[32rem]:grid-cols-2 @min-[52rem]:grid-cols-3"
           aria-busy="true"
           aria-label="Đang tải bộ thẻ"
         >
@@ -132,11 +132,19 @@ function DeckCard({ deck }: { deck: DeckSummary }) {
         </h2>
         <p className="mt-1 text-sm text-fg-subtle">{cardCountLabel(deck.cardCount)}</p>
       </div>
-      <dl className="mt-auto grid grid-cols-3 gap-2">
+      <dl className="mt-auto grid grid-cols-3 gap-3 border-t border-line pt-3">
         {deckStats(deck).map((s) => (
           <div key={s.key} className="min-w-0">
-            <dt className="truncate text-xs text-fg-subtle">{s.label}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{s.value}</dd>
+            <dt className="whitespace-nowrap text-xs text-fg-subtle">{s.label}</dt>
+            <dd
+              className={
+                s.key === 'due' && s.value > 0
+                  ? 'text-lg font-semibold tabular-nums text-brand'
+                  : 'text-lg font-semibold tabular-nums'
+              }
+            >
+              {s.value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -220,7 +228,7 @@ function DeckGroup({ title, decks }: { title: string; decks: DeckSummary[] }) {
   return (
     <section className="mt-8 first-of-type:mt-0">
       <h2 className="mb-3 text-sm font-semibold text-fg-muted">{title}</h2>
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-4 @min-[32rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
         {decks.map((deck) => (
           <li key={deck.id} className="min-w-0">
             <DeckCard deck={deck} />

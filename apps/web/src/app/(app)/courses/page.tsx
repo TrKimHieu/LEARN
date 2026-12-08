@@ -17,7 +17,7 @@ import {
 import { StaggerItem, StaggerList } from '@/lib/motion';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { usePageTitle } from '@/lib/use-page-title';
-import { ColorBlock, type BlockTone } from '@/components/shared/color-block';
+import { ColorBlock, courseTone, type BlockTone } from '@/components/shared/color-block';
 
 export default function CoursesPage() {
   usePageTitle('Khóa học');
@@ -56,7 +56,7 @@ export default function CoursesPage() {
 
       {isLoading && (
         <ul
-          className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3"
+          className="grid gap-6 @min-[32rem]:grid-cols-2 @min-[52rem]:grid-cols-3"
           aria-busy="true"
           aria-label="Đang tải khóa học"
         >
@@ -91,7 +91,7 @@ export default function CoursesPage() {
         <StaggerList
           as="ul"
           stagger={Math.min(0.03, 0.25 / data.courses.length)}
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          className="grid gap-4 @min-[32rem]:grid-cols-2 @min-[52rem]:grid-cols-3"
         >
           {data.courses.map((course, index) => (
             <StaggerItem as="li" key={course.id}>
@@ -115,15 +115,19 @@ export default function CoursesPage() {
 
 /**
  * Ô "Tạo khóa học" chiếm hết chỗ còn lại của hàng cuối, để lưới website không có ô trống.
- * Điện thoại đã có nút tạo trong khối màu nên ẩn ô này. Lưới: 2 cột từ `md`, 3 cột từ `xl`.
+ * Theo chiều rộng thật của `<main>` (`@container`): 2 cột từ `32rem`, 3 cột từ `52rem`.
+ * Khi hàng cuối đã kín (ví dụ 2 khóa ở lưới 2 cột), ẩn ô lấp để không lặp vô ích với nút đầu trang.
  */
 function fillerSpan(count: number) {
-  const md = count % 2 === 0 ? 'md:col-span-2' : 'md:col-span-1';
-  const xl = ['xl:col-span-3', 'xl:col-span-2', 'xl:col-span-1'][count % 3];
-  return `hidden md:block ${md} ${xl}`;
+  const two = count % 2 === 1 ? '@min-[32rem]:block @min-[32rem]:col-span-1' : '@min-[32rem]:hidden';
+  const three =
+    count % 3 === 0
+      ? '@min-[52rem]:hidden'
+      : count % 3 === 1
+        ? '@min-[52rem]:block @min-[52rem]:col-span-2'
+        : '@min-[52rem]:block @min-[52rem]:col-span-1';
+  return `hidden ${two} ${three}`;
 }
-
-const CARD_TONES: BlockTone[] = ['brand', 'amber'];
 
 const CARD_ICON: Record<BlockTone, string> = {
   brand: 'bg-brand text-on-brand',
@@ -133,7 +137,7 @@ const CARD_ICON: Record<BlockTone, string> = {
 function CourseCard({ course, index }: { course: CourseSummary; index: number }) {
   const { completed, total } = course.progress;
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
-  const tone = CARD_TONES[index % CARD_TONES.length]!;
+  const tone = courseTone(index);
   const soft = tone === 'amber' ? 'text-ink-on-color/80' : 'text-white';
 
   return (

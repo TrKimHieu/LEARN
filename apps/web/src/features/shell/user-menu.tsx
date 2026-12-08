@@ -9,6 +9,7 @@ import { ThemeSegmented } from '@/components/shared/theme-toggle';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/components/ui/cn';
 import { PlanUsage } from './plan-usage';
+import { MOBILE_MORE_ITEMS } from './nav';
 
 /** Chữ cái đầu làm avatar — ô vuông bo góc, không có ảnh đại diện thật trong hệ thống. */
 export function Avatar({ name, className }: { name?: string | null; className?: string }) {
@@ -27,7 +28,7 @@ export function Avatar({ name, className }: { name?: string | null; className?: 
 }
 
 const ITEM =
-  'flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-fg-muted transition-colors hover:bg-muted hover:text-fg focus-ring';
+  'flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-fg-muted transition-colors hover:bg-muted hover:text-fg focus-ring md:h-9';
 
 /**
  * Menu tài khoản — mẫu **disclosure** (nút `aria-expanded` + khối nội dung), không phải
@@ -111,6 +112,15 @@ export function UserMenu({ placement = 'down' }: { placement?: 'down' | 'up' }) 
             <div className="border-t border-line px-2.5 py-3">
               <p className="mb-2 text-xs text-fg-subtle">Giao diện</p>
               <ThemeSegmented />
+            </div>
+
+            <div className="space-y-0.5 border-t border-line pt-1.5 md:hidden">
+              {MOBILE_MORE_ITEMS.map((item) => (
+                <Link key={item.href} href={item.href} onClick={close} className={ITEM}>
+                  <Icon name={item.icon} size={16} />
+                  {item.label}
+                </Link>
+              ))}
             </div>
 
             <div className="space-y-0.5 border-t border-line pt-1.5">

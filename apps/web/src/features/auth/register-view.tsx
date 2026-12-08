@@ -73,7 +73,7 @@ function RegisterForm() {
     <>
       <AuthHeading
         title="Tạo tài khoản"
-        description="Bắt đầu với gói Free: tạo khóa học đầu tiên từ tài liệu của bạn."
+        description="Bắt đầu miễn phí: tạo khóa học đầu tiên từ tài liệu của bạn."
       />
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <Field label="Tên hiển thị" htmlFor="displayName" error={fieldError.displayName}>
@@ -82,6 +82,7 @@ function RegisterForm() {
             maxLength={100}
             type="text"
             autoComplete="name"
+            placeholder="Nguyễn Văn A"
             required
             invalid={Boolean(fieldError.displayName)}
             aria-describedby={fieldError.displayName ? 'displayName-error' : undefined}
@@ -134,7 +135,7 @@ function RegisterForm() {
           Đã có tài khoản?{' '}
           <Link
             href="/login"
-            className="rounded-md font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring"
+            className="-my-2 inline-flex min-h-11 items-center rounded-md font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring md:my-0 md:min-h-0"
           >
             Đăng nhập
           </Link>

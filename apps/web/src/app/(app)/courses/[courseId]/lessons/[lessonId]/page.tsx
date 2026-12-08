@@ -270,10 +270,22 @@ export default function LessonReadPage({
             <UserText>{data.title}</UserText>
           </h1>
           {data.summary && !editing && (
-            <p className="mt-3 text-xl leading-relaxed text-fg-subtle">{data.summary}</p>
+            <p
+              className={cn(
+                'mt-3 text-base leading-relaxed text-fg-subtle sm:text-lg',
+                stepIndex > 0 && 'max-md:hidden',
+              )}
+            >
+              <UserText>{data.summary}</UserText>
+            </p>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-line py-3 text-sm text-fg-subtle">
+          <div
+            className={cn(
+              'mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-line py-3 text-sm text-fg-subtle',
+              stepIndex > 0 && 'max-md:hidden',
+            )}
+          >
             {data.estimatedMinutes && (
               <span className="inline-flex items-center gap-1.5">
                 <Icon name="clock" size={15} />
@@ -403,16 +415,14 @@ export default function LessonReadPage({
             }
             navExtras={
               <>
-                {position?.prev && (
+                {/* Chỉ hiện "Bài trước" ở bước đầu (khi chưa có nút "Quay lại" của bước),
+                    và "Bài sau" ở bước cuối (khi không còn nút "Tiếp →" của bước) để tránh 2 mũi tên cùng chiều cạnh nhau. */}
+                {position?.prev && stepIndex === 0 && (
                   <ButtonLink
                     href={`/courses/${courseId}/lessons/${position.prev.id}`}
                     variant="ghost"
                     size="sm"
-                    // Trên điện thoại tránh hai mũi tên trái giống nhau khi đã có "Quay lại".
-                    className={cn(
-                      'min-w-0 max-w-[40%]',
-                      stepIndex > 0 && 'hidden md:inline-flex',
-                    )}
+                    className="min-w-0 max-w-[45%]"
                     aria-label={`Bài trước: ${position.prev.title}`}
                   >
                     <Icon name="arrow-left" size={16} />
@@ -421,12 +431,12 @@ export default function LessonReadPage({
                     </span>
                   </ButtonLink>
                 )}
-                {position?.next && (
+                {position?.next && stepIndex >= Math.max(0, itemCount - 1) && (
                   <ButtonLink
                     href={`/courses/${courseId}/lessons/${position.next.id}`}
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
-                    className="ml-auto hidden min-w-0 max-w-[16rem] md:inline-flex"
+                    className="ml-auto hidden min-w-0 max-w-[14rem] md:inline-flex"
                     aria-label={`Bài sau: ${position.next.title}`}
                   >
                     <span className="truncate">
