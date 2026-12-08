@@ -101,6 +101,10 @@ export const dueFlashcardSchema = flashcardSchema.pick({
   dueAt: true,
   intervalDays: true,
   repetitions: true,
+}).extend({
+  /** Trạng thái SM-2, tùy chọn: máy chủ cũ không trả. */
+  easeFactor: z.number().optional(),
+  lapses: z.number().int().optional(),
 });
 
 export const dueFlashcardsResponseSchema = z.object({

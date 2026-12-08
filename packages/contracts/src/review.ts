@@ -20,6 +20,9 @@ export const reviewCardSchema = z.object({
   dueAt: z.string(),
   intervalDays: z.number().int(),
   repetitions: z.number().int(),
+  /** Trạng thái SM-2 để web xem trước khoảng ngày trên nút chấm. Tùy chọn: máy chủ cũ không trả. */
+  easeFactor: z.number().optional(),
+  lapses: z.number().int().optional(),
 });
 
 export const dueReviewsQuerySchema = z.object({
@@ -64,6 +67,11 @@ export const reviewQueueItemSchema = z.discriminatedUnion('kind', [
     front: z.string(),
     back: z.string(),
     dueAt: z.string(),
+    /** Trạng thái SM-2, tùy chọn như ở câu hỏi. */
+    easeFactor: z.number().optional(),
+    intervalDays: z.number().int().optional(),
+    repetitions: z.number().int().optional(),
+    lapses: z.number().int().optional(),
   }),
 ]);
 
