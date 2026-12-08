@@ -9,6 +9,8 @@ export interface QuickState {
   requeued: string[];
   /** Đáp án đầu tiên của mỗi câu, dùng để chấm điểm khi nộp. */
   firstAnswers: Record<string, Answer>;
+  /** Câu sai lần đầu, đúng ở lượt làm lại. Điểm vẫn tính theo lần đầu. */
+  fixed: string[];
   streak: number;
   bestStreak: number;
   checked: number;
@@ -19,6 +21,7 @@ export function startQuick(questionIds: string[]): QuickState {
     queue: [...questionIds],
     requeued: [],
     firstAnswers: {},
+    fixed: [],
     streak: 0,
     bestStreak: 0,
     checked: 0,
@@ -39,6 +42,7 @@ export function recordCheck(s: QuickState, answer: Answer, isCorrect: boolean): 
     queue: requeue ? [...s.queue.slice(1), id] : s.queue.slice(1),
     requeued: requeue ? [...s.requeued, id] : s.requeued,
     firstAnswers: id in s.firstAnswers ? s.firstAnswers : { ...s.firstAnswers, [id]: answer },
+    fixed: isCorrect && s.requeued.includes(id) ? [...s.fixed, id] : s.fixed,
     streak,
     bestStreak: Math.max(s.bestStreak, streak),
     checked: s.checked + 1,
@@ -60,4 +64,29 @@ export function submissionAnswers(s: QuickState): Answer[] {
 export function canCheck(answer: Answer | undefined): boolean {
   if (!answer) return false;
   return !('text' in answer) || answer.text.trim() !== '';
+}
+
+export type OptionMark = 'ok' | 'bad';
+
+/**
+ * Màu từng lựa chọn sau khi kiểm tra: chọn sai đỏ, đáp án đúng xanh. Khoá là `optionId`, hoặc
+ * `'true'`/`'false'` cho câu đúng/sai. Câu tự luận không có lựa chọn nên trả `{}`.
+ */
+export function optionMarks(
+  answer: Answer,
+  correctAnswer: unknown,
+  isCorrect: boolean,
+): Record<string, OptionMark> {
+  const c = (correctAnswer ?? {}) as { optionId?: unknown; value?: unknown };
+  let picked: string;
+  let right: string | null;
+  if (answer.type === 'MULTIPLE_CHOICE') {
+    picked = answer.optionId;
+    right = typeof c.optionId === 'string' ? c.optionId : null;
+  } else if (answer.type === 'TRUE_FALSE') {
+    picked = String(answer.value);
+    right = typeof c.value === 'boolean' ? String(c.value) : null;
+  } else return {};
+  if (isCorrect) return { [picked]: 'ok' };
+  return right ? { [picked]: 'bad', [right]: 'ok' } : { [picked]: 'bad' };
 }

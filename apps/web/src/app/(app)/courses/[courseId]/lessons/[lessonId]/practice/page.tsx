@@ -580,6 +580,11 @@ function ResultScreen({
                   <span>{formatDuration(summary.durationMs)}</span>
                 </p>
               )}
+              {summary && summary.fixed > 0 && (
+                <p className="mt-1 text-sm font-medium text-ok">
+                  Đã sửa đúng {summary.fixed} câu ở lượt làm lại. Điểm tính theo lần trả lời đầu.
+                </p>
+              )}
               <p className="mt-1 max-w-sm text-sm font-medium text-fg-subtle">
                 {result.passed
                   ? `Bạn đã hoàn thành bài tập, đúng ${correctCount}/${data.questions.length} câu.`

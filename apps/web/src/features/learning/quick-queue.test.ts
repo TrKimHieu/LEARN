@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SubmitExerciseInput } from '@learn/contracts';
 import {
   canCheck,
+  optionMarks,
   currentQuestion,
   isFinished,
   progress,
@@ -72,5 +73,31 @@ describe('quick-queue', () => {
   it('progress counts requeued questions', () => {
     const s = recordCheck(startQuick(['a', 'b']), short('a', 'no'), false);
     expect(progress(s)).toEqual({ done: 1, total: 3 });
+  });
+
+  it('đếm câu đã sửa đúng ở lượt làm lại', () => {
+    let s = startQuick(['a', 'b']);
+    s = recordCheck(s, short('a', 'x'), false);
+    s = recordCheck(s, short('b', 'y'), false);
+    s = recordCheck(s, short('a', 'ok'), true);
+    s = recordCheck(s, short('b', 'no'), false);
+    expect(s.fixed).toEqual(['a']);
+    expect(isFinished(s)).toBe(true);
+  });
+});
+
+describe('optionMarks', () => {
+  it('trắc nghiệm sai: lựa chọn đã chọn đỏ, đáp án đúng xanh', () => {
+    expect(
+      optionMarks({ type: 'MULTIPLE_CHOICE', questionId: 'q', optionId: 'o1' }, { optionId: 'o2' }, false),
+    ).toEqual({ o1: 'bad', o2: 'ok' });
+  });
+  it('đúng/sai đúng: chỉ tô xanh lựa chọn', () => {
+    expect(optionMarks({ type: 'TRUE_FALSE', questionId: 'q', value: true }, { value: true }, true)).toEqual({
+      true: 'ok',
+    });
+  });
+  it('câu tự luận: không tô', () => {
+    expect(optionMarks(short('q', 'x'), { acceptable: ['y'] }, false)).toEqual({});
   });
 });
