@@ -5,6 +5,7 @@ import { AuthProvider } from '@/features/auth/auth-context';
 import { THEME_SCRIPT, ThemeProvider } from '@/lib/theme';
 import { QueryProvider } from '@/lib/query-provider';
 import { MotionProvider } from '@/lib/motion';
+import { Analytics } from '@/components/analytics';
 import './globals.css';
 
 /**
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </QueryProvider>
           </MotionProvider>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
