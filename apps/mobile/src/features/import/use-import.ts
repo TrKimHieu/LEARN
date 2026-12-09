@@ -1,6 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query';
+﻿import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
 import type { ImportTextDocumentInput } from '@/contracts';
 import { errorText } from '@/lib/api-client';
 import { useOffline } from '@/features/offline/offline-provider';
@@ -35,6 +36,19 @@ interface Source {
 
 function messageOf(e: unknown): string {
   return e instanceof Error && e.message ? e.message : 'Không đọc được tệp này.';
+}
+
+function imageName(index: number, total: number, ext: string): string {
+  const stamp = new Date().toISOString().slice(0, 10);
+  if (total === 1) return `Anh-OCR-${stamp}.${ext}`;
+  return `Anh-OCR-${stamp}-${index + 1}.${ext}`;
+}
+
+function extFromMime(mime: string | null): string {
+  const m = (mime ?? '').toLowerCase();
+  if (m.includes('png')) return 'png';
+  if (m.includes('heic') || m.includes('heif')) return 'heic';
+  return 'jpg';
 }
 
 /** Luồng nhập: chọn tệp, trích chữ tại máy, xem/sửa, gửi văn bản. */
@@ -116,6 +130,89 @@ export function useImport(courseId: string) {
     }
   }, [extractPdf]);
 
+  const startCamera = useCallback(async () => {
+    setError(null);
+    setSkippedPages(0);
+    setState({ phase: 'picking' });
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        setState({ phase: 'error', message: 'Cần quyền Camera để chụp ảnh. Hãy cấp quyền trong Cài đặt.' });
+        return;
+      }
+      const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
+      const asset = res.canceled ? null : res.assets?.[0];
+      if (!asset) {
+        setState({ phase: 'idle' });
+        return;
+      }
+      if (!isOcrAvailable()) throw new Error('Nhận dạng chữ trong ảnh cần bản cài đặt đầy đủ của app, không chạy trong Expo Go.');
+      const mime = asset.mimeType ?? 'image/jpeg';
+      const size = asset.fileSize ?? 0;
+      if (size > 0) assertSize(size);
+      setState({ phase: 'extracting', label: 'Đang nhận dạng ảnh 1/1' });
+      const text = await recognizeImage(asset.uri);
+      if (!text.trim()) throw new Error('Không tìm thấy chữ trong ảnh này.');
+      const ext = extFromMime(mime);
+      setSource({ mime, size: size || 1, uri: asset.uri });
+      setFilename(imageName(0, 1, ext));
+      setMethod('OCR');
+      setPages([{ page: 1, text }]);
+      setState({ phase: 'review' });
+    } catch (e) {
+      setState({ phase: 'error', message: messageOf(e) });
+    }
+  }, []);
+
+  const startLibrary = useCallback(async () => {
+    setError(null);
+    setSkippedPages(0);
+    setState({ phase: 'picking' });
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        setState({ phase: 'error', message: 'Cần quyền Thư viện ảnh để chọn ảnh. Hãy cấp quyền trong Cài đặt.' });
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        quality: 1,
+        orderedSelection: true,
+      });
+      const assets = res.canceled ? [] : (res.assets ?? []);
+      if (assets.length === 0) {
+        setState({ phase: 'idle' });
+        return;
+      }
+      if (!isOcrAvailable()) throw new Error('Nhận dạng chữ trong ảnh cần bản cài đặt đầy đủ của app, không chạy trong Expo Go.');
+      const pagesOut: ExtractedPage[] = [];
+      let totalSize = 0;
+      for (let i = 0; i < assets.length; i++) {
+        const a = assets[i];
+        if (!a) continue;
+        totalSize += a.fileSize ?? 0;
+        if (totalSize > 0) assertSize(totalSize);
+        setState({ phase: 'extracting', label: `Đang nhận dạng ảnh ${i + 1}/${assets.length}` });
+        const text = await recognizeImage(a.uri);
+        pagesOut.push({ page: i + 1, text: text.trim() });
+      }
+      const nonEmpty = pagesOut.filter((p) => p.text.trim());
+      if (nonEmpty.length === 0) throw new Error('Không tìm thấy chữ trong các ảnh đã chọn.');
+      const first = assets[0];
+      if (!first) throw new Error('Không đọc được ảnh đã chọn.');
+      const mime = first.mimeType ?? 'image/jpeg';
+      const ext = extFromMime(mime);
+      setSource({ mime, size: Math.max(1, totalSize), uri: first.uri });
+      setFilename(imageName(0, assets.length, ext));
+      setMethod('OCR');
+      setPages(nonEmpty);
+      setState({ phase: 'review' });
+    } catch (e) {
+      setState({ phase: 'error', message: messageOf(e) });
+    }
+  }, []);
+
   const setPageText = useCallback((i: number, text: string) => {
     setPages((cur) => cur.map((p, j) => (j === i ? { ...p, text } : p)));
   }, []);
@@ -153,7 +250,8 @@ export function useImport(courseId: string) {
   const chars = pages.reduce((n, p) => n + p.text.length, 0);
 
   return {
-    state, filename, setFilename, pages, setPageText, skippedPages, chars, canSend, error,
-    element: pdf.element, start, send, cancel: reset,
+    state, filename, setFilename, pages, setPageText, skippedPages, chars, canSend, error, method,
+    element: pdf.element, start, startCamera, startLibrary, send, cancel: reset,
   };
 }
+

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { useImport } from '../use-import';
 
@@ -9,11 +9,21 @@ const mockPlain = jest.fn();
 const mockImage = jest.fn();
 const mockOcrAvailable = jest.fn();
 const mockRecognize = jest.fn();
+const mockLaunchCamera = jest.fn();
+const mockLaunchLibrary = jest.fn();
+const mockCamPerm = jest.fn();
+const mockLibPerm = jest.fn();
 
 jest.mock('../import-api', () => ({
   useImportText: () => ({ mutateAsync: (...a: unknown[]) => mockSend(...a) }),
 }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: (...a: unknown[]) => mockPick(...a) }));
+jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: (...a: unknown[]) => mockLaunchCamera(...a),
+  launchImageLibraryAsync: (...a: unknown[]) => mockLaunchLibrary(...a),
+  requestCameraPermissionsAsync: (...a: unknown[]) => mockCamPerm(...a),
+  requestMediaLibraryPermissionsAsync: (...a: unknown[]) => mockLibPerm(...a),
+}));
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
 jest.mock('@/features/offline/offline-provider', () => ({ useOffline: () => ({ sources: null }) }));
 jest.mock('@/lib/source-files', () => ({ saveSourceCopy: jest.fn() }));
@@ -68,6 +78,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockOcrAvailable.mockReturnValue(true);
   mockSend.mockResolvedValue([]);
+  mockCamPerm.mockResolvedValue({ granted: true });
+  mockLibPerm.mockResolvedValue({ granted: true });
   act(() => { tree = create(<Probe />); });
 });
 afterEach(() => act(() => tree.unmount()));
@@ -161,4 +173,26 @@ it('send failure returns to review with error, cancel resets', async () => {
   expect(api.error).toBe('409');
   act(() => api.cancel());
   expect(api.state.phase).toBe('idle');
+});
+
+it('camera: permission denied shows error', async () => {
+  mockCamPerm.mockResolvedValue({ granted: false });
+  await act(async () => { await api.startCamera(); });
+  expect(api.state).toMatchObject({ phase: 'error' });
+  expect(String((api.state as any).message)).toMatch(/quyền Camera/i);
+});
+
+it('library: OCR multiple images into pages', async () => {
+  mockLaunchLibrary.mockResolvedValue({
+    canceled: false,
+    assets: [
+      { uri: 'file:///a.jpg', mimeType: 'image/jpeg', fileSize: 100 },
+      { uri: 'file:///b.jpg', mimeType: 'image/jpeg', fileSize: 120 },
+    ],
+  });
+  mockRecognize.mockResolvedValueOnce('Trang 1').mockResolvedValueOnce('Trang 2');
+  await act(async () => { await api.startLibrary(); });
+  expect(api.state.phase).toBe('review');
+  expect(api.pages).toEqual([{ page: 1, text: 'Trang 1' }, { page: 2, text: 'Trang 2' }]);
+  expect(api.method).toBe('OCR');
 });

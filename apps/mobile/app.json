@@ -1,4 +1,4 @@
-{
+﻿{
   "expo": {
     "name": "LEARN",
     "slug": "learn-mobile",
@@ -32,7 +32,14 @@
       "expo-router",
       "expo-status-bar",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cho phép LEARN truy cập thư viện ảnh để chọn ảnh và trích chữ.",
+          "cameraPermission": "Cho phép LEARN dùng camera để chụp ảnh và trích chữ."
+        }
+      ]
     ],
     "scheme": "learn",
     "experiments": {
