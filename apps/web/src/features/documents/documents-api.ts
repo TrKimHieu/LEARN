@@ -9,6 +9,7 @@ import {
 import { apiFetch } from '@/lib/api-client';
 import { refreshUsage } from '@/lib/query-refresh';
 import { UploadCancelledError, putWithProgress } from './upload-transfer';
+import { track } from '@/lib/analytics';
 
 export type UploadProgress =
   | { phase: 'preparing' | 'confirming'; percent: null }
@@ -91,6 +92,7 @@ export function useUploadDocument(courseId: string) {
       return documentId;
     },
     onSuccess: () => {
+      track('document_uploaded', { method: 'file' });
       // `['courses']` phủ cả tài liệu của khóa này và số tài liệu ở trang danh sách.
       queryClient.invalidateQueries({ queryKey: ['courses'] });
       void refreshUsage(queryClient);
@@ -113,6 +115,7 @@ export function useImportText(courseId: string) {
     mutationFn: (input: ImportTextDocumentInput) =>
       apiFetch(`/api/v1/courses/${courseId}/documents/text`, { method: 'POST', body: input }),
     onSuccess: () => {
+      track('document_uploaded', { method: 'text' });
       void queryClient.invalidateQueries({ queryKey: ['courses'] });
       void refreshUsage(queryClient);
     },

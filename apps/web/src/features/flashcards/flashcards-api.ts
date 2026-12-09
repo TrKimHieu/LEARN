@@ -23,6 +23,7 @@ import type {
 } from '@learn/contracts';
 import { defaultDeckTitle } from './draft-target';
 import { apiFetch } from '@/lib/api-client';
+import { track } from '@/lib/analytics';
 
 /** Một khóa gốc `['decks']` phủ danh sách và chi tiết: đổi thẻ thì số đếm của bộ cũng đổi. */
 const DECKS = ['decks'] as const;
@@ -185,6 +186,7 @@ export function useSubmitReview() {
       ),
     // Số đếm (danh sách bộ, điều hướng) làm tươi ngay; danh sách thẻ đang ôn thì không đụng tới.
     onSuccess: () => {
+      track('review_submitted');
       void client.invalidateQueries({ queryKey: DUE_COUNT_KEY });
       // Chuỗi ngày và mascot ở màn Học đổi ngay sau lượt ôn đầu tiên trong ngày.
       void client.invalidateQueries({ queryKey: ['progress', 'overview'] });

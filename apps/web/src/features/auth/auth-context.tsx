@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { RegisterInput, LoginInput, UserPublic } from '@learn/contracts';
 import { apiFetch, refreshAccessToken, setAccessToken } from '@/lib/api-client';
+import { track } from '@/lib/analytics';
 
 export type AuthStatus = 'loading' | 'authed' | 'guest';
 
@@ -55,6 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAccessToken(data.accessToken);
     setUser(data.user);
     setStatus('authed');
+    track('login');
   }, []);
 
   const register = useCallback(async (input: RegisterInput) => {
@@ -65,6 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAccessToken(data.accessToken);
     setUser(data.user);
     setStatus('authed');
+    track('sign_up');
   }, []);
 
   const logout = useCallback(async () => {

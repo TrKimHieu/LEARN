@@ -8,6 +8,7 @@ import type {
 import { apiFetch } from '@/lib/api-client';
 import { refreshCourseData, refreshUsage } from '@/lib/query-refresh';
 import { documentsRefetchInterval } from './document-polling';
+import { track } from '@/lib/analytics';
 
 export function useCourses() {
   return useQuery({
@@ -53,6 +54,7 @@ export function useCreateCourse() {
     mutationFn: (input: CreateCourseInput) =>
       apiFetch<CourseDetail>('/api/v1/courses', { method: 'POST', body: input }),
     onSuccess: () => {
+      track('course_created');
       queryClient.invalidateQueries({ queryKey: ['courses'] });
       void refreshUsage(queryClient);
     },

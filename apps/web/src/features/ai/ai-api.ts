@@ -4,6 +4,7 @@ import { apiFetch } from '@/lib/api-client';
 import { refreshCourseData, refreshUsage } from '@/lib/query-refresh';
 import { findActiveGenerateJob, isActiveJobStatus } from './ai-job-active';
 import { latestPartialJob } from './ai-job-outcome';
+import { track } from '@/lib/analytics';
 
 const courseJobsKey = (courseId: string) => ['ai', 'jobs', 'course', courseId];
 
@@ -21,6 +22,7 @@ export function useGenerateLessons(courseId: string) {
         body: input,
       }),
     onSuccess: (job) => {
+      track('lessons_generated');
       queryClient.setQueryData<CourseJobs>(courseJobsKey(courseId), {
         active: job,
         lastPartial: null,
