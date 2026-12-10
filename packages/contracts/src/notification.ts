@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-export const notificationTypeSchema = z.enum(['COURSE_SHARED', 'COURSE_DELETED', 'COURSE_ACCESS_REMOVED']);
+export const notificationTypeSchema = z.enum([
+  'COURSE_SHARED',
+  'COURSE_DELETED',
+  'COURSE_ACCESS_REMOVED',
+]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
 export const notificationPayloadSchema = z.object({

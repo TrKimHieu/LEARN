@@ -157,6 +157,7 @@ export const QUEUE_NAMES = {
   flashcardGenerate: 'flashcard-generate',
   billingSync: 'billing-sync',
   maintenance: 'maintenance',
+  notificationPush: 'notification-push',
 } as const;
 
 const connection = { url: env.REDIS_URL };
@@ -168,6 +169,7 @@ export class QueueService {
   readonly flashcardGenerate = new Queue(QUEUE_NAMES.flashcardGenerate, { connection });
   readonly billingSync = new Queue(QUEUE_NAMES.billingSync, { connection });
   readonly maintenance = new Queue(QUEUE_NAMES.maintenance, { connection });
+  readonly notificationPush = new Queue(QUEUE_NAMES.notificationPush, { connection });
 
   constructor() {
     // Redis chưa bật khi dev → không để lỗi connection bay hơi thành UnhandledError
@@ -177,6 +179,7 @@ export class QueueService {
       this.flashcardGenerate,
       this.billingSync,
       this.maintenance,
+      this.notificationPush,
     ]) {
       q.on('error', () => undefined);
     }
@@ -188,6 +191,7 @@ export class QueueService {
       this.lessonGenerate.close(),
       this.billingSync.close(),
       this.maintenance.close(),
+      this.notificationPush.close(),
     ]);
   }
 }

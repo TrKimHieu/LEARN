@@ -106,28 +106,35 @@ afterAll(async () => {
 });
 
 describe('quyền đọc/sửa của thành viên', () => {
-  const reads = () => [
-    ['GET', `/courses/${courseId}`],
-    ['GET', `/courses/${courseId}/lessons`],
-    ['GET', `/courses/${courseId}/lessons/${lessonId}`],
-    ['GET', `/courses/${courseId}/lessons/${lessonId}/sources`],
-    ['GET', `/lessons/${lessonId}/exercise`],
-    ['GET', `/progress/course/${courseId}`],
-  ] as const;
-  const writes = () => [
-    ['PATCH', `/courses/${courseId}`, { title: 'Đổi tên' }],
-    ['DELETE', `/courses/${courseId}`],
-    ['PATCH', `/courses/${courseId}/lessons/${lessonId}`, { title: 'Sửa bài' }],
-    ['PATCH', `/courses/${courseId}/lessons/reorder`, { lessonIds: [lesson2Id, lessonId] }],
-    ['DELETE', `/courses/${courseId}/lessons/${lesson2Id}`],
-    ['POST', `/courses/${courseId}/generate-lessons`, {}],
+  const reads = () =>
     [
-      'POST',
-      `/courses/${courseId}/documents/upload-url`,
-      { filename: 'a.pdf', mimeType: 'application/pdf', sizeBytes: 10, checksumSha256: 'a'.repeat(64) },
-    ],
-    ['GET', `/courses/${courseId}/documents`],
-  ] as const;
+      ['GET', `/courses/${courseId}`],
+      ['GET', `/courses/${courseId}/lessons`],
+      ['GET', `/courses/${courseId}/lessons/${lessonId}`],
+      ['GET', `/courses/${courseId}/lessons/${lessonId}/sources`],
+      ['GET', `/lessons/${lessonId}/exercise`],
+      ['GET', `/progress/course/${courseId}`],
+    ] as const;
+  const writes = () =>
+    [
+      ['PATCH', `/courses/${courseId}`, { title: 'Đổi tên' }],
+      ['DELETE', `/courses/${courseId}`],
+      ['PATCH', `/courses/${courseId}/lessons/${lessonId}`, { title: 'Sửa bài' }],
+      ['PATCH', `/courses/${courseId}/lessons/reorder`, { lessonIds: [lesson2Id, lessonId] }],
+      ['DELETE', `/courses/${courseId}/lessons/${lesson2Id}`],
+      ['POST', `/courses/${courseId}/generate-lessons`, {}],
+      [
+        'POST',
+        `/courses/${courseId}/documents/upload-url`,
+        {
+          filename: 'a.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 10,
+          checksumSha256: 'a'.repeat(64),
+        },
+      ],
+      ['GET', `/courses/${courseId}/documents`],
+    ] as const;
 
   it('thành viên đọc được mọi thứ để học', async () => {
     for (const [method, path] of reads()) {
@@ -143,7 +150,9 @@ describe('quyền đọc/sửa của thành viên', () => {
   });
 
   it('thành viên học: bắt đầu bài và nộp bài tập', async () => {
-    expect((await call(viewer, 'POST', `/courses/${courseId}/lessons/${lessonId}/start`)).status).toBeLessThan(300);
+    expect(
+      (await call(viewer, 'POST', `/courses/${courseId}/lessons/${lessonId}/start`)).status,
+    ).toBeLessThan(300);
     const check = await call(viewer, 'POST', `/lessons/${lessonId}/exercise/check`, {
       exerciseId,
       answer: { questionId, optionId },
@@ -186,5 +195,55 @@ describe('quyền đọc/sửa của thành viên', () => {
   it('khoá được chia sẻ không tính vào giới hạn số khoá của người nhận', async () => {
     const res = await call(viewer, 'POST', '/courses', { title: 'Khoá riêng', language: 'vi' });
     expect(res.status).toBe(201);
+  });
+});
+
+describe('thông báo và push token', () => {
+  it('user khác không đọc hay đánh dấu được thông báo của mình', async () => {
+    const n = await prisma.notification.create({
+      data: {
+        userId: viewer.userId,
+        type: 'COURSE_SHARED',
+        payload: { courseId, courseTitle: 'Khoá chia sẻ', actorName: 'Chủ Khoá' },
+      },
+    });
+    const mine = (await (await call(viewer, 'GET', '/notifications')).json()) as {
+      notifications: Array<{ id: string }>;
+      unread: number;
+    };
+    expect(mine.notifications.some((x) => x.id === n.id)).toBe(true);
+    const theirs = (await (await call(stranger, 'GET', '/notifications')).json()) as {
+      notifications: Array<{ id: string }>;
+    };
+    expect(theirs.notifications.some((x) => x.id === n.id)).toBe(false);
+
+    expect((await call(stranger, 'POST', '/notifications/read', { ids: [n.id] })).status).toBe(200);
+    expect(
+      (await prisma.notification.findUniqueOrThrow({ where: { id: n.id } })).readAt,
+    ).toBeNull();
+    expect((await call(viewer, 'POST', '/notifications/read', { all: true })).status).toBe(200);
+    expect(
+      (await prisma.notification.findUniqueOrThrow({ where: { id: n.id } })).readAt,
+    ).not.toBeNull();
+  });
+
+  it('cùng push token đăng ký từ user khác thì chuyển sang user mới', async () => {
+    const token = `ExponentPushToken[share-${Date.now()}]`;
+    expect(
+      (await call(viewer, 'POST', '/push-tokens', { token, platform: 'android' })).status,
+    ).toBe(200);
+    expect(
+      (await call(stranger, 'POST', '/push-tokens', { token, platform: 'android' })).status,
+    ).toBe(200);
+    const row = await prisma.pushToken.findUniqueOrThrow({ where: { token } });
+    expect(row.userId).toBe(stranger.userId);
+    expect((await call(viewer, 'DELETE', `/push-tokens/${encodeURIComponent(token)}`)).status).toBe(
+      200,
+    );
+    expect(await prisma.pushToken.count({ where: { token } })).toBe(1);
+    expect(
+      (await call(stranger, 'DELETE', `/push-tokens/${encodeURIComponent(token)}`)).status,
+    ).toBe(200);
+    expect(await prisma.pushToken.count({ where: { token } })).toBe(0);
   });
 });

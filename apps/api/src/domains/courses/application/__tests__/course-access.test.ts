@@ -10,6 +10,10 @@ describe('course access', () => {
   });
 
   it('sửa: chỉ chủ, khoá chưa xoá và chưa đóng băng', () => {
-    expect(writableCourseWhere('u1')).toEqual({ deletedAt: null, ownerId: 'u1', ownerHiddenAt: null });
+    expect(writableCourseWhere('u1')).toEqual({
+      deletedAt: null,
+      ownerId: 'u1',
+      ownerHiddenAt: null,
+    });
   });
 });
