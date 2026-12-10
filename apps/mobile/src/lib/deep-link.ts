@@ -9,10 +9,15 @@ const segments = z.array(z.string().regex(/^[\w-]+$/));
 
 /** Màn khoá học / bộ thẻ mà link trỏ tới; null để Expo Router tự xử lý như trước. */
 export function contentPath(incoming: string): string | null {
-  const [path = ''] = incoming.replace(/^(https?:\/\/[^/?#]*|exps?:\/\/[^?#]*?\/--|learn:\/\/)/i, '').split(/[?#]/);
+  const [path = ''] = incoming
+    .replace(/^(https?:\/\/[^/?#]*|exps?:\/\/[^?#]*?\/--|learn:\/\/)/i, '')
+    .split(/[?#]/);
   const [root, ...rest] = path.split('/').filter(Boolean);
   const [id, sub] = rest;
   if (!id || !segments.safeParse(rest).success) return null;
+  // Link chia sẻ khoá học: mã phải đúng dạng máy chủ phát (`shareTokenParamSchema`).
+  if (root === 'share')
+    return rest.length === 1 && /^[A-Za-z0-9_-]{22,64}$/.test(id) ? `/share/${id}` : null;
   if (root === 'course' || root === 'courses') {
     if (sub === 'lessons') rest[1] = 'lesson';
     return `/course/${rest.join('/')}`;

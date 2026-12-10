@@ -39,7 +39,7 @@ describe('contentPath', () => {
     // mã lấy từ link đi thẳng vào URL API: chỉ nhận chữ, số, `-`, `_`
     `${WEB}/courses/../delete-account`,
     `${WEB}/decks/d1%2F..%2Fx`,
-  ])('leaves %s to the router',(incoming) => {
+  ])('leaves %s to the router', (incoming) => {
     expect(contentPath(incoming)).toBeNull();
   });
 });
@@ -71,4 +71,19 @@ describe('holdLink / releaseLink', () => {
     releaseLink(false);
     expect(releaseLink(true)).toBeNull();
   });
+});
+
+describe('contentPath — link chia sẻ khoá học', () => {
+  const token = 'AbC_123-xyz0987654321AB';
+  it.each([
+    `https://app.example.com/share/${token}`,
+    `learn://share/${token}`,
+    `exp://192.168.1.5:8081/--/share/${token}?x=1`,
+  ])('mở màn nhận link: %s', (url) => {
+    expect(contentPath(url)).toBe(`/share/${token}`);
+  });
+  it.each(['https://a.b/share/short', 'https://a.b/share/a%2Fb', 'https://a.b/share/../x'])(
+    'bỏ qua token xấu: %s',
+    (url) => expect(contentPath(url)).toBeNull(),
+  );
 });

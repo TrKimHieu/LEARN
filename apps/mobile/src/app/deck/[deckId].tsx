@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Share, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { Flashcard } from '@/contracts';
 import { Button, Card, Divider, EmptyState, ErrorState, Field, InlineError, LoadingState, Screen, SectionTitle, Txt } from '@/components/ui';
 import { CourseChips } from '@/features/flashcards/components/course-chips';
@@ -10,8 +10,6 @@ import {
   useCreateCard, useDeck, useDecks, useDeleteCard, useDeleteDeck, usePatchCard, usePatchDeck,
 } from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
-import { config } from '@/lib/config';
-import { webLink } from '@/lib/deep-link';
 import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
 import { space } from '@/theme/tokens';
@@ -88,16 +86,6 @@ export default function DeckScreen() {
                 onPress={() => patchDeck.mutate({ title: renaming.trim() }, { onSuccess: () => setRenaming(null) })}
               />
             )}
-            <Button
-              label="Chia sẻ"
-              variant="secondary"
-              accessibilityLabel="Chia sẻ link bộ thẻ"
-              onPress={() =>
-                void Share.share({
-                  message: `Bộ thẻ "${d.title}" trên LEARN (chỉ tài khoản sở hữu mở được):\n${webLink(config.apiUrl, 'decks', d.id)}`,
-                })
-              }
-            />
             <Button label="Xoá bộ thẻ" variant="danger" icon="trash" loading={deleteDeck.isPending} onPress={() => void onDeleteDeck()} />
           </View>
           {patchDeck.error && <InlineError>{errorText(patchDeck.error, 'Không lưu được, vui lòng thử lại.')}</InlineError>}

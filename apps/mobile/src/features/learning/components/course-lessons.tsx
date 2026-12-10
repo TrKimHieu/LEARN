@@ -6,7 +6,16 @@ import { useLessons, useReorderLessons } from '../learning-api';
 import { LessonPath } from './lesson-path';
 
 /** Lộ trình bài học của khóa, kèm đổi thứ tự bằng mũi tên. */
-export function CourseLessons({ courseId, hasExtractedDoc }: { courseId: string; hasExtractedDoc: boolean }) {
+export function CourseLessons({
+  courseId,
+  hasExtractedDoc,
+  canEdit = true,
+}: {
+  courseId: string;
+  hasExtractedDoc: boolean;
+  /** Người được chia sẻ chỉ học: không đổi thứ tự bài. */
+  canEdit?: boolean;
+}) {
   const lessons = useLessons(courseId);
   const reorder = useReorderLessons(courseId);
   const [reorderError, setReorderError] = useState<unknown>(null);
@@ -45,7 +54,9 @@ export function CourseLessons({ courseId, hasExtractedDoc }: { courseId: string;
         <EmptyState
           title="Chưa có bài học nào"
           description={
-            hasExtractedDoc
+            !canEdit
+              ? 'Khoá học chưa có bài nào.'
+              : hasExtractedDoc
               ? 'Tài liệu đã sẵn sàng. Chạm "Sinh bài học" để tạo lộ trình.'
               : 'Tải tài liệu lên ở phần bên dưới, rồi chạm "Sinh bài học" để tạo lộ trình.'
           }
@@ -55,7 +66,7 @@ export function CourseLessons({ courseId, hasExtractedDoc }: { courseId: string;
         <LessonPath
           lessons={list}
           courseId={courseId}
-          onMove={(i, d) => void moveLesson(i, d)}
+          onMove={canEdit ? (i, d) => void moveLesson(i, d) : undefined}
           reordering={reorder.isPending}
         />
       )}

@@ -42,6 +42,8 @@ jest.mock('@/components/offline-pill', () => ({ OfflinePill: () => null }));
 jest.mock('@/components/server-connection-screen', () => ({ ServerConnectionScreen: () => null, TestingBanner: () => null }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/components/mascot', () => ({ Mascot: () => null, LogoMark: () => null }));
+jest.mock('@/features/notifications/push-registration', () => ({ registerPushToken: async () => undefined, unregisterPushToken: async () => undefined }));
+jest.mock('expo-notifications', () => ({ addNotificationResponseReceivedListener: () => ({ remove: () => undefined }) }));
 
 const Empty = () => null;
 // Đủ mọi màn mà `_layout.tsx` khai báo, để router không cảnh báo thiếu route.

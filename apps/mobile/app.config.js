@@ -11,7 +11,7 @@ function appLinks(origin) {
     intentFilters: [{
       action: 'VIEW',
       autoVerify: true,
-      data: ['/courses/', '/decks/'].map((pathPrefix) => ({ scheme: 'https', host: hostname, pathPrefix })),
+      data: ['/courses/', '/decks/', '/share/'].map((pathPrefix) => ({ scheme: 'https', host: hostname, pathPrefix })),
       category: ['BROWSABLE', 'DEFAULT'],
     }],
   };

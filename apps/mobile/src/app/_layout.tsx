@@ -9,6 +9,8 @@ import { Button, Txt } from '@/components/ui';
 import { LogoMark, Mascot } from '@/components/mascot';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { releaseLink } from '@/lib/deep-link';
+import { registerPushToken } from '@/features/notifications/push-registration';
+import * as Notifications from 'expo-notifications';
 import { queryClient } from '@/lib/query-client';
 import { OfflinePill } from '@/components/offline-pill';
 import { ServerConnectionScreen, TestingBanner } from '@/components/server-connection-screen';
@@ -107,6 +109,17 @@ function RootNavigator() {
     if (target) setTimeout(() => router.navigate(target as Href), 0);
   }, [authed]);
 
+  // Push chia sẻ khoá học: đăng ký khi vào được app; bấm push thì mở đúng màn (`data.url`).
+  useEffect(() => {
+    if (!authed) return;
+    void registerPushToken();
+    const sub = Notifications.addNotificationResponseReceivedListener((res) => {
+      const url = res.notification.request.content.data?.url;
+      if (typeof url === 'string' && url.startsWith('/')) router.navigate(url as Href);
+    });
+    return () => sub.remove();
+  }, [authed]);
+
   if (status === 'loading') {
     return (
       <View style={[styles.center, { backgroundColor: p.app }]}>
@@ -157,6 +170,8 @@ function RootNavigator() {
           <Stack.Screen name="settings-password" options={{ title: 'Đổi mật khẩu' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Xoá tài khoản' }} />
           <Stack.Screen name="friends" options={{ title: 'Bạn học' }} />
+          <Stack.Screen name="notifications" options={{ title: 'Thông báo' }} />
+          <Stack.Screen name="share/[token]" options={{ title: 'Khoá học được chia sẻ' }} />
           <Stack.Screen name="focus" options={{ title: 'Pomodoro' }} />
           <Stack.Screen name="deck/[deckId]" options={{ title: 'Bộ thẻ' }} />
           <Stack.Screen name="deck-review" options={{ title: 'Ôn thẻ' }} />

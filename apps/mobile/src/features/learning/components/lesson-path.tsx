@@ -27,7 +27,8 @@ export function LessonPath({
 }: {
   lessons: LessonSummary[];
   courseId: string;
-  onMove: (index: number, direction: -1 | 1) => void;
+  /** Không có thì ẩn nút lên/xuống (người được chia sẻ chỉ học). */
+  onMove?: (index: number, direction: -1 | 1) => void;
   reordering: boolean;
 }) {
   const p = usePalette();
@@ -91,6 +92,7 @@ export function LessonPath({
                   </View>
                 )}
               </Pressable>
+              {onMove && (
               <View style={styles.moves}>
                 <IconButton
                   icon="chevron-up"
@@ -107,6 +109,7 @@ export function LessonPath({
                   size={36}
                 />
               </View>
+              )}
             </View>
           </View>
         );

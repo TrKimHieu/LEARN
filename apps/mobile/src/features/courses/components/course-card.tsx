@@ -36,6 +36,11 @@ export function CourseCard({ course }: { course: CourseSummary }) {
         <Txt variant="bodyStrong" numberOfLines={2}>
           {course.title}
         </Txt>
+        {course.access === 'VIEWER' && (
+          <Txt variant="caption" tone="subtle" numberOfLines={1}>
+            {`Được chia sẻ bởi ${course.ownerName ?? ''}`}
+          </Txt>
+        )}
         {course.description && (
           <Txt variant="small" tone="subtle" numberOfLines={2}>
             {course.description}
