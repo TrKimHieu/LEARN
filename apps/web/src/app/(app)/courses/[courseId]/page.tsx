@@ -429,9 +429,12 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
             <span className="inline-flex h-11 items-center rounded-pill bg-white/45 px-5 text-sm font-semibold tabular-nums">
               {completedCount}/{lessonList.length} bài
             </span>
-            <span className="inline-flex h-11 items-center rounded-pill bg-white/45 px-5 text-sm font-semibold tabular-nums">
-              {docCount} tài liệu
-            </span>
+            {/* Người được chia sẻ không thấy tài liệu gốc — không hiện số. */}
+            {role?.canEdit && (
+              <span className="inline-flex h-11 items-center rounded-pill bg-white/45 px-5 text-sm font-semibold tabular-nums">
+                {docCount} tài liệu
+              </span>
+            )}
           </div>
           <div className="mt-3 hidden flex-wrap items-center gap-x-5 gap-y-2 md:flex">
             {resumeLesson && (
@@ -444,7 +447,13 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
               <span className="tabular-nums">
                 {completedCount}/{lessonList.length}
               </span>{' '}
-              bài · <span className="tabular-nums">{docCount}</span> tài liệu
+              bài
+              {role?.canEdit && (
+                <>
+                  {' · '}
+                  <span className="tabular-nums">{docCount}</span> tài liệu
+                </>
+              )}
               {resumeLesson && (
                 <>
                   {' · '}

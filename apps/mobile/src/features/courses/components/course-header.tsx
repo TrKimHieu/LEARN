@@ -21,7 +21,8 @@ export function CourseHeader({
   course: CourseDetail;
   lessonCount: number;
   completedCount: number;
-  documentCount: number;
+  /** `null`: người được chia sẻ không thấy tài liệu gốc — ẩn ô này. */
+  documentCount: number | null;
   resume?: Pick<LessonSummary, 'id' | 'title' | 'progressStatus'>;
 }) {
   const p = usePalette();
@@ -77,12 +78,14 @@ export function CourseHeader({
             />
           )}
         </View>
-        <View style={{ flex: 1, gap: 6 }}>
-          <Txt variant="caption" tone="subtle">
-            Tài liệu
-          </Txt>
-          <Txt variant="smallStrong">{documentCount}</Txt>
-        </View>
+        {documentCount !== null && (
+          <View style={{ flex: 1, gap: 6 }}>
+            <Txt variant="caption" tone="subtle">
+              Tài liệu
+            </Txt>
+            <Txt variant="smallStrong">{documentCount}</Txt>
+          </View>
+        )}
         <View style={{ flex: 1, gap: 6 }}>
           <Txt variant="caption" tone="subtle">
             Ngôn ngữ
