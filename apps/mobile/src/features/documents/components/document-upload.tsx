@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
-import { Button, Card, InlineError, Notice, Txt } from '@/components/ui';
+import { Image, Modal, Pressable, View, useWindowDimensions } from 'react-native';
+import { Button, InlineError, Notice, Txt } from '@/components/ui';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { ImportReview } from '@/features/import/components/import-review';
@@ -8,9 +8,14 @@ import { useImport } from '@/features/import/use-import';
 
 type PickAction = 'file' | 'camera' | 'library';
 
+const ICON_FILE = require('../../../../assets/import/document-icon.png');
+const ICON_CAMERA = require('../../../../assets/import/camera-icon.png');
+const ICON_GALLERY = require('../../../../assets/import/gallery.png');
+
 /** Nhập tài liệu: trích chữ ngay trên máy, chỉ gửi văn bản lên server. */
 export function DocumentUpload({ courseId }: { courseId: string }) {
   const p = usePalette();
+  const { height: winH } = useWindowDimensions();
   const imp = useImport(courseId);
   const { state } = imp;
   const busy = state.phase === 'picking' || state.phase === 'extracting';
@@ -22,6 +27,8 @@ export function DocumentUpload({ courseId }: { courseId: string }) {
     else if (action === 'library') void imp.startLibrary();
     else void imp.start();
   };
+
+  const sheetH = Math.max(160, Math.round(winH * 0.2));
 
   return (
     <View style={{ gap: space.md }}>
@@ -63,15 +70,27 @@ export function DocumentUpload({ courseId }: { courseId: string }) {
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: p.overlay }}>
           <Pressable style={{ flex: 1 }} onPress={() => setOpen(false)} accessibilityLabel="Đóng" />
-          <View style={{ backgroundColor: p.panel, padding: space.lg, paddingBottom: space.xl, borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, gap: space.sm }}>
-            <Txt variant="heading" style={{ marginBottom: space.xs }}>Nhập tài liệu</Txt>
-            <Txt variant="small" tone="subtle" style={{ marginBottom: space.sm }}>
-              Chọn nguồn để trích chữ tại máy.
-            </Txt>
-            <ActionRow label="Tải file tài liệu" hint="PDF, Word, PowerPoint, ảnh hoặc văn bản" onPress={() => run('file')} />
-            <ActionRow label="Camera" hint="Chụp ảnh rồi nhận dạng chữ" onPress={() => run('camera')} />
-            <ActionRow label="Thư viện ảnh" hint="Chọn một hoặc nhiều ảnh để nhận dạng chữ" onPress={() => run('library')} />
-            <Button label="Hủy" variant="ghost" onPress={() => setOpen(false)} fullWidth />
+          <View
+            style={{
+              minHeight: sheetH,
+              backgroundColor: p.panel,
+              paddingHorizontal: space.lg,
+              paddingTop: space.md,
+              paddingBottom: space.lg,
+              borderTopLeftRadius: radius.panel,
+              borderTopRightRadius: radius.panel,
+              gap: space.sm,
+            }}
+          >
+            <View style={{ alignItems: 'center' }}>
+              <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: p.line, marginBottom: space.xs }} />
+              <Txt variant="bodyStrong">Nhập tài liệu</Txt>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start', gap: space.sm, paddingTop: space.xs }}>
+              <ActionItem icon={ICON_FILE} label="Tải tài liệu" onPress={() => run('file')} />
+              <ActionItem icon={ICON_CAMERA} label="Máy ảnh" onPress={() => run('camera')} />
+              <ActionItem icon={ICON_GALLERY} label="Thư viện" onPress={() => run('library')} />
+            </View>
           </View>
         </View>
       </Modal>
@@ -79,25 +98,38 @@ export function DocumentUpload({ courseId }: { courseId: string }) {
   );
 }
 
-function ActionRow({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
+function ActionItem({ icon, label, onPress }: { icon: number; label: string; onPress: () => void }) {
   const p = usePalette();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => ({
-        paddingVertical: space.md,
-        paddingHorizontal: space.md,
+        flex: 1,
+        alignItems: 'center',
+        gap: space.xs,
+        paddingVertical: space.sm,
+        paddingHorizontal: space.xs,
         borderRadius: radius.control,
-        borderWidth: 1,
-        borderColor: p.line,
-        backgroundColor: pressed ? p.muted : p.panel2,
-        gap: 2,
+        backgroundColor: pressed ? p.muted : 'transparent',
       })}
     >
-      <Txt variant="bodyStrong">{label}</Txt>
-      <Txt variant="caption" tone="subtle">{hint}</Txt>
+      <View
+        style={{
+          width: 56,
+          height: 56,
+          borderRadius: radius.control,
+          backgroundColor: p.panel2,
+          borderWidth: 1,
+          borderColor: p.line,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Image source={icon} style={{ width: 32, height: 32 }} resizeMode="contain" />
+      </View>
+      <Txt variant="caption" style={{ textAlign: 'center' }}>{label}</Txt>
     </Pressable>
   );
 }
-
