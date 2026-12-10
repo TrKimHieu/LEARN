@@ -11,8 +11,7 @@ import { refreshUsage } from '@/lib/query-refresh';
 import { UploadCancelledError, putWithProgress } from './upload-transfer';
 
 export type UploadProgress =
-  | { phase: 'preparing' | 'confirming'; percent: null }
-  | { phase: 'uploading'; percent: number };
+  { phase: 'preparing' | 'confirming'; percent: null } | { phase: 'uploading'; percent: number };
 
 async function sha256Hex(file: File): Promise<string> {
   const buffer = await file.arrayBuffer();

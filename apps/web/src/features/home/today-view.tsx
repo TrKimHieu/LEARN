@@ -23,8 +23,19 @@ import { useTodayPlan } from './use-today-plan';
 /** Màn Học (spec 4.2): mascot, chuỗi ngày, vòng mục tiêu ngày và 2–4 việc hôm nay. */
 export function TodayView() {
   const router = useRouter();
-  const { gate, failed, retry, plan, day, overview, liveDue, previousSeen, studying, nextLessons, history } =
-    useTodayPlan();
+  const {
+    gate,
+    failed,
+    retry,
+    plan,
+    day,
+    overview,
+    liveDue,
+    previousSeen,
+    studying,
+    nextLessons,
+    history,
+  } = useTodayPlan();
   const lastStudyDay = overview.data?.lastStudyDay ?? null;
 
   if (gate === 'error') {
@@ -147,7 +158,13 @@ function taskView(task: TodayTask): {
 } {
   switch (task.kind) {
     case 'review':
-      return { icon: 'layers', title: `Ôn ${task.dueCount} thẻ đến hạn`, sub: null, action: 'Ôn', href: taskHref(task) };
+      return {
+        icon: 'layers',
+        title: `Ôn ${task.dueCount} thẻ đến hạn`,
+        sub: null,
+        action: 'Ôn',
+        href: taskHref(task),
+      };
     case 'lesson':
       return {
         icon: 'book',
@@ -193,7 +210,11 @@ function TaskRow({ task, done }: { task: TodayTask; done: boolean }) {
         {v.sub && <p className="mt-0.5 truncate text-xs text-fg-subtle">{v.sub}</p>}
       </div>
       {!done && (
-        <ButtonLink href={v.href} size="sm" variant={task.kind === 'exercise' ? 'secondary' : 'primary'}>
+        <ButtonLink
+          href={v.href}
+          size="sm"
+          variant={task.kind === 'exercise' ? 'secondary' : 'primary'}
+        >
           {v.action}
         </ButtonLink>
       )}
@@ -201,8 +222,13 @@ function TaskRow({ task, done }: { task: TodayTask; done: boolean }) {
   );
 }
 
-function continueView(item: ContinueItem): { icon: IconName; title: React.ReactNode; href: string } {
-  if (item.kind === 'generate') return { icon: 'sparkles', title: 'Tạo thẻ bằng AI', href: '/decks/generate' };
+function continueView(item: ContinueItem): {
+  icon: IconName;
+  title: React.ReactNode;
+  href: string;
+} {
+  if (item.kind === 'generate')
+    return { icon: 'sparkles', title: 'Tạo thẻ bằng AI', href: '/decks/generate' };
   const v = taskView(item);
   return { icon: v.icon, title: v.title, href: v.href };
 }

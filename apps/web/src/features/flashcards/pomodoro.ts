@@ -75,7 +75,12 @@ export function parseTimer(raw: string | null): TimerState | null {
     const okEnds = v.endsAt === null || typeof v.endsAt === 'number';
     if (!okPhase || typeof v.running !== 'boolean' || !okEnds) return null;
     if (typeof v.remainingMs !== 'number' || v.remainingMs < 0) return null;
-    return { phase: v.phase!, running: v.running, endsAt: v.endsAt ?? null, remainingMs: v.remainingMs };
+    return {
+      phase: v.phase!,
+      running: v.running,
+      endsAt: v.endsAt ?? null,
+      remainingMs: v.remainingMs,
+    };
   } catch {
     return null;
   }
@@ -107,7 +112,11 @@ export function countFocus(day: DayCount | null, finished: Phase | null, today: 
 }
 
 /** Phần đã trôi của giai đoạn hiện tại, 0 đến 1, để vẽ vòng tiến độ. */
-export function elapsedFraction(state: TimerState, settings: PomodoroSettings, now: number): number {
+export function elapsedFraction(
+  state: TimerState,
+  settings: PomodoroSettings,
+  now: number,
+): number {
   const total = lengthOf(state.phase, settings);
   return total <= 0 ? 0 : Math.min(1, Math.max(0, 1 - remaining(state, now) / total));
 }

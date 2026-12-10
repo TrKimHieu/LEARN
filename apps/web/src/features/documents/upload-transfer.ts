@@ -11,8 +11,7 @@ export interface TransferRequest {
   status: number;
   upload: {
     onprogress:
-      | ((event: { lengthComputable: boolean; loaded: number; total: number }) => void)
-      | null;
+      ((event: { lengthComputable: boolean; loaded: number; total: number }) => void) | null;
   };
   onload: (() => void) | null;
   onerror: (() => void) | null;

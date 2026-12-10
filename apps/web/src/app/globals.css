@@ -162,7 +162,6 @@
 }
 
 @layer utilities {
-
   /* Vòng focus — một nguồn. Màu chữ chính (đen ở tông sáng, trắng ở tông tối). */
   .focus-ring {
     @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg dark:focus-visible:outline-fg;

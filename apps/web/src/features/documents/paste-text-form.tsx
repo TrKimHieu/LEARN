@@ -42,13 +42,20 @@ export function PasteTextForm({ courseId }: { courseId: string }) {
       }}
     >
       <Field label="Tiêu đề" htmlFor="paste-title">
-        <Input id="paste-title" value={title} maxLength={255} onChange={(e) => setTitle(e.target.value)} />
+        <Input
+          id="paste-title"
+          value={title}
+          maxLength={255}
+          onChange={(e) => setTitle(e.target.value)}
+        />
       </Field>
       <Field label="Nội dung" htmlFor="paste-text">
         <Textarea id="paste-text" rows={8} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       {send.isError && (
-        <InlineError>{errorText(send.error, 'Chưa thêm được văn bản, vui lòng thử lại.')}</InlineError>
+        <InlineError>
+          {errorText(send.error, 'Chưa thêm được văn bản, vui lòng thử lại.')}
+        </InlineError>
       )}
       <div className="flex gap-2">
         <Button type="submit" disabled={!input} loading={send.isPending} className="max-md:h-11">

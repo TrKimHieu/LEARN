@@ -6,7 +6,9 @@ beforeEach(() => {
   data = {};
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => data[k] ?? null,
-    setItem: (k: string, v: string) => { data[k] = v; },
+    setItem: (k: string, v: string) => {
+      data[k] = v;
+    },
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -27,7 +29,12 @@ describe('markTodayDone', () => {
   it('swallows corrupt json and storage errors', () => {
     data[TODAY_KEY] = '{bad';
     expect(() => markTodayDone('review')).not.toThrow();
-    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('x'); }, setItem: () => {} });
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('x');
+      },
+      setItem: () => {},
+    });
     expect(() => markTodayDone('review')).not.toThrow();
   });
 });

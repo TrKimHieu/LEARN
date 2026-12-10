@@ -43,7 +43,8 @@ const GENERIC_ERROR = 'Không sinh được thẻ, vui lòng thử lại.';
 
 const ERROR_TEXT: Record<string, string> = {
   NO_SOURCE_CONTENT: 'Nguồn đã chọn chưa có nội dung để sinh thẻ.',
-  FLASHCARD_OUTPUT_INVALID: 'AI chưa sinh được thẻ hợp lệ từ nguồn này. Hãy thử lại hoặc chọn nguồn khác.',
+  FLASHCARD_OUTPUT_INVALID:
+    'AI chưa sinh được thẻ hợp lệ từ nguồn này. Hãy thử lại hoặc chọn nguồn khác.',
   JOB_TIMEOUT: 'Sinh thẻ mất quá lâu, vui lòng thử lại.',
 };
 

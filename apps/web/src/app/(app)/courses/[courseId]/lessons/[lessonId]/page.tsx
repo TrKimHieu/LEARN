@@ -216,11 +216,11 @@ export default function LessonReadPage({
         {/* ------------------------------------------------ đầu bài */}
         <header className="mt-6">
           {pomodoro.stored && !pomodoro.stored.timer.running && (
-              <Button variant="secondary" size="sm" onClick={pomodoro.startFocus}>
-                <Icon name="clock" size={16} />
-                Bắt đầu Pomodoro
-              </Button>
-            )}
+            <Button variant="secondary" size="sm" onClick={pomodoro.startFocus}>
+              <Icon name="clock" size={16} />
+              Bắt đầu Pomodoro
+            </Button>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-fg-subtle">
               {position ? `Bài ${position.index + 1} / ${position.total}` : 'Bài học'}
@@ -423,10 +423,7 @@ export default function LessonReadPage({
                     variant="ghost"
                     size="sm"
                     // Trên điện thoại tránh hai mũi tên trái giống nhau khi đã có "Quay lại".
-                    className={cn(
-                      'min-w-0 max-w-[40%]',
-                      stepIndex > 0 && 'hidden md:inline-flex',
-                    )}
+                    className={cn('min-w-0 max-w-[40%]', stepIndex > 0 && 'hidden md:inline-flex')}
                     aria-label={`Bài trước: ${position.prev.title}`}
                   >
                     <Icon name="arrow-left" size={16} />
@@ -457,4 +454,3 @@ export default function LessonReadPage({
     </div>
   );
 }
-

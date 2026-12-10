@@ -15,7 +15,9 @@ const on: ReminderState = { enabled: true, lastNotifiedAt: null };
 
 describe('shouldNotify', () => {
   it('stays quiet unless the learner enabled reminders and the browser allows them', () => {
-    expect(shouldNotify({ permission: 'granted', state: DEFAULT_STATE, dueCount: 5, now })).toBe(false);
+    expect(shouldNotify({ permission: 'granted', state: DEFAULT_STATE, dueCount: 5, now })).toBe(
+      false,
+    );
     expect(shouldNotify({ permission: 'denied', state: on, dueCount: 5, now })).toBe(false);
     expect(shouldNotify({ permission: 'default', state: on, dueCount: 5, now })).toBe(false);
     expect(shouldNotify({ permission: 'unsupported', state: on, dueCount: 5, now })).toBe(false);
@@ -23,7 +25,9 @@ describe('shouldNotify', () => {
 
   it('stays quiet when nothing is due or the count is unknown', () => {
     expect(shouldNotify({ permission: 'granted', state: on, dueCount: 0, now })).toBe(false);
-    expect(shouldNotify({ permission: 'granted', state: on, dueCount: undefined, now })).toBe(false);
+    expect(shouldNotify({ permission: 'granted', state: on, dueCount: undefined, now })).toBe(
+      false,
+    );
   });
 
   it('notifies the first time cards are due', () => {
@@ -43,7 +47,9 @@ describe('shouldNotify', () => {
     const cleared = settle(notified, 0);
     expect(cleared.lastNotifiedAt).toBeNull();
     const soon = new Date(now.getTime() + 60_000);
-    expect(shouldNotify({ permission: 'granted', state: cleared, dueCount: 2, now: soon })).toBe(true);
+    expect(shouldNotify({ permission: 'granted', state: cleared, dueCount: 2, now: soon })).toBe(
+      true,
+    );
   });
 });
 
@@ -62,7 +68,9 @@ describe('notificationText', () => {
 
 describe('parseState', () => {
   it('reads what was saved', () => {
-    expect(parseState(JSON.stringify({ enabled: true, lastNotifiedAt: '2026-11-14T09:00:00.000Z' }))).toEqual({
+    expect(
+      parseState(JSON.stringify({ enabled: true, lastNotifiedAt: '2026-11-14T09:00:00.000Z' })),
+    ).toEqual({
       enabled: true,
       lastNotifiedAt: '2026-11-14T09:00:00.000Z',
     });
@@ -70,6 +78,8 @@ describe('parseState', () => {
   it('falls back to off for missing or damaged storage', () => {
     expect(parseState(null)).toEqual(DEFAULT_STATE);
     expect(parseState('not json')).toEqual(DEFAULT_STATE);
-    expect(parseState(JSON.stringify({ enabled: 'yes', lastNotifiedAt: 42 }))).toEqual(DEFAULT_STATE);
+    expect(parseState(JSON.stringify({ enabled: 'yes', lastNotifiedAt: 42 }))).toEqual(
+      DEFAULT_STATE,
+    );
   });
 });

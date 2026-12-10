@@ -10,7 +10,15 @@ import {
 } from '@/features/learning/learning-api';
 import { TODAY_KEY, todayKey } from '@/lib/today-store';
 import { seenStudyDayToKeep } from './mood';
-import { buildTasks, parsePlan, planGate, reconcile, retriedToday, type SavedPlan, type TodayInputs } from './today-plan';
+import {
+  buildTasks,
+  parsePlan,
+  planGate,
+  reconcile,
+  retriedToday,
+  type SavedPlan,
+  type TodayInputs,
+} from './today-plan';
 import { useNextLessons } from './use-next-lessons';
 
 /** Lịch sử đủ dài để thấy bài chưa đạt mới nhất và lần đạt sau đó (nếu có). */
@@ -98,7 +106,11 @@ export function useTodayPlan(): TodayPlanState {
     if (!ready) return;
     const saved = parsePlan(readStorage(TODAY_KEY));
     const items = history.data?.items ?? [];
-    const fresh = buildTasks({ dueCount: due.data ?? 0, nextLessons: next.lessons, history: items });
+    const fresh = buildTasks({
+      dueCount: due.data ?? 0,
+      nextLessons: next.lessons,
+      history: items,
+    });
     const current = reconcile(saved, fresh, day, retriedToday(items, day));
     if (current !== saved) writeStorage(TODAY_KEY, JSON.stringify(current));
     setPlan(current);

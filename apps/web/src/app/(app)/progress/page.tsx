@@ -17,12 +17,23 @@ export default function ProgressPage() {
       {gate === 'error' ? (
         <ErrorState title="Không tải được tiến độ" onRetry={retry} />
       ) : gate === 'wait' || !stats ? (
-        <div role="status"><span className="sr-only">Đang tải tiến độ</span><Skeleton className="h-24 rounded-card" /></div>
+        <div role="status">
+          <span className="sr-only">Đang tải tiến độ</span>
+          <Skeleton className="h-24 rounded-card" />
+        </div>
       ) : (
         <dl className="grid gap-3 sm:grid-cols-3">
-          <Card><dt>Chuỗi học hiện tại</dt><dd className="text-xl font-bold">{stats.activeStreak} ngày</dd></Card>
+          <Card>
+            <dt>Chuỗi học hiện tại</dt>
+            <dd className="text-xl font-bold">{stats.activeStreak} ngày</dd>
+          </Card>
           {stats.xpToday !== undefined && (
-            <Card><dt>XP hôm nay</dt><dd className="text-xl font-bold">{stats.xpToday}/{stats.dailyXpCap ?? 100}</dd></Card>
+            <Card>
+              <dt>XP hôm nay</dt>
+              <dd className="text-xl font-bold">
+                {stats.xpToday}/{stats.dailyXpCap ?? 100}
+              </dd>
+            </Card>
           )}
           <Card>
             <dt>Việc hôm nay</dt>

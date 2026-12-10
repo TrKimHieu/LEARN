@@ -130,7 +130,12 @@ describe('planGate', () => {
     expect(planGate([ok, { ...ok, isFetching: true }])).toBe('wait');
   });
   it('blocks the plan when any input failed to load, even if others still load', () => {
-    expect(planGate([{ ...ok, isLoading: true }, { ...ok, isLoadingError: true }])).toBe('error');
+    expect(
+      planGate([
+        { ...ok, isLoading: true },
+        { ...ok, isLoadingError: true },
+      ]),
+    ).toBe('error');
   });
   it('is ready when every input loaded (disabled queries count as loaded)', () => {
     expect(planGate([ok, ok])).toBe('ready');
@@ -190,7 +195,11 @@ describe('taskHref', () => {
 describe('buildContinue', () => {
   const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
   it('bài kế tiếp, bài tập chưa đạt, rồi tạo thẻ; bỏ việc đã có hôm nay', () => {
-    const planned = buildTasks({ dueCount: 0, nextLessons: [lesson(1), lesson(2)], history: [item('E1', false)] });
+    const planned = buildTasks({
+      dueCount: 0,
+      nextLessons: [lesson(1), lesson(2)],
+      history: [item('E1', false)],
+    });
     const history = [item('E1', false), item('E2', false)];
     expect(ids(buildContinue({ nextLessons: [lesson(1), lesson(2)], history }, planned))).toEqual([
       'lesson:L2',
@@ -199,8 +208,8 @@ describe('buildContinue', () => {
     ]);
   });
   it('không còn bài hay bài tập thì chỉ còn tạo thẻ', () => {
-    expect(ids(buildContinue({ nextLessons: [], history: [item('E1', true), item('E1', false)] }, []))).toEqual([
-      'generate',
-    ]);
+    expect(
+      ids(buildContinue({ nextLessons: [], history: [item('E1', true), item('E1', false)] }, [])),
+    ).toEqual(['generate']);
   });
 });

@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildSequence,
-  clampStep,
-  eligibleQuizIds,
-  isLastItem,
-  splitSteps,
-} from './lesson-steps';
+import { buildSequence, clampStep, eligibleQuizIds, isLastItem, splitSteps } from './lesson-steps';
 
 describe('splitSteps', () => {
   it('no headings is one step', () => {
@@ -55,7 +49,13 @@ describe('buildSequence', () => {
 
   it('quiz after every two steps, never after the last', () => {
     expect(buildSequence(5, ['q1', 'q2', 'q3'])).toEqual([
-      s(0), s(1), q('q1'), s(2), s(3), q('q2'), s(4),
+      s(0),
+      s(1),
+      q('q1'),
+      s(2),
+      s(3),
+      q('q2'),
+      s(4),
     ]);
   });
 

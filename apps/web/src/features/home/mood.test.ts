@@ -17,9 +17,9 @@ describe('moodFor', () => {
   it('came back after 3 days is excited', () =>
     expect(moodFor({ ...studiedToday, previousSeenStudyDay: '2026-11-14' })).toBe('excited'));
   it('is not excited when the streak shows no gap', () =>
-    expect(
-      moodFor({ ...studiedToday, previousSeenStudyDay: '2026-11-14', activeStreak: 3 }),
-    ).toBe('happy'));
+    expect(moodFor({ ...studiedToday, previousSeenStudyDay: '2026-11-14', activeStreak: 3 })).toBe(
+      'happy',
+    ));
   it('a study day ahead of the browser day (server timezone) counts as today', () => {
     expect(moodFor({ ...studiedToday, lastStudyDay: '2026-11-18' })).toBe('happy');
     expect(

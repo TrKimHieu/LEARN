@@ -15,9 +15,7 @@ export function ReminderSettings({ className }: { className?: string }) {
         <p className="mt-1 text-sm text-fg-subtle">Trình duyệt này không hỗ trợ thông báo.</p>
       )}
       {permission === 'denied' && (
-        <p className="mt-1 text-sm text-fg-subtle">
-          Thông báo đang bị chặn trong trình duyệt.
-        </p>
+        <p className="mt-1 text-sm text-fg-subtle">Thông báo đang bị chặn trong trình duyệt.</p>
       )}
       {permission !== 'unsupported' && permission !== 'denied' && (
         <div className="mt-4">

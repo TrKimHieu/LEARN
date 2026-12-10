@@ -158,14 +158,17 @@ function DeckHeader({ deck }: { deck: DeckSummary }) {
             />
           </Field>
           {patch.isError && (
-            <InlineError>{errorText(patch.error, 'Không đổi được tên, vui lòng thử lại.')}</InlineError>
+            <InlineError>
+              {errorText(patch.error, 'Không đổi được tên, vui lòng thử lại.')}
+            </InlineError>
           )}
           <div className="flex gap-2">
             <Button type="submit" size="sm" className="max-md:h-11" loading={patch.isPending}>
               Lưu
             </Button>
             <Button
-              size="sm" className="max-md:h-11"
+              size="sm"
+              className="max-md:h-11"
               variant="secondary"
               onClick={() => {
                 setRenaming(false);
@@ -184,7 +187,8 @@ function DeckHeader({ deck }: { deck: DeckSummary }) {
           </h1>
           <Button
             variant="ghost"
-            size="sm" className="max-md:h-11"
+            size="sm"
+            className="max-md:h-11"
             aria-label="Đổi tên bộ thẻ"
             onClick={() => {
               setTitle(deck.title);
@@ -233,20 +237,31 @@ function DeckHeader({ deck }: { deck: DeckSummary }) {
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
-                size="sm" className="max-md:h-11"
+                size="sm"
+                className="max-md:h-11"
                 variant="danger"
                 loading={remove.isPending}
                 onClick={() => void confirmDelete()}
               >
                 Xác nhận xoá
               </Button>
-              <Button size="sm" className="max-md:h-11" variant="secondary" onClick={() => setConfirming(false)}>
+              <Button
+                size="sm"
+                className="max-md:h-11"
+                variant="secondary"
+                onClick={() => setConfirming(false)}
+              >
                 Huỷ
               </Button>
             </div>
           </div>
         ) : (
-          <Button size="sm" className="max-md:h-11" variant="ghost" onClick={() => setConfirming(true)}>
+          <Button
+            size="sm"
+            className="max-md:h-11"
+            variant="ghost"
+            onClick={() => setConfirming(true)}
+          >
             <Icon name="trash" size={15} />
             Xoá bộ thẻ
           </Button>
@@ -394,7 +409,11 @@ function CardRow({
               onChange={(e) => setBack(e.target.value)}
             />
           </Field>
-          <Field label="Chuyển sang bộ" htmlFor={`deck-${card.id}`} className="md:col-span-2 md:max-w-sm">
+          <Field
+            label="Chuyển sang bộ"
+            htmlFor={`deck-${card.id}`}
+            className="md:col-span-2 md:max-w-sm"
+          >
             <Select
               id={`deck-${card.id}`}
               value={targetDeck}
@@ -416,7 +435,12 @@ function CardRow({
             <Button type="submit" size="sm" className="max-md:h-11" loading={patch.isPending}>
               Lưu
             </Button>
-            <Button size="sm" className="max-md:h-11" variant="secondary" onClick={() => setEditing(false)}>
+            <Button
+              size="sm"
+              className="max-md:h-11"
+              variant="secondary"
+              onClick={() => setEditing(false)}
+            >
               Huỷ
             </Button>
           </div>
@@ -444,24 +468,40 @@ function CardRow({
         {confirming ? (
           <>
             <Button
-              size="sm" className="max-md:h-11"
+              size="sm"
+              className="max-md:h-11"
               variant="danger"
               loading={remove.isPending}
               onClick={() => remove.mutate(card.id)}
             >
               Xác nhận xoá
             </Button>
-            <Button size="sm" className="max-md:h-11" variant="secondary" onClick={() => setConfirming(false)}>
+            <Button
+              size="sm"
+              className="max-md:h-11"
+              variant="secondary"
+              onClick={() => setConfirming(false)}
+            >
               Huỷ
             </Button>
           </>
         ) : (
           <>
-            <Button size="sm" className="max-md:h-11" variant="ghost" onClick={() => setEditing(true)}>
+            <Button
+              size="sm"
+              className="max-md:h-11"
+              variant="ghost"
+              onClick={() => setEditing(true)}
+            >
               <Icon name="edit" size={15} />
               Sửa
             </Button>
-            <Button size="sm" className="max-md:h-11" variant="ghost" onClick={() => setConfirming(true)}>
+            <Button
+              size="sm"
+              className="max-md:h-11"
+              variant="ghost"
+              onClick={() => setConfirming(true)}
+            >
               <Icon name="trash" size={15} />
               Xoá
             </Button>

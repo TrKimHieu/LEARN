@@ -13,6 +13,7 @@ import { ReminderWatcher } from '@/features/flashcards/reminder-watcher';
 import { StudyNudge } from '@/features/home/study-nudge';
 import { UserMenu } from './user-menu';
 import { CreateMenu } from './create-menu';
+import { NotificationBell } from '@/features/notifications/notification-bell';
 
 /**
  * Khung ứng dụng — ADR 012.
@@ -62,7 +63,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <header className="z-30 bg-app md:sticky md:top-0 md:border-b md:border-line md:bg-panel">
         <div className={cn(container, 'flex h-14 items-center gap-6')}>
-          <nav aria-label="Điều hướng chính" className="hidden h-full min-w-0 overflow-x-auto whitespace-nowrap md:block">
+          <nav
+            aria-label="Điều hướng chính"
+            className="hidden h-full min-w-0 overflow-x-auto whitespace-nowrap md:block"
+          >
             <ul className="-ml-3 flex h-full items-stretch gap-1">
               {deskDESKTOP_NAV_ITEMS.map((item) => {
                 const active = isActive(pathname, item.href);
@@ -89,6 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="ml-auto flex items-center gap-2">
             <CreateMenu variant="bar" />
+            <NotificationBell />
             <UserMenu />
           </div>
         </div>

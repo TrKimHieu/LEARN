@@ -24,11 +24,11 @@ export function useCourse(courseId: string) {
   });
 }
 
-export function useCourseDocuments(courseId: string) {
+export function useCourseDocuments(courseId: string, enabled = true) {
   return useQuery({
     queryKey: ['courses', courseId, 'documents'],
     queryFn: () => apiFetch<{ documents: DocumentList[] }>(`/api/v1/courses/${courseId}/documents`),
-    enabled: Boolean(courseId),
+    enabled: Boolean(courseId) && enabled,
     // Upload xong tài liệu mới chỉ UPLOADED; worker trích xuất bất đồng bộ. Không hỏi lại thì
     // nút "Sinh bài học" (cần EXTRACTED) xám tới khi F5.
     refetchInterval: (query) => documentsRefetchInterval(query.state.data),

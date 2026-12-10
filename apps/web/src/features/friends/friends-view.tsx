@@ -42,7 +42,10 @@ export function FriendsView() {
     return (
       <div>
         {header}
-        <EmptyState title="Chưa dùng được bạn học" description="Máy chủ hiện tại chưa bật tính năng này." />
+        <EmptyState
+          title="Chưa dùng được bạn học"
+          description="Máy chủ hiện tại chưa bật tính năng này."
+        />
       </div>
     );
   }
@@ -92,7 +95,9 @@ export function FriendsView() {
         <div className="space-y-6">
           <section aria-labelledby="board-title">
             <SectionTitle id="board-title">Xếp hạng tuần này</SectionTitle>
-            <p className="-mt-2 mb-3 text-sm text-fg-subtle">XP từ thứ Hai. Trần 100 XP mỗi ngày.</p>
+            <p className="-mt-2 mb-3 text-sm text-fg-subtle">
+              XP từ thứ Hai. Trần 100 XP mỗi ngày.
+            </p>
             {data.leaderboardHidden && (
               <p className="mb-3 flex items-center gap-2 text-sm text-fg-muted">
                 <Icon name="eye-off" size={15} />
@@ -151,7 +156,9 @@ function InviteCard({ myCode }: { myCode: string }) {
     <Card>
       <p className="text-sm text-fg-subtle">Mã mời của bạn</p>
       <div className="mt-1 flex flex-wrap items-center gap-3">
-        <p className="font-mono text-2xl font-semibold tracking-[0.25em] text-fg select-all">{myCode}</p>
+        <p className="font-mono text-2xl font-semibold tracking-[0.25em] text-fg select-all">
+          {myCode}
+        </p>
         <Button variant="secondary" size="sm" onClick={() => void copy()}>
           <Icon name={copied ? 'check' : 'file'} size={15} />
           {copied ? 'Đã chép' : 'Chép mã'}
@@ -182,7 +189,10 @@ function InviteCard({ myCode }: { myCode: string }) {
         <Field
           label="Thêm bạn"
           htmlFor="invite"
-          error={error ?? (invite.isError ? errorText(invite.error, 'Không gửi được lời mời.') : undefined)}
+          error={
+            error ??
+            (invite.isError ? errorText(invite.error, 'Không gửi được lời mời.') : undefined)
+          }
         >
           <div className="flex gap-2">
             <Input
@@ -252,7 +262,9 @@ function RequestList({ requests, incoming }: { requests: FriendRequest[]; incomi
           ))}
         </ul>
       </Card>
-      {failed && <InlineError className="mt-2">{errorText(failed, 'Không thực hiện được.')}</InlineError>}
+      {failed && (
+        <InlineError className="mt-2">{errorText(failed, 'Không thực hiện được.')}</InlineError>
+      )}
     </>
   );
 }
@@ -265,7 +277,10 @@ function BoardTable({ board }: { board: Leaderboard }) {
           {board.entries.map((e) => (
             <li
               key={e.userId}
-              className={cn('flex items-center gap-3 px-4 py-3 sm:px-5', e.me && 'bg-accent-soft/40')}
+              className={cn(
+                'flex items-center gap-3 px-4 py-3 sm:px-5',
+                e.me && 'bg-accent-soft/40',
+              )}
             >
               <span className="w-6 text-center text-sm font-semibold tabular-nums text-fg-muted">
                 {e.rank}

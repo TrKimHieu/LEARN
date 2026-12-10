@@ -19,7 +19,9 @@ export function LeaderboardSettings({ className }: { className?: string }) {
   return (
     <Card className={className}>
       <h2 className="text-base font-semibold text-fg">Bảng xếp hạng</h2>
-      <p className="mt-1 text-sm text-fg-subtle">Bạn bè thấy XP tuần của bạn. Ẩn thì vẫn kết bạn được.</p>
+      <p className="mt-1 text-sm text-fg-subtle">
+        Bạn bè thấy XP tuần của bạn. Ẩn thì vẫn kết bạn được.
+      </p>
       <fieldset className="mt-4 min-w-0" disabled={update.isPending}>
         <legend className="sr-only">Hiện trên bảng xếp hạng của bạn bè</legend>
         <div className="grid max-w-xs grid-cols-2 gap-0.5 rounded-control bg-muted p-0.5">
@@ -47,7 +49,9 @@ export function LeaderboardSettings({ className }: { className?: string }) {
         </div>
       </fieldset>
       {update.isError && (
-        <InlineError className="mt-3">{errorText(update.error, 'Không lưu được, vui lòng thử lại.')}</InlineError>
+        <InlineError className="mt-3">
+          {errorText(update.error, 'Không lưu được, vui lòng thử lại.')}
+        </InlineError>
       )}
     </Card>
   );

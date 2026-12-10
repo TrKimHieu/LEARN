@@ -71,9 +71,7 @@ export function CreateMenu({ variant }: { variant: 'bar' | 'dock' }) {
             transition={{ duration: 0.15 }}
             className={cn(
               'absolute z-50 w-64 max-w-[calc(100vw-1rem)] rounded-card border border-line bg-panel p-1.5 shadow-overlay',
-              dock
-                ? 'bottom-[4.5rem] left-1/2 -translate-x-1/2'
-                : 'right-0 top-11',
+              dock ? 'bottom-[4.5rem] left-1/2 -translate-x-1/2' : 'right-0 top-11',
             )}
           >
             {CREATE_ITEMS.map((item) => (

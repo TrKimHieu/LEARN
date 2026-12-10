@@ -9,7 +9,15 @@ import type {
   SubmitExerciseInput,
 } from '@learn/contracts';
 import { Mascot, type MascotState } from '@/components/shared/mascot';
-import { Button, EmptyState, Icon, InlineError, LoadingState, ProgressBar, cn } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  Icon,
+  InlineError,
+  LoadingState,
+  ProgressBar,
+  cn,
+} from '@/components/ui';
 import { UserText } from '@/components/ui/user-text';
 import { ApiClientError } from '@/lib/api-client';
 import { useCheckAnswer, useSubmitExercise } from './learning-api';
@@ -65,9 +73,7 @@ export function QuickSession({
   /** Một key cho cả phiên: bấm "Thử lại" sau lỗi nộp không lưu thêm lượt thứ hai. */
   const [submitKey] = useState(() => crypto.randomUUID());
   const submit = useSubmitExercise(courseId, lessonId, submitKey);
-  const [state, setState] = useState<QuickState>(() =>
-    startQuick(data.questions.map((q) => q.id)),
-  );
+  const [state, setState] = useState<QuickState>(() => startQuick(data.questions.map((q) => q.id)));
   const [answer, setAnswer] = useState<Answer | undefined>();
   /** Kết quả kiểm tra câu hiện tại; còn null là chưa kiểm tra. */
   const [verdict, setVerdict] = useState<{ answer: Answer; result: CheckResult } | null>(null);
@@ -243,7 +249,9 @@ export function QuickSession({
             STICKY_PANEL,
             'gap-3 p-2 sm:p-3',
             verdict &&
-              (verdict.result.isCorrect ? 'border-ok-line bg-ok-soft' : 'border-bad-line bg-bad-soft'),
+              (verdict.result.isCorrect
+                ? 'border-ok-line bg-ok-soft'
+                : 'border-bad-line bg-bad-soft'),
           )}
         >
           <Mascot state={mood} size={44} className="shrink-0" />

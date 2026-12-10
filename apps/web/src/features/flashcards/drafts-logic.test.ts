@@ -55,7 +55,9 @@ describe('generationErrorText', () => {
     expect(generationErrorText({ code: 'FLASHCARD_OUTPUT_INVALID' })).toMatch(/thử lại/);
   });
   it('falls back to a generic message instead of showing a machine code', () => {
-    expect(generationErrorText({ code: 'SOMETHING_NEW' })).toBe('Không sinh được thẻ, vui lòng thử lại.');
+    expect(generationErrorText({ code: 'SOMETHING_NEW' })).toBe(
+      'Không sinh được thẻ, vui lòng thử lại.',
+    );
     expect(generationErrorText(null)).toBe('Không sinh được thẻ, vui lòng thử lại.');
   });
 });

@@ -17,7 +17,10 @@ describe('findActiveGenerateJob', () => {
   });
 
   it('chọn job đang chạy dù có job cũ đứng trước', () => {
-    const jobs = [job('old', 'GENERATE_LESSONS', 'FAILED'), job('j2', 'GENERATE_LESSONS', 'RUNNING')];
+    const jobs = [
+      job('old', 'GENERATE_LESSONS', 'FAILED'),
+      job('j2', 'GENERATE_LESSONS', 'RUNNING'),
+    ];
     expect(findActiveGenerateJob(jobs)?.id).toBe('j2');
   });
 });

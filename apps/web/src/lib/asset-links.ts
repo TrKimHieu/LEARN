@@ -11,7 +11,11 @@ export function assetLinks(fingerprints: string | undefined) {
   return [
     {
       relation: ['delegate_permission/common.handle_all_urls'],
-      target: { namespace: 'android_app', package_name: 'com.learnapp.mobile', sha256_cert_fingerprints: certs },
+      target: {
+        namespace: 'android_app',
+        package_name: 'com.learnapp.mobile',
+        sha256_cert_fingerprints: certs,
+      },
     },
   ];
 }

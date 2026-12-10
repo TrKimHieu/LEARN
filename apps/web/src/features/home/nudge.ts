@@ -35,8 +35,7 @@ export function shouldNudge(i: {
   if (!i.ready || i.pendingCount === 0 || isLearningPath(i.pathname)) return false;
   if (!i.lastShown) return true;
   return (
-    dayOf(i.lastShown) !== dayOf(i.now) ||
-    i.now.getTime() - i.lastShown.getTime() >= NUDGE_GAP_MS
+    dayOf(i.lastShown) !== dayOf(i.now) || i.now.getTime() - i.lastShown.getTime() >= NUDGE_GAP_MS
   );
 }
 
@@ -54,6 +53,10 @@ export function nudgeSummary(pending: TodayTask[]): string {
  * Bản lưu của hôm nay mang dấu xong mới nhất (màn bài học, luyện tập, ôn thẻ ghi thẳng vào đó), nên
  * ưu tiên nó hơn bản hook đọc lúc đầu phiên; nhờ vậy popup nói giống màn Học.
  */
-export function freshestPlan<T extends SavedPlan | null>(saved: SavedPlan | null, plan: T, day: string) {
+export function freshestPlan<T extends SavedPlan | null>(
+  saved: SavedPlan | null,
+  plan: T,
+  day: string,
+) {
   return saved && saved.day === day ? saved : plan;
 }

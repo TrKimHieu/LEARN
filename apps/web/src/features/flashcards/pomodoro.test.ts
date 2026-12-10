@@ -23,9 +23,18 @@ describe('normalizeSettings', () => {
     expect(DEFAULT_SETTINGS).toEqual({ focusMin: 25, breakMin: 5 });
   });
   it('keeps valid whole minutes and clamps the rest', () => {
-    expect(normalizeSettings({ focusMin: 50, breakMin: 10 })).toEqual({ focusMin: 50, breakMin: 10 });
-    expect(normalizeSettings({ focusMin: 500, breakMin: 0 })).toEqual({ focusMin: 120, breakMin: 1 });
-    expect(normalizeSettings({ focusMin: 12.7, breakMin: '3' })).toEqual({ focusMin: 13, breakMin: 3 });
+    expect(normalizeSettings({ focusMin: 50, breakMin: 10 })).toEqual({
+      focusMin: 50,
+      breakMin: 10,
+    });
+    expect(normalizeSettings({ focusMin: 500, breakMin: 0 })).toEqual({
+      focusMin: 120,
+      breakMin: 1,
+    });
+    expect(normalizeSettings({ focusMin: 12.7, breakMin: '3' })).toEqual({
+      focusMin: 13,
+      breakMin: 3,
+    });
   });
   it('falls back per field for garbage', () => {
     expect(normalizeSettings({ focusMin: 'abc', breakMin: null })).toEqual(DEFAULT_SETTINGS);
