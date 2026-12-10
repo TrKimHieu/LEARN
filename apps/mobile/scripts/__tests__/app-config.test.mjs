@@ -14,6 +14,34 @@ test('release build cannot be downgraded by APP_ENV', () => {
     assert.throws(() => configure({ config: base }), /APP_ENV.*profile/);
   } finally { process.env = previous; }
 });
+function configureWith(env) {
+  const previous = { ...process.env };
+  try {
+    delete process.env.EAS_BUILD_PROFILE;
+    Object.assign(process.env, env);
+    return configure({ config: base });
+  } finally { process.env = previous; }
+}
+
+test('an https build claims the course and deck links of its own origin', () => {
+  const { android } = configureWith({ APP_ENV: 'preview', EXPO_PUBLIC_API_URL: 'https://learn.example' });
+  assert.deepEqual(android.intentFilters, [{
+    action: 'VIEW',
+    autoVerify: true,
+    data: [
+      { scheme: 'https', host: 'learn.example', pathPrefix: '/courses/' },
+      { scheme: 'https', host: 'learn.example', pathPrefix: '/decks/' },
+    ],
+    category: ['BROWSABLE', 'DEFAULT'],
+  }]);
+  assert.equal(android.package, base.android.package);
+});
+
+test('a local http build claims no web links', () => {
+  const { android } = configureWith({ APP_ENV: 'development', EXPO_PUBLIC_API_URL: 'http://10.0.2.2:4000' });
+  assert.equal(android.intentFilters, undefined);
+});
+
 test('channels and update target agree with the checked-in project', () => {
   const eas = require('../../eas.json');
   for (const environment of ['development', 'preview', 'production']) {

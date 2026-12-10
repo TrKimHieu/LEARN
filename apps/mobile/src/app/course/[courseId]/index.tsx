@@ -1,7 +1,7 @@
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Button, ErrorState, Icon, InlineError, Screen, SectionTitle, Skeleton, Txt } from '@/components/ui';
 import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
 import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
@@ -13,6 +13,8 @@ import { CourseLessons } from '@/features/learning/components/course-lessons';
 import { useLessons } from '@/features/learning/learning-api';
 import { resumeLesson } from '@/features/learning/progress';
 import { errorDetail, errorText } from '@/lib/api-client';
+import { config } from '@/lib/config';
+import { webLink } from '@/lib/deep-link';
 import { confirmAction } from '@/lib/dialog';
 import { space } from '@/theme/tokens';
 
@@ -91,6 +93,18 @@ export default function CourseDetailScreen() {
         documentCount={docList?.length ?? 0}
         // Đang học dở → chưa bắt đầu đầu tiên → bài đầu (xem lại).
         resume={resumeLesson(lessonList) ?? lessonList[0]}
+      />
+
+      <Button
+        label="Chia sẻ"
+        variant="secondary"
+        accessibilityLabel="Chia sẻ link khóa học"
+        onPress={() =>
+          void Share.share({
+            message: `Khóa học "${course.data.title}" trên LEARN (chỉ tài khoản sở hữu mở được):\n${webLink(config.apiUrl, 'courses', courseId)}`,
+          })
+        }
+        style={{ alignSelf: 'flex-start' }}
       />
 
       <FeedbackPrompt

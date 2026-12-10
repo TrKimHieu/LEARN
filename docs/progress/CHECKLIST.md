@@ -27,3 +27,5 @@
 - [x] Decks and flashcards CRUD (contracts 1.3.0, integration tests on real PostgreSQL sandbox).
 - [x] Flashcard review API (due list, grade, idempotency, clamping) with integration tests.
 - [x] AI flashcard draft generation (job, quota, worker) and draft review API with integration tests.
+- [x] F4-1 deep link + share: code and automated tests (mobile + web).
+- [ ] F4-1 on a device: set `ANDROID_APP_CERT_SHA256` on the host, deploy, new native build, then open `learn://` and https links signed in and signed out.

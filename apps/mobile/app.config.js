@@ -1,5 +1,22 @@
 const { resolveApiOrigin, resolveEnvironment } = require('./src/lib/config-policy');
 
+/**
+ * Android App Links: link khoá học / bộ thẻ của web (cùng origin với API, ADR 017) mở thẳng app.
+ * Android chỉ xác nhận khi origin phục vụ `/.well-known/assetlinks.json` (apps/web).
+ */
+function appLinks(origin) {
+  const { protocol, hostname } = new URL(origin);
+  if (protocol !== 'https:') return {};
+  return {
+    intentFilters: [{
+      action: 'VIEW',
+      autoVerify: true,
+      data: ['/courses/', '/decks/'].map((pathPrefix) => ({ scheme: 'https', host: hostname, pathPrefix })),
+      category: ['BROWSABLE', 'DEFAULT'],
+    }],
+  };
+}
+
 module.exports = ({ config }) => {
   if (process.env.EAS_BUILD_PROFILE && process.env.APP_ENV &&
     process.env.EAS_BUILD_PROFILE !== process.env.APP_ENV) {
@@ -7,6 +24,10 @@ module.exports = ({ config }) => {
   }
   const environment = resolveEnvironment(process.env.APP_ENV || process.env.EAS_BUILD_PROFILE ||
     (process.env.NODE_ENV === 'production' ? 'production' : 'development'));
-  resolveApiOrigin(process.env.EXPO_PUBLIC_API_URL, environment);
-  return { ...config, extra: { ...config.extra, appEnvironment: environment } };
+  const origin = resolveApiOrigin(process.env.EXPO_PUBLIC_API_URL, environment);
+  return {
+    ...config,
+    android: { ...config.android, ...appLinks(origin) },
+    extra: { ...config.extra, appEnvironment: environment },
+  };
 };

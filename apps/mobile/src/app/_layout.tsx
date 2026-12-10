@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { router, Stack, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Txt } from '@/components/ui';
 import { LogoMark, Mascot } from '@/components/mascot';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
+import { releaseLink } from '@/lib/deep-link';
 import { queryClient } from '@/lib/query-client';
 import { OfflinePill } from '@/components/offline-pill';
 import { ServerConnectionScreen, TestingBanner } from '@/components/server-connection-screen';
@@ -16,6 +17,9 @@ import { startNetworkSync } from '@/lib/offline/network';
 import { FONT_SOURCES } from '@/theme/fonts';
 import { ThemeProvider, usePalette } from '@/theme/theme';
 import { dark, font, light, space } from '@/theme/tokens';
+
+// Mở thẳng từ link vẫn có tab bên dưới để quay lại (F4-1).
+export const unstable_settings = { anchor: '(tabs)' };
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_SOURCES);
@@ -91,6 +95,17 @@ function RootNavigator() {
   const { status, retry, user, enterTesting, testing } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const p = usePalette();
+  const signedIn = status === 'authed';
+  // Email chưa xác minh: chỉ vào được màn nhập mã. Chế độ Testing dùng dữ liệu giả, bỏ qua.
+  const needsVerify = signedIn && !testing && !user?.emailVerifiedAt;
+  const authed = signedIn && !needsVerify;
+
+  // Link mở lúc chưa vào được app (F4-1): đi tới đó ngay khi vào được.
+  useEffect(() => {
+    const target = releaseLink(authed);
+    // Chờ một nhịp: `Stack` còn đang đổi bộ màn theo guard, đi ngay thì lệnh bị bỏ.
+    if (target) setTimeout(() => router.navigate(target as Href), 0);
+  }, [authed]);
 
   if (status === 'loading') {
     return (
@@ -118,11 +133,6 @@ function RootNavigator() {
       </View>
     );
   }
-
-  const signedIn = status === 'authed';
-  // Email chưa xác minh: chỉ vào được màn nhập mã. Chế độ Testing dùng dữ liệu giả, bỏ qua.
-  const needsVerify = signedIn && !testing && !user?.emailVerifiedAt;
-  const authed = signedIn && !needsVerify;
 
   return (
     <>
