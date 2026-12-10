@@ -19,7 +19,7 @@ export class CoursesController {
   @Get('workspace')
   @Auth()
   async workspace(@CurrentUser() user: UserContext) {
-    return this.courses.listForOwner(user.userId);
+    return this.courses.listForUser(user.userId);
   }
 
   @Post('courses')

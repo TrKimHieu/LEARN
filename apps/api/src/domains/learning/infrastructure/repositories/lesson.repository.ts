@@ -1,3 +1,4 @@
+import { readableCourseWhere } from '../../../courses/application/course-access';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@learn/db';
 import { PrismaService, type Db } from '../../../../infra/services';
@@ -34,7 +35,7 @@ export class LessonRepository {
    */
   findSourceChunks(
     courseId: string,
-    ownerId: string,
+    userId: string,
     chunkIds: string[],
     db: Db = this.prisma.client,
   ) {
@@ -42,7 +43,7 @@ export class LessonRepository {
     return db.documentChunk.findMany({
       where: {
         id: { in: chunkIds },
-        document: { courseId, course: { ownerId, deletedAt: null } },
+        document: { courseId, course: readableCourseWhere(userId) },
       },
       select: {
         id: true,
@@ -100,17 +101,17 @@ export class LessonRepository {
   /** Số bài học còn sống theo chủ sở hữu khoá học (qua nested course) — lọc ownerId tại đây. */
   countForOwner(userId: string, db: Db = this.prisma.client) {
     return db.lesson.count({
-      where: { course: { ownerId: userId, deletedAt: null }, deletedAt: null },
+      where: { course: readableCourseWhere(userId), deletedAt: null },
     });
   }
 
   /**
-   * Kiểm tra truy cập: bài học còn sống và khoá chứa nó thuộc `userId`.
-   * Lọc `course.ownerId` ngay trong truy vấn — chống IDOR (AGENTS.md).
+   * Kiểm tra truy cập: bài học còn sống và `userId` được học khoá chứa nó (chủ hoặc thành viên).
+   * Lọc ngay trong truy vấn — chống IDOR (AGENTS.md).
    */
   assertAccessible(lessonId: string, userId: string, db: Db = this.prisma.client) {
     return db.lesson.findFirst({
-      where: { id: lessonId, deletedAt: null, course: { ownerId: userId, deletedAt: null } },
+      where: { id: lessonId, deletedAt: null, course: readableCourseWhere(userId) },
       select: { id: true, courseId: true },
     });
   }
