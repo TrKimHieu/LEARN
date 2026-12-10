@@ -12,6 +12,7 @@ import { useDueCount } from '@/features/flashcards/flashcards-api';
 import { ReminderWatcher } from '@/features/flashcards/reminder-watcher';
 import { StudyNudge } from '@/features/home/study-nudge';
 import { UserMenu } from './user-menu';
+import { NotificationBell } from '@/features/notifications/notification-bell';
 import { CreateMenu } from './create-menu';
 import { Sidebar } from './sidebar';
 import { NextUpRail } from './next-up-rail';
@@ -66,6 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Điện thoại: chỉ menu tài khoản trên cùng; điều hướng ở dock đáy. */}
       <header className="z-30 bg-app md:hidden">
         <div className={cn(container, 'flex h-14 items-center justify-end')}>
+          <NotificationBell />
           <UserMenu />
         </div>
       </header>

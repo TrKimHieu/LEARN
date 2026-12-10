@@ -58,7 +58,8 @@ export function LessonList({
 }: {
   lessons: LessonSummary[];
   courseId: string;
-  onMove: (index: number, direction: -1 | 1) => void;
+  /** Không có thì ẩn nút sắp xếp (người được chia sẻ chỉ học). */
+  onMove?: (index: number, direction: -1 | 1) => void;
   reordering: boolean;
   /** Khi cha truyền `sorting`, nút bật/tắt nằm cùng hàng tiêu đề mục ở cha. */
   sorting?: boolean;
@@ -67,7 +68,7 @@ export function LessonList({
   const sorting = controlledSorting ?? internalSorting;
   return (
     <>
-      {controlledSorting === undefined && lessons.length > 1 && (
+      {onMove && controlledSorting === undefined && lessons.length > 1 && (
         <div className="mb-2 flex justify-end md:hidden">
           <button
             type="button"
@@ -139,6 +140,7 @@ export function LessonList({
                 </div>
 
                 {/* Sắp xếp lại — C-02. `relative z-10` để nằm trên vùng bấm của link. */}
+                {onMove && (
                 <div
                   className={cn(
                     'relative z-10 shrink-0 items-center gap-0.5 transition-opacity md:flex',
@@ -165,6 +167,7 @@ export function LessonList({
                     <Icon name="chevron-down" size={16} />
                   </button>
                 </div>
+                )}
               </div>
             </li>
           );
