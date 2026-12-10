@@ -15,12 +15,17 @@ import {
   FlashcardGenerateProcessor,
   type FlashcardGenerateJobData,
 } from './processors/flashcard-generate.processor';
+import {
+  NotificationPushProcessor,
+  type NotificationPushJobData,
+} from './processors/notification-push.processor';
 import { env } from './environment';
 
 const QUEUE_NAMES = {
   documentExtract: 'document-extract',
   lessonGenerate: 'lesson-generate',
   flashcardGenerate: 'flashcard-generate',
+  notificationPush: 'notification-push',
 } as const;
 
 async function bootstrap(): Promise<void> {
@@ -31,6 +36,7 @@ async function bootstrap(): Promise<void> {
   const documentExtract = app.get(DocumentExtractProcessor);
   const lessonGenerate = app.get(LessonGenerateProcessor);
   const flashcardGenerate = app.get(FlashcardGenerateProcessor);
+  const notificationPush = app.get(NotificationPushProcessor);
   const connection = { url: env.REDIS_URL };
 
   // Concurrency + queue theo HANDBOOK §9.1.
@@ -48,6 +54,11 @@ async function bootstrap(): Promise<void> {
     new Worker<FlashcardGenerateJobData>(
       QUEUE_NAMES.flashcardGenerate,
       (job) => flashcardGenerate.process(job.data),
+      { connection, concurrency: 2 },
+    ),
+    new Worker<NotificationPushJobData>(
+      QUEUE_NAMES.notificationPush,
+      (job) => notificationPush.process(job.data),
       { connection, concurrency: 2 },
     ),
   ];
