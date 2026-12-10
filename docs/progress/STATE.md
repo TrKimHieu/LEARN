@@ -45,5 +45,7 @@ Logo sync (2026-12-06, UI only): `learn-logo.svg` was referenced only by the REA
 <<<<<<< HEAD
 Deep link + share (2026-12-07, F4-1, not merged): `learn://` and web https links open the owner's course/deck in mobile, kept across sign-in; course and deck screens have a share button; web serves `/.well-known/assetlinks.json` from `ANDROID_APP_CERT_SHA256` (empty = no app claimed). Unit and router tests only; device and deployed App Link checks are pending.
 =======
+
 Daily learning loop (2026-12-08, branch `feat/vong-hoc-hang-ngay`, web only + contracts): 3-column shell (sidebar, content, "Việc hôm nay" rail hidden on lesson/practice/review/new-course/admin); live daily quests (review all due, pass a lesson ≥70, 50 XP); SM-2 moved to `@learn/contracts`, review queue returns optional SM-2 state (backward compatible; hash e55e8f250a96) so grade buttons show the next interval; review screen with `?course=` filter, keys Space/1–4, document passage under wrong-answer items and a finish summary; AI decks default to the course title and attach to the course, decks grouped by course vs personal; practice result offers "Tiếp tục" and "Tạo thẻ từ bài này", feedback prompt delayed 1.5 s; Học screen is a sticky course banner plus a zigzag lesson path (`learn.home.course`); lesson actions in a "…" menu; new courses show the upload block first. Verified: web lint, typecheck, 263 tests, tooling, build; root typecheck and 365 tests; browser checks at 1280 and 375 with client001. Not checked in a browser: the document passage on the review screen (no items were due).
->>>>>>> origin/main
+
+> > > > > > > origin/main
