@@ -27,7 +27,7 @@ export class LessonsService {
   ) {}
 
   async listSummaries(userId: string, courseId: string): Promise<{ lessons: LessonSummary[] }> {
-    const course = await this.ownedCourse(courseId, userId);
+    const course = await this.readableCourse(courseId, userId);
     const lessons = await this.lessons.listForCourse(course.id);
     const progress = await this.progress.findManyForUser(userId, course.id);
     const progressMap = new Map(progress.map((p) => [p.lessonId, p]));
@@ -52,7 +52,7 @@ export class LessonsService {
   }
 
   async getLessonRead(userId: string, courseId: string, lessonId: string): Promise<LessonRead> {
-    const course = await this.ownedCourse(courseId, userId);
+    const course = await this.readableCourse(courseId, userId);
     const lesson = await this.lessons.findInCourse(lessonId, course.id);
     if (!lesson) throw ApiError.notFound('Không tìm thấy bài học.');
     const p = await this.progress.findUnique(userId, lesson.id);
@@ -83,7 +83,7 @@ export class LessonsService {
     courseId: string,
     lessonId: string,
   ): Promise<{ sources: LessonSource[] }> {
-    const course = await this.ownedCourse(courseId, userId);
+    const course = await this.readableCourse(courseId, userId);
     const lesson = await this.lessons.findInCourse(lessonId, course.id);
     if (!lesson) throw ApiError.notFound('Không tìm thấy bài học.');
 
@@ -112,7 +112,7 @@ export class LessonsService {
     lessonId: string,
     input: PatchLessonInput,
   ): Promise<LessonRead> {
-    const course = await this.ownedCourse(courseId, userId);
+    const course = await this.writableCourse(courseId, userId);
     const lesson = await this.lessons.findInCourse(lessonId, course.id);
     if (!lesson) throw ApiError.notFound('Không tìm thấy bài học.');
     await this.lessons.update(lesson.id, {
@@ -130,7 +130,7 @@ export class LessonsService {
    * xếp lại một phần vì `orderIndex` phải liên tục 0..n-1 (đúng `@@unique([courseId, orderIndex])`).
    */
   async reorderLessons(userId: string, courseId: string, input: ReorderLessonsInput) {
-    const course = await this.ownedCourse(courseId, userId);
+    const course = await this.writableCourse(courseId, userId);
     const existing = await this.lessons.listIds(course.id);
     const existingIds = new Set(existing.map((l) => l.id));
     const inputIds = new Set(input.lessonIds);
@@ -172,7 +172,7 @@ export class LessonsService {
    * unique vẫn áp dụng cho mọi dòng, kể cả dòng đã "xoá".
    */
   async deleteLesson(userId: string, courseId: string, lessonId: string): Promise<{ ok: true }> {
-    const course = await this.ownedCourse(courseId, userId);
+    const course = await this.writableCourse(courseId, userId);
     const lesson = await this.lessons.findInCourse(lessonId, course.id);
     if (!lesson) throw ApiError.notFound('Không tìm thấy bài học.');
 
@@ -185,7 +185,7 @@ export class LessonsService {
 
   /** Đánh dấu bắt đầu học — HANDBOOK §7.2 `POST /lessons/:id/start`. Idempotent, không hạ cấp COMPLETED. */
   async startLesson(userId: string, courseId: string, lessonId: string) {
-    const course = await this.ownedCourse(courseId, userId);
+    const course = await this.readableCourse(courseId, userId);
     const lesson = await this.lessons.findInCourse(lessonId, course.id);
     if (!lesson) throw ApiError.notFound('Không tìm thấy bài học.');
 
@@ -200,8 +200,16 @@ export class LessonsService {
     return { status: created.status };
   }
 
-  private async ownedCourse(courseId: string, userId: string) {
-    const course = await this.courses.findOwned(courseId, userId);
+  /** Chủ hoặc thành viên (học). */
+  private async readableCourse(courseId: string, userId: string) {
+    const course = await this.courses.findReadable(courseId, userId);
+    if (!course) throw ApiError.notFound('Không tìm thấy khóa học.');
+    return course;
+  }
+
+  /** Chỉ chủ, khoá chưa đóng băng (sửa). */
+  private async writableCourse(courseId: string, userId: string) {
+    const course = await this.courses.findWritable(courseId, userId);
     if (!course) throw ApiError.notFound('Không tìm thấy khóa học.');
     return course;
   }

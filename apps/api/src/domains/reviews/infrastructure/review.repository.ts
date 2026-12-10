@@ -1,3 +1,4 @@
+import { readableCourseWhere } from '../../courses/application/course-access';
 import { Injectable } from '@nestjs/common';
 import { newId } from '@learn/db';
 import type { Prisma } from '@learn/db';
@@ -10,7 +11,7 @@ import { PrismaService, type Db } from '../../../infra/services';
  */
 const accessibleLesson = (userId: string): Prisma.LessonWhereInput => ({
   deletedAt: null,
-  course: { ownerId: userId, deletedAt: null },
+  course: readableCourseWhere(userId),
 });
 
 const accessibleCard = (userId: string): Prisma.CardScheduleWhereInput => ({

@@ -2,25 +2,34 @@ import { Injectable } from '@nestjs/common';
 import { newId } from '@learn/db';
 import type { CourseStatus } from '@learn/db';
 import { PrismaService, type Db } from '../../../../infra/services';
+import { readableCourseWhere, writableCourseWhere } from '../../application/course-access';
 
 @Injectable()
 export class CourseRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Khóa học còn sống của một người — lọc `ownerId` ngay tại truy vấn (chống IDOR). */
-  findOwned(courseId: string, userId: string, db: Db = this.prisma.client) {
-    return db.course.findFirst({ where: { id: courseId, ownerId: userId, deletedAt: null } });
+  /** Khoá học người dùng được sửa (chủ, chưa đóng băng) — lọc ngay tại truy vấn (chống IDOR). */
+  findWritable(courseId: string, userId: string, db: Db = this.prisma.client) {
+    return db.course.findFirst({ where: { id: courseId, ...writableCourseWhere(userId) } });
   }
 
-  /** Đếm khoá học còn sống của một người — dùng cho progress overview. */
-  countOwned(userId: string, db: Db = this.prisma.client) {
-    return db.course.count({ where: { ownerId: userId, deletedAt: null } });
+  /** Khoá học người dùng được học (chủ hoặc thành viên), kèm tên chủ. */
+  findReadable(courseId: string, userId: string, db: Db = this.prisma.client) {
+    return db.course.findFirst({
+      where: { id: courseId, ...readableCourseWhere(userId) },
+      include: { owner: { select: { displayName: true } } },
+    });
+  }
+
+  /** Đếm khoá học người dùng đang học (sở hữu chưa đóng băng + được chia sẻ) — progress overview. */
+  countReadable(userId: string, db: Db = this.prisma.client) {
+    return db.course.count({ where: listedCourseWhere(userId) });
   }
 
   /** Danh sách khoá học kèm số bài học (chưa xoá) — dùng cho màn tiến độ theo khoá. */
   findManyWithLessonCount(userId: string, db: Db = this.prisma.client) {
     return db.course.findMany({
-      where: { ownerId: userId, deletedAt: null },
+      where: listedCourseWhere(userId),
       select: {
         id: true,
         title: true,
@@ -29,10 +38,11 @@ export class CourseRepository {
     });
   }
 
-  /** Danh sách khoá học của chủ sở hữu, mới sửa nhất đứng đầu. */
-  findManyForOwner(userId: string, db: Db = this.prisma.client) {
+  /** Danh sách khoá học của người dùng (sở hữu + được chia sẻ), mới sửa nhất đứng đầu. */
+  findManyForUser(userId: string, db: Db = this.prisma.client) {
     return db.course.findMany({
-      where: { ownerId: userId, deletedAt: null },
+      where: listedCourseWhere(userId),
+      include: { owner: { select: { displayName: true } } },
       orderBy: { updatedAt: 'desc' },
     });
   }
@@ -106,4 +116,12 @@ export class CourseRepository {
       _avg: { score: true },
     });
   }
+}
+
+/** Khoá hiện trong danh sách: của mình (trừ khoá đã đóng băng) hoặc được chia sẻ. */
+function listedCourseWhere(userId: string) {
+  return {
+    deletedAt: null,
+    OR: [{ ownerId: userId, ownerHiddenAt: null }, { members: { some: { userId } } }],
+  };
 }

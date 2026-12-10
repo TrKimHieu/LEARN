@@ -34,7 +34,7 @@ export class ProgressService {
 
   async overview(userId: string): Promise<ProgressOverview> {
     const [courseCount, totalLessons, completedLessons, scores, study, xp] = await Promise.all([
-      this.courses.countOwned(userId),
+      this.courses.countReadable(userId),
       this.lessons.countForOwner(userId),
       this.progress.countCompleted(userId),
       // score trong Submission là điểm % (0-100) đã chia tỷ lệ khi nộp bài (xem exercises.service).
@@ -102,7 +102,7 @@ export class ProgressService {
   }
 
   async courseProgress(userId: string, courseId: string): Promise<CourseProgress> {
-    const course = await this.courses.findOwned(courseId, userId);
+    const course = await this.courses.findReadable(courseId, userId);
     if (!course) throw ApiError.notFound('Không tìm thấy khóa học.');
 
     const [lessons, progress] = await Promise.all([

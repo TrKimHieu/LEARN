@@ -1,3 +1,4 @@
+import { readableCourseWhere } from '../../courses/application/course-access';
 import { Injectable } from '@nestjs/common';
 import { newId, Prisma } from '@learn/db';
 import { PrismaService, type Db } from '../../../infra/services';
@@ -21,7 +22,7 @@ export class FlashcardRepository {
 
   courseOwnedBy(userId: string, courseId: string) {
     return this.prisma.client.course.findFirst({
-      where: { id: courseId, ownerId: userId, deletedAt: null },
+      where: { id: courseId, ...readableCourseWhere(userId) },
       select: { id: true },
     });
   }

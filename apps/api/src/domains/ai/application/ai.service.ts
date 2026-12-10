@@ -42,7 +42,7 @@ export class AiService {
 
   /** Tạo job sinh bài học — HANDBOOK §8.2. Idempotent theo (courseId, inputParams) khi tạo. */
   async generateLessons(userId: string, courseId: string, input: GenerateLessonsInput) {
-    const course = await this.courses.findOwned(courseId, userId);
+    const course = await this.courses.findWritable(courseId, userId);
     if (!course) throw ApiError.notFound('Không tìm thấy khóa học.');
     if (input.documentIds?.length) {
       // Phải lọc theo CẢ `courseId` lẫn `uploaderId`. Bản trước chỉ lọc `uploaderId`, nên
@@ -107,7 +107,8 @@ export class AiService {
    * job chắc chắn hỏng), chống nộp trùng, trừ hạn mức cùng transaction rồi mới đẩy vào hàng đợi.
    */
   async generateFlashcards(userId: string, courseId: string, input: GenerateFlashcardsInput) {
-    const course = await this.courses.findOwned(courseId, userId);
+    // Thành viên được sinh bộ thẻ của riêng mình từ bài học (chia sẻ khoá học); tài liệu vẫn chỉ của chủ.
+    const course = await this.courses.findReadable(courseId, userId);
     if (!course) throw ApiError.notFound('Không tìm thấy khóa học.');
 
     if (input.lessonId) {
