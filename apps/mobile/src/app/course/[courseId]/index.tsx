@@ -131,7 +131,7 @@ export default function CourseDetailScreen() {
         course={course.data}
         lessonCount={lessonList.length}
         completedCount={completedCount}
-        documentCount={docList?.length ?? 0}
+        documentCount={role?.canEdit ? (docList?.length ?? 0) : null}
         // Đang học dở → chưa bắt đầu đầu tiên → bài đầu (xem lại).
         resume={resumeLesson(lessonList) ?? lessonList[0]}
       />
