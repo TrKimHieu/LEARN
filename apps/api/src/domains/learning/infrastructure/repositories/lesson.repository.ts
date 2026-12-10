@@ -1,4 +1,4 @@
-import { readableCourseWhere } from '../../../courses/application/course-access';
+import { readableCourseWhere } from '../../../courses/infrastructure/repositories/course.repository';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@learn/db';
 import { PrismaService, type Db } from '../../../../infra/services';

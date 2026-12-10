@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { prisma } from '@learn/db';
+import { Queue } from 'bullmq';
 import { requireSandbox, deleteFixtureCourses } from './safety';
 
 /**
@@ -245,5 +246,185 @@ describe('thông báo và push token', () => {
       (await call(stranger, 'DELETE', `/push-tokens/${encodeURIComponent(token)}`)).status,
     ).toBe(200);
     expect(await prisma.pushToken.count({ where: { token } })).toBe(0);
+  });
+});
+
+describe('chia sẻ khoá học', () => {
+  let shared: string;
+  let friend: Session;
+  let linkUser: Session;
+
+  const tokenOf = (url: string) => url.split('/share/')[1]!;
+  const notes = (s: Session, type: string) =>
+    prisma.notification.count({ where: { userId: s.userId, type: type as never } });
+
+  beforeAll(async () => {
+    friend = viewer;
+    linkUser = stranger;
+    shared = (await seedCourse(owner.userId, 'Khoá để chia sẻ')).course.id;
+    await prisma.friendship.create({
+      data: {
+        requesterId: owner.userId,
+        addresseeId: friend.userId,
+        status: 'ACCEPTED',
+        acceptedAt: new Date(),
+      },
+    });
+  });
+
+  it('chia sẻ cho bạn bè: chỉ người là bạn được thêm, có thông báo', async () => {
+    const res = await call(owner, 'POST', `/courses/${shared}/members`, {
+      userIds: [friend.userId, linkUser.userId],
+    });
+    expect(res.status).toBe(200);
+    const members = (await (await call(owner, 'GET', `/courses/${shared}/members`)).json()) as {
+      members: Array<{ userId: string; source: string; displayName: string }>;
+    };
+    expect(members.members).toEqual([
+      expect.objectContaining({
+        userId: friend.userId,
+        source: 'FRIEND',
+        displayName: 'Người Học',
+      }),
+    ]);
+    expect(await notes(friend, 'COURSE_SHARED')).toBeGreaterThanOrEqual(1);
+    expect((await call(friend, 'GET', `/courses/${shared}`)).status).toBe(200);
+    expect((await call(friend, 'GET', `/courses/${shared}/members`)).status).toBe(404);
+  });
+
+  it('link: tham gia song song không tạo trùng; chủ mở link không thành thành viên', async () => {
+    const created = (await (await call(owner, 'POST', `/courses/${shared}/share-link`)).json()) as {
+      link: { url: string };
+    };
+    const token = tokenOf(created.link.url);
+    const preview = (await (await call(linkUser, 'GET', `/share/${token}`)).json()) as {
+      title: string;
+      ownerName: string;
+      lessonCount: number;
+    };
+    expect(preview).toMatchObject({
+      title: 'Khoá để chia sẻ',
+      ownerName: 'Chủ Khoá',
+      lessonCount: 2,
+    });
+
+    const [a, b] = await Promise.all([
+      call(linkUser, 'POST', `/share/${token}/join`),
+      call(linkUser, 'POST', `/share/${token}/join`),
+    ]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(await a.json()).toEqual({ courseId: shared, access: 'VIEWER' });
+    expect(
+      await prisma.courseMember.count({ where: { courseId: shared, userId: linkUser.userId } }),
+    ).toBe(1);
+
+    expect(await (await call(owner, 'POST', `/share/${token}/join`)).json()).toEqual({
+      courseId: shared,
+      access: 'OWNER',
+    });
+    expect(
+      await prisma.courseMember.count({ where: { courseId: shared, userId: owner.userId } }),
+    ).toBe(0);
+  });
+
+  it('tạo link mới / tắt link: link cũ chết, người đã vào giữ quyền', async () => {
+    const old = tokenOf(
+      (
+        (await (await call(owner, 'GET', `/courses/${shared}/share-link`)).json()) as {
+          link: { url: string };
+        }
+      ).link.url,
+    );
+    const fresh = tokenOf(
+      (
+        (await (await call(owner, 'POST', `/courses/${shared}/share-link`)).json()) as {
+          link: { url: string };
+        }
+      ).link.url,
+    );
+    expect(fresh).not.toBe(old);
+    expect((await call(friend, 'GET', `/share/${old}`)).status).toBe(404);
+    expect((await call(owner, 'DELETE', `/courses/${shared}/share-link`)).status).toBe(200);
+    expect((await call(friend, 'POST', `/share/${fresh}/join`)).status).toBe(404);
+    expect(await (await call(owner, 'GET', `/courses/${shared}/share-link`)).json()).toEqual({
+      link: null,
+    });
+    expect((await call(linkUser, 'GET', `/courses/${shared}`)).status).toBe(200);
+    expect((await call(linkUser, 'POST', `/share/not-a-real-token-123456/join`)).status).toBe(404);
+  });
+
+  it('đóng băng: chủ mất khỏi danh sách, thành viên vẫn học; mở lại bằng link cũ', async () => {
+    const token = tokenOf(
+      (
+        (await (await call(owner, 'POST', `/courses/${shared}/share-link`)).json()) as {
+          link: { url: string };
+        }
+      ).link.url,
+    );
+    expect((await call(owner, 'POST', `/courses/${shared}/hide`)).status).toBe(200);
+    const ws = (await (await call(owner, 'GET', '/workspace')).json()) as {
+      courses: Array<{ id: string }>;
+    };
+    expect(ws.courses.some((c) => c.id === shared)).toBe(false);
+    const detail = (await (await call(owner, 'GET', `/courses/${shared}`)).json()) as {
+      ownerHidden: boolean;
+    };
+    expect(detail.ownerHidden).toBe(true);
+    expect((await call(owner, 'PATCH', `/courses/${shared}`, { title: 'X' })).status).toBe(404);
+    expect((await call(friend, 'GET', `/courses/${shared}/lessons`)).status).toBe(200);
+    expect((await call(friend, 'GET', `/share/${token}`)).status).toBe(404);
+
+    expect(await (await call(owner, 'POST', `/share/${token}/join`)).json()).toMatchObject({
+      access: 'OWNER',
+    });
+    const back = (await (await call(owner, 'GET', `/courses/${shared}`)).json()) as {
+      ownerHidden: boolean;
+    };
+    expect(back.ownerHidden).toBe(false);
+    expect((await call(friend, 'GET', `/share/${token}`)).status).toBe(404);
+  });
+
+  it('gỡ thành viên: mất quyền và có thông báo; tự gỡ thì giữ tiến độ', async () => {
+    expect(
+      (await call(owner, 'DELETE', `/courses/${shared}/members/${linkUser.userId}`)).status,
+    ).toBe(200);
+    expect((await call(linkUser, 'GET', `/courses/${shared}`)).status).toBe(404);
+    expect(await notes(linkUser, 'COURSE_ACCESS_REMOVED')).toBe(1);
+
+    await call(
+      friend,
+      'POST',
+      `/courses/${shared}/lessons/${(await prisma.lesson.findFirstOrThrow({ where: { courseId: shared } })).id}/start`,
+    );
+    expect((await call(friend, 'DELETE', `/courses/${shared}/membership`)).status).toBe(200);
+    expect((await call(friend, 'GET', `/courses/${shared}`)).status).toBe(404);
+    expect(
+      await prisma.learningProgress.count({ where: { userId: friend.userId, courseId: shared } }),
+    ).toBe(1);
+    expect((await call(owner, 'DELETE', `/courses/${shared}/membership`)).status).toBe(404);
+  });
+
+  it('xoá hẳn: mọi thành viên nhận COURSE_DELETED, quyền bị xoá, job push được đẩy', async () => {
+    await call(owner, 'POST', `/courses/${shared}/members`, { userIds: [friend.userId] });
+    const before = await notes(friend, 'COURSE_DELETED');
+    expect((await call(owner, 'DELETE', `/courses/${shared}`)).status).toBe(200);
+    expect(await notes(friend, 'COURSE_DELETED')).toBe(before + 1);
+    const n = await prisma.notification.findFirstOrThrow({
+      where: { userId: friend.userId, type: 'COURSE_DELETED' },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(n.payload).toMatchObject({
+      courseId: shared,
+      courseTitle: 'Khoá để chia sẻ',
+      actorName: 'Chủ Khoá',
+    });
+    expect(await prisma.courseMember.count({ where: { courseId: shared } })).toBe(0);
+    const queue = new Queue('notification-push', { connection: { url: process.env.REDIS_URL } });
+    const jobs = await queue.getJobs(['waiting', 'delayed', 'active', 'completed', 'failed']);
+    await queue.close();
+    expect(
+      jobs.some((j) => (j.data as { notificationIds: string[] }).notificationIds.includes(n.id)),
+    ).toBe(true);
+    expect((await call(friend, 'GET', `/courses/${shared}`)).status).toBe(404);
   });
 });

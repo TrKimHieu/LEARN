@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { readableCourseWhere, writableCourseWhere } from '../course-access';
+import {
+  readableCourseWhere,
+  writableCourseWhere,
+} from '../../infrastructure/repositories/course.repository';
 
 describe('course access', () => {
   it('đọc: chủ hoặc thành viên, khoá chưa xoá', () => {

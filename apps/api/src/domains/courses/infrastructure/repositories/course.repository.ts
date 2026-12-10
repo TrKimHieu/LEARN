@@ -1,8 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { newId } from '@learn/db';
-import type { CourseStatus } from '@learn/db';
+import type { CourseStatus, Prisma } from '@learn/db';
 import { PrismaService, type Db } from '../../../../infra/services';
-import { readableCourseWhere, writableCourseWhere } from '../../application/course-access';
+
+/**
+ * Quyền trên khoá học (chia sẻ khoá học). Lọc ngay trong truy vấn — chống IDOR (AGENTS.md).
+ * Đọc: chủ hoặc thành viên (`CourseMember`). Chủ vẫn đọc được khoá đã đóng băng.
+ */
+export function readableCourseWhere(userId: string): Prisma.CourseWhereInput {
+  return { deletedAt: null, OR: [{ ownerId: userId }, { members: { some: { userId } } }] };
+}
+
+/** Sửa: chỉ chủ, và khoá chưa bị chủ đóng băng (`ownerHiddenAt`). */
+export function writableCourseWhere(userId: string): Prisma.CourseWhereInput {
+  return { deletedAt: null, ownerId: userId, ownerHiddenAt: null };
+}
 
 @Injectable()
 export class CourseRepository {
@@ -64,10 +76,6 @@ export class CourseRepository {
     db: Db = this.prisma.client,
   ) {
     return db.course.update({ where: { id: courseId }, data });
-  }
-
-  softDelete(courseId: string, db: Db = this.prisma.client) {
-    return db.course.update({ where: { id: courseId }, data: { deletedAt: new Date() } });
   }
 
   // ── aggregate cho danh sách / chi tiết khoá học ─────────────────────────

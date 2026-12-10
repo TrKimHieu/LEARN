@@ -107,12 +107,6 @@ export class CoursesService {
     return this.toDetail(userId, updated);
   }
 
-  async remove(userId: string, courseId: string): Promise<{ ok: true }> {
-    await this.assertWritable(courseId, userId);
-    await this.courses.softDelete(courseId);
-    return { ok: true };
-  }
-
   async getDetail(userId: string, courseId: string): Promise<CourseDetail> {
     const course = await this.courses.findReadable(courseId, userId);
     if (!course) throw ApiError.notFound('Không tìm thấy khóa học.');
