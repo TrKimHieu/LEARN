@@ -23,7 +23,7 @@ function configureWith(env) {
   } finally { process.env = previous; }
 }
 
-test('an https build claims the course and deck links of its own origin', () => {
+test('an https build claims the course, deck and share links of its own origin', () => {
   const { android } = configureWith({ APP_ENV: 'preview', EXPO_PUBLIC_API_URL: 'https://learn.example' });
   assert.deepEqual(android.intentFilters, [{
     action: 'VIEW',
@@ -31,6 +31,7 @@ test('an https build claims the course and deck links of its own origin', () => 
     data: [
       { scheme: 'https', host: 'learn.example', pathPrefix: '/courses/' },
       { scheme: 'https', host: 'learn.example', pathPrefix: '/decks/' },
+      { scheme: 'https', host: 'learn.example', pathPrefix: '/share/' },
     ],
     category: ['BROWSABLE', 'DEFAULT'],
   }]);
