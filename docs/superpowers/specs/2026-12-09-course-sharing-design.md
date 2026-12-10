@@ -13,6 +13,7 @@ học được, tiến độ của riêng họ; chủ vẫn toàn quyền và ki
 ## 2. Mục tiêu / không làm / không được xảy ra
 
 **Mục tiêu**
+
 - Chia sẻ cho bạn bè trong app (cấp quyền ngay) và qua link (ai có link, đã đăng nhập, mở là tự tham gia).
 - Người được chia sẻ chỉ học; gỡ được khoá học khỏi danh sách của mình.
 - Chủ có hai kiểu xoá: gỡ khỏi danh sách của mình (khoá học đóng băng) hoặc xoá hẳn (báo cho người học).
@@ -20,6 +21,7 @@ học được, tiến độ của riêng họ; chủ vẫn toàn quyền và ki
 - Hộp thông báo trong app (web + mobile) và push khi app tắt (Android).
 
 **Không làm (bản đầu)**
+
 - Chia sẻ bộ thẻ (`Deck`/`Flashcard`): lịch SM-2 nằm trên thẻ của chủ, chia sẻ sẽ ghi đè. Bộ thẻ vẫn riêng của chủ.
 - Quyền sửa cho người được chia sẻ (`EDITOR` có trong enum nhưng không dùng).
 - Push trên iOS (chưa có tài khoản Apple Developer trả phí). Code gửi push dùng chung, chỉ thiếu credential iOS.
@@ -27,6 +29,7 @@ học được, tiến độ của riêng họ; chủ vẫn toàn quyền và ki
 - Chuyển quyền sở hữu.
 
 **Không được xảy ra**
+
 - Người được chia sẻ sửa/xoá được nội dung gốc qua bất kỳ API nào.
 - Lộ khoá học cho người không có quyền (đoán id, link đã tắt).
 - Tiến độ của người này ghi đè tiến độ của người khác.
@@ -42,10 +45,10 @@ học được, tiến độ của riêng họ; chủ vẫn toàn quyền và ki
 
 ## 4. Các cách đã cân nhắc
 
-| Cách | Ưu | Nhược |
-|---|---|---|
-| **A. Dùng chung khoá học gốc + danh sách thành viên** (đã chọn) | Chủ sửa thì người học thấy ngay; xoá hẳn báo được đúng người; không nhân bản dữ liệu | Phải rà mọi chỗ kiểm `ownerId`; cần test quyền từng API |
-| B. Sao chép khoá học cho người nhận | Không đụng kiểm quyền | Không cập nhật theo chủ; xoá hẳn không ảnh hưởng ai, trái yêu cầu; nhân bản dữ liệu |
+| Cách                                                            | Ưu                                                                                   | Nhược                                                                               |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| **A. Dùng chung khoá học gốc + danh sách thành viên** (đã chọn) | Chủ sửa thì người học thấy ngay; xoá hẳn báo được đúng người; không nhân bản dữ liệu | Phải rà mọi chỗ kiểm `ownerId`; cần test quyền từng API                             |
+| B. Sao chép khoá học cho người nhận                             | Không đụng kiểm quyền                                                                | Không cập nhật theo chủ; xoá hẳn không ảnh hưởng ai, trái yêu cầu; nhân bản dữ liệu |
 
 Chọn A vì B đi ngược yêu cầu "xoá hẳn thì người khác nhận thông báo".
 
@@ -64,11 +67,13 @@ Chọn A vì B đi ngược yêu cầu "xoá hẳn thì người khác nhận th
 ### 5.2 Quyền
 
 Một hàm dùng chung trong domain courses, ví dụ `courseAccess(courseId, userId) → 'OWNER' | 'VIEWER' | null`:
+
 - `OWNER` nếu `ownerId = userId` và `deletedAt` null.
 - `VIEWER` nếu có `CourseMember` và `deletedAt` null.
 - Ngược lại `null` → API trả **404** (không phải 403, để không lộ khoá học tồn tại).
 
 Áp dụng:
+
 - **Đọc** (chi tiết khoá học, danh sách bài, nội dung bài, bài tập, nộp bài, tiến độ, hàng đợi ôn câu hỏi của khoá): `OWNER` hoặc `VIEWER`.
 - **Sửa** (đổi tên, tài liệu, sinh bài AI cho khoá, đổi thứ tự, xoá bài, quản lý chia sẻ): chỉ `OWNER` **và** `ownerHiddenAt` null.
 - Sinh bộ thẻ AI từ bài học: `OWNER` hoặc `VIEWER`; bộ thẻ tạo ra thuộc người gọi; trừ quota của người gọi.
@@ -82,6 +87,7 @@ Phải rà toàn bộ chỗ đang lọc `ownerId` / `findOwned` / `ownCourse` (c
 **Chia sẻ cho bạn bè** — chủ chọn ≥ 1 người trong danh sách bạn (`Friendship` đã chấp nhận) → tạo `CourseMember(source=FRIEND)` → `Notification COURSE_SHARED` + push cho từng người. Chỉ chia sẻ được cho người đang là bạn.
 
 **Chia sẻ qua link** — chủ bật link → nhận URL `${APP_ORIGIN}/share/<token>`.
+
 - Người mở link (web hoặc mobile, đã đăng nhập): `POST /share/<token>/join` → tạo `CourseMember(source=LINK)` nếu chưa có → chuyển tới khoá học. Chủ mở link của chính mình → đi thẳng tới khoá học.
 - Chưa đăng nhập: giữ link, mở sau khi đăng nhập (mobile dùng cơ chế `holdLink`/`releaseLink` của PR #37; web dùng `?next=`).
 - Link đã tắt / khoá đóng băng / khoá đã xoá → màn "Link không còn hiệu lực".
@@ -107,19 +113,19 @@ Phải rà toàn bộ chỗ đang lọc `ownerId` / `findOwned` / `ownCourse` (c
 
 ### 5.5 API mới (tên gợi ý)
 
-| Method | Path | Ai |
-|---|---|---|
-| GET | `/courses/:id/members` | chủ |
-| POST | `/courses/:id/members` `{ userIds[] }` | chủ |
-| DELETE | `/courses/:id/members/:userId` | chủ |
-| DELETE | `/courses/:id/membership` | thành viên (tự gỡ) |
-| GET / POST / DELETE | `/courses/:id/share-link` (xem / tạo mới / tắt) | chủ |
-| POST | `/courses/:id/hide` · `/courses/:id/unhide` | chủ |
-| DELETE | `/courses/:id` (xoá hẳn, đã có) — thêm báo thành viên | chủ |
-| GET | `/share/:token` (xem trước: tên khoá, chủ, số bài) | đã đăng nhập |
-| POST | `/share/:token/join` | đã đăng nhập |
-| GET | `/notifications` · POST `/notifications/read` | mình |
-| POST / DELETE | `/push-tokens` | mình |
+| Method              | Path                                                  | Ai                 |
+| ------------------- | ----------------------------------------------------- | ------------------ |
+| GET                 | `/courses/:id/members`                                | chủ                |
+| POST                | `/courses/:id/members` `{ userIds[] }`                | chủ                |
+| DELETE              | `/courses/:id/members/:userId`                        | chủ                |
+| DELETE              | `/courses/:id/membership`                             | thành viên (tự gỡ) |
+| GET / POST / DELETE | `/courses/:id/share-link` (xem / tạo mới / tắt)       | chủ                |
+| POST                | `/courses/:id/hide` · `/courses/:id/unhide`           | chủ                |
+| DELETE              | `/courses/:id` (xoá hẳn, đã có) — thêm báo thành viên | chủ                |
+| GET                 | `/share/:token` (xem trước: tên khoá, chủ, số bài)    | đã đăng nhập       |
+| POST                | `/share/:token/join`                                  | đã đăng nhập       |
+| GET                 | `/notifications` · POST `/notifications/read`         | mình               |
+| POST / DELETE       | `/push-tokens`                                        | mình               |
 
 Mọi body/response có schema trong `@learn/contracts`.
 
