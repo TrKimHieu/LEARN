@@ -19,6 +19,8 @@ interface CourseRow {
   status: string;
   createdAt: Date;
   updatedAt: Date;
+  ownerId: string;
+  ownerHiddenAt: Date | null;
 }
 
 @Injectable()
@@ -39,8 +41,8 @@ export class CoursesService {
    * Nay: 1 câu lấy khoá học + 3 câu `groupBy` gộp cho toàn bộ khoá học = **4 truy vấn cố
    * định**, không phụ thuộc N.
    */
-  async listForOwner(userId: string): Promise<Record<'courses', CourseSummary[]>> {
-    const courses = await this.courses.findManyForOwner(userId);
+  async listForUser(userId: string): Promise<Record<'courses', CourseSummary[]>> {
+    const courses = await this.courses.findManyForUser(userId);
     if (courses.length === 0) return { courses: [] };
 
     const courseIds = courses.map((c) => c.id);
@@ -67,6 +69,8 @@ export class CoursesService {
           documentCount: documents.get(c.id) ?? 0,
           lessonCount,
           updatedAt: c.updatedAt.toISOString(),
+          access: c.ownerId === userId ? ('OWNER' as const) : ('VIEWER' as const),
+          ownerName: c.ownerId === userId ? null : c.owner.displayName,
         };
       }),
     };
@@ -92,7 +96,7 @@ export class CoursesService {
   }
 
   async patch(userId: string, courseId: string, input: PatchCourseInput): Promise<CourseDetail> {
-    await this.assertOwned(courseId, userId);
+    await this.assertWritable(courseId, userId);
     // Prisma bỏ qua field `undefined`, nên không cần đọc trước rồi điền lại giá trị cũ —
     // và làm vậy còn ghi đè thay đổi của request song song bằng dữ liệu đã cũ.
     const updated = await this.courses.update(courseId, {
@@ -103,25 +107,24 @@ export class CoursesService {
     return this.toDetail(userId, updated);
   }
 
-  async remove(userId: string, courseId: string): Promise<{ ok: true }> {
-    await this.assertOwned(courseId, userId);
-    await this.courses.softDelete(courseId);
-    return { ok: true };
-  }
-
   async getDetail(userId: string, courseId: string): Promise<CourseDetail> {
-    const course = await this.assertOwned(courseId, userId);
-    return this.toDetail(userId, course);
+    const course = await this.courses.findReadable(courseId, userId);
+    if (!course) throw ApiError.notFound('Không tìm thấy khóa học.');
+    return this.toDetail(userId, course, course.owner.displayName);
   }
 
-  /** Lọc quyền sở hữu ở tầng repository — chống IDOR (AGENTS.md). */
-  private async assertOwned(courseId: string, userId: string): Promise<CourseRow> {
-    const course = await this.courses.findOwned(courseId, userId);
+  /** Lọc quyền ở tầng repository — chống IDOR (AGENTS.md). Chỉ chủ, khoá chưa đóng băng. */
+  private async assertWritable(courseId: string, userId: string): Promise<CourseRow> {
+    const course = await this.courses.findWritable(courseId, userId);
     if (!course) throw ApiError.notFound('Không tìm thấy khóa học.');
     return course;
   }
 
-  private async toDetail(userId: string, course: CourseRow): Promise<CourseDetail> {
+  private async toDetail(
+    userId: string,
+    course: CourseRow,
+    ownerName?: string,
+  ): Promise<CourseDetail> {
     const [totalLessons, completedLessons, scores] = await Promise.all([
       this.courses.countLessons(course.id),
       this.courses.countCompletedProgress(userId, course.id),
@@ -140,6 +143,9 @@ export class CoursesService {
       createdAt: course.createdAt.toISOString(),
       updatedAt: course.updatedAt.toISOString(),
       stats: { completedLessons, totalLessons, averageScore: round1(scores._avg.score) },
+      access: course.ownerId === userId ? 'OWNER' : 'VIEWER',
+      ownerName: course.ownerId === userId ? null : (ownerName ?? null),
+      ownerHidden: course.ownerHiddenAt !== null,
     };
   }
 }

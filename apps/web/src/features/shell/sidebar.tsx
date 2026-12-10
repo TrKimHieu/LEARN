@@ -7,6 +7,7 @@ import { cn } from '@/components/ui/cn';
 import { isActive, type NavItem } from './nav';
 import { CreateMenu } from './create-menu';
 import { UserMenu } from './user-menu';
+import { NotificationBell } from '@/features/notifications/notification-bell';
 
 /**
  * Sidebar website (docs/adr/0002): `xl` icon + chữ (240px), `md`–`lg` chỉ icon (72px).
@@ -51,7 +52,8 @@ export function Sidebar({ items, badgeFor }: { items: readonly NavItem[]; badgeF
           <CreateMenu variant="side" />
         </div>
       </nav>
-      <div className="flex justify-center border-t border-line pt-4 xl:justify-start">
+      <div className="flex flex-col items-center gap-1 border-t border-line pt-4 xl:flex-row xl:justify-start">
+        <NotificationBell />
         <UserMenu placement="up" />
       </div>
     </aside>

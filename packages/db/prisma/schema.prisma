@@ -50,6 +50,9 @@ model User {
   xpEvents            XpEvent[]
   friendsRequested    Friendship[] @relation("FriendRequester")
   friendsReceived     Friendship[] @relation("FriendAddressee")
+  courseMemberships   CourseMember[]
+  notifications       Notification[]
+  pushTokens          PushToken[]
 }
 
 enum UserRole {
@@ -99,13 +102,17 @@ model Course {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   deletedAt   DateTime?
+  /// Chủ đã gỡ khoá khỏi danh sách của mình (đóng băng): thành viên vẫn học, không ai sửa được.
+  ownerHiddenAt DateTime?
 
-  owner     User               @relation(fields: [ownerId], references: [id])
-  documents Document[]
-  lessons   Lesson[]
-  aiJobs    AIJob[]
-  progress  LearningProgress[]
-  decks     Deck[]
+  owner      User               @relation(fields: [ownerId], references: [id])
+  documents  Document[]
+  lessons    Lesson[]
+  aiJobs     AIJob[]
+  progress   LearningProgress[]
+  decks      Deck[]
+  members    CourseMember[]
+  shareLinks CourseShareLink[]
 
   @@index([ownerId, deletedAt, updatedAt])
 }
@@ -558,16 +565,75 @@ model AuditLog {
   @@index([actorId, createdAt])
 }
 
-// ─── Roadmap — tạo bảng trước, chưa dùng ở MVP ──────────────────────
+// ─── Chia sẻ khoá học ────────────────────────────────────────────────
 
+/// Người được chia sẻ một khoá học (chỉ học). Chủ không có dòng ở đây — quyền chủ suy từ Course.ownerId.
 model CourseMember {
-  id       String           @id @default(uuid())
-  courseId String
-  userId   String
-  role     CourseMemberRole @default(VIEWER)
-  addedAt  DateTime         @default(now())
+  id        String             @id @default(uuid())
+  courseId  String
+  userId    String
+  role      CourseMemberRole   @default(VIEWER)
+  source    CourseMemberSource @default(LINK)
+  addedById String?
+  addedAt   DateTime           @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([courseId, userId])
+  @@index([userId])
+}
+
+enum CourseMemberSource {
+  FRIEND
+  LINK
+}
+
+/// Link chia sẻ khoá học. Mỗi khoá có tối đa một link chưa thu hồi (đảm bảo trong transaction).
+model CourseShareLink {
+  id        String    @id @default(uuid())
+  courseId  String
+  token     String    @unique
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, revokedAt])
+}
+
+/// Hộp thông báo trong app. `payload` chụp lại tên khoá/người gây ra lúc tạo (khoá có thể đã bị xoá).
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+enum NotificationType {
+  COURSE_SHARED
+  COURSE_DELETED
+  COURSE_ACCESS_REMOVED
+}
+
+/// Expo push token của một thiết bị.
+model PushToken {
+  id         String   @id @default(uuid())
+  userId     String
+  token      String   @unique
+  platform   String
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 enum CourseMemberRole {

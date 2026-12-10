@@ -9,17 +9,21 @@ import {
 import { zodBody, zodParam } from '../../../core/exceptions/errors';
 import { Auth, CurrentUser, type UserContext } from '../../../core/security';
 import { CoursesService } from '../application/courses.service';
+import { SharingService } from '../application/sharing.service';
 
 const idSchema = z.string().uuid();
 
 @Controller('api/v1')
 export class CoursesController {
-  constructor(private readonly courses: CoursesService) {}
+  constructor(
+    private readonly courses: CoursesService,
+    private readonly sharing: SharingService,
+  ) {}
 
   @Get('workspace')
   @Auth()
   async workspace(@CurrentUser() user: UserContext) {
-    return this.courses.listForOwner(user.userId);
+    return this.courses.listForUser(user.userId);
   }
 
   @Post('courses')
@@ -50,6 +54,7 @@ export class CoursesController {
   @Delete('courses/:id')
   @Auth()
   async remove(@CurrentUser() user: UserContext, @Param('id', zodParam(idSchema)) id: string) {
-    return this.courses.remove(user.userId, id);
+    // Xoá hẳn: báo cho người được chia sẻ (SharingService.deleteCourse).
+    return this.sharing.deleteCourse(user.userId, id);
   }
 }

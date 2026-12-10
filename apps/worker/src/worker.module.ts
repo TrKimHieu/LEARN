@@ -4,6 +4,7 @@ import { RedisPublisher } from './common/redis';
 import { DocumentExtractProcessor } from './processors/document-extract.processor';
 import { LessonGenerateProcessor } from './processors/lesson-generate.processor';
 import { FlashcardGenerateProcessor } from './processors/flashcard-generate.processor';
+import { NotificationPushProcessor } from './processors/notification-push.processor';
 
 @Module({
   providers: [
@@ -12,6 +13,7 @@ import { FlashcardGenerateProcessor } from './processors/flashcard-generate.proc
     DocumentExtractProcessor,
     LessonGenerateProcessor,
     FlashcardGenerateProcessor,
+    NotificationPushProcessor,
   ],
 })
 export class WorkerModule {}

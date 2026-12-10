@@ -20,3 +20,5 @@ export * from './flashcard';
 export * from './feedback';
 export * from './friends';
 export * from './sm2';
+export * from './sharing';
+export * from './notification';

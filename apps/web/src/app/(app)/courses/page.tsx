@@ -149,6 +149,11 @@ function CourseCard({ course, index }: { course: CourseSummary; index: number })
       {course.status === 'ARCHIVED' && (
         <Badge className="mb-2 self-start bg-panel">Đã lưu trữ</Badge>
       )}
+      {course.access === 'VIEWER' && (
+        <Badge className="mb-2 self-start bg-panel" icon="users">
+          Được chia sẻ bởi <UserText>{course.ownerName ?? ''}</UserText>
+        </Badge>
+      )}
       <span
         aria-hidden="true"
         className={`mb-3 hidden size-10 place-items-center rounded-control md:grid ${CARD_ICON[tone]}`}

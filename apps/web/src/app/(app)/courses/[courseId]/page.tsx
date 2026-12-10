@@ -26,6 +26,15 @@ import { partialFailuresOf } from '@/features/ai/ai-job-partial';
 import { AiJobProgress } from '@/features/ai/ai-job-progress';
 import { LessonList } from '@/features/learning/lesson-list';
 import { docsStartOpen } from '@/features/courses/docs-disclosure';
+import { courseRole } from '@/features/sharing/course-permissions';
+import { SharePanel } from '@/features/sharing/share-panel';
+import { useFriends } from '@/features/friends/friends-api';
+import {
+  useCourseMembers,
+  useHideCourse,
+  useLeaveCourse,
+  useUnhideCourse,
+} from '@/features/sharing/sharing-api';
 import { QuotaNotice } from '@/components/shared/quota-notice';
 import { ColorBlock, courseTone } from '@/components/shared/color-block';
 import { Mascot } from '@/components/shared/mascot';
@@ -86,7 +95,15 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
   const allCourses = useCourses();
   const courseIndex = allCourses.data?.courses.findIndex((c) => c.id === courseId) ?? -1;
   const heroTone = courseIndex >= 0 ? courseTone(courseIndex) : 'brand';
-  const documents = useCourseDocuments(courseId);
+  const role = course.data ? courseRole(course.data) : null;
+  // Người được chia sẻ không xem tài liệu gốc (API trả 404) — không hỏi.
+  const documents = useCourseDocuments(courseId, role?.canEdit ?? false);
+  const members = useCourseMembers(courseId, course.data?.access === 'OWNER');
+  const hideCourse = useHideCourse(courseId);
+  const unhideCourse = useUnhideCourse(courseId);
+  const leaveCourse = useLeaveCourse(courseId);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
+  const friends = useFriends();
   const upload = useUploadDocument(courseId);
   const lessons = useLessons(courseId);
   const generateLessons = useGenerateLessons(courseId);
@@ -148,6 +165,17 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
       if (!next.delete(documentId)) next.add(documentId);
       return next;
     });
+  }
+
+  /** Gỡ khỏi danh sách: chủ thì đóng băng khoá, người được chia sẻ thì rời khoá. */
+  async function handleRemoveFromList(run: () => Promise<unknown>) {
+    setDeleteError(null);
+    try {
+      await run();
+      router.replace('/courses');
+    } catch (err) {
+      setDeleteError(err);
+    }
   }
 
   async function handleDeleteCourse() {
@@ -446,6 +474,31 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         />
       </ColorBlock>
 
+      {role?.isViewer && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-control bg-muted px-4 py-3 text-sm">
+          <Icon name="users" size={16} className="shrink-0 text-accent" />
+          <span className="flex-1">
+            Được chia sẻ bởi{' '}
+            <strong>
+              <UserText>{course.data.ownerName ?? ''}</UserText>
+            </strong>
+            . Bạn chỉ học, không sửa được khoá này.
+          </span>
+        </div>
+      )}
+      {role?.hidden && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-control bg-muted px-4 py-3 text-sm">
+          <Icon name="eye-off" size={16} className="shrink-0 text-accent" />
+          <span className="flex-1">
+            Bạn đã gỡ khoá học này khỏi danh sách. Người được chia sẻ vẫn học được; muốn sửa thì
+            hiện lại.
+          </span>
+          <Button size="sm" loading={unhideCourse.isPending} onClick={() => unhideCourse.mutate()}>
+            Hiện lại
+          </Button>
+        </div>
+      )}
+
       {lastPartial && !activeJobId && (
         <PartialJobNotice
           key={lastPartial.id}
@@ -478,7 +531,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
           </SectionTitle>
 
           {/* Chưa có bài: sinh bài là việc duy nhất tiếp theo, nên đặt lên đầu. */}
-          {lessons.data && lessonList.length === 0 && generateBlock}
+          {role?.canEdit && lessons.data && lessonList.length === 0 && generateBlock}
 
           {Boolean(reorderError) && (
             <InlineError className="mb-4">
@@ -504,6 +557,9 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
             <EmptyState
               title="Chưa có bài học nào"
               description={
+                !role?.canEdit
+                  ? 'Khoá học chưa có bài nào.'
+                  :
                 hasExtractedDoc
                   ? 'Tài liệu đã sẵn sàng. Bấm "Sinh bài học bằng AI" để tạo lộ trình.'
                   : 'Tải tài liệu lên ở mục Tài liệu bên dưới, rồi bấm "Sinh bài học bằng AI" để tạo lộ trình.'
@@ -514,16 +570,22 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
             <LessonList
               lessons={lessonList}
               courseId={courseId}
-              onMove={(i, d) => void moveLesson(i, d)}
+              onMove={role?.canEdit ? (i, d) => void moveLesson(i, d) : undefined}
               reordering={reorderLessons.isPending}
               sorting={sortingLessons}
             />
           )}
 
-          {lessonList.length > 0 && <div className="mt-6">{generateBlock}</div>}
+          {role?.canEdit && lessonList.length > 0 && <div className="mt-6">{generateBlock}</div>}
         </section>
 
         {/* ----------------------------------------------------- tài liệu */}
+        {/* ----------------------------------------------------- chia sẻ */}
+        {role?.canEdit && (
+          <SharePanel courseId={courseId} friends={friends.data?.friends} />
+        )}
+
+        {role?.canEdit && (
         <section
           id="tai-lieu"
           aria-labelledby="docs-title"
@@ -604,26 +666,76 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
             </div>
           )}
         </section>
+        )}
       </div>
 
-      <section aria-label="Xóa khóa học" className="mt-14 border-t border-line pt-6">
-        {confirmingDelete ? (
+      <section aria-label="Gỡ hoặc xóa khóa học" className="mt-14 border-t border-line pt-6">
+        {role?.isViewer ? (
+          confirmingLeave ? (
+            <div role="alert" className="max-w-xl text-sm text-fg">
+              <p className="font-medium">Gỡ khoá học này khỏi danh sách của bạn?</p>
+              <p className="mt-1 text-fg-subtle">
+                Khoá học gốc không bị xóa. Tiến độ của bạn được giữ nếu sau này bạn mở lại link chia
+                sẻ.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="danger"
+                  loading={leaveCourse.isPending}
+                  onClick={() => void handleRemoveFromList(() => leaveCourse.mutateAsync())}
+                >
+                  Gỡ khỏi danh sách
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setConfirmingLeave(false)}>
+                  Huỷ
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button size="sm" variant="ghost" onClick={() => setConfirmingLeave(true)}>
+              <Icon name="x" size={15} />
+              Gỡ khỏi khoá học của tôi
+            </Button>
+          )
+        ) : confirmingDelete ? (
           <div role="alert" className="max-w-xl text-sm text-fg">
             <p className="font-medium">
-              Xóa khóa học “<UserText>{course.data.title}</UserText>”?
+              Gỡ hoặc xóa khóa học &quot;<UserText>{course.data.title}</UserText>&quot;?
             </p>
+            {!role?.hidden && (
+              <>
+                <p className="mt-3 font-medium">Gỡ khỏi danh sách của tôi</p>
+                <p className="mt-1 text-fg-subtle">
+                  Khoá biến khỏi danh sách của bạn và link chia sẻ bị tắt. Người đang học vẫn học
+                  được. Mở lại bằng link cũ thì khoá hiện lại.
+                </p>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="mt-2"
+                  loading={hideCourse.isPending}
+                  onClick={() => void handleRemoveFromList(() => hideCourse.mutateAsync())}
+                >
+                  Gỡ khỏi danh sách
+                </Button>
+              </>
+            )}
+            <p className="mt-4 font-medium">Xóa hẳn khoá học</p>
             <p className="mt-1 text-fg-subtle">
               Bài học, tài liệu và tiến độ của khóa này sẽ không còn hiển thị. Suất khóa học được
               trả lại, còn lượt AI và lượt tải đã dùng thì không.
+              {(members.data?.members.length ?? 0) > 0 &&
+                ` ${members.data!.members.length} người đang học sẽ mất quyền truy cập và nhận thông báo.`}
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               <Button
                 size="sm"
                 variant="danger"
                 loading={deleteCourse.isPending}
                 onClick={() => void handleDeleteCourse()}
               >
-                Xác nhận xóa
+                Xóa hẳn
               </Button>
               <Button size="sm" variant="secondary" onClick={() => setConfirmingDelete(false)}>
                 Huỷ
@@ -638,12 +750,12 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
             onClick={() => setConfirmingDelete(true)}
           >
             <Icon name="trash" size={15} />
-            Xóa khóa học
+            Gỡ hoặc xóa khóa học
           </Button>
         )}
         {Boolean(deleteError) && (
           <InlineError className="mt-3">
-            {errorText(deleteError, 'Không xóa được khóa học, vui lòng thử lại.')}
+            {errorText(deleteError, 'Không thực hiện được, vui lòng thử lại.')}
           </InlineError>
         )}
       </section>

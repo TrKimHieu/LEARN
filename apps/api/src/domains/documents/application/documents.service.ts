@@ -246,7 +246,7 @@ export class DocumentsService {
   }
 
   private async ownedCourse(courseId: string, userId: string) {
-    const course = await this.courses.findOwned(courseId, userId);
+    const course = await this.courses.findWritable(courseId, userId);
     if (!course) throw ApiError.notFound('Không tìm thấy khóa học.');
     return course;
   }

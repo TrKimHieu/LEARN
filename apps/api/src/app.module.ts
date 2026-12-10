@@ -14,6 +14,7 @@ import { GamificationModule } from './domains/gamification/gamification.module';
 import { SubscriptionsModule } from './domains/subscriptions/subscriptions.module';
 import { AiModule } from './domains/ai/ai.module';
 import { AdminModule } from './domains/admin/admin.module';
+import { NotificationsModule } from './domains/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { AdminModule } from './domains/admin/admin.module';
     FlashcardsModule,
     FeedbackModule,
     GamificationModule,
+    NotificationsModule,
     SubscriptionsModule,
     AiModule,
     AdminModule,

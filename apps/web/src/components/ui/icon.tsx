@@ -1,5 +1,9 @@
 import {
   ArrowCounterClockwise,
+  Bell,
+  Copy,
+  LinkSimple,
+  ShareNetwork,
   ArrowLeft,
   ArrowRight,
   ArrowSquareOut,
@@ -132,6 +136,10 @@ const ICONS = {
   upload: UploadSimple,
   user: User,
   users: Users,
+  bell: Bell,
+  copy: Copy,
+  link: LinkSimple,
+  share: ShareNetwork,
   x: X,
   zap: Lightning,
 } as const satisfies Record<string, PhosphorIcon>;

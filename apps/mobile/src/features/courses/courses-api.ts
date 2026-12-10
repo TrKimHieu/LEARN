@@ -25,11 +25,11 @@ const PROCESSING = new Set(['UPLOADED', 'EXTRACTING']);
  * Tài liệu của khóa. Khác web: tự hỏi lại mỗi 3 giây khi còn tài liệu đang trích xuất, để trạng
  * thái "Đang trích xuất → Đã trích xuất" tự đổi — trên điện thoại không có thói quen tải lại trang.
  */
-export function useCourseDocuments(courseId: string) {
+export function useCourseDocuments(courseId: string, enabled = true) {
   return useQuery({
     queryKey: ['courses', courseId, 'documents'],
     queryFn: () => apiFetch<{ documents: DocumentList[] }>(`/api/v1/courses/${courseId}/documents`),
-    enabled: Boolean(courseId),
+    enabled: Boolean(courseId) && enabled,
     refetchInterval: (query) =>
       query.state.data?.documents.some((d) => PROCESSING.has(d.status)) ? 3000 : false,
   });

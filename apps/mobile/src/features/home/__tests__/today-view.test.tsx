@@ -15,6 +15,7 @@ jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/theme/theme', () => ({ usePalette: () => jest.requireActual('@/theme/tokens').light }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }));
+jest.mock('@/features/notifications/notification-bell', () => ({ NotificationBell: () => null }));
 
 const plan = (done: string[]): SavedPlan => ({
   day: '2026-11-19',

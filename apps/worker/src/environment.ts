@@ -18,6 +18,8 @@ const envSchema = z.object({
   /** Chỉ cho model reasoning qua LLM_PROVIDER=openai (GPT-5…). Rỗng = không gửi, model tự chọn. */
   LLM_REASONING_EFFORT: z.enum(['', 'none', 'minimal', 'low', 'medium', 'high']).default(''),
   LLM_API_KEY: z.string().default(''),
+  /** Tuỳ chọn: chỉ cần khi bật "enhanced push security" trên Expo. */
+  EXPO_ACCESS_TOKEN: z.string().default(''),
   LLM_MODEL_GENERATION: z.string().default('claude-sonnet-5'),
   LLM_MODEL_FAST: z.string().default('claude-haiku-4-5-20251001'),
   /** Model cùng nhà cung cấp, dùng khi model chính trả 429/503/529 (ADR 009). Rỗng = không dự phòng. */

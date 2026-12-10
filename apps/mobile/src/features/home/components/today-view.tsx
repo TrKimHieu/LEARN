@@ -1,3 +1,4 @@
+import { NotificationBell } from '@/features/notifications/notification-bell';
 import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -40,7 +41,10 @@ export function TodayView() {
   const header = (
     <View style={styles.header}>
       <Txt variant="display">Học</Txt>
-      <IconButton icon="user" label="Cài đặt và tài khoản" onPress={() => router.push(routes.settings)} size={44} />
+      <View style={{ flexDirection: 'row' }}>
+        <NotificationBell />
+        <IconButton icon="user" label="Cài đặt và tài khoản" onPress={() => router.push(routes.settings)} size={44} />
+      </View>
     </View>
   );
 

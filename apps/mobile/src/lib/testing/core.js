@@ -104,6 +104,7 @@ function createMockApi(options = {}) {
       progress: { completed: done, total: lessons.length },
       documentCount: state.documents.filter((d) => d.courseId === c.id).length,
       lessonCount: lessons.length, updatedAt: c.updatedAt,
+      access: 'OWNER', ownerName: null,
     };
   };
   const courseDetail = (user, c) => {
@@ -116,6 +117,7 @@ function createMockApi(options = {}) {
         completedLessons: done, totalLessons: lessons.length,
         averageScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
       },
+      access: 'OWNER', ownerName: null, ownerHidden: Boolean(c.ownerHiddenAt),
     };
   };
   const documentList = (d) => ({
@@ -264,7 +266,7 @@ function createMockApi(options = {}) {
 
   // Khóa học
   route('GET', '/api/v1/workspace', (ctx) => ({
-    courses: state.courses.filter((c) => c.userId === ctx.user.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((c) => courseSummary(ctx.user, c)),
+    courses: state.courses.filter((c) => c.userId === ctx.user.id && !c.ownerHiddenAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((c) => courseSummary(ctx.user, c)),
   }));
   route('POST', '/api/v1/courses', (ctx) => {
     const { title, description, language } = body(ctx);
@@ -824,6 +826,68 @@ function createMockApi(options = {}) {
       outgoing: b.outgoing,
     };
   });
+  // Chia sẻ khoá học. Testing chỉ có một người dùng nên chỉ mô phỏng phía chủ khoá.
+  const shareLinks = new Map();
+  const courseMembers = new Map();
+  const membersOf = (id) => courseMembers.get(id) ?? [];
+  const linkOf = (id) => {
+    const l = shareLinks.get(id);
+    return { link: l ? { url: `https://learn.example/share/${l.token}`, createdAt: l.createdAt } : null };
+  };
+  route('GET', '/api/v1/courses/:id/members', (ctx) => {
+    ownCourse(ctx.user, ctx.params.id);
+    return { members: membersOf(ctx.params.id) };
+  });
+  route('POST', '/api/v1/courses/:id/members', (ctx) => {
+    ownCourse(ctx.user, ctx.params.id);
+    const { userIds } = body(ctx);
+    const list = membersOf(ctx.params.id);
+    for (const f of book(ctx.user).friends) {
+      if (userIds.includes(f.userId) && !list.some((m) => m.userId === f.userId)) {
+        list.push({ userId: f.userId, displayName: f.displayName, source: 'FRIEND', addedAt: iso(Date.now()) });
+      }
+    }
+    courseMembers.set(ctx.params.id, list);
+    return { members: list };
+  });
+  route('DELETE', '/api/v1/courses/:id/members/:userId', (ctx) => {
+    ownCourse(ctx.user, ctx.params.id);
+    courseMembers.set(ctx.params.id, membersOf(ctx.params.id).filter((m) => m.userId !== ctx.params.userId));
+    return [204];
+  });
+  route('GET', '/api/v1/courses/:id/share-link', (ctx) => {
+    ownCourse(ctx.user, ctx.params.id);
+    return linkOf(ctx.params.id);
+  });
+  route('POST', '/api/v1/courses/:id/share-link', (ctx) => {
+    ownCourse(ctx.user, ctx.params.id);
+    shareLinks.set(ctx.params.id, { token: randomUUID().replace(/-/g, '').slice(0, 22), createdAt: iso(Date.now()) });
+    return [201, linkOf(ctx.params.id)];
+  });
+  route('DELETE', '/api/v1/courses/:id/share-link', (ctx) => {
+    ownCourse(ctx.user, ctx.params.id);
+    shareLinks.delete(ctx.params.id);
+    return [204];
+  });
+  route('POST', '/api/v1/courses/:id/hide', (ctx) => {
+    ownCourse(ctx.user, ctx.params.id).ownerHiddenAt = iso(Date.now());
+    shareLinks.delete(ctx.params.id);
+    return [204];
+  });
+  route('POST', '/api/v1/courses/:id/unhide', (ctx) => {
+    ownCourse(ctx.user, ctx.params.id).ownerHiddenAt = null;
+    return [204];
+  });
+  route('POST', '/api/v1/share/:token/join', (ctx) => {
+    const entry = [...shareLinks.entries()].find(([, l]) => l.token === ctx.params.token);
+    if (!entry) throw notFound('Link chia sẻ không còn hiệu lực.');
+    ownCourse(ctx.user, entry[0]).ownerHiddenAt = null;
+    return { courseId: entry[0], access: 'OWNER' };
+  });
+  route('GET', '/api/v1/notifications', () => ({ notifications: [], unread: 0 }));
+  route('POST', '/api/v1/notifications/read', () => ({}));
+  route('POST', '/api/v1/push-tokens', () => ({}));
+
   route('GET', '/api/v1/friends/leaderboard', (ctx) => {
     const b = book(ctx.user);
     const rows = [

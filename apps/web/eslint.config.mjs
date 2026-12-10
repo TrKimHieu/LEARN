@@ -118,7 +118,8 @@ export default tseslint.config(
             // liệu của feature khác — `useAuth`/`useSubscription`/`useDueCount` (huy hiệu số thẻ
             // đến hạn) — không phải tái dùng UI nội bộ của chúng.
             // `home`: popup nhắc học khi mở web gắn vào khung app.
-            shell: ['auth', 'settings', 'flashcards', 'home'],
+            // `notifications`: chuông thông báo trên thanh trên (chia sẻ khoá học).
+            shell: ['auth', 'settings', 'flashcards', 'home', 'notifications'],
             // `feedback` là lớp hỏi ý kiến dùng chung, mọi tính năng được đặt thẻ hỏi của nó.
             // `learning`: màn ôn hiện đoạn tài liệu gốc của câu bài tập (`LessonSources`).
             flashcards: ['feedback', 'learning'],

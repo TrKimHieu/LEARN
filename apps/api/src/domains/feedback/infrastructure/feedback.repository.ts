@@ -1,3 +1,4 @@
+import { readableCourseWhere } from '../../courses/infrastructure/repositories/course.repository';
 import { Injectable } from '@nestjs/common';
 import { newId } from '@learn/db';
 import { PrismaService } from '../../../infra/services';
@@ -9,14 +10,14 @@ export class FeedbackRepository {
 
   lessonOwnedBy(userId: string, lessonId: string) {
     return this.prisma.client.lesson.findFirst({
-      where: { id: lessonId, deletedAt: null, course: { ownerId: userId, deletedAt: null } },
+      where: { id: lessonId, deletedAt: null, course: readableCourseWhere(userId) },
       select: { id: true },
     });
   }
 
   courseOwnedBy(userId: string, courseId: string) {
     return this.prisma.client.course.findFirst({
-      where: { id: courseId, ownerId: userId, deletedAt: null },
+      where: { id: courseId, ...readableCourseWhere(userId) },
       select: { id: true },
     });
   }
