@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { SubmitExerciseInput } from '@learn/contracts';
 import {
   canCheck,
+  isCheckpoint,
+  optionMarks,
   currentQuestion,
   isFinished,
   progress,
@@ -72,5 +74,49 @@ describe('quick-queue', () => {
   it('progress counts requeued questions', () => {
     const s = recordCheck(startQuick(['a', 'b']), short('a', 'no'), false);
     expect(progress(s)).toEqual({ done: 1, total: 3 });
+  });
+
+  it('đếm câu đã sửa đúng ở lượt làm lại', () => {
+    let s = startQuick(['a', 'b']);
+    s = recordCheck(s, short('a', 'x'), false);
+    s = recordCheck(s, short('b', 'y'), false);
+    s = recordCheck(s, short('a', 'ok'), true);
+    s = recordCheck(s, short('b', 'no'), false);
+    expect(s.fixed).toEqual(['a']);
+    expect(isFinished(s)).toBe(true);
+  });
+});
+
+describe('optionMarks', () => {
+  it('trắc nghiệm sai: lựa chọn đã chọn đỏ, đáp án đúng xanh', () => {
+    expect(
+      optionMarks({ type: 'MULTIPLE_CHOICE', questionId: 'q', optionId: 'o1' }, { optionId: 'o2' }, false),
+    ).toEqual({ o1: 'bad', o2: 'ok' });
+  });
+  it('đúng/sai đúng: chỉ tô xanh lựa chọn', () => {
+    expect(optionMarks({ type: 'TRUE_FALSE', questionId: 'q', value: true }, { value: true }, true)).toEqual({
+      true: 'ok',
+    });
+  });
+  it('câu tự luận: không tô', () => {
+    expect(optionMarks(short('q', 'x'), { acceptable: ['y'] }, false)).toEqual({});
+  });
+});
+
+describe('isCheckpoint', () => {
+  it('nghỉ sau mỗi 10 lượt, không nghỉ khi đã xong', () => {
+    let s = startQuick(Array.from({ length: 12 }, (_, i) => `q${i}`));
+    for (let i = 0; i < 9; i++) s = recordCheck(s, short(`q${i}`, 'x'), true);
+    expect(isCheckpoint(s)).toBe(false);
+    s = recordCheck(s, short('q9', 'x'), true);
+    expect(isCheckpoint(s)).toBe(true);
+    expect(s.firstCorrect).toBe(10);
+    s = recordCheck(s, short('q10', 'x'), false);
+    expect(s.firstCorrect).toBe(10);
+  });
+  it('bài ≤10 câu không có chặng nghỉ', () => {
+    let s = startQuick(['a']);
+    s = recordCheck(s, short('a', 'x'), true);
+    expect(isCheckpoint(s)).toBe(false);
   });
 });

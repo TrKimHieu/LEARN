@@ -73,10 +73,12 @@ export function LessonSources({
   courseId,
   lessonId,
   defaultOpen = false,
+  className = 'mt-12',
 }: {
   courseId: string;
   lessonId: string;
   defaultOpen?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
@@ -87,7 +89,7 @@ export function LessonSources({
     <section
       id={SOURCES_ANCHOR}
       aria-labelledby={`${panelId}-title`}
-      className="mt-12 scroll-mt-24"
+      className={cn(className, 'scroll-mt-24')}
     >
       <div className="flex items-center justify-between gap-4 border-t border-line pt-6">
         <div className="min-w-0">
@@ -120,9 +122,9 @@ export function LessonSources({
           </InlineError>
         )}
         {open && sources.data && list.length === 0 && (
-          // Có thể xảy ra thật: tài liệu nguồn đã bị xoá khỏi khoá học sau khi sinh bài.
+          // Có thể xảy ra thật: tài liệu nguồn đã bị xóa khỏi khoá học sau khi sinh bài.
           <p className="rounded-control border border-dashed border-line px-4 py-3 text-sm text-fg-subtle">
-            Không còn đoạn nguồn nào. Tài liệu gốc có thể đã bị xoá khỏi khóa học.
+            Không còn đoạn nguồn nào. Tài liệu gốc có thể đã bị xóa khỏi khóa học.
           </p>
         )}
         {list.length > 0 && (

@@ -13,7 +13,7 @@ import {
   TableEmpty,
 } from '@/components/ui';
 import { errorDetail, errorText } from '@/lib/api-client';
-import { absoluteTime, relativeTime } from '@/lib/format';
+import { absoluteTime, formatUsd, relativeTime } from '@/lib/format';
 import { usePageTitle } from '@/lib/use-page-title';
 
 export default function AdminMetricsPage() {
@@ -67,7 +67,7 @@ export default function AdminMetricsPage() {
           sub={`+${totals.aiJobsToday} hôm nay`}
         />
         <StatCard label="Lượt nộp bài" value={String(totals.submissions)} />
-        <StatCard label="Chi phí LLM (tổng)" value={`$${totals.totalCostUsd.toFixed(4)}`} />
+        <StatCard label="Chi phí LLM (tổng)" value={formatUsd(totals.totalCostUsd)} />
       </StatStrip>
 
       <section aria-labelledby="cost-title" className="mt-12">

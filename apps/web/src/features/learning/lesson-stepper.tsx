@@ -3,7 +3,7 @@
 import type { ExerciseRead } from '@learn/contracts';
 import { useEffect, useMemo, useRef } from 'react';
 import { renderMarkdown } from '@/components/shared/markdown';
-import { Button, ButtonLink, Icon, ProgressBar } from '@/components/ui';
+import { Button, ButtonLink, Icon, ProgressBar, cn } from '@/components/ui';
 import { useQueryParam } from '@/lib/url-state';
 import {
   buildSequence,
@@ -12,9 +12,10 @@ import {
   isLastItem,
   splitSteps,
   type SequenceItem,
+  stripTitleHeading,
 } from './lesson-steps';
 import { QuickQuestion } from './quick-question';
-import { StepToc } from './step-toc';
+import { MobileStepToc, StepToc } from './step-toc';
 
 type Question = ExerciseRead['questions'][number];
 
@@ -39,7 +40,13 @@ export function LessonStepper({
   sources: React.ReactNode;
   navExtras: React.ReactNode;
 }) {
-  const steps = useMemo(() => splitSteps(contentMd), [contentMd]);
+  const steps = useMemo(() => {
+    const all = splitSteps(contentMd);
+    // Tên bài đã ở đầu trang: bỏ dòng tiêu đề trùng ở đầu bước đầu.
+    return all.map((s, i) =>
+      i === 0 ? { ...s, markdown: stripTitleHeading(s.markdown, lessonTitle) } : s,
+    );
+  }, [contentMd, lessonTitle]);
   const sequence = buildSequence(steps.length, eligibleQuizIds(quizQuestions));
   // `?step` dùng replace: Back rời bài học chứ không lùi từng bước (cố ý).
   const [rawStep, setRawStep] = useQueryParam('step');
@@ -105,7 +112,10 @@ export function LessonStepper({
   return (
     <div className="mt-8 gap-10 xl:grid xl:grid-cols-[minmax(0,1fr)_15rem]">
       <div className="min-w-0">
-        <div ref={progress} className="max-w-[72ch] scroll-mt-24">
+        <div
+          ref={progress}
+          className={cn('max-w-[72ch] scroll-mt-24', sequence.length < 2 && 'sr-only')}
+        >
           <p aria-hidden className="mb-2 text-xs font-medium text-fg-subtle">
             Bước {index + 1} trên {sequence.length}
           </p>
@@ -115,6 +125,15 @@ export function LessonStepper({
             label={`Bước ${index + 1} trên ${sequence.length}`}
             size="xs"
           />
+          {steps.length > 1 && (
+            <MobileStepToc
+              steps={steps}
+              sequence={sequence}
+              current={index}
+              lessonTitle={lessonTitle}
+              onSelect={goTo}
+            />
+          )}
         </div>
 
         <div ref={container} tabIndex={-1} className="mt-8 outline-none">
@@ -123,8 +142,8 @@ export function LessonStepper({
 
         {last && sources}
 
-        {/* --------------------------------- thanh hành động dính đáy */}
-        <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-10 mt-12 lg:bottom-4">
+        {/* Điện thoại để thanh điều hướng theo dòng chảy dưới nội dung để không đè chữ và không chồng lên dock; từ `md` (không còn dock) mới dính đáy. */}
+        <div className="mt-10 md:sticky md:bottom-4 md:z-10 md:mt-12 md:after:pointer-events-none md:after:absolute md:after:inset-x-0 md:after:top-full md:after:h-4 md:after:bg-app">
           <div className="flex items-center gap-2 rounded-card border border-line bg-panel p-2 shadow-overlay">
             {index > 0 && (
               <Button variant="ghost" size="sm" onClick={() => goTo(index - 1)}>
@@ -134,6 +153,17 @@ export function LessonStepper({
             )}
             <div className="flex min-w-0 flex-1 items-center gap-2">{navExtras}</div>
             <div className="flex shrink-0 items-center">
+              {last && (
+                <ButtonLink
+                  href={`/decks/generate?course=${courseId}&lesson=${lessonId}`}
+                  variant="ghost"
+                  className="mr-1"
+                  aria-label="Tạo thẻ từ bài này"
+                >
+                  <Icon name="layers" size={17} />
+                  <span className="max-sm:sr-only">Tạo thẻ</span>
+                </ButtonLink>
+              )}
               {last ? (
                 <ButtonLink href={`/courses/${courseId}/lessons/${lessonId}/practice`}>
                   <Icon name="target" size={17} />

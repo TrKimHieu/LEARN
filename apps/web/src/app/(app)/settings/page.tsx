@@ -9,6 +9,7 @@ import { ThemeSegmented } from '@/components/shared/theme-toggle';
 import { ReminderSettings } from '@/features/flashcards/reminder-settings';
 import { ChangePasswordForm } from '@/features/auth/change-password-form';
 import { LeaderboardSettings } from '@/features/friends/leaderboard-settings';
+import { MOBILE_MORE_ITEMS } from '@/features/shell/nav';
 import { Badge, Button, Card, Icon, PageHeader } from '@/components/ui';
 import { humanizeCode } from '@/lib/humanize';
 import { planLabel } from '@/features/settings/plan-label';
@@ -29,7 +30,7 @@ function PlanRow() {
       </p>
       <Link
         href="/pricing"
-        className="inline-flex items-center gap-1 rounded-md text-sm font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring"
+        className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring md:min-h-0"
       >
         Xem các gói
         <Icon name="arrow-right" size={15} />
@@ -45,6 +46,20 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader title="Cài đặt" />
+
+      {/* Điện thoại: dock chỉ giữ 4 mục chính + Tạo, nên đặt 3 mục còn lại ngay đầu tab "Tôi". */}
+      <nav aria-label="Lối tắt học tập" className="mb-6 grid grid-cols-3 gap-2.5 md:hidden">
+        {MOBILE_MORE_ITEMS.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-card border border-line bg-panel px-2 py-3 text-center text-xs font-semibold text-fg transition-colors hover:bg-muted focus-ring"
+          >
+            <Icon name={item.icon} size={20} className="text-brand" />
+            <span className="max-w-full truncate">{item.label}</span>
+          </Link>
+        ))}
+      </nav>
 
       {/* ------------------------------------------- hồ sơ + giao diện */}
       <div className="grid gap-4 lg:grid-cols-2">

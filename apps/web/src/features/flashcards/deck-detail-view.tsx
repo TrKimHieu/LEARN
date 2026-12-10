@@ -103,19 +103,18 @@ export function DeckDetailView({ deckId }: { deckId: string }) {
           ))}
         </ul>
       )}
+
+      <DeleteDeck deck={summary} />
     </>
   );
 }
 
 function DeckHeader({ deck }: { deck: DeckSummary }) {
-  const router = useRouter();
   const patch = usePatchDeck(deck.id);
-  const remove = useDeleteDeck(deck.id);
   const courses = useCourseOptions();
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState(deck.title);
   const [titleError, setTitleError] = useState<string>();
-  const [confirming, setConfirming] = useState(false);
 
   async function rename(e: FormEvent) {
     e.preventDefault();
@@ -131,15 +130,6 @@ function DeckHeader({ deck }: { deck: DeckSummary }) {
       setRenaming(false);
     } catch {
       /* hiện qua `patch.error` */
-    }
-  }
-
-  async function confirmDelete() {
-    try {
-      await remove.mutateAsync();
-      router.replace('/decks');
-    } catch {
-      /* hiện qua `remove.error` */
     }
   }
 
@@ -222,41 +212,6 @@ function DeckHeader({ deck }: { deck: DeckSummary }) {
         </Select>
       </Field>
 
-      <div className="mt-6 border-t border-line pt-4">
-        {confirming ? (
-          <div role="alert" className="max-w-xl text-sm">
-            <p className="font-medium">
-              Xoá bộ thẻ &quot;<UserText>{deck.title}</UserText>&quot;?
-            </p>
-            <p className="mt-1 text-fg-subtle">
-              Các thẻ và lịch ôn trong bộ sẽ mất, không khôi phục được.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button
-                size="sm" className="max-md:h-11"
-                variant="danger"
-                loading={remove.isPending}
-                onClick={() => void confirmDelete()}
-              >
-                Xác nhận xoá
-              </Button>
-              <Button size="sm" className="max-md:h-11" variant="secondary" onClick={() => setConfirming(false)}>
-                Huỷ
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button size="sm" className="max-md:h-11" variant="ghost" onClick={() => setConfirming(true)}>
-            <Icon name="trash" size={15} />
-            Xoá bộ thẻ
-          </Button>
-        )}
-        {remove.isError && (
-          <InlineError className="mt-3">
-            {errorText(remove.error, 'Không xoá được bộ thẻ, vui lòng thử lại.')}
-          </InlineError>
-        )}
-      </div>
     </header>
   );
 }
@@ -449,7 +404,7 @@ function CardRow({
               loading={remove.isPending}
               onClick={() => remove.mutate(card.id)}
             >
-              Xác nhận xoá
+              Xác nhận xóa
             </Button>
             <Button size="sm" className="max-md:h-11" variant="secondary" onClick={() => setConfirming(false)}>
               Huỷ
@@ -463,16 +418,70 @@ function CardRow({
             </Button>
             <Button size="sm" className="max-md:h-11" variant="ghost" onClick={() => setConfirming(true)}>
               <Icon name="trash" size={15} />
-              Xoá
+              Xóa
             </Button>
           </>
         )}
       </div>
       {remove.isError && (
         <InlineError className="md:col-span-3">
-          {errorText(remove.error, 'Không xoá được thẻ, vui lòng thử lại.')}
+          {errorText(remove.error, 'Không xóa được thẻ, vui lòng thử lại.')}
         </InlineError>
       )}
     </Card>
+  );
+}
+
+/** Xóa bộ thẻ ở cuối trang (spec mục 5): hành động phá huỷ không đứng cạnh nút Ôn tập. */
+function DeleteDeck({ deck }: { deck: DeckSummary }) {
+  const router = useRouter();
+  const remove = useDeleteDeck(deck.id);
+  const [confirming, setConfirming] = useState(false);
+
+  async function confirmDelete() {
+    try {
+      await remove.mutateAsync();
+      router.replace('/decks');
+    } catch {
+      /* hiện qua `remove.error` */
+    }
+  }
+
+  return (
+      <div className="mt-12 border-t border-line pt-4">
+        {confirming ? (
+          <div role="alert" className="max-w-xl text-sm">
+            <p className="font-medium">
+              Xóa bộ thẻ &quot;<UserText>{deck.title}</UserText>&quot;?
+            </p>
+            <p className="mt-1 text-fg-subtle">
+              Các thẻ và lịch ôn trong bộ sẽ mất, không khôi phục được.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                size="sm" className="max-md:h-11"
+                variant="danger"
+                loading={remove.isPending}
+                onClick={() => void confirmDelete()}
+              >
+                Xác nhận xóa
+              </Button>
+              <Button size="sm" className="max-md:h-11" variant="secondary" onClick={() => setConfirming(false)}>
+                Huỷ
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button size="sm" variant="ghost" className="max-md:h-11 text-bad" onClick={() => setConfirming(true)}>
+            <Icon name="trash" size={15} />
+            Xóa bộ thẻ
+          </Button>
+        )}
+        {remove.isError && (
+          <InlineError className="mt-3">
+            {errorText(remove.error, 'Không xóa được bộ thẻ, vui lòng thử lại.')}
+          </InlineError>
+        )}
+      </div>
   );
 }

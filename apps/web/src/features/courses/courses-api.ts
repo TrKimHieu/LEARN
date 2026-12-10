@@ -8,6 +8,7 @@ import type {
 import { apiFetch } from '@/lib/api-client';
 import { refreshCourseData, refreshUsage } from '@/lib/query-refresh';
 import { documentsRefetchInterval } from './document-polling';
+import { track } from '@/lib/analytics';
 
 export function useCourses() {
   return useQuery({
@@ -40,7 +41,7 @@ export function useDeleteCourse(courseId: string) {
   return useMutation({
     mutationFn: () => apiFetch(`/api/v1/courses/${courseId}`, { method: 'DELETE' }),
     onSuccess: () => {
-      // Bỏ khỏi cache trước khi làm mới, để không hỏi lại một khóa học đã xoá.
+      // Bỏ khỏi cache trước khi làm mới, để không hỏi lại một khóa học đã xóa.
       queryClient.removeQueries({ queryKey: ['courses', courseId] });
       return refreshCourseData(queryClient);
     },
@@ -53,6 +54,7 @@ export function useCreateCourse() {
     mutationFn: (input: CreateCourseInput) =>
       apiFetch<CourseDetail>('/api/v1/courses', { method: 'POST', body: input }),
     onSuccess: () => {
+      track('course_created');
       queryClient.invalidateQueries({ queryKey: ['courses'] });
       void refreshUsage(queryClient);
     },

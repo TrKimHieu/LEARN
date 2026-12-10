@@ -68,3 +68,11 @@ export function clampStep(raw: string, length: number): number {
 export function isLastItem(index: number, length: number): boolean {
   return index >= length - 1;
 }
+
+/** Bỏ dòng tiêu đề đầu tiên (#, ##, ###) nếu nó trùng tên bài: tên đã nằm ở đầu trang. */
+export function stripTitleHeading(markdown: string, title: string): string {
+  const norm = (s: string) => cleanTitle(s).replace(/\s+/g, ' ').toLowerCase();
+  const m = /^(\s*)#{1,3}\s+(.+?)\s*\n+/.exec(markdown);
+  if (!m || norm(m[2] ?? '') !== norm(title)) return markdown;
+  return (m[1] ?? '') + markdown.slice(m[0].length);
+}

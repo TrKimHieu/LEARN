@@ -9,6 +9,7 @@ import { ThemeSegmented } from '@/components/shared/theme-toggle';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/components/ui/cn';
 import { PlanUsage } from './plan-usage';
+import { MOBILE_MORE_ITEMS } from './nav';
 
 /** Chữ cái đầu làm avatar — ô vuông bo góc, không có ảnh đại diện thật trong hệ thống. */
 export function Avatar({ name, className }: { name?: string | null; className?: string }) {
@@ -27,7 +28,7 @@ export function Avatar({ name, className }: { name?: string | null; className?: 
 }
 
 const ITEM =
-  'flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-fg-muted transition-colors hover:bg-muted hover:text-fg focus-ring';
+  'flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-fg-muted transition-colors hover:bg-muted hover:text-fg focus-ring md:h-9';
 
 /**
  * Menu tài khoản — mẫu **disclosure** (nút `aria-expanded` + khối nội dung), không phải
@@ -35,7 +36,7 @@ const ITEM =
  * về nút) hoặc bấm ra ngoài. Gói/hạn mức và chọn giao diện ở đây thay vì chiếm chỗ cố
  * định trên màn — xem khi cần, không nhìn thấy mọi lúc.
  */
-export function UserMenu() {
+export function UserMenu({ placement = 'down' }: { placement?: 'down' | 'up' }) {
   const { user, logout, logoutAll } = useAuth();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -90,7 +91,10 @@ export function UserMenu() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -2, transition: { duration: 0.1 } }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-[3.25rem] md:top-12 z-50 w-72 rounded-card border border-line bg-panel p-1.5 shadow-overlay"
+            className={cn(
+              'absolute z-50 w-72 rounded-card border border-line bg-panel p-1.5 shadow-overlay',
+              placement === 'up' ? 'bottom-12 left-0' : 'right-0 top-[3.25rem] md:top-12',
+            )}
           >
             <div className="px-2.5 pb-3 pt-2">
               <p className="truncate text-sm font-semibold text-fg">
@@ -108,6 +112,15 @@ export function UserMenu() {
             <div className="border-t border-line px-2.5 py-3">
               <p className="mb-2 text-xs text-fg-subtle">Giao diện</p>
               <ThemeSegmented />
+            </div>
+
+            <div className="space-y-0.5 border-t border-line pt-1.5 md:hidden">
+              {MOBILE_MORE_ITEMS.map((item) => (
+                <Link key={item.href} href={item.href} onClick={close} className={ITEM}>
+                  <Icon name={item.icon} size={16} />
+                  {item.label}
+                </Link>
+              ))}
             </div>
 
             <div className="space-y-0.5 border-t border-line pt-1.5">

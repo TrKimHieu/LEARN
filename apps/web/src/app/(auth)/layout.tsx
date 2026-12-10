@@ -20,7 +20,7 @@ const STEPS: { icon: IconName; title: string; body: string }[] = [
     body: 'Dàn ý, bài học, bài tập sinh từ chính nội dung tài liệu.',
   },
   {
-    icon: 'trophy',
+    icon: 'chart',
     title: 'Học và xem tiến độ',
     body: 'Nộp bài có điểm và lời giải thích, tiến độ được lưu lại.',
   },
@@ -28,26 +28,46 @@ const STEPS: { icon: IconName; title: string; body: string }[] = [
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-app lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:grid-rows-1">
-      <div className="flex flex-col px-5 py-4 sm:px-12 lg:min-h-dvh lg:py-6">
-        <Link href="/login" className="w-fit rounded-control focus-ring">
+    <div className="flex min-h-dvh flex-col bg-app lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      <header className="px-5 pt-4 sm:px-12 lg:hidden">
+        <Link href="/login" className="inline-flex min-h-11 items-center rounded-control focus-ring">
           <Brand />
         </Link>
-        <main className="flex flex-1 items-center py-4 lg:py-10">
+      </header>
+
+      <div className="order-last flex flex-1 flex-col px-5 py-4 sm:px-12 lg:order-first lg:min-h-dvh lg:py-6">
+        <Link href="/login" className="hidden w-fit rounded-control focus-ring lg:inline-flex">
+          <Brand />
+        </Link>
+        <main className="flex flex-1 items-start py-2 lg:items-center lg:py-10">
           <div className="mx-auto w-full max-w-[27rem] animate-rise rounded-panel border border-line bg-panel px-6 py-8 sm:px-9 sm:py-10">
             {children}
           </div>
         </main>
+        <footer className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-fg-subtle">
+          <Link
+            href="/pricing"
+            className="inline-flex min-h-11 items-center rounded-md underline underline-offset-2 hover:text-fg hover:no-underline focus-ring lg:min-h-0"
+          >
+            Bảng giá
+          </Link>
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-11 items-center rounded-md underline underline-offset-2 hover:text-fg hover:no-underline focus-ring lg:min-h-0"
+          >
+            Chính sách quyền riêng tư
+          </Link>
+        </footer>
       </div>
 
       <ColorBlock
         tone="brand"
-        className="order-first mx-3 mt-3 flex items-center gap-4 p-5 lg:order-last lg:my-4 lg:ml-0 lg:mr-4 lg:flex-col lg:items-stretch lg:justify-between lg:p-10 xl:p-12"
+        className="mx-3 mt-2 flex items-center gap-4 p-5 sm:mx-12 lg:my-4 lg:ml-0 lg:mr-4 lg:flex-col lg:items-stretch lg:justify-between lg:p-10 xl:p-12"
       >
         <div className="flex shrink-0 items-center gap-4">
           <AuthMascot />
           <p className="hidden animate-rise rounded-card rounded-bl-sm bg-white px-5 py-3 text-[0.9375rem] font-medium leading-relaxed text-ink-on-color lg:block">
-            Chào bạn! Mình sẽ cùng bạn học từ chính tài liệu của bạn.
+            Tải tài liệu lên — AI chia thành từng bước đọc và bài tập có chấm điểm.
           </p>
         </div>
         <section aria-labelledby="auth-pitch" className="min-w-0">

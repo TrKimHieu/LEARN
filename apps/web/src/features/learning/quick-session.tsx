@@ -9,7 +9,15 @@ import type {
   SubmitExerciseInput,
 } from '@learn/contracts';
 import { Mascot, type MascotState } from '@/components/shared/mascot';
-import { Button, EmptyState, Icon, InlineError, LoadingState, ProgressBar, cn } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  Icon,
+  InlineError,
+  LoadingState,
+  ProgressBar,
+  cn,
+} from '@/components/ui';
 import { UserText } from '@/components/ui/user-text';
 import { ApiClientError } from '@/lib/api-client';
 import { useCheckAnswer, useSubmitExercise } from './learning-api';
@@ -23,6 +31,9 @@ import {
   startQuick,
   submissionAnswers,
   type QuickState,
+  optionMarks,
+  isCheckpoint,
+  STAGE_SIZE,
 } from './quick-queue';
 
 type Answer = SubmitExerciseInput['answers'][number];
@@ -30,6 +41,8 @@ type Answer = SubmitExerciseInput['answers'][number];
 export interface QuickSummary {
   bestStreak: number;
   durationMs: number;
+  /** Số câu sai lần đầu rồi sửa đúng ở lượt làm lại. */
+  fixed: number;
 }
 
 /** Lỗi mạng của `fetch` là tiếng Anh ("Failed to fetch"); chỉ hiện lời của API. */
@@ -65,14 +78,17 @@ export function QuickSession({
   /** Một key cho cả phiên: bấm "Thử lại" sau lỗi nộp không lưu thêm lượt thứ hai. */
   const [submitKey] = useState(() => crypto.randomUUID());
   const submit = useSubmitExercise(courseId, lessonId, submitKey);
-  const [state, setState] = useState<QuickState>(() =>
-    startQuick(data.questions.map((q) => q.id)),
-  );
+  const [state, setState] = useState<QuickState>(() => startQuick(data.questions.map((q) => q.id)));
   const [answer, setAnswer] = useState<Answer | undefined>();
   /** Kết quả kiểm tra câu hiện tại; còn null là chưa kiểm tra. */
   const [verdict, setVerdict] = useState<{ answer: Answer; result: CheckResult } | null>(null);
   const [mood, setMood] = useState<MascotState>('listening');
   const [error, setError] = useState<string | null>(null);
+  /** Nghỉ giữa chặng (mỗi STAGE_SIZE lượt) ở bài dài. */
+  const [resting, setResting] = useState(false);
+  useEffect(() => {
+    if (resting) document.getElementById('stage-continue')?.focus();
+  }, [resting]);
   const startedAt = useRef(0);
   /** Chốt khi chấm xong câu cuối; màn lỗi nộp bài không tính vào thời gian. */
   const durationMs = useRef(0);
@@ -128,6 +144,7 @@ export function QuickSession({
       onFinished(res, s.firstAnswers, {
         bestStreak: s.bestStreak,
         durationMs: durationMs.current,
+        fixed: s.fixed.length,
       });
     } catch (err) {
       setError(failText(err, 'Nộp bài thất bại, vui lòng thử lại.'));
@@ -147,6 +164,7 @@ export function QuickSession({
       void finish(s);
     } else {
       focusQuestion.current = true;
+      if (isCheckpoint(s)) setResting(true);
     }
   }
 
@@ -168,6 +186,33 @@ export function QuickSession({
         ) : (
           <LoadingState rows={2} label="Đang nộp bài" />
         )}
+      </section>
+    );
+  }
+
+  if (resting) {
+    const stage = state.checked / STAGE_SIZE;
+    return (
+      <section className="mx-auto mt-10 max-w-md text-center" aria-labelledby="stage-title">
+        <Mascot state="celebrate" size={96} className="mx-auto" />
+        <h1 id="stage-title" className="mt-4 font-display text-2xl font-bold text-fg">
+          Xong chặng {stage}
+        </h1>
+        <p className="mt-2 text-sm text-fg-muted tabular-nums">
+          Đúng ngay lần đầu {state.firstCorrect} câu · chuỗi dài nhất {state.bestStreak} · còn{' '}
+          {state.queue.length} lượt
+        </p>
+        <Button
+          id="stage-continue"
+          className="mt-6"
+          onClick={() => {
+            setResting(false);
+            focusQuestion.current = true;
+          }}
+        >
+          Tiếp tục
+          <Icon name="arrow-right" size={16} />
+        </Button>
       </section>
     );
   }
@@ -212,8 +257,19 @@ export function QuickSession({
 
       {/* Đã kiểm tra thì khoá đáp án: lần trả lời được ghi là lần vừa chấm. Lúc đang chấm không khoá,
           để focus không rơi khỏi ô nhập; `runCheck` tự chặn bấm lặp. */}
+      {state.requeued.includes(question.id) && (
+        <p className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-xs font-semibold text-fg">
+          <Icon name="retry" size={14} />
+          Làm lại câu sai
+        </p>
+      )}
       <fieldset disabled={Boolean(verdict)} className="mt-6">
         <QuestionCard
+          marks={
+            verdict
+              ? optionMarks(verdict.answer, verdict.result.correctAnswer, verdict.result.isCorrect)
+              : undefined
+          }
           index={data.questions.indexOf(question) + 1}
           question={question}
           value={answer}
@@ -243,7 +299,9 @@ export function QuickSession({
             STICKY_PANEL,
             'gap-3 p-2 sm:p-3',
             verdict &&
-              (verdict.result.isCorrect ? 'border-ok-line bg-ok-soft' : 'border-bad-line bg-bad-soft'),
+              (verdict.result.isCorrect
+                ? 'border-ok-line bg-ok-soft'
+                : 'border-bad-line bg-bad-soft'),
           )}
         >
           <Mascot state={mood} size={44} className="shrink-0" />

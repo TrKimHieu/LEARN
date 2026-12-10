@@ -36,7 +36,7 @@ import { parseInvite } from './invite';
 export function FriendsView() {
   const friends = useFriends();
   const board = useLeaderboard();
-  const header = <PageHeader title="Bạn học" backLink={{ href: '/dashboard', label: 'Học' }} />;
+  const header = <PageHeader title="Bạn học" />;
 
   if (isFriendsUnavailable(friends.error)) {
     return (
@@ -72,7 +72,7 @@ export function FriendsView() {
   return (
     <div>
       {header}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid items-start gap-6 @min-[42rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="space-y-6">
           <InviteCard myCode={data.myCode} />
           {data.incoming.length > 0 && (
@@ -184,7 +184,8 @@ function InviteCard({ myCode }: { myCode: string }) {
           htmlFor="invite"
           error={error ?? (invite.isError ? errorText(invite.error, 'Không gửi được lời mời.') : undefined)}
         >
-          <div className="flex gap-2">
+          {/* Xếp dọc: cột này chỉ rộng ~224px ở desktop, để cạnh nhau thì ô nhập còn ~120px và cắt chữ. */}
+          <div className="flex flex-col items-start gap-2">
             <Input
               id="invite"
               placeholder="Mã mời hoặc email"
@@ -197,7 +198,7 @@ function InviteCard({ myCode }: { myCode: string }) {
                 setError(undefined);
                 invite.reset();
               }}
-              className="flex-1"
+              className="w-full"
             />
             <Button type="submit" loading={invite.isPending} disabled={!value.trim()}>
               Gửi lời mời
@@ -305,7 +306,7 @@ function FriendList({ friends }: { friends: Friend[] }) {
                   loading={remove.isPending}
                   onClick={() => remove.mutate(f.userId, { onSettled: () => setConfirming(null) })}
                 >
-                  Xoá bạn
+                  Xóa bạn
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>
                   Giữ
@@ -318,7 +319,7 @@ function FriendList({ friends }: { friends: Friend[] }) {
                 </span>
                 <IconButton
                   icon="x"
-                  label={`Xoá ${f.displayName} khỏi bạn học`}
+                  label={`Xóa ${f.displayName} khỏi bạn học`}
                   size="sm"
                   onClick={() => setConfirming(f.userId)}
                 />

@@ -6,7 +6,12 @@ import { use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DOCUMENT_ACCEPT, type DocumentList } from '@learn/contracts';
-import { useCourse, useCourseDocuments, useDeleteCourse } from '@/features/courses/courses-api';
+import {
+  useCourse,
+  useCourseDocuments,
+  useCourses,
+  useDeleteCourse,
+} from '@/features/courses/courses-api';
 import {
   useDeleteDocument,
   useUploadDocument,
@@ -22,7 +27,7 @@ import { AiJobProgress } from '@/features/ai/ai-job-progress';
 import { LessonList } from '@/features/learning/lesson-list';
 import { docsStartOpen } from '@/features/courses/docs-disclosure';
 import { QuotaNotice } from '@/components/shared/quota-notice';
-import { ColorBlock } from '@/components/shared/color-block';
+import { ColorBlock, courseTone } from '@/components/shared/color-block';
 import { Mascot } from '@/components/shared/mascot';
 import {
   BackLink,
@@ -78,6 +83,9 @@ function docTone(status: string) {
 export default function CourseDetailPage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = use(params);
   const course = useCourse(courseId);
+  const allCourses = useCourses();
+  const courseIndex = allCourses.data?.courses.findIndex((c) => c.id === courseId) ?? -1;
+  const heroTone = courseIndex >= 0 ? courseTone(courseIndex) : 'brand';
   const documents = useCourseDocuments(courseId);
   const upload = useUploadDocument(courseId);
   const lessons = useLessons(courseId);
@@ -94,6 +102,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
   const [startedJobId, setStartedJobId] = useState<string | null>(null);
   const [generateError, setGenerateError] = useState<unknown>(null);
   const [reorderError, setReorderError] = useState<unknown>(null);
+  const [sortingLessons, setSortingLessons] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>('MEDIUM');
 
   const [confirmingGenerate, setConfirmingGenerate] = useState(false);
@@ -229,7 +238,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         <EmptyState
           className="mt-6"
           title="Không tìm thấy khóa học"
-          description="Khóa học này không tồn tại, đã bị xoá hoặc không thuộc tài khoản của bạn."
+          description="Khóa học này không tồn tại, đã bị xóa hoặc không thuộc tài khoản của bạn."
         />
       </>
     );
@@ -312,9 +321,9 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
             </option>
           ))}
         </select>
-        {/* Việc của người soạn nội dung — `secondary`, không tranh với nút học. */}
+        {/* Chưa có bài mà tài liệu đã sẵn sàng: đây là việc chính. Có bài rồi thì nhường nút học. */}
         <Button
-          variant="secondary"
+          variant={hasExtractedDoc && lessonList.length === 0 ? 'primary' : 'secondary'}
           size="sm"
           onClick={requestGenerate}
           loading={generateLessons.isPending}
@@ -368,7 +377,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
       <BackLink href="/courses" label="Khóa học" />
 
       {/* ------------------------------------------------ đầu trang */}
-      <ColorBlock tone="amber" softOnDesktop className="mt-4 flex items-center gap-4 p-6">
+      <ColorBlock tone={heroTone} softOnDesktop className="mt-4 flex items-center gap-4 p-6">
         <header className="min-w-0 flex-1">
           <h1 className="line-clamp-3 pr-20 font-display text-[1.75rem] font-bold leading-tight md:pr-0 md:text-[2rem]">
             <UserText>{course.data.title}</UserText>
@@ -445,11 +454,28 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         />
       )}
 
-      {/* Một cột: học trước; việc quản lý (sinh bài, tài liệu, xoá) đi sau danh sách bài. */}
+      {/* Một cột: học trước; việc quản lý (sinh bài, tài liệu, xóa) đi sau danh sách bài. */}
       <div className="mt-8 grid max-w-3xl grid-cols-1 gap-12">
         {/* ----------------------------------------------------- lộ trình */}
         <section aria-labelledby="path-title" className="min-w-0">
-          <SectionTitle id="path-title">Lộ trình bài học</SectionTitle>
+          <SectionTitle
+            id="path-title"
+            action={
+              !activeJobId && lessonList.length > 1 ? (
+                <button
+                  type="button"
+                  aria-pressed={sortingLessons}
+                  onClick={() => setSortingLessons((on) => !on)}
+                  className="-my-2 inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-accent focus-ring md:hidden"
+                >
+                  <Icon name={sortingLessons ? 'check' : 'layers'} size={16} />
+                  {sortingLessons ? 'Xong' : 'Sắp xếp'}
+                </button>
+              ) : undefined
+            }
+          >
+            Lộ trình bài học
+          </SectionTitle>
 
           {/* Chưa có bài: sinh bài là việc duy nhất tiếp theo, nên đặt lên đầu. */}
           {lessons.data && lessonList.length === 0 && generateBlock}
@@ -490,6 +516,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
               courseId={courseId}
               onMove={(i, d) => void moveLesson(i, d)}
               reordering={reorderLessons.isPending}
+              sorting={sortingLessons}
             />
           )}
 
@@ -497,7 +524,11 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         </section>
 
         {/* ----------------------------------------------------- tài liệu */}
-        <section aria-labelledby="docs-title" className="min-w-0">
+        <section
+          id="tai-lieu"
+          aria-labelledby="docs-title"
+          className={cn('min-w-0 scroll-mt-24', docCount === 0 && !documents.isLoading && 'order-first')}
+        >
           <h2 id="docs-title" className="font-display text-lg font-semibold">
             <button
               type="button"
@@ -575,11 +606,11 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         </section>
       </div>
 
-      <section aria-label="Xoá khóa học" className="mt-14 border-t border-line pt-6">
+      <section aria-label="Xóa khóa học" className="mt-14 border-t border-line pt-6">
         {confirmingDelete ? (
           <div role="alert" className="max-w-xl text-sm text-fg">
             <p className="font-medium">
-              Xoá khóa học &quot;<UserText>{course.data.title}</UserText>&quot;?
+              Xóa khóa học “<UserText>{course.data.title}</UserText>”?
             </p>
             <p className="mt-1 text-fg-subtle">
               Bài học, tài liệu và tiến độ của khóa này sẽ không còn hiển thị. Suất khóa học được
@@ -592,7 +623,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
                 loading={deleteCourse.isPending}
                 onClick={() => void handleDeleteCourse()}
               >
-                Xác nhận xoá
+                Xác nhận xóa
               </Button>
               <Button size="sm" variant="secondary" onClick={() => setConfirmingDelete(false)}>
                 Huỷ
@@ -607,12 +638,12 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
             onClick={() => setConfirmingDelete(true)}
           >
             <Icon name="trash" size={15} />
-            Xoá khóa học
+            Xóa khóa học
           </Button>
         )}
         {Boolean(deleteError) && (
           <InlineError className="mt-3">
-            {errorText(deleteError, 'Không xoá được khóa học, vui lòng thử lại.')}
+            {errorText(deleteError, 'Không xóa được khóa học, vui lòng thử lại.')}
           </InlineError>
         )}
       </section>
@@ -729,14 +760,14 @@ function DocumentRow({
           {doc.downloadUrl && !confirming && <OpenOriginal documentId={doc.id} />}
           {confirming ? (
             <>
-              <span className="text-fg-subtle">Xoá tài liệu này?</span>
+              <span className="text-fg-subtle">Xóa tài liệu này?</span>
               <Button
                 size="sm"
                 variant="danger"
                 loading={remove.isPending}
                 onClick={() => remove.mutate(doc.id)}
               >
-                Xác nhận xoá
+                Xác nhận xóa
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
                 Huỷ
@@ -748,14 +779,14 @@ function DocumentRow({
               onClick={() => setConfirming(true)}
               className="inline-flex min-h-11 items-center rounded-md text-fg-subtle underline underline-offset-2 hover:text-fg focus-ring md:min-h-0"
             >
-              Xoá tài liệu
+              Xóa tài liệu
             </button>
           )}
         </div>
       )}
       {remove.isError && (
         <InlineError className="mt-2">
-          {errorText(remove.error, 'Không xoá được tài liệu, vui lòng thử lại.')}
+          {errorText(remove.error, 'Không xóa được tài liệu, vui lòng thử lại.')}
         </InlineError>
       )}
     </li>

@@ -81,6 +81,10 @@ export class ReviewsService {
         front: c.front,
         back: c.back,
         dueAt: c.dueAt,
+        intervalDays: c.intervalDays,
+        repetitions: c.repetitions,
+        easeFactor: c.easeFactor,
+        lapses: c.lapses,
       })),
     ];
     const idOf = (i: ReviewQueueItem) => (i.kind === 'question' ? i.questionId : i.id);
@@ -130,6 +134,8 @@ export class ReviewsService {
       dueAt: r.dueAt.toISOString(),
       intervalDays: r.intervalDays,
       repetitions: r.repetitions,
+      easeFactor: r.easeFactor,
+      lapses: r.lapses,
     }));
     return { cards, dueCount, nextDueAt: nextDueAt ? nextDueAt.toISOString() : null };
   }

@@ -51,10 +51,41 @@ export type MascotState =
  * Component tự tôn trọng `prefers-reduced-motion` (tự hạ `motion` về 0), nên
  * không cần xử lý thêm ở đây.
  */
+/** Mặt tĩnh nhẹ trong lúc chờ gói vendor ~115 KB hoặc trước khi lọt vào khung nhìn, để không bao giờ hiện hình tròn trắng không mặt. */
+function MascotPlaceholder() {
+  return (
+    <svg viewBox="0 0 100 100" className="block size-full" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="currentColor" />
+      <rect
+        x="34"
+        y="38"
+        width="8"
+        height="16"
+        rx="4"
+        fill="var(--mascot-eye, #FFFFFF)"
+      />
+      <rect
+        x="56"
+        y="38"
+        width="8"
+        height="16"
+        rx="4"
+        fill="var(--mascot-eye, #FFFFFF)"
+      />
+      <path
+        d="M42 63 Q50 69 58 63"
+        fill="none"
+        stroke="var(--mascot-eye, #FFFFFF)"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 const CircleAvatar = dynamic(() => import('./mascot/CircleAvatar'), {
   ssr: false,
-  // Giữ hình tròn trong lúc tải file vendor, màu lấy từ `color` của khung mascot.
-  loading: () => <span className="block size-full rounded-full bg-current" />,
+  loading: () => <MascotPlaceholder />,
 });
 
 /**
@@ -158,7 +189,14 @@ export function Mascot({
       ref={box}
       aria-hidden="true"
       className={cn('relative inline-block shrink-0 select-none', className)}
-      style={{ width: size, height: size, color: body[1] }}
+      style={
+        {
+          width: size,
+          height: size,
+          color: body[1],
+          '--mascot-eye': dark ? NAVY : WHITE,
+        } as React.CSSProperties
+      }
     >
       {near ? (
         <CircleAvatar
@@ -170,7 +208,7 @@ export function Mascot({
           effects={false}
         />
       ) : (
-        <span className="block size-full rounded-full bg-current" />
+        <MascotPlaceholder />
       )}
       {children}
     </span>

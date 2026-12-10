@@ -2,7 +2,7 @@
 
 import { UserText } from '@/components/ui/user-text';
 import { usePomodoro } from '@/features/flashcards/pomodoro-session';
-import { use, useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   useLesson,
@@ -28,6 +28,7 @@ import {
   BackLink,
   Badge,
   Button,
+  buttonClasses,
   ButtonLink,
   Card,
   EmptyState,
@@ -185,7 +186,7 @@ export default function LessonReadPage({
         <EmptyState
           className="mt-6"
           title="Không tìm thấy bài học"
-          description="Bài học này không tồn tại hoặc đã bị xoá."
+          description="Bài học này không tồn tại hoặc đã bị xóa."
         />
       </>
     );
@@ -211,16 +212,49 @@ export default function LessonReadPage({
   return (
     <div className={cn('mx-auto', editing ? 'max-w-3xl' : 'max-w-6xl')}>
       <article className="min-w-0 scroll-mt-24">
-        <BackLink href={`/courses/${courseId}`} label="Về khóa học" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackLink href={`/courses/${courseId}`} label="Về khóa học" />
+            {!editing && (
+              <div className="flex items-center gap-1">
+                {!confirmingDelete ? (
+                  <LessonMenu
+                    onPomodoro={
+                      pomodoro.stored && !pomodoro.stored.timer.running ? pomodoro.startFocus : undefined
+                    }
+                    onEdit={startEditing}
+                    onDelete={() => setConfirmingDelete(true)}
+                  />
+                ) : (
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                    role="group"
+                    aria-label="Xác nhận xóa"
+                  >
+                    <span className="text-sm font-semibold text-fg">Xóa bài học này?</span>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => void confirmDelete()}
+                      loading={deleteLesson.isPending}
+                    >
+                      {deleteLesson.isPending ? 'Đang xóa…' : 'Xác nhận xóa'}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmingDelete(false)}
+                      disabled={deleteLesson.isPending}
+                    >
+                      Huỷ
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+        </div>
 
         {/* ------------------------------------------------ đầu bài */}
         <header className="mt-6">
-          {pomodoro.stored && !pomodoro.stored.timer.running && (
-              <Button variant="secondary" size="sm" onClick={pomodoro.startFocus}>
-                <Icon name="clock" size={16} />
-                Bắt đầu Pomodoro
-              </Button>
-            )}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-fg-subtle">
               {position ? `Bài ${position.index + 1} / ${position.total}` : 'Bài học'}
@@ -236,10 +270,22 @@ export default function LessonReadPage({
             <UserText>{data.title}</UserText>
           </h1>
           {data.summary && !editing && (
-            <p className="mt-3 text-xl leading-relaxed text-fg-subtle">{data.summary}</p>
+            <p
+              className={cn(
+                'mt-3 text-base leading-relaxed text-fg-subtle sm:text-lg',
+                stepIndex > 0 && 'max-md:hidden',
+              )}
+            >
+              <UserText>{data.summary}</UserText>
+            </p>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-line py-3 text-sm text-fg-subtle">
+          <div
+            className={cn(
+              'mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-line py-3 text-sm text-fg-subtle',
+              stepIndex > 0 && 'max-md:hidden',
+            )}
+          >
             {data.estimatedMinutes && (
               <span className="inline-flex items-center gap-1.5">
                 <Icon name="clock" size={15} />
@@ -262,54 +308,6 @@ export default function LessonReadPage({
               </span>
             )}
 
-            {!editing && (
-              <div className="ml-auto flex items-center gap-1">
-                {!confirmingDelete ? (
-                  <>
-                    <Button variant="ghost" size="sm" onClick={startEditing}>
-                      <Icon name="edit" size={15} />
-                      Sửa
-                    </Button>
-                    {/* Hành động phá huỷ tách khỏi hành động lành tính và khác màu —
-                        NN/g "Consequential Options Close to Benign Options". */}
-                    <span aria-hidden className="mx-1 h-5 w-px bg-line" />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-bad hover:bg-bad-soft hover:text-bad"
-                      onClick={() => setConfirmingDelete(true)}
-                    >
-                      <Icon name="trash" size={15} />
-                      Xoá
-                    </Button>
-                  </>
-                ) : (
-                  <div
-                    className="flex flex-wrap items-center gap-2"
-                    role="group"
-                    aria-label="Xác nhận xoá"
-                  >
-                    <span className="text-sm font-semibold text-fg">Xoá bài học này?</span>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => void confirmDelete()}
-                      loading={deleteLesson.isPending}
-                    >
-                      {deleteLesson.isPending ? 'Đang xoá…' : 'Xác nhận xoá'}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setConfirmingDelete(false)}
-                      disabled={deleteLesson.isPending}
-                    >
-                      Huỷ
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </header>
 
@@ -324,7 +322,7 @@ export default function LessonReadPage({
 
         {Boolean(deleteError) && (
           <InlineError className="mt-4">
-            {errorText(deleteError, 'Không xoá được, vui lòng thử lại.')}
+            {errorText(deleteError, 'Không xóa được, vui lòng thử lại.')}
           </InlineError>
         )}
 
@@ -417,16 +415,14 @@ export default function LessonReadPage({
             }
             navExtras={
               <>
-                {position?.prev && (
+                {/* Chỉ hiện "Bài trước" ở bước đầu (khi chưa có nút "Quay lại" của bước),
+                    và "Bài sau" ở bước cuối (khi không còn nút "Tiếp →" của bước) để tránh 2 mũi tên cùng chiều cạnh nhau. */}
+                {position?.prev && stepIndex === 0 && (
                   <ButtonLink
                     href={`/courses/${courseId}/lessons/${position.prev.id}`}
                     variant="ghost"
                     size="sm"
-                    // Trên điện thoại tránh hai mũi tên trái giống nhau khi đã có "Quay lại".
-                    className={cn(
-                      'min-w-0 max-w-[40%]',
-                      stepIndex > 0 && 'hidden md:inline-flex',
-                    )}
+                    className="min-w-0 max-w-[45%]"
                     aria-label={`Bài trước: ${position.prev.title}`}
                   >
                     <Icon name="arrow-left" size={16} />
@@ -435,12 +431,12 @@ export default function LessonReadPage({
                     </span>
                   </ButtonLink>
                 )}
-                {position?.next && (
+                {position?.next && stepIndex >= Math.max(0, itemCount - 1) && (
                   <ButtonLink
                     href={`/courses/${courseId}/lessons/${position.next.id}`}
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
-                    className="ml-auto hidden min-w-0 max-w-[16rem] md:inline-flex"
+                    className="ml-auto hidden min-w-0 max-w-[14rem] md:inline-flex"
                     aria-label={`Bài sau: ${position.next.title}`}
                   >
                     <span className="truncate">
@@ -458,3 +454,86 @@ export default function LessonReadPage({
   );
 }
 
+
+/** Menu "…" gom Pomodoro, Sửa, Xóa (spec 2026-12-08 mục 4). Escape đóng và trả focus về nút. */
+function LessonMenu({
+  onPomodoro,
+  onEdit,
+  onDelete,
+}: {
+  onPomodoro?: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!panel.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown);
+    };
+  }, [open]);
+
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  const item = 'flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-muted';
+
+  return (
+    <div className="relative">
+      <button
+        ref={button}
+        type="button"
+        className={buttonClasses({ variant: 'ghost', size: 'sm' })}
+        aria-label="Thao tác khác"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Icon name="more" size={18} />
+      </button>
+      {open && (
+        <div
+          ref={panel}
+          role="menu"
+          className="absolute right-0 top-full z-30 mt-1 w-48 rounded-card border border-line bg-panel p-1 shadow-overlay"
+        >
+          {onPomodoro && (
+            <button type="button" role="menuitem" className={cn(item, 'text-fg')} onClick={pick(onPomodoro)}>
+              <Icon name="clock" size={15} />
+              Bắt đầu Pomodoro
+            </button>
+          )}
+          <button type="button" role="menuitem" className={cn(item, 'text-fg')} onClick={pick(onEdit)}>
+            <Icon name="edit" size={15} />
+            Sửa
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={cn(item, 'text-bad hover:bg-bad-soft')}
+            onClick={pick(onDelete)}
+          >
+            <Icon name="trash" size={15} />
+            Xóa
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

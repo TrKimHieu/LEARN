@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDate } from '@/lib/format';
 import { useAdminUsers } from '@/features/admin/admin-api';
 import {
   Badge,
@@ -109,7 +110,7 @@ export default function AdminUsersPage() {
                       {u.courseCount}
                     </Td>
                     <Td className="whitespace-nowrap text-fg-subtle">
-                      {new Date(u.createdAt).toLocaleDateString('vi-VN')}
+                      {formatDate(u.createdAt)}
                     </Td>
                   </tr>
                 ))}

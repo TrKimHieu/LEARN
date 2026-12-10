@@ -63,7 +63,7 @@ export function PomodoroView() {
       <section
         aria-label="Bộ đếm Pomodoro"
         className={cn(
-          'flex flex-col items-center gap-6 rounded-card px-5 py-8 transition-colors duration-500 md:py-10',
+          'flex flex-col items-center gap-5 rounded-card px-5 py-6 transition-colors duration-500 md:gap-6 md:py-10',
           PHASE_SOFT[phase],
         )}
       >
@@ -216,7 +216,7 @@ function Ring({
       aria-valuenow={Math.round(fraction * 100)}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="relative grid aspect-square w-[min(76vw,300px)] place-items-center"
+      className="relative grid aspect-square w-[min(68vw,276px)] place-items-center md:w-[min(76vw,300px)]"
     >
       <svg viewBox="0 0 240 240" className="absolute inset-0 size-full" aria-hidden="true">
         <circle

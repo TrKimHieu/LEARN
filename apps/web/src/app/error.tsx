@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { ErrorState } from '@/components/ui';
 
 /**
@@ -13,6 +14,15 @@ export default function RouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // Chunk JS hỏng (tab cũ sau deploy, mạng chập chờn): tải lại trang một lần thay vì kẹt ở màn lỗi.
+  useEffect(() => {
+    if (!/ChunkLoadError|Loading chunk/.test(`${error.name} ${error.message}`)) return;
+    const key = `chunk-reload:${location.pathname}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    location.reload();
+  }, [error]);
+
   return (
     <main className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-app px-4">
       <h1 className="sr-only">Lỗi</h1>

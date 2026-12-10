@@ -19,3 +19,4 @@ export * from './review';
 export * from './flashcard';
 export * from './feedback';
 export * from './friends';
+export * from './sm2';

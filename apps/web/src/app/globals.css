@@ -159,6 +159,12 @@
   table {
     overflow-wrap: break-word;
   }
+
+  /* `body` đặt `overflow-wrap: anywhere`, làm `<select>` trong Chromium mới bẻ dòng nội bộ và tràn khung `h-11`. */
+  select {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
 }
 
 @layer utilities {

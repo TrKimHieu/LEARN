@@ -15,6 +15,7 @@ import type {
 } from '@learn/contracts';
 import { apiFetch } from '@/lib/api-client';
 import { refreshCourseData } from '@/lib/query-refresh';
+import { track } from '@/lib/analytics';
 
 export function useLessons(courseId: string) {
   return useQuery({
@@ -87,7 +88,7 @@ export function useReorderLessons(courseId: string) {
   });
 }
 
-/** Xoá Lesson — HANDBOOK §7.2 `DELETE /lessons/:id`. */
+/** Xóa Lesson — HANDBOOK §7.2 `DELETE /lessons/:id`. */
 export function useDeleteLesson(courseId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -131,6 +132,7 @@ export function useSubmitExercise(courseId: string, lessonId: string, idempotenc
         headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
       }),
     onSuccess: () => {
+      track('exercise_submitted');
       queryClient.invalidateQueries({ queryKey: ['lessons', lessonId, 'exercise'] });
       queryClient.invalidateQueries({ queryKey: ['courses', courseId, 'lessons'] });
       queryClient.invalidateQueries({ queryKey: ['progress'] });

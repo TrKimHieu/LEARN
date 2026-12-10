@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CREATE_ITEMS, DESKTOP_NAV_ITEMS, navItemsFor } from './nav';
+import { CREATE_ITEMS, DESKTOP_NAV_ITEMS, MOBILE_MORE_ITEMS, navItemsFor } from './nav';
 
 describe('nav', () => {
   it('exposes all six learner destinations on desktop', () => {
@@ -21,5 +21,8 @@ describe('nav', () => {
       '/decks?new=1',
       '/decks/generate',
     ]);
+  });
+  it('mobile extra nav covers the three desktop-only sections', () => {
+    expect(MOBILE_MORE_ITEMS.map((i) => i.href)).toEqual(['/focus', '/progress', '/friends']);
   });
 });
