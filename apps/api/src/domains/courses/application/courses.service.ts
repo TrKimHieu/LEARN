@@ -19,6 +19,7 @@ interface CourseRow {
   status: string;
   createdAt: Date;
   updatedAt: Date;
+  ownerHiddenAt: Date | null;
 }
 
 @Injectable()
@@ -67,6 +68,8 @@ export class CoursesService {
           documentCount: documents.get(c.id) ?? 0,
           lessonCount,
           updatedAt: c.updatedAt.toISOString(),
+          access: 'OWNER' as const,
+          ownerName: null,
         };
       }),
     };
@@ -140,6 +143,9 @@ export class CoursesService {
       createdAt: course.createdAt.toISOString(),
       updatedAt: course.updatedAt.toISOString(),
       stats: { completedLessons, totalLessons, averageScore: round1(scores._avg.score) },
+      access: 'OWNER',
+      ownerName: null,
+      ownerHidden: course.ownerHiddenAt !== null,
     };
   }
 }

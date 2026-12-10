@@ -19,3 +19,5 @@ export * from './review';
 export * from './flashcard';
 export * from './feedback';
 export * from './friends';
+export * from './sharing';
+export * from './notification';

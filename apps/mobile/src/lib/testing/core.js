@@ -104,6 +104,7 @@ function createMockApi(options = {}) {
       progress: { completed: done, total: lessons.length },
       documentCount: state.documents.filter((d) => d.courseId === c.id).length,
       lessonCount: lessons.length, updatedAt: c.updatedAt,
+      access: 'OWNER', ownerName: null,
     };
   };
   const courseDetail = (user, c) => {
@@ -116,6 +117,7 @@ function createMockApi(options = {}) {
         completedLessons: done, totalLessons: lessons.length,
         averageScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
       },
+      access: 'OWNER', ownerName: null, ownerHidden: false,
     };
   };
   const documentList = (d) => ({

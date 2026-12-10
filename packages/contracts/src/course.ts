@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { courseAccessSchema } from './sharing';
 
 export const courseStatusSchema = z.enum(['DRAFT', 'READY', 'ARCHIVED']);
 export type CourseStatus = z.infer<typeof courseStatusSchema>;
@@ -51,6 +52,9 @@ export const courseSummarySchema = z.object({
   documentCount: z.number().int(),
   lessonCount: z.number().int(),
   updatedAt: z.string(),
+  access: courseAccessSchema,
+  /** Tên chủ khoá học; null khi người xem là chủ. */
+  ownerName: z.string().nullable(),
 });
 
 export const courseDetailSchema = z.object({
@@ -66,6 +70,10 @@ export const courseDetailSchema = z.object({
     totalLessons: z.number().int(),
     averageScore: z.number().nullable(),
   }),
+  access: courseAccessSchema,
+  ownerName: z.string().nullable(),
+  /** Chủ đã gỡ khoá khỏi danh sách của mình (đóng băng). */
+  ownerHidden: z.boolean(),
 });
 
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;
