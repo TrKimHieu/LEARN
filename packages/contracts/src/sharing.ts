@@ -31,7 +31,10 @@ export const sharePreviewSchema = z.object({
   ownerName: z.string(),
   lessonCount: z.number().int(),
 });
-export const joinShareResponseSchema = z.object({ courseId: z.string(), access: courseAccessSchema });
+export const joinShareResponseSchema = z.object({
+  courseId: z.string(),
+  access: courseAccessSchema,
+});
 
 export type CourseMember = z.infer<typeof courseMemberSchema>;
 export type CourseMembersResponse = z.infer<typeof courseMembersResponseSchema>;

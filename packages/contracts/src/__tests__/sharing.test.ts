@@ -14,9 +14,12 @@ describe('sharing contracts', () => {
   });
 
   it('push token phải là Expo token', () => {
-    expect(registerPushTokenSchema.safeParse({ token: 'abc', platform: 'android' }).success).toBe(false);
+    expect(registerPushTokenSchema.safeParse({ token: 'abc', platform: 'android' }).success).toBe(
+      false,
+    );
     expect(
-      registerPushTokenSchema.safeParse({ token: 'ExponentPushToken[xyz]', platform: 'android' }).success,
+      registerPushTokenSchema.safeParse({ token: 'ExponentPushToken[xyz]', platform: 'android' })
+        .success,
     ).toBe(true);
   });
 

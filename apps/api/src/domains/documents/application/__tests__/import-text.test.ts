@@ -30,7 +30,9 @@ function setup(opts: { pagesLimit?: number; course?: boolean; duplicate?: boolea
     })),
     delete: vi.fn(async () => undefined),
   };
-  const courses = { findWritable: vi.fn(async () => (opts.course === false ? null : { id: COURSE })) };
+  const courses = {
+    findWritable: vi.fn(async () => (opts.course === false ? null : { id: COURSE })),
+  };
   const s3 = {
     getDownloadUrl: vi.fn(async () => 'https://s3/x'),
     deleteObject: vi.fn(async () => undefined),
