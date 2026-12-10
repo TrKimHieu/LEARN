@@ -89,3 +89,21 @@ it('imports extracted text so a new course can generate mock lessons', async () 
   const job = await apiFetch<any>(`/api/v1/ai/courses/${course.id}/generate-lessons`, { method: 'POST', body: { difficulty: 'MEDIUM', language: 'vi' } });
   expect(job.status).toBe('QUEUED');
 });
+
+it('mô phỏng chia sẻ khoá học và hộp thông báo', async () => {
+  startTesting();
+  const { courses } = await apiFetch<any>('/api/v1/workspace');
+  const id = courses[0].id;
+  expect(courses[0].access).toBe('OWNER');
+  expect(await apiFetch<any>(`/api/v1/courses/${id}/share-link`)).toEqual({ link: null });
+  const { link } = await apiFetch<any>(`/api/v1/courses/${id}/share-link`, { method: 'POST' });
+  const token = link.url.split('/share/')[1];
+  expect(await apiFetch<any>(`/api/v1/share/${token}/join`, { method: 'POST' })).toEqual({ courseId: id, access: 'OWNER' });
+  const { friends } = await apiFetch<any>('/api/v1/friends');
+  await apiFetch(`/api/v1/courses/${id}/members`, { method: 'POST', body: { userIds: [friends[0].userId] } });
+  expect((await apiFetch<any>(`/api/v1/courses/${id}/members`)).members).toHaveLength(1);
+  await apiFetch(`/api/v1/courses/${id}/hide`, { method: 'POST' });
+  expect((await apiFetch<any>('/api/v1/workspace')).courses.some((c: any) => c.id === id)).toBe(false);
+  expect((await apiFetch<any>(`/api/v1/courses/${id}`)).ownerHidden).toBe(true);
+  expect(await apiFetch<any>('/api/v1/notifications')).toEqual({ notifications: [], unread: 0 });
+});

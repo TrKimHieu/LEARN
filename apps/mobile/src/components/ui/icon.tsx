@@ -16,6 +16,11 @@ import { GearIcon } from 'phosphor-react-native/src/icons/Gear';
 import { HouseIcon } from 'phosphor-react-native/src/icons/House';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
 import { ListIcon } from 'phosphor-react-native/src/icons/List';
+import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
+import { CopyIcon } from 'phosphor-react-native/src/icons/Copy';
+import { LinkSimpleIcon } from 'phosphor-react-native/src/icons/LinkSimple';
+import { ShareNetworkIcon } from 'phosphor-react-native/src/icons/ShareNetwork';
+import { UsersIcon } from 'phosphor-react-native/src/icons/Users';
 import { ListChecksIcon } from 'phosphor-react-native/src/icons/ListChecks';
 import { PencilSimpleIcon } from 'phosphor-react-native/src/icons/PencilSimple';
 import { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
@@ -73,6 +78,11 @@ const ICONS = {
   eye: EyeIcon,
   'eye-off': EyeSlashIcon,
   list: ListIcon,
+  bell: BellIcon,
+  copy: CopyIcon,
+  link: LinkSimpleIcon,
+  share: ShareNetworkIcon,
+  users: UsersIcon,
 } as const;
 
 export type IconName = keyof typeof ICONS;

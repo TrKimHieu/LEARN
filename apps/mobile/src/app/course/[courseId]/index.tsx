@@ -1,8 +1,8 @@
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
-import { Button, ErrorState, Icon, InlineError, Screen, SectionTitle, Skeleton, Txt } from '@/components/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Button, EmptyState, ErrorState, Icon, InlineError, Notice, Screen, SectionTitle, Skeleton, Txt } from '@/components/ui';
 import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
 import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
 import { useCourse, useCourseDocuments, useDeleteCourse } from '@/features/courses/courses-api';
@@ -12,16 +12,25 @@ import { DocumentUpload } from '@/features/documents/components/document-upload'
 import { CourseLessons } from '@/features/learning/components/course-lessons';
 import { useLessons } from '@/features/learning/learning-api';
 import { resumeLesson } from '@/features/learning/progress';
-import { errorDetail, errorText } from '@/lib/api-client';
-import { config } from '@/lib/config';
-import { webLink } from '@/lib/deep-link';
+import { useFriends } from '@/features/friends/friends-api';
+import { courseRole } from '@/features/sharing/course-permissions';
+import { SharePanel } from '@/features/sharing/share-panel';
+import { useCourseMembers, useHideCourse, useLeaveCourse, useUnhideCourse } from '@/features/sharing/sharing-api';
+import { errorDetail, errorText, isNotFound } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { space } from '@/theme/tokens';
 
 export default function CourseDetailScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const course = useCourse(courseId);
-  const documents = useCourseDocuments(courseId);
+  const role = course.data ? courseRole(course.data) : null;
+  // Người được chia sẻ không xem tài liệu gốc (API trả 404) — không hỏi.
+  const documents = useCourseDocuments(courseId, role?.canEdit ?? false);
+  const members = useCourseMembers(courseId, course.data?.access === 'OWNER');
+  const friends = useFriends();
+  const hideCourse = useHideCourse(courseId);
+  const unhideCourse = useUnhideCourse(courseId);
+  const leaveCourse = useLeaveCourse(courseId);
   const lessons = useLessons(courseId);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [docsOpen, setDocsOpen] = useState<boolean | null>(null);
@@ -48,14 +57,34 @@ export default function CourseDetailScreen() {
   const refresh = () => Promise.all([course.refetch(), documents.refetch(), lessons.refetch()]);
 
   const deleteCourse = useDeleteCourse(courseId);
+  const memberCount = members.data?.members.length ?? 0;
   const onDeleteCourse = async () => {
     const ok = await confirmAction({
-      title: 'Xoá khóa học này?',
-      message: 'Bài học, bài tập và tài liệu của khóa sẽ bị xoá. Không hoàn tác được.',
-      confirmLabel: 'Xoá khóa học',
+      title: 'Xoá hẳn khóa học này?',
+      message: `Bài học, bài tập và tài liệu của khóa sẽ bị xoá. Không hoàn tác được.${
+        memberCount > 0 ? ` ${memberCount} người đang học sẽ mất quyền truy cập và nhận thông báo.` : ''
+      }`,
+      confirmLabel: 'Xoá hẳn',
     });
     if (ok) deleteCourse.mutate(undefined, { onSuccess: () => router.back() });
   };
+  const onHideCourse = async () => {
+    const ok = await confirmAction({
+      title: 'Gỡ khỏi danh sách của bạn?',
+      message: 'Link chia sẻ bị tắt, người đang học vẫn học được. Mở lại bằng link cũ thì khoá hiện lại.',
+      confirmLabel: 'Gỡ khỏi danh sách',
+    });
+    if (ok) hideCourse.mutate(undefined, { onSuccess: () => router.back() });
+  };
+  const onLeaveCourse = async () => {
+    const ok = await confirmAction({
+      title: 'Gỡ khoá học khỏi danh sách của bạn?',
+      message: 'Khoá học gốc không bị xoá. Mở lại link chia sẻ thì khoá quay lại cùng tiến độ.',
+      confirmLabel: 'Gỡ',
+    });
+    if (ok) leaveCourse.mutate(undefined, { onSuccess: () => router.back() });
+  };
+  const removeError = deleteCourse.error ?? hideCourse.error ?? leaveCourse.error;
 
   if (course.isLoading) {
     return (
@@ -65,6 +94,18 @@ export default function CourseDetailScreen() {
           <Skeleton height={36} width="70%" />
           <Skeleton height={220} />
         </View>
+      </Screen>
+    );
+  }
+
+  if (isNotFound(course.error)) {
+    return (
+      <Screen>
+        <EmptyState
+          title="Không mở được khoá học"
+          description="Khoá học đã bị chủ sở hữu xoá, hoặc bạn không còn quyền truy cập."
+          action={{ label: 'Quay lại', onPress: () => router.back() }}
+        />
       </Screen>
     );
   }
@@ -95,17 +136,21 @@ export default function CourseDetailScreen() {
         resume={resumeLesson(lessonList) ?? lessonList[0]}
       />
 
-      <Button
-        label="Chia sẻ"
-        variant="secondary"
-        accessibilityLabel="Chia sẻ link khóa học"
-        onPress={() =>
-          void Share.share({
-            message: `Khóa học "${course.data.title}" trên LEARN (chỉ tài khoản sở hữu mở được):\n${webLink(config.apiUrl, 'courses', courseId)}`,
-          })
-        }
-        style={{ alignSelf: 'flex-start' }}
-      />
+      {role?.isViewer && (
+        <Notice icon="users">{`Được chia sẻ bởi ${course.data.ownerName ?? ''}. Bạn chỉ học, không sửa được khoá này.`}</Notice>
+      )}
+      {role?.hidden && (
+        <View style={{ gap: space.sm }}>
+          <Notice icon="eye-off">Bạn đã gỡ khoá này khỏi danh sách. Người được chia sẻ vẫn học được; muốn sửa thì hiện lại.</Notice>
+          <Button
+            label="Hiện lại"
+            size="sm"
+            loading={unhideCourse.isPending}
+            onPress={() => unhideCourse.mutate()}
+            style={{ alignSelf: 'flex-start' }}
+          />
+        </View>
+      )}
 
       <FeedbackPrompt
         when={askGeneration}
@@ -115,14 +160,19 @@ export default function CourseDetailScreen() {
 
       {/* Học là việc chính (spec web 4.6): danh sách bài trước, việc quản lý sau. */}
       <View>
-        <SectionTitle title="Lộ trình bài học" description="Chạm vào một bài để học. Mũi tên đổi thứ tự." />
+        <SectionTitle
+          title="Lộ trình bài học"
+          description={role?.canEdit ? 'Chạm vào một bài để học. Mũi tên đổi thứ tự.' : 'Chạm vào một bài để học.'}
+        />
         {activeJobId ? (
           <AiJobProgress jobId={activeJobId} onDone={handleJobDone} />
         ) : (
-          <CourseLessons courseId={courseId} hasExtractedDoc={hasExtractedDoc} />
+          <CourseLessons courseId={courseId} hasExtractedDoc={hasExtractedDoc} canEdit={role?.canEdit ?? false} />
         )}
       </View>
 
+      {role?.canEdit && (
+        <>
       <GenerateLessonsCard
         courseId={courseId}
         hasExtractedDoc={hasExtractedDoc}
@@ -155,15 +205,28 @@ export default function CourseDetailScreen() {
         )}
       </View>
 
-      <Button
-        label="Xoá khóa học"
-        variant="danger"
-        icon="trash"
-        loading={deleteCourse.isPending}
-        onPress={() => void onDeleteCourse()}
-        style={{ alignSelf: 'flex-start' }}
-      />
-      {deleteCourse.error && <InlineError>{errorText(deleteCourse.error, 'Không xoá được khóa học, vui lòng thử lại.')}</InlineError>}
+          <SharePanel courseId={courseId} courseTitle={course.data.title} friends={friends.data?.friends} />
+        </>
+      )}
+
+      {role?.isViewer ? (
+        <Button
+          label="Gỡ khỏi khoá học của tôi"
+          variant="secondary"
+          icon="x"
+          loading={leaveCourse.isPending}
+          onPress={() => void onLeaveCourse()}
+          style={{ alignSelf: 'flex-start' }}
+        />
+      ) : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {!role?.hidden && (
+            <Button label="Gỡ khỏi danh sách" variant="secondary" icon="eye-off" loading={hideCourse.isPending} onPress={() => void onHideCourse()} />
+          )}
+          <Button label="Xoá hẳn" variant="danger" icon="trash" loading={deleteCourse.isPending} onPress={() => void onDeleteCourse()} />
+        </View>
+      )}
+      {removeError && <InlineError>{errorText(removeError, 'Không thực hiện được, vui lòng thử lại.')}</InlineError>}
     </Screen>
   );
 }
