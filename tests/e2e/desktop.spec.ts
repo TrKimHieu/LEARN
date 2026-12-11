@@ -5,7 +5,9 @@ import { SHOTS, assertLocal, resetThrottle, seed, uiLogin } from './fixtures';
 test.beforeAll(assertLocal);
 
 test.describe('Xác thực', () => {
-  test('TC-E2E-AUTH-01 đăng ký tài khoản mới qua giao diện rồi vào trang tổng quan', async ({ page }) => {
+  test('TC-E2E-AUTH-01 đăng ký tài khoản mới qua giao diện rồi vào trang tổng quan', async ({
+    page,
+  }) => {
     resetThrottle();
     await page.goto('/register');
     await page.getByPlaceholder('Nguyễn Văn A').fill('Người Dùng Mới');
@@ -24,7 +26,9 @@ test.describe('Xác thực', () => {
     await expect(page).toHaveURL(/\/register/);
     await expect(page.getByText(/tối thiểu 8 ký tự|ít nhất 8/i).first()).toBeVisible();
   });
-  test('TC-E2E-AUTH-03 đăng nhập sai mật khẩu hiện thông báo lỗi và không rời trang', async ({ page }) => {
+  test('TC-E2E-AUTH-03 đăng nhập sai mật khẩu hiện thông báo lỗi và không rời trang', async ({
+    page,
+  }) => {
     const { user } = await seed();
     resetThrottle();
     await page.goto('/login');
@@ -40,7 +44,9 @@ test.describe('Xác thực', () => {
     await uiLogin(page, user);
     await expect(page.getByRole('button', { name: 'Tài khoản của Hoa Mai' })).toBeVisible();
   });
-  test('TC-E2E-AUTH-05 chưa đăng nhập mà vào /courses thì bị chuyển về trang đăng nhập', async ({ page }) => {
+  test('TC-E2E-AUTH-05 chưa đăng nhập mà vào /courses thì bị chuyển về trang đăng nhập', async ({
+    page,
+  }) => {
     await page.goto('/courses');
     await expect(page).toHaveURL(/\/login/);
   });
@@ -70,7 +76,9 @@ test.describe('Xác thực', () => {
 });
 
 test.describe('Khóa học và bài tập', () => {
-  test('TC-E2E-COURSE-01 người dùng mới thấy trạng thái trống ở danh sách khóa học', async ({ page }) => {
+  test('TC-E2E-COURSE-01 người dùng mới thấy trạng thái trống ở danh sách khóa học', async ({
+    page,
+  }) => {
     const { user } = await seed();
     await uiLogin(page, user);
     await page.goto('/courses');
@@ -86,14 +94,18 @@ test.describe('Khóa học và bài tập', () => {
     await expect(page).toHaveURL(/\/courses\/[0-9a-f-]{36}/);
     await expect(page.getByText('Nhập môn giao thức HTTP').first()).toBeVisible();
   });
-  test('TC-E2E-COURSE-03 danh sách khóa học hiển thị khóa vừa có kèm số bài và tài liệu', async ({ page }) => {
+  test('TC-E2E-COURSE-03 danh sách khóa học hiển thị khóa vừa có kèm số bài và tài liệu', async ({
+    page,
+  }) => {
     const s = await seed({ course: true });
     await uiLogin(page, s.user);
     await page.goto('/courses');
     await expect(page.getByRole('link', { name: /Mạng máy tính/ })).toBeVisible();
     await expect(page.getByText(/0\/1 bài · 1 tài liệu/)).toBeVisible();
   });
-  test('TC-E2E-COURSE-04 trang khóa học có lộ trình bài học và nút Bắt đầu học', async ({ page }) => {
+  test('TC-E2E-COURSE-04 trang khóa học có lộ trình bài học và nút Bắt đầu học', async ({
+    page,
+  }) => {
     const s = await seed({ course: true });
     await uiLogin(page, s.user);
     await page.goto(`/courses/${s.courseId}`);
@@ -166,7 +178,9 @@ test.describe('Thẻ ghi nhớ', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByText('Từ vựng mạng').first()).toBeVisible();
   });
-  test('TC-E2E-CARD-02 ôn hai thẻ bằng bàn phím (Space lật, phím phải = thuộc) rồi thấy màn tổng kết', async ({ page }) => {
+  test('TC-E2E-CARD-02 ôn hai thẻ bằng bàn phím (Space lật, phím phải = thuộc) rồi thấy màn tổng kết', async ({
+    page,
+  }) => {
     const s = await seed({ deck: true });
     await uiLogin(page, s.user);
     await page.goto(`/decks/${s.deckId}/review`);
@@ -195,7 +209,9 @@ test.describe('Thẻ ghi nhớ', () => {
     await expect(page.getByText('POST là gì?')).toBeVisible();
     await expect(page.getByText('Đến hạn').first()).toBeVisible();
   });
-  test('TC-E2E-CARD-05 danh sách bộ thẻ có liên kết Ôn hôm nay với số thẻ đến hạn', async ({ page }) => {
+  test('TC-E2E-CARD-05 danh sách bộ thẻ có liên kết Ôn hôm nay với số thẻ đến hạn', async ({
+    page,
+  }) => {
     const s = await seed({ deck: true });
     await uiLogin(page, s.user);
     await page.goto('/decks');
@@ -211,7 +227,9 @@ test.describe('Thẻ ghi nhớ', () => {
 });
 
 test.describe('Cài đặt, bạn bè, tập trung, bảng giá, tiến độ', () => {
-  test('TC-E2E-SETTINGS-01 đổi giao diện sang Tối và Sáng, data-theme thay đổi và được nhớ sau khi tải lại', async ({ page }) => {
+  test('TC-E2E-SETTINGS-01 đổi giao diện sang Tối và Sáng, data-theme thay đổi và được nhớ sau khi tải lại', async ({
+    page,
+  }) => {
     const { user } = await seed();
     await uiLogin(page, user);
     await page.goto('/settings');
@@ -222,14 +240,18 @@ test.describe('Cài đặt, bạn bè, tập trung, bảng giá, tiến độ', 
     await page.getByText('Sáng', { exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
-  test('TC-E2E-SETTINGS-02 trang cài đặt hiện tên, email và vai trò người học', async ({ page }) => {
+  test('TC-E2E-SETTINGS-02 trang cài đặt hiện tên, email và vai trò người học', async ({
+    page,
+  }) => {
     const { user } = await seed();
     await uiLogin(page, user);
     await page.goto('/settings');
     await expect(page.getByText(user.email)).toBeVisible();
     await expect(page.getByText('Người học')).toBeVisible();
   });
-  test('TC-E2E-SETTINGS-03 đổi mật khẩu với mật khẩu hiện tại sai hiện thông báo lỗi', async ({ page }) => {
+  test('TC-E2E-SETTINGS-03 đổi mật khẩu với mật khẩu hiện tại sai hiện thông báo lỗi', async ({
+    page,
+  }) => {
     const { user } = await seed();
     await uiLogin(page, user);
     resetThrottle();
@@ -241,7 +263,9 @@ test.describe('Cài đặt, bạn bè, tập trung, bảng giá, tiến độ', 
     await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
     await expect(page.getByRole('alert').first()).toBeVisible();
   });
-  test('TC-E2E-FRIEND-01 trang Bạn học hiện mã mời 8 ký tự và bảng xếp hạng có chính mình', async ({ page }) => {
+  test('TC-E2E-FRIEND-01 trang Bạn học hiện mã mời 8 ký tự và bảng xếp hạng có chính mình', async ({
+    page,
+  }) => {
     const { user } = await seed();
     await uiLogin(page, user);
     await page.goto('/friends');
@@ -265,7 +289,12 @@ test.describe('Cài đặt, bạn bè, tập trung, bảng giá, tiến độ', 
     await page.goto('/focus');
     await expect(page.getByText('25:00').first()).toBeVisible();
     await page.getByRole('button', { name: 'Bắt đầu' }).click();
-    await expect(page.locator('main').getByText(/^24:5\d$/).first()).toBeVisible({ timeout: 8000 });
+    await expect(
+      page
+        .locator('main')
+        .getByText(/^24:5\d$/)
+        .first(),
+    ).toBeVisible({ timeout: 8000 });
   });
   test('TC-E2E-FOCUS-02 Đặt lại đưa đồng hồ về 25:00', async ({ page }) => {
     const { user } = await seed();
@@ -280,10 +309,13 @@ test.describe('Cài đặt, bạn bè, tập trung, bảng giá, tiến độ', 
     const { user } = await seed();
     await uiLogin(page, user);
     await page.goto('/pricing');
-    for (const name of ['Free', 'Pro', 'Team']) await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+    for (const name of ['Free', 'Pro', 'Team'])
+      await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/Chế độ demo/)).toBeVisible();
   });
-  test('TC-E2E-PRICING-02 nâng cấp lên Pro ở chế độ demo, gói hiện tại đổi sang Pro', async ({ page }) => {
+  test('TC-E2E-PRICING-02 nâng cấp lên Pro ở chế độ demo, gói hiện tại đổi sang Pro', async ({
+    page,
+  }) => {
     const { user } = await seed();
     await uiLogin(page, user);
     await page.goto('/pricing');
@@ -291,22 +323,42 @@ test.describe('Cài đặt, bạn bè, tập trung, bảng giá, tiến độ', 
     await page.goto('/pricing');
     await expect(page.getByText('Bạn đang dùng Pro')).toBeVisible();
   });
-  test('TC-E2E-PROGRESS-01 trang Tiến độ của người dùng mới hiện chuỗi học 0 ngày và chưa có bài nộp', async ({ page }) => {
+  test('TC-E2E-PROGRESS-01 trang Tiến độ của người dùng mới hiện chuỗi học 0 ngày và chưa có bài nộp', async ({
+    page,
+  }) => {
     const { user } = await seed();
     await uiLogin(page, user);
     await page.goto('/progress');
     await expect(page.getByText('Tiến độ học tập')).toBeVisible();
     await expect(page.getByText('Chưa có bài nộp nào.').first()).toBeVisible();
   });
-  test('TC-E2E-A11Y-01 mọi nút và liên kết ở các trang chính đều có tên truy cập được', async ({ page }) => {
+  test('TC-E2E-A11Y-01 mọi nút và liên kết ở các trang chính đều có tên truy cập được', async ({
+    page,
+  }) => {
     const s = await seed({ course: true, deck: true });
     await uiLogin(page, s.user);
-    for (const path of ['/dashboard', '/courses', `/courses/${s.courseId}`, '/decks', `/decks/${s.deckId}`, '/progress', '/settings', '/friends']) {
+    for (const path of [
+      '/dashboard',
+      '/courses',
+      `/courses/${s.courseId}`,
+      '/decks',
+      `/decks/${s.deckId}`,
+      '/progress',
+      '/settings',
+      '/friends',
+    ]) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       const unnamed = await page.evaluate(() =>
         Array.from(document.querySelectorAll('button, a[href]'))
-          .filter((e) => !((e as HTMLElement).innerText || '').trim() && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby') && !e.getAttribute('title') && !e.querySelector('img[alt]:not([alt=""])'))
+          .filter(
+            (e) =>
+              !((e as HTMLElement).innerText || '').trim() &&
+              !e.getAttribute('aria-label') &&
+              !e.getAttribute('aria-labelledby') &&
+              !e.getAttribute('title') &&
+              !e.querySelector('img[alt]:not([alt=""])'),
+          )
           .map((e) => e.outerHTML.slice(0, 80)),
       );
       expect(unnamed, path).toEqual([]);

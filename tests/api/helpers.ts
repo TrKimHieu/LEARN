@@ -11,7 +11,9 @@ export function assertLocal(): void {
   const host = new URL(BASE).hostname;
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(host);
   if (!local && process.env.ALLOW_REMOTE !== '1') {
-    throw new Error(`Từ chối chạy test ghi dữ liệu trên ${host}. Đặt ALLOW_REMOTE=1 nếu thật sự muốn.`);
+    throw new Error(
+      `Từ chối chạy test ghi dữ liệu trên ${host}. Đặt ALLOW_REMOTE=1 nếu thật sự muốn.`,
+    );
   }
 }
 
@@ -24,7 +26,12 @@ export interface Res<T = any> {
 export async function http<T = any>(
   method: string,
   path: string,
-  opts: { token?: string | null; body?: unknown; headers?: Record<string, string>; raw?: string } = {},
+  opts: {
+    token?: string | null;
+    body?: unknown;
+    headers?: Record<string, string>;
+    raw?: string;
+  } = {},
 ): Promise<Res<T>> {
   const headers: Record<string, string> = { ...(opts.headers ?? {}) };
   if (opts.token) headers.authorization = `Bearer ${opts.token}`;
@@ -51,7 +58,9 @@ export async function http<T = any>(
 export function resetThrottle(): void {
   assertLocal();
   const script = "for _,k in ipairs(redis.call('keys','rl:*')) do redis.call('del',k) end return 1";
-  execFileSync('docker', ['exec', REDIS_CONTAINER, 'redis-cli', 'eval', script, '0'], { stdio: 'ignore' });
+  execFileSync('docker', ['exec', REDIS_CONTAINER, 'redis-cli', 'eval', script, '0'], {
+    stdio: 'ignore',
+  });
 }
 
 export interface TestUser {
@@ -62,12 +71,15 @@ export interface TestUser {
 }
 
 let seq = 0;
-export const uniqueEmail = (tag = 'u') => `${tag}.${Date.now().toString(36)}${(seq++).toString(36)}@apitest.local`;
+export const uniqueEmail = (tag = 'u') =>
+  `${tag}.${Date.now().toString(36)}${(seq++).toString(36)}@apitest.local`;
 
 export async function registerUser(tag = 'u', displayName = 'Người dùng thử'): Promise<TestUser> {
   resetThrottle();
   const email = uniqueEmail(tag);
-  const r = await http('POST', '/auth/register', { body: { email, password: PASSWORD, displayName } });
+  const r = await http('POST', '/auth/register', {
+    body: { email, password: PASSWORD, displayName },
+  });
   if (r.status !== 201) throw new Error(`register ${r.status} ${JSON.stringify(r.body)}`);
   return { id: r.body.user.id, email, password: PASSWORD, token: r.body.accessToken };
 }
@@ -84,10 +96,15 @@ export const adminToken = () => loginAs('admin@learn.ai', 'Admin@12345');
 const PARA =
   'HTTP là giao thức tầng ứng dụng theo mô hình yêu cầu và phản hồi giữa trình duyệt và máy chủ web. ' +
   'Máy chủ trả về mã trạng thái như 200, 404 hoặc 500 cùng phần thân nội dung. ';
-export const sampleText = (n = 6, salt = '') => `${salt}\n\n` + Array.from({ length: n }, (_, i) => `Phần ${i + 1}. ${PARA.repeat(2)}`).join('\n\n');
+export const sampleText = (n = 6, salt = '') =>
+  `${salt}\n\n` +
+  Array.from({ length: n }, (_, i) => `Phần ${i + 1}. ${PARA.repeat(2)}`).join('\n\n');
 
 export async function createCourse(token: string, title = 'Mạng máy tính') {
-  const r = await http('POST', '/courses', { token, body: { title, description: 'Khóa học thử', language: 'vi' } });
+  const r = await http('POST', '/courses', {
+    token,
+    body: { title, description: 'Khóa học thử', language: 'vi' },
+  });
   if (r.status !== 201) throw new Error(`createCourse ${r.status} ${JSON.stringify(r.body)}`);
   return r.body as { id: string; title: string };
 }
@@ -96,7 +113,13 @@ export async function addTextDoc(token: string, courseId: string, salt = randomU
   const text = sampleText(6, salt);
   const r = await http('POST', `/courses/${courseId}/documents/text`, {
     token,
-    body: { filename: 'ghi-chu.txt', sourceMimeType: 'text/plain', sourceSizeBytes: text.length, method: 'TEXT', pages: [{ page: null, text }] },
+    body: {
+      filename: 'ghi-chu.txt',
+      sourceMimeType: 'text/plain',
+      sourceSizeBytes: text.length,
+      method: 'TEXT',
+      pages: [{ page: null, text }],
+    },
   });
   if (r.status !== 201) throw new Error(`addTextDoc ${r.status} ${JSON.stringify(r.body)}`);
   return r.body as { id: string };
@@ -118,13 +141,17 @@ export async function courseWithLessons(token: string) {
   await addTextDoc(token, course.id);
   const job = await http('POST', `/ai/courses/${course.id}/generate-lessons`, { token, body: {} });
   const done = await waitJob(token, job.body.id);
-  if (done.status !== 'SUCCEEDED') throw new Error(`sinh bài học thất bại: ${JSON.stringify(done)}`);
+  if (done.status !== 'SUCCEEDED')
+    throw new Error(`sinh bài học thất bại: ${JSON.stringify(done)}`);
   const lessons = await http('GET', `/courses/${course.id}/lessons`, { token });
   return { course, lessons: lessons.body.lessons as Array<{ id: string }> };
 }
 
 export async function createDeck(token: string, title = 'Bộ thẻ thử', courseId?: string) {
-  const r = await http('POST', '/decks', { token, body: { title, ...(courseId ? { courseId } : {}) } });
+  const r = await http('POST', '/decks', {
+    token,
+    body: { title, ...(courseId ? { courseId } : {}) },
+  });
   if (r.status !== 201) throw new Error(`createDeck ${r.status} ${JSON.stringify(r.body)}`);
   return r.body as { id: string };
 }

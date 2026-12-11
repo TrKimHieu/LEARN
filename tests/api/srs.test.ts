@@ -1,10 +1,23 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { addCard, assertLocal, createDeck, http, registerUser, ZERO_UUID, type TestUser } from './helpers';
+import {
+  addCard,
+  assertLocal,
+  createDeck,
+  http,
+  registerUser,
+  ZERO_UUID,
+  type TestUser,
+} from './helpers';
 
 beforeAll(assertLocal);
 
 const now = () => new Date().toISOString();
-const review = (token: string, cardId: string, grade: string, extra: { reviewedAt?: string; key?: string } = {}) =>
+const review = (
+  token: string,
+  cardId: string,
+  grade: string,
+  extra: { reviewedAt?: string; key?: string } = {},
+) =>
   http('POST', `/cards/${cardId}/review`, {
     token,
     body: { grade, reviewedAt: extra.reviewedAt ?? now() },
@@ -23,12 +36,20 @@ describe('Ôn thẻ theo lịch SM-2', () => {
     const c = await addCard(user.token, deckId);
     const r = await review(user.token, c.id, 'GOOD');
     expect(r.status).toBe(201);
-    expect(r.body).toMatchObject({ cardId: c.id, repetitions: 1, intervalDays: 1, easeFactor: 2.5, applied: true });
+    expect(r.body).toMatchObject({
+      cardId: c.id,
+      repetitions: 1,
+      intervalDays: 1,
+      easeFactor: 2.5,
+      applied: true,
+    });
   });
   it('TC-SRS-02 chấm GOOD lần hai: giãn cách 6 ngày', async () => {
     const c = await addCard(user.token, deckId);
     await review(user.token, c.id, 'GOOD');
-    const r = await review(user.token, c.id, 'GOOD', { reviewedAt: new Date(Date.now() + 1000).toISOString() });
+    const r = await review(user.token, c.id, 'GOOD', {
+      reviewedAt: new Date(Date.now() + 1000).toISOString(),
+    });
     expect(r.body).toMatchObject({ repetitions: 2, intervalDays: 6 });
   });
   it('TC-SRS-03 chấm AGAIN (chưa thuộc): về 0 lần lặp, giãn cách 1 ngày, ease giảm', async () => {
@@ -57,7 +78,10 @@ describe('Ôn thẻ theo lịch SM-2', () => {
   it('TC-SRS-06 dùng lại Idempotency-Key cho lượt chấm khác bị từ chối 409', async () => {
     const c = await addCard(user.token, deckId);
     await review(user.token, c.id, 'GOOD', { key: 'srs-key-0002' });
-    const r = await review(user.token, c.id, 'AGAIN', { reviewedAt: new Date(Date.now() + 2000).toISOString(), key: 'srs-key-0002' });
+    const r = await review(user.token, c.id, 'AGAIN', {
+      reviewedAt: new Date(Date.now() + 2000).toISOString(),
+      key: 'srs-key-0002',
+    });
     expect(r.status).toBe(409);
     expect(r.body.meta.reason).toBe('IDEMPOTENCY_KEY_REUSED');
   });
@@ -73,7 +97,10 @@ describe('Ôn thẻ theo lịch SM-2', () => {
   });
   it('TC-SRS-09 thiếu reviewedAt trả 400', async () => {
     const c = await addCard(user.token, deckId);
-    const r = await http('POST', `/cards/${c.id}/review`, { token: user.token, body: { grade: 'GOOD' } });
+    const r = await http('POST', `/cards/${c.id}/review`, {
+      token: user.token,
+      body: { grade: 'GOOD' },
+    });
     expect(r.status).toBe(400);
   });
   it('TC-SRS-10 lượt chấm cũ hơn lượt đã áp dụng chỉ lưu lịch sử (applied=false), không đổi lịch', async () => {
@@ -98,11 +125,18 @@ describe('Ôn thẻ theo lịch SM-2', () => {
     await addCard(u.token, d.id, 'Hỏi', 'Đáp');
     const r = await http('GET', '/reviews/queue', { token: u.token });
     expect(r.status).toBe(200);
-    expect(r.body.items[0]).toMatchObject({ kind: 'flashcard', front: 'Hỏi', deckTitle: 'Hàng đợi' });
+    expect(r.body.items[0]).toMatchObject({
+      kind: 'flashcard',
+      front: 'Hỏi',
+      deckTitle: 'Hàng đợi',
+    });
     expect(r.body.dueCount).toBe(1);
   });
   it('TC-SRS-13 chấm câu hỏi bài tập không tồn tại trả 404', async () => {
-    const r = await http('POST', `/reviews/${ZERO_UUID}`, { token: user.token, body: { grade: 'GOOD', reviewedAt: now() } });
+    const r = await http('POST', `/reviews/${ZERO_UUID}`, {
+      token: user.token,
+      body: { grade: 'GOOD', reviewedAt: now() },
+    });
     expect(r.status).toBe(404);
   });
 });

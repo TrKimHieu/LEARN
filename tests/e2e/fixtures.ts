@@ -1,6 +1,15 @@
 import { expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { addCard, assertLocal, courseWithLessons, createDeck, http, registerUser, resetThrottle, type TestUser } from '../api/helpers';
+import {
+  addCard,
+  assertLocal,
+  courseWithLessons,
+  createDeck,
+  http,
+  registerUser,
+  resetThrottle,
+  type TestUser,
+} from '../api/helpers';
 
 export { assertLocal };
 export const SHOTS = 'docs/testing/e2e-anh';

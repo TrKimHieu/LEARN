@@ -1,5 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { assertLocal, createCourse, http, registerUser, uuid, ZERO_UUID, type TestUser } from './helpers';
+import {
+  assertLocal,
+  createCourse,
+  http,
+  registerUser,
+  uuid,
+  ZERO_UUID,
+  type TestUser,
+} from './helpers';
 
 beforeAll(assertLocal);
 
@@ -10,7 +18,10 @@ describe('Khóa học', () => {
   });
 
   it('TC-COURSE-01 tạo khóa học trả 201, trạng thái DRAFT, ngôn ngữ mặc định vi', async () => {
-    const r = await http('POST', '/courses', { token: user.token, body: { title: 'Cơ sở dữ liệu' } });
+    const r = await http('POST', '/courses', {
+      token: user.token,
+      body: { title: 'Cơ sở dữ liệu' },
+    });
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ title: 'Cơ sở dữ liệu', status: 'DRAFT', language: 'vi' });
     expect(r.body.stats).toMatchObject({ completedLessons: 0, totalLessons: 0 });
@@ -43,7 +54,10 @@ describe('Khóa học', () => {
   it('TC-COURSE-07 cập nhật tiêu đề và mô tả', async () => {
     const user = await registerUser('c07');
     const c = await createCourse(user.token, 'Tên cũ');
-    const r = await http('PATCH', `/courses/${c.id}`, { token: user.token, body: { title: 'Tên mới', description: 'Mô tả mới' } });
+    const r = await http('PATCH', `/courses/${c.id}`, {
+      token: user.token,
+      body: { title: 'Tên mới', description: 'Mô tả mới' },
+    });
     expect(r.status).toBe(200);
     const g = await http('GET', `/courses/${c.id}`, { token: user.token });
     expect(g.body).toMatchObject({ title: 'Tên mới', description: 'Mô tả mới' });
@@ -51,21 +65,35 @@ describe('Khóa học', () => {
   it('TC-COURSE-08 chuyển trạng thái khóa học sang ARCHIVED', async () => {
     const user = await registerUser('c08');
     const c = await createCourse(user.token, 'Lưu trữ');
-    const r = await http('PATCH', `/courses/${c.id}`, { token: user.token, body: { status: 'ARCHIVED' } });
+    const r = await http('PATCH', `/courses/${c.id}`, {
+      token: user.token,
+      body: { status: 'ARCHIVED' },
+    });
     expect(r.status).toBe(200);
-    expect((await http('GET', `/courses/${c.id}`, { token: user.token })).body.status).toBe('ARCHIVED');
+    expect((await http('GET', `/courses/${c.id}`, { token: user.token })).body.status).toBe(
+      'ARCHIVED',
+    );
   });
   it('TC-COURSE-09 trạng thái không hợp lệ trả 400', async () => {
     const user = await registerUser('c09');
     const c = await createCourse(user.token, 'Sai trạng thái');
-    expect((await http('PATCH', `/courses/${c.id}`, { token: user.token, body: { status: 'DELETED' } })).status).toBe(400);
+    expect(
+      (await http('PATCH', `/courses/${c.id}`, { token: user.token, body: { status: 'DELETED' } }))
+        .status,
+    ).toBe(400);
   });
   it('TC-COURSE-10 tiêu đề dài hơn 200 ký tự trả 400', async () => {
-    const r = await http('POST', '/courses', { token: user.token, body: { title: 'x'.repeat(201) } });
+    const r = await http('POST', '/courses', {
+      token: user.token,
+      body: { title: 'x'.repeat(201) },
+    });
     expect(r.status).toBe(400);
   });
   it('TC-COURSE-11 trường lạ trong thân yêu cầu bị từ chối', async () => {
-    const r = await http('POST', '/courses', { token: user.token, body: { title: 'Hợp lệ', ownerId: uuid() } });
+    const r = await http('POST', '/courses', {
+      token: user.token,
+      body: { title: 'Hợp lệ', ownerId: uuid() },
+    });
     expect(r.status).toBe(400);
   });
   it('TC-COURSE-12 xóa khóa học rồi truy cập lại trả 404', async () => {
@@ -83,7 +111,11 @@ describe('Khóa học', () => {
     expect(r.body.courses.some((x: any) => x.id === c.id)).toBe(false);
   });
   it('TC-COURSE-14 thiếu token trả 401 ở mọi endpoint khóa học', async () => {
-    for (const [m, p] of [['GET', '/workspace'], ['POST', '/courses'], ['GET', `/courses/${ZERO_UUID}`]] as const) {
+    for (const [m, p] of [
+      ['GET', '/workspace'],
+      ['POST', '/courses'],
+      ['GET', `/courses/${ZERO_UUID}`],
+    ] as const) {
       expect((await http(m, p)).status, `${m} ${p}`).toBe(401);
     }
   });

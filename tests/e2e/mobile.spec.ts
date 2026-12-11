@@ -41,7 +41,9 @@ test.describe('Giao diện 390 px', () => {
     await expectFits(page);
     await expect(page.getByText('Pro', { exact: true }).first()).toBeVisible();
   });
-  test('TC-E2E-RESP-04 trang tổng quan: không tràn ngang, có thanh điều hướng dưới', async ({ page }) => {
+  test('TC-E2E-RESP-04 trang tổng quan: không tràn ngang, có thanh điều hướng dưới', async ({
+    page,
+  }) => {
     await page.goto('/dashboard');
     await expectFits(page);
     await expectBottomNav(page);
@@ -81,7 +83,9 @@ test.describe('Giao diện 390 px', () => {
     await expectFits(page);
     await expect(page.getByText('GET là gì?')).toBeVisible();
   });
-  test('TC-E2E-RESP-11 màn ôn thẻ vừa màn hình, lật thẻ và chấm được bằng nút', async ({ page }) => {
+  test('TC-E2E-RESP-11 màn ôn thẻ vừa màn hình, lật thẻ và chấm được bằng nút', async ({
+    page,
+  }) => {
     await page.goto(`/decks/${s.deckId}/review`);
     await expectFits(page);
     await expect(page.getByText('GET là gì?').first()).toBeVisible();
