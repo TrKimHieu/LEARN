@@ -9,3 +9,5 @@ node_modules/
 coverage/
 artifacts/
 .local/
+test-results/
+playwright-report/
