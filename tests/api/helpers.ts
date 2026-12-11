@@ -4,7 +4,18 @@ import { createHash, randomUUID } from 'node:crypto';
 export const BASE = process.env.TEST_BASE_URL || 'http://localhost:8080';
 export const API = `${BASE}/api/v1`;
 export const PASSWORD = 'Passw0rd!test';
-const REDIS_CONTAINER = process.env.REDIS_CONTAINER || 'learn-fullsuite-redis-1';
+/** Container Redis: lấy từ REDIS_CONTAINER, nếu không thì hỏi docker compose ở thư mục chạy test. */
+function redisContainer(): string {
+  if (process.env.REDIS_CONTAINER) return process.env.REDIS_CONTAINER;
+  const id = execFileSync('docker', ['compose', 'ps', '-q', 'redis'], { encoding: 'utf8' })
+    .split(/\r?\n/)[0]
+    ?.trim();
+  if (!id)
+    throw new Error(
+      'Không tìm thấy container redis; chạy test ở thư mục có docker-compose.yml hoặc đặt REDIS_CONTAINER.',
+    );
+  return id;
+}
 
 /** Chốt chặn an toàn: test ghi dữ liệu chỉ chạy trên máy cục bộ, trừ khi đặt ALLOW_REMOTE=1. */
 export function assertLocal(): void {
@@ -58,7 +69,7 @@ export async function http<T = any>(
 export function resetThrottle(): void {
   assertLocal();
   const script = "for _,k in ipairs(redis.call('keys','rl:*')) do redis.call('del',k) end return 1";
-  execFileSync('docker', ['exec', REDIS_CONTAINER, 'redis-cli', 'eval', script, '0'], {
+  execFileSync('docker', ['exec', redisContainer(), 'redis-cli', 'eval', script, '0'], {
     stdio: 'ignore',
   });
 }
