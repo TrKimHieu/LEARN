@@ -23,6 +23,7 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:int": "vitest run --config vitest.int.config.ts",
+    "test:api": "vitest run --config vitest.api.config.ts",
     "db:generate": "npm run db:generate -w packages/db",
     "db:migrate": "npm run db:migrate -w packages/db",
     "db:deploy": "npm run db:deploy -w packages/db",
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.10.0",
     "concurrently": "^9.1.0",
     "eslint": "^9.17.0",
