@@ -137,7 +137,6 @@ export function QuestionCard({
     const steps = stepsOf(question);
     if (question.type === 'ORDERING' && !value && steps)
       onChange({ type: 'ORDERING', questionId: question.id, order: steps });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ một lần khi câu hiện ra
   }, [question.id]);
   return (
     <Card
