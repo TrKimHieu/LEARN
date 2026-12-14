@@ -2,7 +2,17 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
-  Button, Card, EmptyState, ErrorState, Field, InlineError, LoadingState, PageHeader, Screen, SectionTitle, Txt,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Field,
+  InlineError,
+  LoadingState,
+  PageHeader,
+  Screen,
+  SectionTitle,
+  Txt,
 } from '@/components/ui';
 import { CourseChips } from '@/features/flashcards/components/course-chips';
 import { CARD_LIMITS } from '@/features/flashcards/card-limits';
@@ -35,7 +45,11 @@ export default function DecksScreen() {
   }
 
   return (
-    <Screen width="reading" topInset onRefresh={() => Promise.all([decks.refetch(), due.refetch()])}>
+    <Screen
+      width="reading"
+      topInset
+      onRefresh={() => Promise.all([decks.refetch(), due.refetch()])}
+    >
       <PageHeader title="Thẻ" description="Bộ thẻ bạn tự tạo, ôn theo lịch nhắc lại." />
 
       {(due.data ?? 0) > 0 && (
@@ -49,14 +63,30 @@ export default function DecksScreen() {
 
       <Card>
         <View style={{ gap: space.md }}>
-          <Field label="Tên bộ thẻ" value={name} onChangeText={setName} maxLength={CARD_LIMITS.title} error={formError ?? undefined} />
+          <Field
+            label="Tên bộ thẻ"
+            value={name}
+            onChangeText={setName}
+            maxLength={CARD_LIMITS.title}
+            error={formError ?? undefined}
+          />
           <CourseChips value={courseId} onChange={setCourseId} />
-          <Button label="Tạo bộ thẻ" icon="plus" loading={create.isPending} onPress={() => void onCreate()} />
+          <Button
+            label="Tạo bộ thẻ"
+            icon="plus"
+            loading={create.isPending}
+            onPress={() => void onCreate()}
+          />
         </View>
       </Card>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button label="Sinh thẻ bằng AI" variant="secondary" icon="sparkles" onPress={() => router.push(routes.generateCards)} />
+        <Button
+          label="Sinh thẻ bằng AI"
+          variant="secondary"
+          icon="sparkles"
+          onPress={() => router.push(routes.generateCards)}
+        />
         <Button label="Thẻ nháp" variant="secondary" onPress={() => router.push(routes.drafts())} />
       </View>
 
@@ -64,7 +94,11 @@ export default function DecksScreen() {
       {decks.isLoading ? (
         <LoadingState rows={3} height={72} label="Đang tải bộ thẻ" />
       ) : decks.error ? (
-        <ErrorState title="Không tải được danh sách bộ thẻ" description={errorText(decks.error, 'Vui lòng thử lại.')} onRetry={() => decks.refetch()} />
+        <ErrorState
+          title="Không tải được danh sách bộ thẻ"
+          description={errorText(decks.error, 'Vui lòng thử lại.')}
+          onRetry={() => decks.refetch()}
+        />
       ) : !decks.data?.decks.length ? (
         <EmptyState title="Chưa có bộ thẻ nào" description="Tạo bộ thẻ đầu tiên ở trên." />
       ) : (
@@ -77,16 +111,23 @@ export default function DecksScreen() {
           >
             <Card>
               <View style={{ gap: space.xs }}>
-                <Txt variant="bodyStrong" numberOfLines={2}>{d.title}</Txt>
+                <Txt variant="bodyStrong" numberOfLines={2}>
+                  {d.title}
+                </Txt>
                 <Txt variant="caption" tone="subtle">
-                  {cardCountLabel(d.cardCount)} · {deckStats(d).map((x) => `${x.label} ${x.value}`).join(' · ')}
+                  {cardCountLabel(d.cardCount)} ·{' '}
+                  {deckStats(d)
+                    .map((x) => `${x.label} ${x.value}`)
+                    .join(' · ')}
                 </Txt>
               </View>
             </Card>
           </Pressable>
         ))
       )}
-      {create.isError && !formError && <InlineError>{errorText(create.error, 'Không tạo được bộ thẻ.')}</InlineError>}
+      {create.isError && !formError && (
+        <InlineError>{errorText(create.error, 'Không tạo được bộ thẻ.')}</InlineError>
+      )}
     </Screen>
   );
 }

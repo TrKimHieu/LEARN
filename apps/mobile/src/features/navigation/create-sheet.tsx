@@ -22,15 +22,40 @@ export function CreateSheet({ open, onClose }: { open: boolean; onClose: () => v
     router.push(href);
   };
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent supportedOrientations={['portrait', 'landscape']}>
-      <Pressable style={[styles.backdrop, { backgroundColor: p.overlay }]} onPress={onClose} accessibilityLabel="Đóng" />
+    <Modal
+      visible={open}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+      supportedOrientations={['portrait', 'landscape']}
+    >
+      <Pressable
+        style={[styles.backdrop, { backgroundColor: p.overlay }]}
+        onPress={onClose}
+        accessibilityLabel="Đóng"
+      />
       <View
         accessibilityViewIsModal
-        style={[styles.sheet, { backgroundColor: p.panel, borderColor: p.line, paddingBottom: insets.bottom + space.lg }]}
+        style={[
+          styles.sheet,
+          {
+            backgroundColor: p.panel,
+            borderColor: p.line,
+            paddingBottom: insets.bottom + space.lg,
+          },
+        ]}
       >
         <Txt variant="heading">Tạo</Txt>
         {ITEMS.map((it) => (
-          <Button key={it.label} label={it.label} icon={it.icon} variant="secondary" fullWidth onPress={() => go(it.href)} />
+          <Button
+            key={it.label}
+            label={it.label}
+            icon={it.icon}
+            variant="secondary"
+            fullWidth
+            onPress={() => go(it.href)}
+          />
         ))}
         <Button label="Huỷ" variant="ghost" fullWidth onPress={onClose} />
       </View>

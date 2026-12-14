@@ -29,7 +29,15 @@ export default function CoursesScreen() {
             ? `${count} khóa học. Mỗi khóa gom tài liệu nguồn và lộ trình bài học sinh từ đó.`
             : 'Mỗi khóa gom tài liệu nguồn và lộ trình bài học sinh từ đó.'
         }
-        action={<Button label="Tạo" icon="plus" size="sm" onPress={() => router.push(routes.newCourse)} accessibilityLabel="Tạo khóa học" />}
+        action={
+          <Button
+            label="Tạo"
+            icon="plus"
+            size="sm"
+            onPress={() => router.push(routes.newCourse)}
+            accessibilityLabel="Tạo khóa học"
+          />
+        }
       />
 
       {isLoading && <LoadingState rows={3} height={220} label="Đang tải khóa học" />}
@@ -47,7 +55,11 @@ export default function CoursesScreen() {
         <EmptyState
           title="Chưa có khóa học nào"
           description="Tạo khóa học đầu tiên và tải tài liệu lên để AI sinh bài học cho bạn."
-          action={{ label: 'Tạo khóa học đầu tiên', icon: 'plus', onPress: () => router.push(routes.newCourse) }}
+          action={{
+            label: 'Tạo khóa học đầu tiên',
+            icon: 'plus',
+            onPress: () => router.push(routes.newCourse),
+          }}
         />
       )}
 
