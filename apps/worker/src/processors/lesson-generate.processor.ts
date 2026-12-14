@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { Queue } from 'bullmq';
 import { z } from 'zod';
 import { prisma, newId, Prisma } from '@learn/db';
@@ -397,10 +398,26 @@ export class LessonGenerateProcessor {
     //
     // Nay: dựng toàn bộ dòng trong bộ nhớ trước (id sinh sẵn nên biết khoá ngoại mà không
     // cần INSERT … RETURNING), rồi 4 lệnh `createMany` theo đúng thứ tự phụ thuộc.
+    // E4: câu đã có trong khoá (chương khác, lần sinh trước) thì bỏ.
+    const candidateHashes = succeeded.flatMap((r) =>
+      r.lesson.exercises.flatMap((e) => e.questions.map(questionContentHash)),
+    );
+    const existingHashes = new Set(
+      (
+        await prisma.question.findMany({
+          where: {
+            contentHash: { in: candidateHashes },
+            exercise: { lesson: { courseId, deletedAt: null } },
+          },
+          select: { contentHash: true },
+        })
+      ).map((q) => q.contentHash as string),
+    );
     const rows = buildLessonRows(succeeded, {
       courseId,
       aiJobId,
       startIndex: await nextOrderIndex(courseId),
+      existingHashes,
     });
 
     const lessonIds = rows.lessons.map((l) => l.id);
@@ -735,15 +752,54 @@ interface BuiltRows {
   options: Prisma.AnswerOptionCreateManyInput[];
 }
 
+type QuestionOut = LessonOutputT['exercises'][number]['questions'][number];
+
+/** Hash đề chuẩn hoá + đáp án (E4): cùng câu hỏi dù khác hoa thường/khoảng trắng thì trùng hash. */
+export function questionContentHash(q: QuestionOut): string {
+  const norm = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').trim();
+  return createHash('sha256')
+    .update(norm(q.prompt) + '|' + JSON.stringify(correctAnswerOf(q)))
+    .digest('hex');
+}
+
+/** Xáo Fisher–Yates; mảng ≥2 phần tử không bao giờ giữ nguyên thứ tự (không lộ đáp án). */
+function shuffled<T>(items: readonly T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j] as T, out[i] as T];
+  }
+  if (out.length > 1 && out.every((x, i) => x === items[i])) out.push(out.shift() as T);
+  return out;
+}
+
+/** Phần công khai gửi client cho dạng mới (contracts `questionPayloadSchema`). */
+function payloadOf(q: QuestionOut): Prisma.InputJsonValue | undefined {
+  switch (q.type) {
+    case 'MATCHING':
+      return { left: q.pairs.map((p) => p.left), right: shuffled(q.pairs.map((p) => p.right)) };
+    case 'ORDERING':
+      return { steps: shuffled(q.steps) };
+    case 'FILL_BLANK':
+      return { bank: shuffled([q.answer, ...q.distractors]) };
+    default:
+      return undefined;
+  }
+}
+
 /**
  * Chuyển kết quả LLM đã hợp lệ thành 4 mảng dòng sẵn sàng `createMany`.
  * Hàm thuần — unit-test được mà không cần DB.
+ *
+ * Câu trùng hash với khoá học (`existingHashes`) hoặc với câu trước trong batch bị bỏ (E4); bài tập
+ * hết câu thì bỏ. Riêng bài mà mọi câu đều trùng thì giữ nguyên, để bài nào cũng có bài tập.
  */
 export function buildLessonRows(
   succeeded: Array<{ lesson: LessonOutputT; confidence: 'HIGH' | 'LOW' }>,
-  ctx: { courseId: string; aiJobId: string; startIndex: number },
+  ctx: { courseId: string; aiJobId: string; startIndex: number; existingHashes?: Set<string> },
 ): BuiltRows {
   const rows: BuiltRows = { lessons: [], exercises: [], questions: [], options: [] };
+  const seen = new Set(ctx.existingHashes);
 
   succeeded.forEach(({ lesson, confidence }, i) => {
     const lessonId = newId();
@@ -761,18 +817,32 @@ export function buildLessonRows(
       status: 'DRAFT',
     });
 
+    const hashed = lesson.exercises.map((ex) =>
+      ex.questions.map((q) => ({ q, hash: questionContentHash(q) })),
+    );
+    const local = new Set(seen);
+    const kept = hashed.map((qs) =>
+      qs.filter(({ hash }) => (local.has(hash) ? false : (local.add(hash), true))),
+    );
+    const useKept = kept.some((qs) => qs.length > 0);
+    const chosen = useKept ? kept : hashed;
+    for (const { hash } of chosen.flat()) seen.add(hash);
+
+    let exerciseIndex = 0;
     lesson.exercises.forEach((ex, ei) => {
+      const questions = chosen[ei] ?? [];
+      if (questions.length === 0) return;
       const exerciseId = newId();
       rows.exercises.push({
         id: exerciseId,
         lessonId,
-        orderIndex: ei,
+        orderIndex: exerciseIndex++,
         title: ex.title,
         instruction: ex.instruction,
         difficulty: ex.difficulty,
       });
 
-      ex.questions.forEach((q, qi) => {
+      questions.forEach(({ q, hash }, qi) => {
         const questionId = newId();
         rows.questions.push({
           id: questionId,
@@ -782,6 +852,8 @@ export function buildLessonRows(
           prompt: q.prompt,
           explanation: q.explanation,
           correctAnswer: correctAnswerOf(q) as never,
+          payload: payloadOf(q),
+          contentHash: hash,
           sourceChunkId: q.sourceChunkId,
         });
 
@@ -809,9 +881,7 @@ export function buildLessonRows(
  * `AnswerOption.isCorrect` (không dùng `correctAnswer`); TRUE_FALSE cần `value`;
  * SHORT_ANSWER/FILL_BLANK cần `acceptable` (mảng đáp án chấp nhận được).
  */
-function correctAnswerOf(
-  q: LessonOutputT['exercises'][number]['questions'][number],
-): Record<string, unknown> {
+function correctAnswerOf(q: QuestionOut): Record<string, unknown> {
   switch (q.type) {
     case 'MULTIPLE_CHOICE':
       return { correctIndex: q.options.findIndex((o) => o.isCorrect) };
@@ -819,6 +889,10 @@ function correctAnswerOf(
       return { value: q.answer };
     case 'SHORT_ANSWER':
       return { acceptable: [q.modelAnswer] };
+    case 'MATCHING':
+      return { pairs: q.pairs };
+    case 'ORDERING':
+      return { order: q.steps };
     default:
       return { acceptable: [q.answer] };
   }
