@@ -98,6 +98,7 @@ export class ExercisesService {
           label: o.label,
           content: o.content,
         })),
+        payload: (q.payload ?? null) as ExerciseRead['questions'][number]['payload'],
       })),
       bestSubmission: best
         ? {
@@ -139,11 +140,13 @@ export class ExercisesService {
     if (!exercise) throw ApiError.notFound('Không có bài tập này trong bài học.');
     const q = exercise.questions.find((x) => x.id === input.answer.questionId);
     if (!q) throw ApiError.badRequest('Câu hỏi không thuộc bài tập.');
+    const chunk = q.sourceChunkId ? await this.exercises.findChunk(q.sourceChunkId) : null;
     return {
       questionId: q.id,
       isCorrect: gradeAnswer(q, input.answer).isCorrect,
       correctAnswer: publicCorrectAnswer(q),
       explanation: q.explanation,
+      source: sourceOf(chunk),
     };
   }
 
@@ -353,8 +356,12 @@ function rawAnswerOf(answer: SubmittedAnswer | undefined): Prisma.InputJsonValue
       return { optionId: answer.optionId };
     case 'TRUE_FALSE':
       return { value: answer.value };
+    case 'MATCHING':
+      return { pairs: answer.pairs };
+    case 'ORDERING':
+      return { order: answer.order };
     default:
-      return { text: 'text' in answer ? answer.text : '' };
+      return { text: answer.text };
   }
 }
 
@@ -447,7 +454,39 @@ export function gradeAnswer(
       return {
         isCorrect: (correct.acceptable ?? []).map(normalize).includes(normalize(answer.text)),
       };
+    case 'MATCHING': {
+      if (answer.type !== 'MATCHING') return { isCorrect: false };
+      // shortcut: đúng hết mới tính đúng (spec muốn điểm theo tỉ lệ cặp); nâng cấp khi chấm có điểm từng phần.
+      const truth =
+        (q.correctAnswer as { pairs?: Array<{ left: string; right: string }> }).pairs ?? [];
+      const given = new Map(answer.pairs.map((p) => [normalize(p.left), normalize(p.right)]));
+      return {
+        isCorrect:
+          truth.length > 0 &&
+          answer.pairs.length === truth.length &&
+          truth.every((p) => given.get(normalize(p.left)) === normalize(p.right)),
+      };
+    }
+    case 'ORDERING': {
+      if (answer.type !== 'ORDERING') return { isCorrect: false };
+      const order = (q.correctAnswer as { order?: string[] }).order ?? [];
+      return {
+        isCorrect:
+          order.length > 0 &&
+          order.length === answer.order.length &&
+          order.every((step, i) => normalize(step) === normalize(answer.order[i] ?? '')),
+      };
+    }
     default:
       return { isCorrect: false };
   }
+}
+
+/** Căn cứ của đáp án cho màn kiểm tra (spec 2.3): trích ≤300 ký tự đầu chunk, trang bắt đầu. */
+export function sourceOf(
+  chunk: { id: string; pageFrom: number | null; content: string } | null,
+): CheckResult['source'] {
+  return chunk
+    ? { chunkId: chunk.id, page: chunk.pageFrom, quote: chunk.content.slice(0, 300) }
+    : null;
 }

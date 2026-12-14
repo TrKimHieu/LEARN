@@ -24,6 +24,14 @@ export class ExerciseRepository {
     });
   }
 
+  /** Chunk nguồn của câu hỏi — chỉ phần cần cho `source` khi kiểm tra. */
+  findChunk(id: string, db: Db = this.prisma.client) {
+    return db.documentChunk.findUnique({
+      where: { id },
+      select: { id: true, pageFrom: true, content: true },
+    });
+  }
+
   /** Mọi bài tập của một bài học — tổng quan cho điều hướng và luật hoàn thành bài học. */
   listForLesson(lessonId: string, db: Db = this.prisma.client) {
     return db.exercise.findMany({

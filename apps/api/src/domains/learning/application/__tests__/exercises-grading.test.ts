@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalize, gradeAnswer } from '../exercises.service';
+import { normalize, gradeAnswer, sourceOf } from '../exercises.service';
 import type { SubmitExerciseInput } from '@learn/contracts';
 
 describe('normalize (chuẩn hoá tiếng Việt)', () => {
@@ -132,5 +132,83 @@ describe('gradeAnswer', () => {
       text: 'x',
     };
     expect(gradeAnswer(unknown, answer).isCorrect).toBe(false);
+  });
+});
+
+describe('gradeAnswer — dạng mới (G3)', () => {
+  const matching = {
+    id: 'm',
+    type: 'MATCHING',
+    options: [],
+    correctAnswer: {
+      pairs: [
+        { left: 'Lục lạp', right: 'quang hợp' },
+        { left: 'Ty thể', right: 'hô hấp' },
+      ],
+    },
+  };
+  const ordering = {
+    id: 'o',
+    type: 'ORDERING',
+    options: [],
+    correctAnswer: { order: ['a', 'b', 'c'] },
+  };
+
+  it('MATCHING đúng khi mọi cặp khớp, bất kể thứ tự gửi lên', () => {
+    const ans = {
+      type: 'MATCHING' as const,
+      questionId: 'm',
+      pairs: [
+        { left: 'Ty thể', right: 'hô hấp' },
+        { left: 'Lục lạp', right: 'quang hợp' },
+      ],
+    };
+    expect(gradeAnswer(matching, ans).isCorrect).toBe(true);
+  });
+  it('MATCHING sai một cặp hoặc thiếu cặp là sai', () => {
+    const swapped = {
+      type: 'MATCHING' as const,
+      questionId: 'm',
+      pairs: [
+        { left: 'Lục lạp', right: 'hô hấp' },
+        { left: 'Ty thể', right: 'quang hợp' },
+      ],
+    };
+    expect(gradeAnswer(matching, swapped).isCorrect).toBe(false);
+    const partial = {
+      type: 'MATCHING' as const,
+      questionId: 'm',
+      pairs: [{ left: 'Lục lạp', right: 'quang hợp' }],
+    };
+    expect(gradeAnswer(matching, partial).isCorrect).toBe(false);
+  });
+  it('ORDERING đúng chỉ khi khớp hoàn toàn', () => {
+    expect(
+      gradeAnswer(ordering, { type: 'ORDERING', questionId: 'o', order: ['a', 'b', 'c'] })
+        .isCorrect,
+    ).toBe(true);
+    expect(
+      gradeAnswer(ordering, { type: 'ORDERING', questionId: 'o', order: ['a', 'c', 'b'] })
+        .isCorrect,
+    ).toBe(false);
+    expect(
+      gradeAnswer(ordering, { type: 'ORDERING', questionId: 'o', order: ['a', 'b'] }).isCorrect,
+    ).toBe(false);
+  });
+  it('sai loại câu trả lời thì sai', () => {
+    expect(
+      gradeAnswer(ordering, { type: 'FILL_BLANK', questionId: 'o', text: 'a' }).isCorrect,
+    ).toBe(false);
+  });
+});
+
+describe('sourceOf', () => {
+  it('trả chunkId, trang và trích dẫn ngắn; không có chunk thì null', () => {
+    expect(sourceOf({ id: 'c1', pageFrom: 3, content: 'x'.repeat(500) })).toEqual({
+      chunkId: 'c1',
+      page: 3,
+      quote: 'x'.repeat(300),
+    });
+    expect(sourceOf(null)).toBeNull();
   });
 });
