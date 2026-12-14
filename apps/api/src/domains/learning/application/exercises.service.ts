@@ -8,6 +8,7 @@ import type {
   SubmitExerciseInput,
   SubmissionResult,
 } from '@learn/contracts';
+import { recordAnswers, recordMastery } from '../../../core/srs/memory-store';
 import { ApiError } from '../../../core/exceptions/errors';
 import { PrismaService } from '../../../infra/services';
 import { ExerciseRepository } from '../infrastructure/repositories/exercise.repository';
@@ -313,6 +314,18 @@ export class ExercisesService {
             percent: args.percent,
             lessonComplete,
           });
+
+          // Ghi nhớ (G4): lỗi sai theo từng câu đã trả lời, độ thành thạo theo điểm cả lượt.
+          const now = new Date();
+          await recordAnswers(
+            tx,
+            args.userId,
+            args.results
+              .filter((r) => args.answerByQuestion.has(r.questionId))
+              .map((r) => ({ questionId: r.questionId, isCorrect: r.isCorrect })),
+            now,
+          );
+          await recordMastery(tx, args.userId, args.lessonId, args.percent, now);
 
           // XP cho lần nộp đầu trong ngày của bài tập này (khoá duy nhất chặn lần sau).
           await this.xp.award(tx, {

@@ -13,6 +13,7 @@ import { REVIEW_QUEUE_LIMIT } from '@learn/contracts';
 import { FlashcardsService } from '../../flashcards/application/flashcards.service';
 import { ApiError } from '../../../core/exceptions/errors';
 import { PrismaService } from '../../../infra/services';
+import { recordAnswers } from '../../../core/srs/memory-store';
 import { idempotencyKeyReused, isIdempotencyKeyViolation } from '../../../core/srs/idempotency';
 import { ReviewRepository } from '../infrastructure/review.repository';
 import { reviewCard } from '../../../core/srs/review';
@@ -202,6 +203,13 @@ export class ReviewsService {
         });
         // Lượt chấm cũ hơn lần cuối không đổi lịch, cũng không cộng XP.
         if (outcome.applied) {
+          // "Quên" là sai, mức khác là đúng — kho lỗi sai (G4) đi theo.
+          await recordAnswers(
+            tx,
+            userId,
+            [{ questionId, isCorrect: input.grade !== 'AGAIN' }],
+            outcome.reviewedAt,
+          );
           await this.xp.award(tx, { userId, source: 'CARD_REVIEW', refId: questionId });
         }
         return result;
