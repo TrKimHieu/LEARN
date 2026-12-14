@@ -59,7 +59,8 @@ export default function SettingsScreen() {
 
       <View style={{ gap: 2 }}>
         <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
-          Ứng dụng {APP_VERSION} · Máy chủ {config.apiUrl}
+          {/* Người dùng production không cần biết địa chỉ máy chủ; dev/preview cần để biết đang trỏ đâu. */}
+          {config.environment === 'production' ? `Ứng dụng ${APP_VERSION}` : `Ứng dụng ${APP_VERSION} · Máy chủ ${config.apiUrl}`}
         </Txt>
         {/* Chỉ người phát triển cần biết schema lệch — app và máy chủ build từ hai commit khác nhau của `packages/contracts`. */}
         {__DEV__ && contractsDiffer && meta && (

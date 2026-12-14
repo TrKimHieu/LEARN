@@ -128,16 +128,16 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | iOS Universal Links | `app.config.js`, `apps/web/public/.well-known/` | Đã xong (cần APPLE_TEAM_ID) | `associatedDomains` + AASA; link `/courses/`, `/decks/`, `/share/` mở app |
 | Push credentials | EAS credentials | P1 | Push nhận được trên iOS + Android bản production |
 | Dọn dependency | `package.json` | Đã xong | `@expo/ngrok` chuyển sang `devDependencies`; `npx expo-doctor` sạch |
-| Ẩn URL máy chủ ở Settings | `src/app/settings.tsx` | P2 | Chỉ hiện ở `__DEV__` / preview |
+| Ẩn URL máy chủ ở Settings | `src/app/settings.tsx` | Đã xong | Chỉ hiện ở `__DEV__` / preview |
 
 ### Milestone 3 — Build, QA & Submission
 
 | Hạng mục | File/Thư mục | Ưu tiên | Definition of Done |
 | --- | --- | --- | --- |
 | Signing | EAS credentials | P0 | Android upload keystore do EAS quản lý + Play App Signing; iOS distribution cert + provisioning profile |
-| Submit config | `eas.json` (`submit.production`) | P0 | `ascAppId`, `appleTeamId`, Play service account JSON (ngoài repo), track `internal` |
-| Build production | `eas.json`, `.github/workflows/` | P0 | `eas build --profile production` ra `.aab` + `.ipa`; job CI production chạy lint/typecheck/test trước build |
-| Version strategy | `eas.json` (`appVersionSource`) | P1 | Build number tăng tự động, không trùng giữa máy dev và CI |
+| Submit config | `eas.json` (`submit.production`) | Đã xong (code; cần ASC App ID + Play key trong EAS) | `ascAppId`, `appleTeamId`, Play service account JSON (ngoài repo), track `internal` |
+| Build production | `eas.json`, `.github/workflows/` | Đã xong (`mobile-release.yml`) | `eas build --profile production` ra `.aab` + `.ipa`; job CI production chạy lint/typecheck/test trước build |
+| Version strategy | `eas.json` (`appVersionSource`) | Đã xong (`remote`) | Build number tăng tự động, không trùng giữa máy dev và CI |
 | QA thiết bị thật | Play Internal testing, TestFlight | P0 | ≥1 Android tầm trung + ≥1 iPhone; cài mới + nâng cấp; dark mode, chữ lớn, TalkBack/VoiceOver; 0 crash trong 3 ngày |
 | Tài khoản reviewer | Backend production seed | P0 | Tài khoản có sẵn khoá học/deck, ghi trong App Review Information và Play "App access" |
 | Metadata | ASC, Play Console | P0 | Screenshots (6.7", 6.5", iPad nếu `supportsTablet: true`; phone + 7"/10" Play), mô tả, keywords, category, content rating, support URL |
