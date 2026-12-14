@@ -165,19 +165,40 @@ export class MockLlmProvider implements LlmProvider {
       });
     }
     const language = prompt.includes('tiếng Anh') ? 'en' : 'vi';
+    // outline@3: mỗi heading cấp 1 là một chương (tối đa 8 bài), bí kíp trích [1].
+    const fallback = {
+      title: 'Bài học tổng quan',
+      description: 'Nội dung tổng quan.',
+      chunkIds: ['unknown'],
+    };
+    const units: Array<{
+      title: string;
+      guidebookMd: string;
+      concepts: unknown[];
+      nodes: typeof nodes;
+    }> = [];
+    for (const node of nodes.length > 0 ? nodes : [fallback]) {
+      const top = node.title.split(' > ')[0]!.trim();
+      const last = units.at(-1);
+      if (last && last.title === top.padEnd(3, '.') && last.nodes.length < 8) last.nodes.push(node);
+      else
+        units.push({
+          title: top.padEnd(3, '.'),
+          guidebookMd: `- Ý chính của chương "${top}" [1]`,
+          concepts: [
+            {
+              term: top,
+              definition: `Khái niệm chính của chương ${top}.`,
+              chunkId: node.chunkIds[0],
+            },
+          ],
+          nodes: [node],
+        });
+    }
     const outline = {
       courseTitle: 'Khóa học sinh tự động (mock)',
       language,
-      nodes:
-        nodes.length > 0
-          ? nodes
-          : [
-              {
-                title: 'Bài học tổng quan',
-                description: 'Nội dung tổng quan.',
-                chunkIds: ['unknown'],
-              },
-            ],
+      units: units.slice(0, 30),
     };
     return JSON.stringify(outline);
   }

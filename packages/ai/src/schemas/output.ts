@@ -71,6 +71,29 @@ export const OutlineOutput = z.object({
   nodes: z.array(OutlineNodeOutput).min(1).max(20),
 });
 
+/** outline@3 (G2): outline theo chương — mỗi chương có bí kíp, khái niệm và kế hoạch bài. */
+export const ConceptOutput = z.object({
+  term: z.string().min(1).max(120),
+  definition: z.string().min(5).max(600),
+  chunkId: z.string(),
+});
+
+export const UnitOutput = z.object({
+  title: z.string().min(3).max(200),
+  guidebookMd: z.string().min(10).max(4000),
+  concepts: z.array(ConceptOutput).max(15),
+  nodes: z.array(OutlineNodeOutput).min(1).max(8),
+});
+
+export const UnitOutlineOutput = z.object({
+  courseTitle: z.string().min(3).max(200),
+  language: z.enum(['vi', 'en']),
+  units: z.array(UnitOutput).min(1).max(30),
+});
+
+export type ConceptOutputT = z.infer<typeof ConceptOutput>;
+export type UnitOutputT = z.infer<typeof UnitOutput>;
+export type UnitOutlineOutputT = z.infer<typeof UnitOutlineOutput>;
 export type QuestionOutputT = z.infer<typeof QuestionOutput>;
 export type ExerciseOutputT = z.infer<typeof ExerciseOutput>;
 export type LessonOutputT = z.infer<typeof LessonOutput>;

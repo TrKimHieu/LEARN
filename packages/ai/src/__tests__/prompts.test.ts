@@ -79,7 +79,7 @@ describe('outlinePrompt — bao phủ tài liệu', () => {
     expect(p).toMatch(/BAO PHỦ/);
     expect(p).toContain('heading=HTTP > Phương thức');
     expect(p).toContain('heading=(không có)');
-    expect(OUTLINE_PROMPT_VERSION).toBe('outline@2');
+    expect(OUTLINE_PROMPT_VERSION).toBe('outline@3');
   });
 
   it('preview nhiều dòng vẫn nằm gọn trên một dòng của prompt', () => {
