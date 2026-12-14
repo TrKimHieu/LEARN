@@ -45,7 +45,7 @@ const SECTIONS: LegalSection[] = [
     title: 'Quyền của bạn và xóa tài khoản',
     items: [
       'Bạn xem và sửa thông tin tài khoản trong mục Cài đặt.',
-      'Bạn xóa tài khoản ngay trong ứng dụng: Cài đặt → Xóa tài khoản. Tài khoản bị khóa ngay, thông tin cá nhân (email, tên) bị xóa, mọi phiên đăng nhập và thiết bị nhận thông báo bị gỡ; khóa học, bộ thẻ và link chia sẻ của bạn bị gỡ, người được chia sẻ nhận thông báo.',
+      'Bạn xóa tài khoản trong ứng dụng hoặc trên web (/delete-account): Cài đặt → Xóa tài khoản. Tài khoản bị khóa ngay, thông tin cá nhân (email, tên) bị xóa, mọi phiên đăng nhập và thiết bị nhận thông báo bị gỡ; khóa học, bộ thẻ và link chia sẻ của bạn bị gỡ, người được chia sẻ nhận thông báo.',
     ],
   },
   {

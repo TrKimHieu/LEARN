@@ -8,6 +8,7 @@ import { Avatar } from '@/features/shell/user-menu';
 import { ThemeSegmented } from '@/components/shared/theme-toggle';
 import { ReminderSettings } from '@/features/flashcards/reminder-settings';
 import { ChangePasswordForm } from '@/features/auth/change-password-form';
+import { DeleteAccountForm } from '@/features/auth/delete-account-form';
 import { LeaderboardSettings } from '@/features/friends/leaderboard-settings';
 import { MOBILE_MORE_ITEMS } from '@/features/shell/nav';
 import { Badge, Button, Card, Icon, PageHeader } from '@/components/ui';
@@ -110,6 +111,7 @@ export default function SettingsPage() {
         <ReminderSettings />
         <LeaderboardSettings />
         <ChangePasswordForm />
+        <DeleteAccountForm />
       </div>
 
       <PlanRow />
