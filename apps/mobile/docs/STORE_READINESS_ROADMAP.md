@@ -122,12 +122,12 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | UGC: báo cáo + chặn | `src/features/friends`, `src/features/sharing`, `apps/api` | Đã xong | Report nội dung/người dùng, block user, có quy trình xử lý ≤24h |
 | Quyết định Testing mode | `src/lib/testing-mode.ts`, `src/components/server-connection-screen.tsx` | Đã xong | Build production không có nút "Testing" (gate theo `appEnvironment`) hoặc được đổi tên/giải thích rõ là demo |
 | Pricing tuân thủ 3.1.1 | `src/app/pricing.tsx`, `src/features/pricing` | P0 | Không có nút/link mua ngoài app; hoặc tích hợp IAP/Play Billing |
-| Splash + notifications plugin | `app.json` | P0 | `expo-splash-screen`, `expo-notifications` khai trong `plugins`; prebuild sạch |
-| Purpose strings & permissions | `app.json` (`ios.infoPlist`, `android.permissions`/`blockedPermissions`) | P0 | Chỉ quyền thật sự dùng; mỗi quyền iOS có mô tả tiếng Việt + Anh |
-| Privacy manifest + Data safety | `app.json` (`ios.privacyManifests`) | P0 | Manifest khai required-reason APIs; form Data safety / App Privacy điền khớp |
-| iOS Universal Links | `app.config.js`, `apps/web/public/.well-known/` | P1 | `associatedDomains` + AASA; link `/courses/`, `/decks/`, `/share/` mở app |
+| Splash + notifications plugin | `app.json` | Đã xong (code) | `expo-splash-screen`, `expo-notifications` khai trong `plugins`; prebuild sạch |
+| Purpose strings & permissions | `app.json` (`ios.infoPlist`, `android.permissions`/`blockedPermissions`) | Đã xong (code) | Chỉ quyền thật sự dùng; mỗi quyền iOS có mô tả tiếng Việt + Anh |
+| Privacy manifest + Data safety | `app.json` (`ios.privacyManifests`) | Đã xong (code) | Manifest khai required-reason APIs; form Data safety / App Privacy điền khớp |
+| iOS Universal Links | `app.config.js`, `apps/web/public/.well-known/` | Đã xong (cần APPLE_TEAM_ID) | `associatedDomains` + AASA; link `/courses/`, `/decks/`, `/share/` mở app |
 | Push credentials | EAS credentials | P1 | Push nhận được trên iOS + Android bản production |
-| Dọn dependency | `package.json` | P1 | `@expo/ngrok` chuyển sang `devDependencies`; `npx expo-doctor` sạch |
+| Dọn dependency | `package.json` | Đã xong | `@expo/ngrok` chuyển sang `devDependencies`; `npx expo-doctor` sạch |
 | Ẩn URL máy chủ ở Settings | `src/app/settings.tsx` | P2 | Chỉ hiện ở `__DEV__` / preview |
 
 ### Milestone 3 — Build, QA & Submission
