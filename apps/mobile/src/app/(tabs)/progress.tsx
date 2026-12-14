@@ -36,7 +36,7 @@ export default function ProgressScreen() {
   return (
     <Screen topInset onRefresh={() => Promise.all([courses.refetch(), history.refetch()])}>
       <PageHeader
-        title="Tiến trình"
+        title="Tôi"
         description="Tiến độ theo từng khóa học và lịch sử các lần làm bài tập."
       />
 

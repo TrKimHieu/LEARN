@@ -34,7 +34,7 @@ import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
-/** Bạn học (T5-7): mã mời, lời mời, bảng XP tuần trong nhóm bạn. Mở từ tab Tiến trình. */
+/** Bạn học (T5-7): mã mời, lời mời, bảng XP tuần trong nhóm bạn. Mở từ tab Tôi. */
 export default function FriendsScreen() {
   const friends = useFriends();
   const board = useLeaderboard();

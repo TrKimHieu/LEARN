@@ -60,6 +60,8 @@ export function LessonNode({
                 borderWidth: look.border ? 2 : 0,
                 borderStyle: kind === 'cracked' ? 'dashed' : 'solid',
                 transform: [{ translateY: pressed && !reduced ? 0 : -EDGE }],
+                // Giảm chuyển động: không lún, nhưng vẫn có phản hồi khi bấm.
+                opacity: pressed && reduced ? 0.85 : 1,
               },
             ]}
           >
@@ -72,7 +74,7 @@ export function LessonNode({
                 name={kind === 'cracked' ? 'bolt' : kind === 'next' ? 'play' : 'star'}
                 size={26}
                 color={look.fg}
-                weight={kind === 'faded' ? 'regular' : 'fill'}
+                weight="fill"
               />
             )}
           </View>

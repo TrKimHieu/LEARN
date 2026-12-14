@@ -5,7 +5,7 @@ import { routes } from '@/lib/routes';
 import { space } from '@/theme/tokens';
 import { isFriendsUnavailable, useLeaderboard } from '../friends-api';
 
-/** Lối vào Bạn học ở tab Tiến trình (T5-7). Ẩn khi máy chủ chưa có tính năng này. */
+/** Lối vào Bạn học ở tab Tôi (T5-7). Ẩn khi máy chủ chưa có tính năng này. */
 export function FriendsEntry() {
   const board = useLeaderboard();
   if (isFriendsUnavailable(board.error)) return null;

@@ -46,7 +46,7 @@ export function UnitHeader({
             <Txt variant="heading" style={{ color: ready ? p.primaryFg : p.fg, flexShrink: 1 }}>
               {title}
             </Txt>
-            {mastered && <Icon name="star" size={18} color={p.primaryFg} weight="fill" />}
+            {mastered && ready && <Icon name="star" size={18} color={p.primaryFg} weight="fill" />}
           </View>
           {ready ? (
             <Txt variant="small" style={{ color: p.primaryFg }}>{`${done}/${total} bài`}</Txt>
