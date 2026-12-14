@@ -15,16 +15,18 @@ datasource db {
 // ─── Người dùng và phiên ────────────────────────────────────────────
 
 model User {
-  id              String    @id @default(uuid())
-  email           String    @unique
-  passwordHash    String
-  displayName     String
-  role            UserRole  @default(LEARNER)
-  locale          String    @default("vi")
-  emailVerifiedAt DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  deletedAt       DateTime?
+  id                String    @id @default(uuid())
+  email             String    @unique
+  passwordHash      String
+  displayName       String
+  role              UserRole  @default(LEARNER)
+  locale            String    @default("vi")
+  emailVerifiedAt   DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+  /// Admin khoá tài khoản sau báo cáo vi phạm: không đăng nhập/làm mới phiên được.
+  suspendedAt       DateTime?
   /// Mã mời kết bạn 8 ký tự; sinh khi người dùng mở màn Bạn học lần đầu.
   friendCode        String?   @unique
   /// Ẩn mình khỏi bảng xếp hạng của bạn bè (vẫn kết bạn được).
@@ -48,11 +50,14 @@ model User {
   usage               UsageCounter[]
   auditLogs           AuditLog[]
   xpEvents            XpEvent[]
-  friendsRequested    Friendship[] @relation("FriendRequester")
-  friendsReceived     Friendship[] @relation("FriendAddressee")
+  friendsRequested    Friendship[]         @relation("FriendRequester")
+  friendsReceived     Friendship[]         @relation("FriendAddressee")
   courseMemberships   CourseMember[]
   notifications       Notification[]
   pushTokens          PushToken[]
+  reportsFiled        ContentReport[]      @relation("ReportReporter")
+  blocking            UserBlock[]          @relation("Blocker")
+  blockedBy           UserBlock[]          @relation("Blocked")
 }
 
 enum UserRole {
@@ -93,15 +98,15 @@ model PasswordResetToken {
 // ─── Khóa học và tài liệu ───────────────────────────────────────────
 
 model Course {
-  id          String       @id @default(uuid())
-  ownerId     String
-  title       String
-  description String?
-  language    String       @default("vi")
-  status      CourseStatus @default(DRAFT)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  deletedAt   DateTime?
+  id            String       @id @default(uuid())
+  ownerId       String
+  title         String
+  description   String?
+  language      String       @default("vi")
+  status        CourseStatus @default(DRAFT)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  deletedAt     DateTime?
   /// Chủ đã gỡ khoá khỏi danh sách của mình (đóng băng): thành viên vẫn học, không ai sửa được.
   ownerHiddenAt DateTime?
 
@@ -774,4 +779,57 @@ model Friendship {
   @@unique([requesterId, addresseeId])
   @@index([addresseeId, status])
   @@index([requesterId, createdAt])
+}
+
+/// Báo cáo nội dung/người dùng vi phạm (Apple 1.2). Admin xử lý trong 24 giờ.
+model ContentReport {
+  id           String           @id @default(uuid())
+  reporterId   String
+  targetType   ReportTargetType
+  /// courseId hoặc userId tuỳ `targetType`.
+  targetId     String
+  reason       ReportReason
+  detail       String?
+  status       ReportStatus     @default(OPEN)
+  createdAt    DateTime         @default(now())
+  resolvedAt   DateTime?
+  resolvedById String?
+
+  reporter User @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([reporterId, targetType, targetId])
+}
+
+enum ReportTargetType {
+  COURSE
+  USER
+}
+
+enum ReportReason {
+  SPAM
+  INAPPROPRIATE
+  HARASSMENT
+  COPYRIGHT
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  DISMISSED
+  REMOVED
+}
+
+/// Người dùng chặn nhau: không kết bạn, không chia sẻ khoá học, không vào khoá của nhau.
+model UserBlock {
+  id        String   @id @default(uuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
 }

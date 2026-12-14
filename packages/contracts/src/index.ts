@@ -22,3 +22,4 @@ export * from './friends';
 export * from './sm2';
 export * from './sharing';
 export * from './notification';
+export * from './moderation';

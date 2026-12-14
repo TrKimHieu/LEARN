@@ -11,6 +11,7 @@ import { ApiError } from '../../../core/exceptions/errors';
 import { env } from '../../../environment';
 import { PrismaService } from '../../../infra/services';
 import { NotificationsService } from '../../notifications/application/notifications.service';
+import { blockedBetween } from '../../moderation/infrastructure/blocks.repository';
 import { writableCourseWhere } from '../infrastructure/repositories/course.repository';
 
 const NO_COURSE = 'Không tìm thấy khóa học.';
@@ -211,6 +212,8 @@ export class SharingService {
       (!isOwner && (link.revokedAt || course.ownerHiddenAt))
     )
       throw ApiError.notFound(LINK_INVALID);
+    if (!isOwner && (await blockedBetween(this.db, userId, course.ownerId)))
+      throw ApiError.notFound(LINK_INVALID);
     return {
       courseId: course.id,
       title: course.title,
@@ -232,6 +235,8 @@ export class SharingService {
       return { courseId: course.id, access: 'OWNER' };
     }
     if (link.revokedAt || course.ownerHiddenAt) throw ApiError.notFound(LINK_INVALID);
+    if (await blockedBetween(this.db, userId, course.ownerId))
+      throw ApiError.notFound(LINK_INVALID);
     await this.db.courseMember.createMany({
       data: [{ id: newId(), courseId: course.id, userId, source: 'LINK' }],
       skipDuplicates: true,

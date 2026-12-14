@@ -7,11 +7,11 @@ export class UserRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   findByEmail(email: string, db: Db = this.prisma.client) {
-    return db.user.findFirst({ where: { email, deletedAt: null } });
+    return db.user.findFirst({ where: { email, deletedAt: null, suspendedAt: null } });
   }
 
   findById(id: string, db: Db = this.prisma.client) {
-    return db.user.findFirst({ where: { id, deletedAt: null } });
+    return db.user.findFirst({ where: { id, deletedAt: null, suspendedAt: null } });
   }
 
   async create(

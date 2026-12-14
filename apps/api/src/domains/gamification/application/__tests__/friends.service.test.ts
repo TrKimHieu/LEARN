@@ -5,9 +5,11 @@ import { EMAIL_INVITE_MESSAGE } from '../friends-rules';
 function service(opts: {
   target: { id: string } | null;
   existing?: { status: string; requesterId: string };
+  blocked?: boolean;
 }) {
   const tx = {
     $executeRaw: vi.fn(async () => 1),
+    userBlock: { findFirst: vi.fn(async () => (opts.blocked ? { id: 'b1' } : null)) },
     friendship: {
       findFirst: vi.fn(async () => (opts.existing ? { id: 'f1', ...opts.existing } : null)),
       count: vi.fn(async () => 0),
@@ -55,5 +57,17 @@ describe('FriendsService.invite bằng email', () => {
   it('mời chính mình bằng mã thì báo lỗi', async () => {
     const { svc } = service({ target: { id: 'u1' } });
     await expect(svc.invite('u1', { code: 'ABCDEFGH' })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('đã chặn nhau thì mã mời coi như không tồn tại, email vẫn trả cùng một câu', async () => {
+    const byCode = service({ target: { id: 'u2' }, blocked: true });
+    await expect(byCode.svc.invite('u1', { code: 'ABCDEFGH' })).rejects.toMatchObject({
+      status: 404,
+    });
+    const byEmail = service({ target: { id: 'u2' }, blocked: true });
+    await expect(byEmail.svc.invite('u1', { email: 'x@example.com' })).resolves.toEqual({
+      message: EMAIL_INVITE_MESSAGE,
+    });
+    expect(byEmail.tx.friendship.create).not.toHaveBeenCalled();
   });
 });
