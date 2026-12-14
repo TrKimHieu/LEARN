@@ -7,6 +7,7 @@ import { AuditService, SecurityService } from '../../../core/security';
 import { MailService } from '../../../infra/mail/mail.service';
 import { PrismaService, RedisService } from '../../../infra/services';
 import { env } from '../../../environment';
+import { NotificationsService } from '../../notifications/application/notifications.service';
 import { UsageService } from '../../subscriptions/application/usage.service';
 import { SubscriptionRepository } from '../../subscriptions/infrastructure/repositories/subscription.repository';
 import { PlanRepository } from '../../subscriptions/infrastructure/repositories/plan.repository';
@@ -58,6 +59,7 @@ export class AuthService {
     private readonly mail: MailService,
     private readonly redis: RedisService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async register(input: RegisterInput, ip?: string) {
@@ -375,11 +377,42 @@ export class AuthService {
     if (!(await safeVerify(user.passwordHash, password))) {
       throw ApiError.unauthenticated('Mật khẩu không đúng.');
     }
-    await this.prisma.client.$transaction(async (tx) => {
+    // User chỉ soft delete nên cascade của DB không chạy: gỡ nội dung và quyền tường minh.
+    const pushIds = await this.prisma.client.$transaction(async (tx) => {
+      const now = new Date();
+      const owned = await tx.course.findMany({
+        where: { ownerId: userId, deletedAt: null },
+        select: { id: true, title: true, members: { select: { userId: true } } },
+      });
+      const notified: string[] = [];
+      for (const course of owned) {
+        const memberIds = course.members.map((m) => m.userId).filter((id) => id !== userId);
+        notified.push(
+          ...(await this.notifications.notify(tx, memberIds, 'COURSE_DELETED', {
+            courseId: course.id,
+            courseTitle: course.title,
+            actorName: user.displayName,
+          })),
+        );
+      }
+      const ownedIds = owned.map((c) => c.id);
+      await tx.course.updateMany({ where: { id: { in: ownedIds } }, data: { deletedAt: now } });
+      await tx.courseShareLink.updateMany({
+        where: { courseId: { in: ownedIds }, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      await tx.courseMember.deleteMany({
+        where: { OR: [{ courseId: { in: ownedIds } }, { userId }] },
+      });
+      await tx.deck.updateMany({ where: { userId, deletedAt: null }, data: { deletedAt: now } });
+      await tx.pushToken.deleteMany({ where: { userId } });
+      await tx.notification.deleteMany({ where: { userId } });
       await this.users.softDelete(userId, tx);
       await this.refreshTokens.revokeAllForUser(userId, tx);
       await this.passwordResets.invalidateAllForUser(userId, tx);
+      return notified;
     });
+    await this.notifications.enqueuePush(pushIds);
     await this.audit.log({
       actorId: userId,
       action: 'auth.account_deleted',

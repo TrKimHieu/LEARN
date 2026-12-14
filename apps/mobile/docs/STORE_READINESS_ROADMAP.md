@@ -26,7 +26,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Quên / đặt lại mật khẩu | `(auth)/forgot-password.tsx`, `reset-password.tsx` | [DONE] | Cần nghiệm thu mail thật trên staging |
 | Xác minh email | `src/app/verify-email.tsx` | [DONE] | |
 | Đổi mật khẩu | `src/app/settings-password.tsx` | [DONE] | |
-| Xoá tài khoản | `src/app/delete-account.tsx`, `apps/api/src/domains/auth/application/auth.service.ts` | [DONE] | Backend soft delete: ẩn email/tên, xoá hash mật khẩu, thu hồi refresh token, ghi audit. Khoá học/bộ thẻ vẫn còn trong DB |
+| Xoá tài khoản | `src/app/delete-account.tsx`, `apps/api/src/domains/auth/application/auth.service.ts` | [DONE] | Backend soft delete: ẩn email/tên, xoá hash mật khẩu, thu hồi refresh token, ghi audit. Đồng thời ẩn khoá học/bộ thẻ, thu hồi link chia sẻ, gỡ thành viên (báo `COURSE_DELETED`), xoá push token/thông báo (2026-12-14) |
 | Chỉnh sửa profile | `src/features/auth/components/profile-card.tsx` | [MISSING] | Card chỉ hiển thị tên. Backend đã có `PATCH /api/v1/auth/me` (`displayName`, `locale`) nhưng app chưa gọi |
 | Home / tổng quan | `(tabs)/index.tsx` | [DONE] | SRS đã có API thật (`/api/v1/reviews`, `/api/v1/cards`); không thấy dữ liệu giả |
 | Khoá học CRUD, chi tiết, bài học, sửa bài | `(tabs)/courses.tsx`, `course/**` | [DONE] | |
@@ -118,7 +118,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Terms of Service | `apps/web/src/app/terms/`, `src/app/settings.tsx`, `(auth)/register.tsx` | P0 | Trang `/terms` live; link ở đăng ký + Settings |
 | Privacy Policy URL cố định + link ở đăng ký | `apps/web/src/app/privacy`, `(auth)/register.tsx` | P0 | URL production mở được không cần đăng nhập |
 | Web URL xoá tài khoản (Google Play) | `apps/web`, `apps/api/src/domains/auth` | P0 | Trang web cho phép yêu cầu xoá; URL điền trong Play Console |
-| Xoá/ẩn nội dung của tài khoản đã xoá | `apps/api/src/domains/auth/application/auth.service.ts` | P0 | Ngoài soft delete user: khoá học, bộ thẻ, tài liệu, link chia sẻ bị xoá hoặc ẩn; Privacy Policy nêu rõ thời hạn lưu |
+| Xoá/ẩn nội dung của tài khoản đã xoá | `apps/api/src/domains/auth/application/auth.service.ts` | Đã xong | Ngoài soft delete user: khoá học, bộ thẻ, tài liệu, link chia sẻ bị xoá hoặc ẩn; Privacy Policy nêu rõ thời hạn lưu |
 | UGC: báo cáo + chặn | `src/features/friends`, `src/features/sharing`, `apps/api` | P0 | Report nội dung/người dùng, block user, có quy trình xử lý ≤24h |
 | Quyết định Testing mode | `src/lib/testing-mode.ts`, `src/components/server-connection-screen.tsx` | P0 | Build production không có nút "Testing" (gate theo `appEnvironment`) hoặc được đổi tên/giải thích rõ là demo |
 | Pricing tuân thủ 3.1.1 | `src/app/pricing.tsx`, `src/features/pricing` | P0 | Không có nút/link mua ngoài app; hoặc tích hợp IAP/Play Billing |
