@@ -17,6 +17,8 @@ const FREEZE_EVERY_DAYS = 7;
 const LINKS: { label: string; icon: IconName; href: Href }[] = [
   { label: 'Thông báo', icon: 'bell', href: '/notifications' as Href },
   { label: 'Pomodoro', icon: 'clock', href: routes.focus() },
+  { label: 'Bạn học', icon: 'users', href: routes.friends },
+  { label: 'Bảng giá', icon: 'star', href: routes.pricing },
   { label: 'Cài đặt và tài khoản', icon: 'settings', href: routes.settings },
 ];
 
