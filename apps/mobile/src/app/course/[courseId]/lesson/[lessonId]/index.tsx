@@ -402,6 +402,10 @@ export default function LessonScreen() {
                 lessonId={lessonId}
                 chunkId={data.sourceChunkIds[cite - 1]}
                 n={cite}
+                onOpen={(chunkId) => {
+                  setCite(null);
+                  router.push(routes.sourceViewer(courseId, lessonId, chunkId));
+                }}
               />
               </ScrollView>
             )}

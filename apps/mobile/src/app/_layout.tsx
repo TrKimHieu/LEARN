@@ -172,6 +172,7 @@ function RootNavigator() {
           <Stack.Screen name="delete-account" options={{ title: 'Xoá tài khoản' }} />
           <Stack.Screen name="friends" options={{ title: 'Bạn học' }} />
           <Stack.Screen name="report" options={{ presentation: 'modal', title: 'Báo cáo vi phạm' }} />
+          <Stack.Screen name="source-viewer" options={{ presentation: 'modal', title: 'Tài liệu gốc' }} />
           <Stack.Screen name="notifications" options={{ title: 'Thông báo' }} />
           <Stack.Screen name="share/[token]" options={{ title: 'Khoá học được chia sẻ' }} />
           <Stack.Screen name="focus" options={{ title: 'Pomodoro' }} />

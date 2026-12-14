@@ -1,4 +1,6 @@
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { routes } from '@/lib/routes';
 import type { LessonSource } from '@/contracts';
 import { Button, Card, Icon, InlineError, LoadingState, Notice, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
@@ -78,13 +80,20 @@ export function LessonSources({
           Không còn đoạn nguồn nào. Tài liệu gốc có thể đã bị xoá khỏi khóa học.
         </Txt>
       )}
-      {open && ordered(list, sourceChunkIds).map(({ source, n }) => <SourceCard key={source.chunkId} source={source} n={n} />)}
+      {open && ordered(list, sourceChunkIds).map(({ source, n }) => (
+          <SourceCard
+            key={source.chunkId}
+            source={source}
+            n={n}
+            onOpen={() => router.push(routes.sourceViewer(courseId, lessonId, source.chunkId))}
+          />
+        ))}
     </View>
   );
 }
 
 /** Một đoạn nguồn: tệp, trang, mục, đoạn trích. */
-export function SourceCard({ source: s, n }: { source: LessonSource; n?: number }) {
+export function SourceCard({ source: s, n, onOpen }: { source: LessonSource; n?: number; onOpen?: () => void }) {
   const p = usePalette();
   const page = pageLabel(s);
   return (
@@ -109,6 +118,7 @@ export function SourceCard({ source: s, n }: { source: LessonSource; n?: number 
           {s.truncated ? '…' : ''}
         </Txt>
       </View>
+      {onOpen && <Button label="Mở tài liệu tại chỗ này" icon="file" variant="secondary" size="sm" onPress={onOpen} />}
     </Card>
   );
 }
@@ -119,11 +129,13 @@ export function CitationDetail({
   lessonId,
   chunkId,
   n,
+  onOpen,
 }: {
   courseId: string;
   lessonId: string;
   chunkId: string | undefined;
   n: number;
+  onOpen: (chunkId: string) => void;
 }) {
   const sources = useLessonSources(courseId, lessonId, true);
   const source = sources.data?.sources.find((x) => x.chunkId === chunkId);
@@ -136,7 +148,7 @@ export function CitationDetail({
         Không còn đoạn nguồn [{n}]. Tài liệu gốc có thể đã bị xoá khỏi khóa học.
       </Txt>
     );
-  return <SourceCard source={source} n={n} />;
+  return <SourceCard source={source} n={n} onOpen={() => onOpen(source.chunkId)} />;
 }
 
 const styles = StyleSheet.create({
