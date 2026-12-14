@@ -82,6 +82,13 @@ function PdfView({ uri, page, pageTo, quote }: { uri: string; page: number | nul
     [page, pageTo, quote, p.app],
   );
   const chunks = useRef<string[] | null>(null);
+  const loaded = useRef(false);
+  const send = useCallback(() => {
+    if (!loaded.current || !chunks.current || !web.current) return;
+    for (const c of chunks.current) web.current.injectJavaScript(`window.__chunk(${JSON.stringify(c)});true;`);
+    chunks.current = [];
+    web.current.injectJavaScript('window.__run();true;');
+  }, []);
   useEffect(() => {
     new File(uri)
       .base64()
@@ -92,15 +99,7 @@ function PdfView({ uri, page, pageTo, quote }: { uri: string; page: number | nul
         send();
       })
       .catch(() => setStatus('error'));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uri]);
-  const loaded = useRef(false);
-  const send = useCallback(() => {
-    if (!loaded.current || !chunks.current || !web.current) return;
-    for (const c of chunks.current) web.current.injectJavaScript(`window.__chunk(${JSON.stringify(c)});true;`);
-    chunks.current = [];
-    web.current.injectJavaScript('window.__run();true;');
-  }, []);
+  }, [uri, send]);
   const onMessage = useCallback((ev: WebViewMessageEvent) => {
     try {
       const msg = JSON.parse(ev.nativeEvent.data) as { type: string; found?: boolean };
