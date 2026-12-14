@@ -5,6 +5,18 @@ export const questionTypeSchema = z.enum([
   'TRUE_FALSE',
   'SHORT_ANSWER',
   'FILL_BLANK',
+  'MATCHING',
+  'ORDERING',
+]);
+
+/**
+ * Phần công khai của dạng câu mới (G3), đã xáo sẵn — không lộ đáp án. MATCHING: nối `left[i]` với
+ * một mục của `right`; ORDERING: xếp `steps` đúng thứ tự; FILL_BLANK: chọn từ `bank`.
+ */
+export const questionPayloadSchema = z.union([
+  z.object({ left: z.array(z.string()), right: z.array(z.string()) }),
+  z.object({ steps: z.array(z.string()) }),
+  z.object({ bank: z.array(z.string()) }),
 ]);
 
 export const answerOptionReadSchema = z.object({
@@ -21,6 +33,7 @@ export const questionReadSchema = z.object({
   prompt: z.string(),
   points: z.number().int(),
   options: z.array(answerOptionReadSchema).default([]),
+  payload: questionPayloadSchema.nullable().default(null),
 });
 
 /**
@@ -75,6 +88,19 @@ export const questionAnswerSchema = z.discriminatedUnion('type', [
     questionId: z.string().uuid(),
     text: z.string().min(1).max(500),
   }),
+  z.object({
+    type: z.literal('MATCHING'),
+    questionId: z.string().uuid(),
+    pairs: z
+      .array(z.object({ left: z.string().max(500), right: z.string().max(500) }))
+      .min(1)
+      .max(10),
+  }),
+  z.object({
+    type: z.literal('ORDERING'),
+    questionId: z.string().uuid(),
+    order: z.array(z.string().max(500)).min(1).max(10),
+  }),
 ]);
 
 export const submitExerciseSchema = z
@@ -99,6 +125,11 @@ export const checkResultSchema = z.object({
   isCorrect: z.boolean(),
   correctAnswer: z.unknown().nullable(),
   explanation: z.string().nullable(),
+  /** Đoạn tài liệu gốc làm căn cứ cho đáp án; null khi câu không gắn chunk hoặc chunk đã xoá. */
+  source: z
+    .object({ chunkId: z.string(), page: z.number().int().nullable(), quote: z.string() })
+    .nullable()
+    .default(null),
 });
 
 export const submissionSchema = z.object({
@@ -128,3 +159,4 @@ export type SubmitExerciseInput = z.infer<typeof submitExerciseSchema>;
 export type SubmissionResult = z.infer<typeof submissionSchema>;
 export type CheckAnswerInput = z.infer<typeof checkAnswerSchema>;
 export type CheckResult = z.infer<typeof checkResultSchema>;
+export type QuestionPayload = z.infer<typeof questionPayloadSchema>;
