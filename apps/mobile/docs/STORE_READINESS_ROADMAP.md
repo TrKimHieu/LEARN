@@ -27,7 +27,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Xác minh email | `src/app/verify-email.tsx` | [DONE] | |
 | Đổi mật khẩu | `src/app/settings-password.tsx` | [DONE] | |
 | Xoá tài khoản | `src/app/delete-account.tsx`, `apps/api/src/domains/auth/application/auth.service.ts` | [DONE] | Backend soft delete: ẩn email/tên, xoá hash mật khẩu, thu hồi refresh token, ghi audit. Đồng thời ẩn khoá học/bộ thẻ, thu hồi link chia sẻ, gỡ thành viên (báo `COURSE_DELETED`), xoá push token/thông báo (2026-12-14) |
-| Chỉnh sửa profile | `src/features/auth/components/profile-card.tsx` | [MISSING] | Card chỉ hiển thị tên. Backend đã có `PATCH /api/v1/auth/me` (`displayName`, `locale`) nhưng app chưa gọi |
+| Chỉnh sửa profile | `src/features/auth/components/profile-card.tsx` | [DONE] | Sửa tên hiển thị qua `PATCH /api/v1/auth/me` (2026-12-14) |
 | Home / tổng quan | `(tabs)/index.tsx` | [DONE] | SRS đã có API thật (`/api/v1/reviews`, `/api/v1/cards`); không thấy dữ liệu giả |
 | Khoá học CRUD, chi tiết, bài học, sửa bài | `(tabs)/courses.tsx`, `course/**` | [DONE] | |
 | Luyện tập / chấm điểm | `course/[courseId]/lesson/[lessonId]/practice.tsx` | [DONE] | Offline submit qua outbox + `Idempotency-Key` |
@@ -106,7 +106,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Backend production có domain riêng + HTTPS | `eas.json`, `apps/api`, `infra/` | Đã xong | `EXPO_PUBLIC_API_URL` production = `https://learnwebsite.id.vn`; `/api/v1/health` và `/privacy` trả 200 |
 | Nghiệm thu luồng chính trên staging | `src/app/**` | P0 | Đăng ký → xác minh email → khoá học → bài → luyện tập → tiến trình chạy trên Android + iOS thật, không crash |
 | Nghiệm thu Home/Progress với dữ liệu thật | `(tabs)/index.tsx`, `(tabs)/progress.tsx` | P1 | Số liệu XP/streak/thẻ đến hạn khớp backend trên staging |
-| Profile edit | `src/features/auth/components/profile-card.tsx`, `src/features/auth/auth-context.tsx` | P1 | Sửa `displayName` qua `PATCH /api/v1/auth/me`, có lỗi/loading |
+| Profile edit | `src/features/auth/components/profile-card.tsx`, `src/features/auth/auth-context.tsx` | Đã xong | Sửa `displayName` qua `PATCH /api/v1/auth/me`, có lỗi/loading |
 | Import PDF/OCR gate | `src/features/import` | P1 | PDF 100 trang/25 MiB < 30 s, RAM tăng ≤150 MiB trên máy tầm trung; vượt gate thì báo lỗi rõ |
 | Checklist offline R2 + responsive | `docs/archive/mobile/mobile-roadmap-status.md` | P1 | Tất cả checkbox được tick với bằng chứng thiết bị |
 | Crash reporting | `src/app/_layout.tsx` | P1 | Lỗi JS/native gửi về dashboard; sourcemap upload trong EAS build |
