@@ -90,11 +90,17 @@ describe('quick-queue', () => {
 describe('optionMarks', () => {
   it('trắc nghiệm sai: lựa chọn đã chọn đỏ, đáp án đúng xanh', () => {
     expect(
-      optionMarks({ type: 'MULTIPLE_CHOICE', questionId: 'q', optionId: 'o1' }, { optionId: 'o2' }, false),
+      optionMarks(
+        { type: 'MULTIPLE_CHOICE', questionId: 'q', optionId: 'o1' },
+        { optionId: 'o2' },
+        false,
+      ),
     ).toEqual({ o1: 'bad', o2: 'ok' });
   });
   it('đúng/sai đúng: chỉ tô xanh lựa chọn', () => {
-    expect(optionMarks({ type: 'TRUE_FALSE', questionId: 'q', value: true }, { value: true }, true)).toEqual({
+    expect(
+      optionMarks({ type: 'TRUE_FALSE', questionId: 'q', value: true }, { value: true }, true),
+    ).toEqual({
       true: 'ok',
     });
   });

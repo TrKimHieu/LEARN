@@ -141,32 +141,32 @@ export function LessonList({
 
                 {/* Sắp xếp lại — C-02. `relative z-10` để nằm trên vùng bấm của link. */}
                 {onMove && (
-                <div
-                  className={cn(
-                    'relative z-10 shrink-0 items-center gap-0.5 transition-opacity md:flex',
-                    sorting ? 'flex' : 'hidden',
-                    '[@media(pointer:fine)]:md:opacity-0 [@media(pointer:fine)]:md:focus-within:opacity-100 [@media(pointer:fine)]:md:group-hover:opacity-100',
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onMove(i, -1)}
-                    disabled={i === 0 || reordering}
-                    aria-label={`Chuyển "${lesson.title}" lên trên`}
-                    className="grid size-11 cursor-pointer place-items-center md:size-8 rounded-md text-fg-subtle hover:bg-panel hover:text-fg disabled:pointer-events-none disabled:opacity-30 focus-ring-tight"
+                  <div
+                    className={cn(
+                      'relative z-10 shrink-0 items-center gap-0.5 transition-opacity md:flex',
+                      sorting ? 'flex' : 'hidden',
+                      '[@media(pointer:fine)]:md:opacity-0 [@media(pointer:fine)]:md:focus-within:opacity-100 [@media(pointer:fine)]:md:group-hover:opacity-100',
+                    )}
                   >
-                    <Icon name="chevron-up" size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onMove(i, 1)}
-                    disabled={last || reordering}
-                    aria-label={`Chuyển "${lesson.title}" xuống dưới`}
-                    className="grid size-11 cursor-pointer place-items-center md:size-8 rounded-md text-fg-subtle hover:bg-panel hover:text-fg disabled:pointer-events-none disabled:opacity-30 focus-ring-tight"
-                  >
-                    <Icon name="chevron-down" size={16} />
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => onMove(i, -1)}
+                      disabled={i === 0 || reordering}
+                      aria-label={`Chuyển "${lesson.title}" lên trên`}
+                      className="grid size-11 cursor-pointer place-items-center md:size-8 rounded-md text-fg-subtle hover:bg-panel hover:text-fg disabled:pointer-events-none disabled:opacity-30 focus-ring-tight"
+                    >
+                      <Icon name="chevron-up" size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onMove(i, 1)}
+                      disabled={last || reordering}
+                      aria-label={`Chuyển "${lesson.title}" xuống dưới`}
+                      className="grid size-11 cursor-pointer place-items-center md:size-8 rounded-md text-fg-subtle hover:bg-panel hover:text-fg disabled:pointer-events-none disabled:opacity-30 focus-ring-tight"
+                    >
+                      <Icon name="chevron-down" size={16} />
+                    </button>
+                  </div>
                 )}
               </div>
             </li>

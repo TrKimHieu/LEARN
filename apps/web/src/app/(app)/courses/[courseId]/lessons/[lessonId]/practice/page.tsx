@@ -59,6 +59,9 @@ function describeGivenAnswer(question: Question, answer: Answer | undefined): st
     return opt ? `${opt.label}. ${opt.content}` : null;
   }
   if (answer.type === 'TRUE_FALSE') return answer.value ? 'Đúng' : 'Sai';
+  if (answer.type === 'MATCHING')
+    return answer.pairs.map((p) => `${p.left} → ${p.right}`).join(' · ');
+  if (answer.type === 'ORDERING') return answer.order.map((s, i) => `${i + 1}. ${s}`).join(' · ');
   return answer.text;
 }
 
@@ -497,7 +500,9 @@ function DelayedFeedback({ lessonId }: { lessonId: string }) {
     const t = window.setTimeout(() => setShow(true), 1500);
     return () => window.clearTimeout(t);
   }, []);
-  return show ? <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} /> : null;
+  return show ? (
+    <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
+  ) : null;
 }
 
 function ResultScreen({
@@ -710,9 +715,13 @@ function ResultScreen({
                     <SaveCardButton
                       courseId={courseId}
                       front={q.prompt}
-                      back={r?.explanation ? `${correctText}
+                      back={
+                        r?.explanation
+                          ? `${correctText}
 
-${r.explanation}` : correctText}
+${r.explanation}`
+                          : correctText
+                      }
                     />
                   </div>
                 )}
