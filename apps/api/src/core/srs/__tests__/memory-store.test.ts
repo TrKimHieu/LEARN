@@ -5,8 +5,14 @@ const now = new Date('2026-12-02T00:00:00Z');
 
 function fakeTx(existing: unknown[] = [], mastery: unknown = null) {
   return {
-    mistakeItem: { findMany: vi.fn(async () => existing), upsert: vi.fn(async () => ({})) },
-    lessonMastery: { findUnique: vi.fn(async () => mastery), upsert: vi.fn(async () => ({})) },
+    mistakeItem: {
+      findMany: vi.fn(async (_a?: unknown) => existing),
+      upsert: vi.fn(async (_a?: unknown) => ({})),
+    },
+    lessonMastery: {
+      findUnique: vi.fn(async (_a?: unknown) => mastery),
+      upsert: vi.fn(async (_a?: unknown) => ({})),
+    },
   };
 }
 

@@ -1,3 +1,4 @@
+import { unitMastered } from '../../../core/srs/mastery';
 import type { CoursePath, LessonSummary, PathUnit, UnitStatus } from '@learn/contracts';
 
 export type PathUnitRow = {
@@ -17,6 +18,8 @@ export function buildCoursePath(
   courseId: string,
   units: PathUnitRow[],
   lessons: PathLessonRow[],
+  /** Độ thành thạo lúc đọc theo lessonId; bài vắng mặt = chưa luyện. */
+  strengths: ReadonlyMap<string, number> = new Map(),
 ): CoursePath {
   const sorted = [...units].sort((a, b) => a.orderIndex - b.orderIndex);
   if (sorted.length === 0 && lessons.length > 0) {
@@ -40,9 +43,14 @@ export function buildCoursePath(
       const rows = byUnit
         .get(u.id)!
         .sort((a, b) => a.orderInUnit - b.orderInUnit || a.orderIndex - b.orderIndex);
+      const unitLessons = rows.map(({ unitId: _u, orderInUnit: _o, ...summary }) => ({
+        ...summary,
+        strength: strengths.get(summary.id) ?? null,
+      }));
       return {
         ...u,
-        lessons: rows.map(({ unitId: _u, orderInUnit: _o, ...summary }) => summary),
+        lessons: unitLessons,
+        mastered: unitMastered(unitLessons.map((l) => l.strength)),
         completedCount: rows.filter((l) => l.progressStatus === 'COMPLETED').length,
         lessonCount: rows.length,
       };
