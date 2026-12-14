@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View, type TextInputInstance } from 'react-native';
+import { Linking, View, type TextInputInstance } from 'react-native';
 import { registerSchema } from '@/contracts';
-import { Button, Field, InlineError, PasswordField } from '@/components/ui';
+import { Button, Field, InlineError, PasswordField, Txt } from '@/components/ui';
 import { AuthLink, AuthShell } from '@/features/auth/components/auth-shell';
 import { useAuth } from '@/features/auth/auth-context';
 import { errorText } from '@/lib/api-client';
+import { config } from '@/lib/config';
 import { authMessage, fieldErrorsFrom } from '@/lib/form-errors';
 import { space } from '@/theme/tokens';
 
@@ -97,6 +98,14 @@ export default function RegisterScreen() {
           onSubmitEditing={() => void onSubmit()}
         />
         {error && <InlineError>{error}</InlineError>}
+        <Txt variant="caption" tone="subtle">
+          Khi tạo tài khoản, bạn đồng ý với{' '}
+          <Txt variant="caption" accessibilityRole="link" style={{ textDecorationLine: 'underline' }}
+            onPress={() => void Linking.openURL(`${config.apiUrl}/terms`)}>Điều khoản sử dụng</Txt>
+          {' '}và{' '}
+          <Txt variant="caption" accessibilityRole="link" style={{ textDecorationLine: 'underline' }}
+            onPress={() => void Linking.openURL(`${config.apiUrl}/privacy`)}>Chính sách quyền riêng tư</Txt>.
+        </Txt>
         <Button
           label={submitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
           size="lg"

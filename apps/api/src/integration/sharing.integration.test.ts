@@ -4,7 +4,7 @@ import Redis from 'ioredis';
 import { requireSandbox, deleteFixtureCourses } from './safety';
 
 /**
- * Chia sẻ khoá học (docs/superpowers/specs/2026-12-09-course-sharing-design.md).
+ * Chia sẻ khoá học (docs/archive/root/superpowers/specs/2026-12-09-course-sharing-design.md).
  * Một file, ít tài khoản: `POST /auth/register` giới hạn 10 lần/phút/IP.
  * Cần sandbox như `quota.integration.test.ts`.
  */

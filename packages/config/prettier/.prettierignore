@@ -5,9 +5,10 @@ node_modules
 **/generated/**
 **/build
 package-lock.json
-docs/archive/
+**/docs/archive/**
 CircleMascot
 .github/**
 infra/**
 artifacts/
 .local/
+test-results/

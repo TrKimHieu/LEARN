@@ -67,7 +67,7 @@ packages/
   config/     ESLint, Prettier, tsconfig dùng chung
 infra/        Dockerfile, Docker Compose (local, sandbox, onebox staging), Caddy
 scripts/      Deploy, sandbox, công cụ contracts
-docs/         STRUCTURE.md, tiến độ (progress/), ghi chú di chuyển (migration/)
+docs/         STRUCTURE.md, lưu trữ kế hoạch cũ (archive/), ghi chú di chuyển (migration/)
 ```
 
 Mỗi app có `AGENTS.md` và `README.md` riêng với quy ước chi tiết.
@@ -136,6 +136,6 @@ Các profile trong `eas.json` đặt sẵn `EXPO_PUBLIC_API_URL` trỏ staging. 
 ## Tài liệu thêm
 
 - `docs/STRUCTURE.md`: quy ước cấu trúc backend.
-- `docs/progress/STATE.md`, `CHECKLIST.md`: tiến độ và việc còn mở.
+- `apps/mobile/docs/STORE_READINESS_ROADMAP.md`: tiến độ và việc còn mở. Kế hoạch cũ: `docs/archive/`.
 - `infra/aws/README.md`: hạ tầng AWS, quy trình deploy staging.
 - Sandbox tích hợp cô lập (DB/cổng riêng, không đụng dữ liệu thật): `npm run sandbox:up`, `npm run build`, `npm run sandbox:verify`, `npm run sandbox:stop`.

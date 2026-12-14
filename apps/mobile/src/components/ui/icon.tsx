@@ -6,6 +6,8 @@ import { CaretDownIcon } from 'phosphor-react-native/src/icons/CaretDown';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { CaretUpIcon } from 'phosphor-react-native/src/icons/CaretUp';
 import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
+import { FlagIcon } from 'phosphor-react-native/src/icons/Flag';
+import { ProhibitIcon } from 'phosphor-react-native/src/icons/Prohibit';
 import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
 import { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
@@ -83,6 +85,8 @@ const ICONS = {
   link: LinkSimpleIcon,
   share: ShareNetworkIcon,
   users: UsersIcon,
+  flag: FlagIcon,
+  prohibit: ProhibitIcon,
 } as const;
 
 export type IconName = keyof typeof ICONS;

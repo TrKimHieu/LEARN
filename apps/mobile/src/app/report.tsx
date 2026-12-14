@@ -1,0 +1,74 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { REPORT_REASON_LABEL, reportReasonSchema, type ReportReason } from '@/contracts';
+import { Button, Card, Divider, Field, Icon, InlineError, Notice, Screen, Txt } from '@/components/ui';
+import { useReport } from '@/features/moderation/moderation-api';
+import { errorText } from '@/lib/api-client';
+import { space } from '@/theme/tokens';
+
+/** Báo cáo khoá học hoặc người dùng vi phạm Điều khoản (Apple 1.2). Mở với `type`, `id`, `label`. */
+export default function ReportScreen() {
+  const { type, id, label } = useLocalSearchParams<{ type: 'COURSE' | 'USER'; id: string; label?: string }>();
+  const report = useReport();
+  const [reason, setReason] = useState<ReportReason>();
+  const [detail, setDetail] = useState('');
+
+  if (report.isSuccess) {
+    return (
+      <Screen width="reading">
+        <Notice icon="check">Đã gửi báo cáo. Chúng tôi sẽ xem xét trong vòng 24 giờ.</Notice>
+        <Button label="Xong" onPress={() => router.back()} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen width="reading">
+      <Txt variant="body">
+        {type === 'COURSE' ? 'Báo cáo khoá học' : 'Báo cáo người dùng'}
+        {label ? ` “${label}”` : ''}. Người bị báo cáo không biết ai đã báo cáo.
+      </Txt>
+      <View role="radiogroup" aria-label="Lý do báo cáo">
+      <Card padded={false}>
+        {reportReasonSchema.options.map((r, i) => (
+          <View key={r}>
+            {i > 0 && <Divider />}
+            <Pressable
+              role="radio"
+              aria-checked={reason === r}
+              onPress={() => setReason(r)}
+              style={styles.row}
+            >
+              <Txt variant={reason === r ? 'smallStrong' : 'small'} style={{ flex: 1 }}>
+                {REPORT_REASON_LABEL[r]}
+              </Txt>
+              {reason === r && <Icon name="check" size={18} />}
+            </Pressable>
+          </View>
+        ))}
+      </Card>
+      </View>
+      <Field
+        label="Mô tả thêm (không bắt buộc)"
+        value={detail}
+        onChangeText={setDetail}
+        multiline
+        maxLength={1000}
+      />
+      {report.isError && <InlineError>{errorText(report.error, 'Không gửi được báo cáo.')}</InlineError>}
+      <Button
+        label="Gửi báo cáo"
+        disabled={!reason || !id || !type}
+        loading={report.isPending}
+        onPress={() =>
+          reason && report.mutate({ targetType: type, targetId: id, reason, detail: detail.trim() || undefined })
+        }
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, minHeight: 52 },
+});

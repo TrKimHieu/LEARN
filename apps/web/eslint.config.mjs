@@ -127,6 +127,8 @@ export default tseslint.config(
             home: ['learning', 'flashcards'],
             // Trang giá công khai: hook gói (`settings`), trạng thái đăng nhập (`auth`), tên thương hiệu (`shell`).
             pricing: ['settings', 'auth', 'shell'],
+            // `moderation` là lớp báo cáo/chặn dùng chung (Apple 1.2), giống `feedback`.
+            friends: ['moderation'],
           },
         },
       ],

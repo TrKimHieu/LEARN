@@ -12,6 +12,7 @@ const {
   CONTRACTS_HASH, importTextDocumentSchema, submitReviewSchema, REVIEW_QUEUE_LIMIT,
   createDeckSchema, patchDeckSchema, createFlashcardSchema, patchFlashcardSchema, submitFlashcardReviewSchema,
   generateFlashcardsSchema, patchFlashcardDraftSchema, acceptFlashcardDraftsSchema, submitFeedbackSchema, changePasswordSchema,
+  patchMeSchema,
 } = require('@learn/contracts');
 const MIN_MOBILE_VERSION = '1.0.0';
 const ACCESS_TTL_MS_DEFAULT = 15 * 60_000;
@@ -778,6 +779,11 @@ function createMockApi(options = {}) {
     const input = parse(submitFeedbackSchema, ctx);
     (state.feedback ??= []).push({ ...input, userId: ctx.user.id, createdAt: iso(Date.now()) });
     return [201, { saved: input.answers.length }];
+  });
+
+  route('PATCH', '/api/v1/auth/me', (ctx) => {
+    Object.assign(ctx.user, parse(patchMeSchema, ctx));
+    return [200, { user: publicUser(ctx.user) }];
   });
 
   route('POST', '/api/v1/auth/change-password', (ctx) => {

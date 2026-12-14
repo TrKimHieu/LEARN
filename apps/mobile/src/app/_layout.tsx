@@ -14,6 +14,7 @@ import * as Notifications from 'expo-notifications';
 import { queryClient } from '@/lib/query-client';
 import { OfflinePill } from '@/components/offline-pill';
 import { ServerConnectionScreen, TestingBanner } from '@/components/server-connection-screen';
+import { testingAvailable } from '@/lib/testing-mode';
 import { OfflineProvider } from '@/features/offline/offline-provider';
 import { startNetworkSync } from '@/lib/offline/network';
 import { FONT_SOURCES } from '@/theme/fonts';
@@ -142,7 +143,7 @@ function RootNavigator() {
           Phiên đăng nhập vẫn được giữ trên máy. Kiểm tra kết nối Internet rồi thử lại.
         </Txt>
         <Button label="Thử lại" icon="retry" onPress={retry} />
-        <Button label="Testing" variant="secondary" onPress={() => void enterTesting()} />
+        {testingAvailable() && <Button label="Testing" variant="secondary" onPress={() => void enterTesting()} />}
       </View>
     );
   }
@@ -170,6 +171,7 @@ function RootNavigator() {
           <Stack.Screen name="settings-password" options={{ title: 'Đổi mật khẩu' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Xoá tài khoản' }} />
           <Stack.Screen name="friends" options={{ title: 'Bạn học' }} />
+          <Stack.Screen name="report" options={{ presentation: 'modal', title: 'Báo cáo vi phạm' }} />
           <Stack.Screen name="notifications" options={{ title: 'Thông báo' }} />
           <Stack.Screen name="share/[token]" options={{ title: 'Khoá học được chia sẻ' }} />
           <Stack.Screen name="focus" options={{ title: 'Pomodoro' }} />
@@ -191,6 +193,7 @@ function RootNavigator() {
           <Stack.Screen name="admin/index" options={{ title: 'Quản trị' }} />
           <Stack.Screen name="admin/ai-jobs/index" options={{ title: 'AI Job' }} />
           <Stack.Screen name="admin/directory" options={{ title: 'Quản trị' }} />
+          <Stack.Screen name="admin/reports" options={{ title: 'Báo cáo vi phạm' }} />
           <Stack.Screen name="admin/ai-jobs/[jobId]" options={{ title: 'AI Job' }} />
         </Stack.Protected>
         <Stack.Protected guard={needsVerify}>

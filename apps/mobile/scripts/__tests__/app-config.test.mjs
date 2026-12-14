@@ -38,9 +38,16 @@ test('an https build claims the course, deck and share links of its own origin',
   assert.equal(android.package, base.android.package);
 });
 
+test('an https build claims the same origin for iOS Universal Links', () => {
+  const { ios } = configureWith({ APP_ENV: 'preview', EXPO_PUBLIC_API_URL: 'https://learn.example' });
+  assert.deepEqual(ios.associatedDomains, ['applinks:learn.example']);
+  assert.equal(ios.bundleIdentifier, base.ios.bundleIdentifier);
+});
+
 test('a local http build claims no web links', () => {
-  const { android } = configureWith({ APP_ENV: 'development', EXPO_PUBLIC_API_URL: 'http://10.0.2.2:4000' });
+  const { android, ios } = configureWith({ APP_ENV: 'development', EXPO_PUBLIC_API_URL: 'http://10.0.2.2:4000' });
   assert.equal(android.intentFilters, undefined);
+  assert.equal(ios.associatedDomains, undefined);
 });
 
 test('channels and update target agree with the checked-in project', () => {

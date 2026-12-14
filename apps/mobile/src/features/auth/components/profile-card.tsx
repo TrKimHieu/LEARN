@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Badge, Button, Card, Divider, Txt } from '@/components/ui';
+import { patchMeSchema } from '@/contracts';
+import { Badge, Button, Card, Divider, Field, IconButton, Txt } from '@/components/ui';
+import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { humanizeCode } from '@/lib/format';
 import { usePalette } from '@/theme/theme';
@@ -14,6 +17,7 @@ const ROLE_LABEL: Record<string, string> = { LEARNER: 'Người học', ADMIN: '
 /** Hồ sơ người dùng đang đăng nhập + đăng xuất. */
 export function ProfileCard() {
   const { user, logout, logoutAll } = useAuth();
+  const [editing, setEditing] = useState(false);
   const offline = useOffline();
 
   // Đăng xuất xoá cache và hàng chờ của tài khoản trên máy: gửi trước, còn sót thì hỏi.
@@ -49,9 +53,12 @@ export function ProfileCard() {
       <View style={styles.profile}>
         <Avatar name={user?.displayName} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt variant="heading" numberOfLines={1}>
-            {user?.displayName}
-          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+            <Txt variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {user?.displayName}
+            </Txt>
+            {!editing && <IconButton icon="edit" label="Đổi tên hiển thị" size={40} onPress={() => setEditing(true)} />}
+          </View>
           <Txt variant="small" tone="subtle" numberOfLines={1}>
             {user?.email}
           </Txt>
@@ -62,12 +69,60 @@ export function ProfileCard() {
           )}
         </View>
       </View>
+      {editing && <NameForm initial={user?.displayName ?? ''} onDone={() => setEditing(false)} />}
       <Divider />
       <View style={{ gap: space.sm }}>
         <Button label="Đăng xuất" icon="logout" variant="secondary" fullWidth onPress={() => void endSession(logout)} />
         <Button label="Đăng xuất mọi thiết bị" variant="ghost" fullWidth onPress={() => void confirmLogoutAll()} />
       </View>
     </Card>
+  );
+}
+
+/** Tên hiển thị: bạn học và người được chia sẻ khoá học thấy tên này. */
+function NameForm({ initial, onDone }: { initial: string; onDone: () => void }) {
+  const { updateProfile } = useAuth();
+  const [name, setName] = useState(initial);
+  const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const parsed = patchMeSchema.safeParse({ displayName: name.trim() });
+    if (!parsed.success) {
+      setError('Tên hiển thị từ 2 đến 100 ký tự.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateProfile(parsed.data);
+      onDone();
+    } catch (err) {
+      setError(errorText(err, 'Không đổi được tên, vui lòng thử lại.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: space.sm }}>
+      <Field
+        label="Tên hiển thị"
+        value={name}
+        onChangeText={(t) => {
+          setName(t);
+          setError(undefined);
+        }}
+        maxLength={100}
+        autoFocus
+        returnKeyType="done"
+        onSubmitEditing={() => void save()}
+        error={error}
+      />
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <Button label="Lưu" size="sm" loading={saving} disabled={name.trim() === initial} onPress={() => void save()} />
+        <Button label="Huỷ" size="sm" variant="ghost" onPress={onDone} />
+      </View>
+    </View>
   );
 }
 

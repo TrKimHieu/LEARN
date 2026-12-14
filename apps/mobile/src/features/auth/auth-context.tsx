@@ -1,7 +1,7 @@
 import { unregisterPushToken } from '@/features/notifications/push-registration';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { LoginInput, NativeAuthResponse, RegisterInput, UserPublic } from '@/contracts';
+import type { LoginInput, NativeAuthResponse, PatchMeInput, RegisterInput, UserPublic } from '@/contracts';
 import {
   apiFetch,
   clearSession,
@@ -29,6 +29,8 @@ export interface AuthContextValue {
   logoutAll: () => Promise<void>;
   /** Cập nhật người dùng sau khi xác minh email. */
   setVerifiedUser: (user: UserPublic) => void;
+  /** Đổi tên hiển thị; người dùng trong context đổi theo kết quả máy chủ. */
+  updateProfile: (input: PatchMeInput) => Promise<void>;
   /** Xoá tài khoản (cần mật khẩu), rồi đăng xuất trên máy. */
   deleteAccount: (password: string) => Promise<void>;
   retry: () => void;
@@ -164,6 +166,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void writeLastUser(next);
   }, []);
 
+  const updateProfile = useCallback(
+    async (input: PatchMeInput) => {
+      const res = await apiFetch<{ user: UserPublic }>('/api/v1/auth/me', { method: 'PATCH', body: input });
+      setVerifiedUser(res.user);
+    },
+    [setVerifiedUser],
+  );
+
   const deleteAccount = useCallback(
     async (password: string) => {
       await apiFetch('/api/v1/auth/me', { method: 'DELETE', body: { password } });
@@ -182,13 +192,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout: () => endSession('/api/v1/auth/logout'),
       logoutAll: () => endSession('/api/v1/auth/logout-all'),
       setVerifiedUser,
+      updateProfile,
       deleteAccount,
       retry: () => setAttempt((n) => n + 1),
       testing,
       enterTesting,
       exitTesting,
     }),
-    [status, user, login, register, endSession, setVerifiedUser, deleteAccount, testing, enterTesting, exitTesting],
+    [status, user, login, register, endSession, setVerifiedUser, updateProfile, deleteAccount, testing, enterTesting, exitTesting],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -32,6 +32,8 @@ import {
   useRotateCode,
 } from './friends-api';
 import { parseInvite } from './invite';
+import { useBlockUser, useBlockedUsers, useUnblockUser } from '@/features/moderation/moderation-api';
+import { ReportForm } from '@/features/moderation/report-form';
 
 export function FriendsView() {
   const friends = useFriends();
@@ -116,6 +118,7 @@ export function FriendsView() {
               <FriendList friends={data.friends} />
             </section>
           )}
+          <BlockedList />
         </div>
       </div>
     </div>
@@ -219,8 +222,9 @@ function InviteCard({ myCode }: { myCode: string }) {
 function RequestList({ requests, incoming }: { requests: FriendRequest[]; incoming: boolean }) {
   const accept = useAcceptRequest();
   const drop = useDropRequest();
+  const block = useBlockUser();
   const busy = accept.isPending || drop.isPending;
-  const failed = accept.error ?? drop.error;
+  const failed = accept.error ?? drop.error ?? block.error;
   return (
     <>
       <Card padded={false}>
@@ -239,6 +243,15 @@ function RequestList({ requests, incoming }: { requests: FriendRequest[]; incomi
                 >
                   Chấp nhận
                 </Button>
+              )}
+              {incoming && (
+                <IconButton
+                  icon="prohibit"
+                  label={`Chặn ${r.displayName}`}
+                  size="sm"
+                  disabled={busy || block.isPending}
+                  onClick={() => block.mutate(r.userId)}
+                />
               )}
               <Button
                 size="sm"
@@ -289,45 +302,111 @@ function BoardTable({ board }: { board: Leaderboard }) {
 
 function FriendList({ friends }: { friends: Friend[] }) {
   const remove = useRemoveFriend();
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const block = useBlockUser();
+  // Mỗi lúc chỉ mở một thao tác trên một dòng: xác nhận xoá, xác nhận chặn hoặc form báo cáo.
+  const [open, setOpen] = useState<{ userId: string; kind: 'remove' | 'block' | 'report' } | null>(
+    null,
+  );
+  const close = () => setOpen(null);
   return (
     <Card padded={false}>
       <ul className="divide-y divide-line">
-        {friends.map((f) => (
-          <li key={f.userId} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-            <span className="min-w-0 flex-1 truncate text-sm text-fg">
-              <UserText>{f.displayName}</UserText>
-            </span>
-            {confirming === f.userId ? (
-              <>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  loading={remove.isPending}
-                  onClick={() => remove.mutate(f.userId, { onSettled: () => setConfirming(null) })}
-                >
-                  Xóa bạn
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>
-                  Giữ
-                </Button>
-              </>
-            ) : (
-              <>
-                <span className="text-xs tabular-nums text-fg-subtle">
-                  {f.xpThisWeek === null ? 'Ẩn XP' : `${f.xpThisWeek} XP tuần`}
+        {friends.map((f) => {
+          const kind = open?.userId === f.userId ? open.kind : null;
+          return (
+            <li key={f.userId} className="px-4 py-3 sm:px-5">
+              <div className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 truncate text-sm text-fg">
+                  <UserText>{f.displayName}</UserText>
                 </span>
-                <IconButton
-                  icon="x"
-                  label={`Xóa ${f.displayName} khỏi bạn học`}
-                  size="sm"
-                  onClick={() => setConfirming(f.userId)}
-                />
-              </>
-            )}
-          </li>
-        ))}
+                {kind === 'remove' || kind === 'block' ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      loading={kind === 'remove' ? remove.isPending : block.isPending}
+                      onClick={() =>
+                        (kind === 'remove' ? remove : block).mutate(f.userId, { onSettled: close })
+                      }
+                    >
+                      {kind === 'remove' ? 'Xóa bạn' : 'Chặn'}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={close}>
+                      Giữ
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-xs tabular-nums text-fg-subtle">
+                      {f.xpThisWeek === null ? 'Ẩn XP' : `${f.xpThisWeek} XP tuần`}
+                    </span>
+                    <IconButton
+                      icon="flag"
+                      label={`Báo cáo ${f.displayName}`}
+                      size="sm"
+                      onClick={() => setOpen({ userId: f.userId, kind: 'report' })}
+                    />
+                    <IconButton
+                      icon="prohibit"
+                      label={`Chặn ${f.displayName}`}
+                      size="sm"
+                      onClick={() => setOpen({ userId: f.userId, kind: 'block' })}
+                    />
+                    <IconButton
+                      icon="x"
+                      label={`Xóa ${f.displayName} khỏi bạn học`}
+                      size="sm"
+                      onClick={() => setOpen({ userId: f.userId, kind: 'remove' })}
+                    />
+                  </>
+                )}
+              </div>
+              {kind === 'block' && (
+                <p role="alert" className="mt-2 text-sm text-fg-subtle">
+                  Hai bạn sẽ không còn là bạn học, không xem được khoá học của nhau và người này
+                  không mời bạn được nữa.
+                </p>
+              )}
+              {kind === 'report' && (
+                <div className="mt-3">
+                  <ReportForm targetType="USER" targetId={f.userId} onDone={close} />
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </Card>
+  );
+}
+
+function BlockedList() {
+  const blocked = useBlockedUsers();
+  const unblock = useUnblockUser();
+  if (!blocked.data?.blocked.length) return null;
+  return (
+    <section aria-labelledby="blocked-title">
+      <SectionTitle id="blocked-title">Đã chặn</SectionTitle>
+      <Card padded={false}>
+        <ul className="divide-y divide-line">
+          {blocked.data.blocked.map((b) => (
+            <li key={b.userId} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+              <span className="min-w-0 flex-1 truncate text-sm text-fg">
+                <UserText>{b.displayName}</UserText>
+              </span>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={unblock.isPending}
+                aria-label={`Bỏ chặn ${b.displayName}`}
+                onClick={() => unblock.mutate(b.userId)}
+              >
+                Bỏ chặn
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </section>
   );
 }

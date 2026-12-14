@@ -65,6 +65,7 @@ function useCourseListMutation(path: string, method: 'POST' | 'DELETE') {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiFetch(path, { method }),
+    onSuccess: () => refreshCourseData(queryClient),
   });
 }
 
@@ -80,5 +81,6 @@ export function useJoinShare() {
   return useMutation({
     mutationFn: (token: string) =>
       apiFetch<JoinShareResponse>(`/api/v1/share/${token}/join`, { method: 'POST' }),
+    onSuccess: () => refreshCourseData(queryClient),
   });
 }

@@ -6,9 +6,10 @@ import { RefreshTokenRepository } from './infrastructure/repositories/refresh-to
 import { PasswordResetRepository } from './infrastructure/repositories/password-reset.repository';
 import { MailService } from '../../infra/mail/mail.service';
 import { SubscriptionsModule } from '../../domains/subscriptions/subscriptions.module';
+import { NotificationsModule } from '../../domains/notifications/notifications.module';
 
 @Module({
-  imports: [SubscriptionsModule],
+  imports: [SubscriptionsModule, NotificationsModule],
   controllers: [AuthController],
   providers: [
     AuthService,

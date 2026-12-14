@@ -32,6 +32,11 @@ export const routes = {
   deckReview: (deckId?: string): Href => ({ pathname: '/deck-review', params: deckId ? { deck: deckId } : {} }),
   generateCards: '/flashcards-generate' as Href,
   drafts: (jobId?: string): Href => ({ pathname: '/flashcards-drafts', params: jobId ? { job: jobId } : {} }),
+  report: (type: 'COURSE' | 'USER', id: string, label?: string): Href => ({
+    pathname: '/report',
+    params: label ? { type, id, label } : { type, id },
+  }),
+  adminReports: '/admin/reports' as Href,
   admin: '/admin' as Href,
   adminAiJobs: '/admin/ai-jobs' as Href,
   adminDirectory: '/admin/directory' as Href,

@@ -19,4 +19,4 @@ App trước đây khoá chiều dọc (`orientation: "portrait"`) và dùng l�
 
 - Tablet vẫn dùng cột Mobile của `UI_PLATFORM_RULES.md`; không lấy element của website như thanh trên dạng chữ hay hover.
 - Đổi `orientation` là thay đổi native: Expo Go nhận ngay, còn APK phải build lại.
-- Bố cục thật (chữ lớn, tai thỏ, bàn phím khi ngang) chỉ nghiệm thu được trên thiết bị. Kết quả ghi trong `docs/mobile-roadmap-status.md`.
+- Bố cục thật (chữ lớn, tai thỏ, bàn phím khi ngang) chỉ nghiệm thu được trên thiết bị. Kết quả ghi trong `docs/STORE_READINESS_ROADMAP.md`.

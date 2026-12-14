@@ -2,7 +2,6 @@
 // Blob Studio, ADR 006 của LEARN) — chỉ phần DỮ LIỆU thuần: 25 biểu cảm mắt, miệng, bộ biểu cảm
 // và chuyển động theo trạng thái. Bộ vẽ của vendor thao tác DOM theo từng khung hình nên không chạy
 // trên React Native; bộ vẽ cho mobile ở `mascot.tsx`. Không sửa tay — sinh lại khi vendor đổi.
-/* eslint-disable */
 
 export type CircleState =
   | 'sleeping'

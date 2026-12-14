@@ -1,0 +1,45 @@
+name: mobile-release
+# Bản production lên Google Play (internal, draft) và TestFlight. Chạy tay; build tự tăng số build (EAS remote).
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Nền tảng
+        type: choice
+        options: [all, android, ios]
+        default: all
+      submit:
+        description: Gửi lên Play Console / App Store Connect sau khi build
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      APP_ENV: production
+      EXPO_PUBLIC_API_URL: https://learnwebsite.id.vn
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 27.3.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+        working-directory: .
+      - run: npm run lint && npm run typecheck && npm test && npm run test:tooling
+      # Khoá Google Play và App Store Connect API key nằm trong EAS credentials (`eas credentials`).
+      # EAS uploads the whole Git repository and installs from the root lockfile.
+      - name: Build production (.aab / .ipa)
+        run: >
+          eas build --platform ${{ inputs.platform }} --profile production --non-interactive --wait
+          ${{ inputs.submit && '--auto-submit' || '' }} --json > release-build.json
+      - uses: actions/upload-artifact@v4
+        with: { name: release-build-reference, path: apps/mobile/release-build.json }

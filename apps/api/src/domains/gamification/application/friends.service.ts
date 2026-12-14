@@ -9,6 +9,7 @@ import type {
 } from '@learn/contracts';
 import { env } from '../../../environment';
 import { ApiError } from '../../../core/exceptions/errors';
+import { blockedBetween } from '../../moderation/infrastructure/blocks.repository';
 import { PrismaService } from '../../../infra/services';
 import { localDayKey } from '../../../core/day-key';
 import { weekStartKey } from './xp-rules';
@@ -213,6 +214,9 @@ export class FriendsService {
   private connect(me: string, other: string): Promise<string> {
     return this.db.$transaction(async (tx) => {
       await this.lockPair(tx, me, other);
+      // Đã chặn nhau: trả như mã không tồn tại, không lộ việc bị chặn.
+      if (await blockedBetween(tx, me, other))
+        throw ApiError.notFound('Không tìm thấy mã mời này.');
       const existing = await tx.friendship.findFirst({
         where: {
           OR: [

@@ -1,7 +1,7 @@
 {
   "cli": {
     "version": ">= 16.0.0",
-    "appVersionSource": "local"
+    "appVersionSource": "remote"
   },
   "build": {
     "development": {
@@ -11,7 +11,7 @@
       "environment": "development",
       "env": {
         "APP_ENV": "development",
-        "EXPO_PUBLIC_API_URL": "https://3-107-208-190.sslip.io"
+        "EXPO_PUBLIC_API_URL": "https://learnwebsite.id.vn"
       }
     },
     "preview": {
@@ -20,7 +20,7 @@
       "environment": "preview",
       "env": {
         "APP_ENV": "preview",
-        "EXPO_PUBLIC_API_URL": "https://3-107-208-190.sslip.io"
+        "EXPO_PUBLIC_API_URL": "https://learnwebsite.id.vn"
       },
       "android": {
         "buildType": "apk"
@@ -31,12 +31,18 @@
       "environment": "production",
       "env": {
         "APP_ENV": "production",
-        "EXPO_PUBLIC_API_URL": "https://3-107-208-190.sslip.io"
+        "EXPO_PUBLIC_API_URL": "https://learnwebsite.id.vn"
       },
       "autoIncrement": true
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      },
+      "ios": {}
+    }
   }
 }

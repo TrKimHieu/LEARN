@@ -17,6 +17,15 @@ function appLinks(origin) {
   };
 }
 
+/**
+ * iOS Universal Links: cùng các đường dẫn như Android. iOS chỉ xác nhận khi origin phục vụ
+ * `/.well-known/apple-app-site-association` có Team ID của app (apps/web, env `APPLE_TEAM_ID`).
+ */
+function associatedDomains(origin) {
+  const { protocol, hostname } = new URL(origin);
+  return protocol === 'https:' ? { associatedDomains: [`applinks:${hostname}`] } : {};
+}
+
 module.exports = ({ config }) => {
   if (process.env.EAS_BUILD_PROFILE && process.env.APP_ENV &&
     process.env.EAS_BUILD_PROFILE !== process.env.APP_ENV) {
@@ -28,6 +37,7 @@ module.exports = ({ config }) => {
   return {
     ...config,
     android: { ...config.android, ...appLinks(origin) },
+    ios: { ...config.ios, ...associatedDomains(origin) },
     extra: { ...config.extra, appEnvironment: environment },
   };
 };

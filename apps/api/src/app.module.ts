@@ -15,6 +15,7 @@ import { SubscriptionsModule } from './domains/subscriptions/subscriptions.modul
 import { AiModule } from './domains/ai/ai.module';
 import { AdminModule } from './domains/admin/admin.module';
 import { NotificationsModule } from './domains/notifications/notifications.module';
+import { ModerationModule } from './domains/moderation/moderation.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { NotificationsModule } from './domains/notifications/notifications.modul
     FeedbackModule,
     GamificationModule,
     NotificationsModule,
+    ModerationModule,
     SubscriptionsModule,
     AiModule,
     AdminModule,
