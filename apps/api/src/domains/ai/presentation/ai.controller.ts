@@ -34,6 +34,15 @@ export class AiController {
     return this.ai.generateLessons(user.userId, courseId, body);
   }
 
+  @Post('units/:unitId/generate')
+  @Auth()
+  async generateUnit(
+    @CurrentUser() user: UserContext,
+    @Param('unitId', zodParam(idSchema)) unitId: string,
+  ) {
+    return this.ai.generateUnit(user.userId, unitId);
+  }
+
   @Post('courses/:courseId/generate-flashcards')
   @Auth()
   async generateFlashcards(

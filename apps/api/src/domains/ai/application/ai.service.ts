@@ -102,6 +102,41 @@ export class AiService {
   }
 
   /**
+   * Sinh một chương theo yêu cầu (spec §4 1.1, E5): chương PENDING/FAILED → job GENERATE_UNIT, trừ
+   * `UNITS_GENERATED` (hạn mức theo ngày). Đang có job cho chương thì trả job đó, không trừ thêm.
+   */
+  async generateUnit(userId: string, unitId: string) {
+    const unit = await this.jobs.findWritableUnit(unitId, userId);
+    if (!unit) throw ApiError.notFound('Không tìm thấy chương.');
+    const active = await this.jobs.findActiveUnitJob(unitId);
+    if (active) return this.summary(active);
+    if (unit.status === 'READY') throw ApiError.conflict('Chương đã sẵn sàng.');
+    if (unit.status === 'GENERATING') throw ApiError.conflict('Chương đang được sinh.');
+
+    const params = { documentIds: [], language: unit.course.language, difficulty: 'MEDIUM' };
+    const job = await this.usage.consume(userId, 'UNITS_GENERATED', (tx) =>
+      this.jobs.create(
+        {
+          courseId: unit.courseId,
+          requestedById: userId,
+          type: 'GENERATE_UNIT',
+          unitId,
+          idempotencyKey: `unit:${unitId}:${Date.now()}`,
+          params: { ...params, unitId },
+          queuedAt: new Date(),
+        },
+        tx,
+      ),
+    );
+    await this.queue.lessonGenerate.add(
+      'GENERATE_UNIT',
+      { aiJobId: job.id, courseId: unit.courseId, userId, params, unitId },
+      { jobId: `gen-${job.id}`, attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
+    );
+    return this.summary(job);
+  }
+
+  /**
    * Tạo job sinh Thẻ nháp từ một bài học hoặc một tài liệu đã trích xuất của khóa học. Cùng khuôn với
    * `generateLessons`: kiểm chủ sở hữu, từ chối ngay khi nguồn không dùng được (không trừ hạn mức cho
    * job chắc chắn hỏng), chống nộp trùng, trừ hạn mức cùng transaction rồi mới đẩy vào hàng đợi.
