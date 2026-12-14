@@ -44,7 +44,9 @@ export function computeStreak(input: StreakInput): StreakResult {
     // Lỗ: đếm ngày trống liền nhau, tối đa `freezes`; chỉ lấp khi sau lỗ (về trước) có ngày học.
     const gap: string[] = [];
     let probe = cursor;
-    while (gap.length < freezes && !has(probe)) {
+    // Freeze chỉ vá ngày SAU lúc nhận nó — freeze mới không được hồi sinh chuỗi đã đứt từ trước.
+    const heldSince = input.lastAwardDay;
+    while (gap.length < freezes && !has(probe) && (heldSince === null || probe > heldSince)) {
       gap.push(probe);
       probe = previousDayKey(probe);
     }

@@ -3,8 +3,11 @@ import { ProgressService } from '../progress.service';
 
 afterEach(() => vi.useRealTimers());
 
-function setup(days: string[], state: unknown) {
-  const upsert = vi.fn(async (_a?: unknown) => ({}));
+function setup(days: string[], state: unknown, upsertError?: unknown) {
+  const upsert = vi.fn(async (_a?: unknown) => {
+    if (upsertError) throw upsertError;
+    return {};
+  });
   const svc = new ProgressService(
     { countReadable: async () => 0 } as never,
     { countForOwner: async () => 0 } as never,
@@ -40,5 +43,13 @@ describe('ProgressService.overview — freeze', () => {
     const { svc, upsert } = setup(['2026-12-10'], null);
     expect(await svc.overview('u')).toMatchObject({ activeStreak: 1, streakFreezes: 0 });
     expect(upsert).not.toHaveBeenCalled();
+  });
+  it('hai lượt đọc đầu tiên đua nhau tạo dòng (P2002): không lỗi 500', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T05:00:00Z'));
+    const week = ['04', '05', '06', '07', '08', '09', '10'].map((d) => `2026-12-${d}`);
+    const { svc, upsert } = setup(week, null, Object.assign(new Error('dup'), { code: 'P2002' }));
+    await expect(svc.overview('u')).resolves.toMatchObject({ activeStreak: 7, streakFreezes: 1 });
+    expect(upsert).toHaveBeenCalled();
   });
 });

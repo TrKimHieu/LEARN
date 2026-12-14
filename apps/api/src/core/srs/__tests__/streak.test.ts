@@ -49,4 +49,15 @@ describe('computeStreak', () => {
       MAX_FREEZES,
     );
   });
+  it('freeze nhận sau không vá lỗ cũ (không hồi sinh chuỗi đã đứt)', () => {
+    const days = ['12', '13', '14', '15', '16', '17', '18'].map((d) => `2026-12-${d}`);
+    const r = computeStreak({
+      ...base,
+      today: '2026-12-18',
+      studied: S('2026-12-10', ...days),
+      freezes: 1,
+      lastAwardDay: '2026-12-18',
+    });
+    expect(r).toMatchObject({ streak: 7, newlyFrozen: [], freezes: 1 });
+  });
 });

@@ -180,11 +180,16 @@ export class ProgressService {
         lastAwardDay: result.lastAwardDay,
         freezeUsedDays: [...(state?.freezeUsedDays ?? []), ...result.newlyFrozen],
       };
-      await this.prisma.client.streakState.upsert({
-        where: { userId },
-        create: { userId, ...data },
-        update: data,
-      });
+      try {
+        await this.prisma.client.streakState.upsert({
+          where: { userId },
+          create: { userId, ...data },
+          update: data,
+        });
+      } catch (e) {
+        // Hai lượt đọc đầu tiên cùng tạo dòng: lượt kia đã ghi đúng kết quả này (cùng đầu vào).
+        if ((e as { code?: string })?.code !== 'P2002') throw e;
+      }
     }
     return { streak: result.streak, lastStudyDay, freezes: result.freezes };
   }
