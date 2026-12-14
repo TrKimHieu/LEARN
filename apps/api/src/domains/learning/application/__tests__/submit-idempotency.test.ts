@@ -102,7 +102,15 @@ function setup() {
     bestScoresForExercises: vi.fn(async () => new Map([['e1', 100]])),
   };
   const service = new ExercisesService(
-    { client: { $transaction: async (fn: (tx: unknown) => unknown) => fn({}) } } as never,
+    {
+      client: {
+        $transaction: async (fn: (tx: unknown) => unknown) =>
+          fn({
+            mistakeItem: { findMany: async () => [], upsert: async () => ({}) },
+            lessonMastery: { findUnique: async () => null, upsert: async () => ({}) },
+          }),
+      },
+    } as never,
     { assertAccessible: vi.fn(async () => ({ courseId: 'c1' })) } as never,
     {
       findForLesson: vi.fn(async () => exercise),

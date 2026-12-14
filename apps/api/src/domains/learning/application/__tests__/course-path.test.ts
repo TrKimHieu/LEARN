@@ -72,4 +72,23 @@ describe('buildCoursePath', () => {
     );
     expect(p.units[1]).toMatchObject({ status: 'PENDING', lessons: [], lessonCount: 0 });
   });
+
+  it('strength theo bài (null = chưa luyện); chương thành thạo khi mọi bài ≥ 0,8', () => {
+    const p = buildCoursePath(
+      'c',
+      [U('u1', 0), U('u2', 1)],
+      [L('a', 'u1', 0), L('b', 'u1', 1), L('c', 'u2', 0)],
+      new Map([
+        ['a', 0.9],
+        ['b', 0.85],
+        ['c', 0.4],
+      ]),
+    );
+    expect(p.units[0]!.lessons.map((l) => l.strength)).toEqual([0.9, 0.85]);
+    expect(p.units[0]!.mastered).toBe(true);
+    expect(p.units[1]!.mastered).toBe(false);
+    const fresh = buildCoursePath('c', [U('u1', 0)], [L('a', 'u1', 0)]);
+    expect(fresh.units[0]!.lessons[0]!.strength).toBeNull();
+    expect(fresh.units[0]!.mastered).toBe(false);
+  });
 });

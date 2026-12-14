@@ -13,6 +13,7 @@ import { CourseRepository } from '../../courses/infrastructure/repositories/cour
 import { LessonRepository } from '../infrastructure/repositories/lesson.repository';
 import { LearningProgressRepository } from '../infrastructure/repositories/learning-progress.repository';
 import { ExerciseRepository } from '../infrastructure/repositories/exercise.repository';
+import { strengthAt } from '../../../core/srs/mastery';
 import { buildCoursePath, type PathLessonRow } from './course-path';
 
 /** Đủ để đối chiếu một ý trong bài; chunk đầy đủ ~1200 token (~4800 ký tự). */
@@ -37,11 +38,19 @@ export class LessonsService {
   /** Lộ trình chương → bài (không khoá bài nào: được nhảy tự do). */
   async coursePath(userId: string, courseId: string): Promise<CoursePath> {
     const course = await this.readableCourse(courseId, userId);
-    const [units, rows] = await Promise.all([
+    const [units, rows, masteries] = await Promise.all([
       this.lessons.listUnitsForCourse(course.id),
       this.lessonRows(userId, course.id),
+      this.prisma.client.lessonMastery.findMany({
+        where: { userId, lesson: { courseId: course.id } },
+        select: { lessonId: true, halfLifeDays: true, lastPracticedAt: true },
+      }),
     ]);
-    return buildCoursePath(course.id, units, rows);
+    const now = new Date();
+    const strengths = new Map(
+      masteries.map((m) => [m.lessonId, strengthAt(m.halfLifeDays, m.lastPracticedAt, now)]),
+    );
+    return buildCoursePath(course.id, units, rows, strengths);
   }
 
   private async lessonRows(userId: string, courseId: string): Promise<PathLessonRow[]> {
