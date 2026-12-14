@@ -100,6 +100,8 @@ export function MistakesSession({ items }: { items: readonly MistakeItem[] }) {
             missing={false}
             onChange={(a) => {
               setAnswer(a);
+              // Đáp án đổi sau lỗi mạng là lượt mới: khoá cũ gắn với đáp án cũ.
+              if (error) setKey(randomUUID());
               setError(null);
             }}
           />
