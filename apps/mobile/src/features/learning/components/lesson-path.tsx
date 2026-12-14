@@ -93,22 +93,22 @@ export function LessonPath({
                 )}
               </Pressable>
               {onMove && (
-              <View style={styles.moves}>
-                <IconButton
-                  icon="chevron-up"
-                  label={`Chuyển "${lesson.title}" lên trên`}
-                  disabled={i === 0 || reordering}
-                  onPress={() => onMove(i, -1)}
-                  size={36}
-                />
-                <IconButton
-                  icon="chevron-down"
-                  label={`Chuyển "${lesson.title}" xuống dưới`}
-                  disabled={last || reordering}
-                  onPress={() => onMove(i, 1)}
-                  size={36}
-                />
-              </View>
+                <View style={styles.moves}>
+                  <IconButton
+                    icon="chevron-up"
+                    label={`Chuyển "${lesson.title}" lên trên`}
+                    disabled={i === 0 || reordering}
+                    onPress={() => onMove(i, -1)}
+                    size={36}
+                  />
+                  <IconButton
+                    icon="chevron-down"
+                    label={`Chuyển "${lesson.title}" xuống dưới`}
+                    disabled={last || reordering}
+                    onPress={() => onMove(i, 1)}
+                    size={36}
+                  />
+                </View>
               )}
             </View>
           </View>
@@ -121,7 +121,14 @@ export function LessonPath({
 const styles = StyleSheet.create({
   item: { flexDirection: 'row', gap: space.md },
   rail: { width: 32, alignItems: 'center', paddingTop: space.md },
-  marker: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  marker: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   line: { flex: 1, width: 0, borderLeftWidth: 2, marginTop: 4 },
   body: {
     flex: 1,

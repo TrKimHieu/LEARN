@@ -13,14 +13,20 @@ describe('validateChangePassword', () => {
   });
   it('mật khẩu mới quá 72 ký tự', () => {
     const long = 'a'.repeat(73);
-    expect(validateChangePassword({ current: 'x', next: long, confirm: long }).next).toBe('Mật khẩu tối đa 72 ký tự.');
+    expect(validateChangePassword({ current: 'x', next: long, confirm: long }).next).toBe(
+      'Mật khẩu tối đa 72 ký tự.',
+    );
   });
   it('nhập lại không khớp', () => {
-    expect(validateChangePassword({ current: 'x', next: '12345678', confirm: '12345679' })).toEqual({
-      confirm: 'Hai mật khẩu chưa khớp.',
-    });
+    expect(validateChangePassword({ current: 'x', next: '12345678', confirm: '12345679' })).toEqual(
+      {
+        confirm: 'Hai mật khẩu chưa khớp.',
+      },
+    );
   });
   it('hợp lệ', () => {
-    expect(validateChangePassword({ current: 'x', next: '12345678', confirm: '12345678' })).toEqual({});
+    expect(validateChangePassword({ current: 'x', next: '12345678', confirm: '12345678' })).toEqual(
+      {},
+    );
   });
 });

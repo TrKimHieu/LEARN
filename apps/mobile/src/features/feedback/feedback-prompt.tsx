@@ -91,7 +91,10 @@ export function FeedbackPrompt({
   const complete = pending.every((i) => scores[itemKey(i)] !== undefined);
 
   async function save(outcome: 'voted' | 'dismissed') {
-    await store.set(KEY, JSON.stringify(record(parseHistory(await store.get(KEY)), pending, outcome, new Date())));
+    await store.set(
+      KEY,
+      JSON.stringify(record(parseHistory(await store.get(KEY)), pending, outcome, new Date())),
+    );
   }
 
   async function send() {
@@ -126,18 +129,30 @@ export function FeedbackPrompt({
                   onChange={(v) => setScores((s) => ({ ...s, [itemKey(item)]: Number(v) }))}
                 />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Txt variant="caption" tone="subtle">{low}</Txt>
-                  <Txt variant="caption" tone="subtle">{high}</Txt>
+                  <Txt variant="caption" tone="subtle">
+                    {low}
+                  </Txt>
+                  <Txt variant="caption" tone="subtle">
+                    {high}
+                  </Txt>
                 </View>
               </View>
             );
           })}
           {commenting ? (
-            <Field label="Góp ý thêm" multiline maxLength={500} value={comment} onChangeText={setComment} />
+            <Field
+              label="Góp ý thêm"
+              multiline
+              maxLength={500}
+              value={comment}
+              onChangeText={setComment}
+            />
           ) : (
             <Button label="Thêm góp ý" variant="ghost" onPress={() => setCommenting(true)} />
           )}
-          {submit.isError && <InlineError>{errorText(submit.error, 'Chưa gửi được, vui lòng thử lại.')}</InlineError>}
+          {submit.isError && (
+            <InlineError>{errorText(submit.error, 'Chưa gửi được, vui lòng thử lại.')}</InlineError>
+          )}
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm }}>
             <Button
               label="Bỏ qua"
@@ -147,7 +162,12 @@ export function FeedbackPrompt({
                 void save('dismissed');
               }}
             />
-            <Button label="Gửi" disabled={!complete} loading={submit.isPending} onPress={() => void send()} />
+            <Button
+              label="Gửi"
+              disabled={!complete}
+              loading={submit.isPending}
+              onPress={() => void send()}
+            />
           </View>
         </View>
       )}

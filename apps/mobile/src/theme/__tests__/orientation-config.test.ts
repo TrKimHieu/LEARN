@@ -18,7 +18,9 @@ it('every Modal supports landscape (iOS locks Modals to portrait otherwise)', ()
   const offenders = files.filter((f) => {
     const src = fs.readFileSync(f, 'utf8');
     // Đếm thay vì regex thẻ: props kiểu `onRequestClose={() => …}` chứa '>' làm regex dừng sớm.
-    return (src.match(/<Modal\b/g) ?? []).length !== (src.match(/supportedOrientations=/g) ?? []).length;
+    return (
+      (src.match(/<Modal\b/g) ?? []).length !== (src.match(/supportedOrientations=/g) ?? []).length
+    );
   });
   expect(offenders).toEqual([]);
 });

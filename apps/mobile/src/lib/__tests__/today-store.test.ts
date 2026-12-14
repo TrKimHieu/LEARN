@@ -1,5 +1,12 @@
 import { memoryKv } from '../db/stores';
-import { markTodayDone, readToday, setTodayListener, TODAY_KEY, todayKey, writeToday } from '../today-store';
+import {
+  markTodayDone,
+  readToday,
+  setTodayListener,
+  TODAY_KEY,
+  todayKey,
+  writeToday,
+} from '../today-store';
 
 const now = new Date(2026, 10, 19, 9);
 

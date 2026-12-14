@@ -37,19 +37,31 @@ export function ImportReview({
       {skippedPages > 0 && (
         <Notice icon="alert">
           <Txt variant="small">
-            Bỏ qua {skippedPages} trang quét vì bản này chưa có nhận dạng chữ. Cài bản đầy đủ để nhập các trang đó.
+            Bỏ qua {skippedPages} trang quét vì bản này chưa có nhận dạng chữ. Cài bản đầy đủ để
+            nhập các trang đó.
           </Txt>
         </Notice>
       )}
       {pages.map((p, i) => (
-        <PageEditor key={`${p.page ?? 'all'}-${i}`} page={p} initialOpen={pages.length === 1} onChange={(t) => onPageText(i, t)} />
+        <PageEditor
+          key={`${p.page ?? 'all'}-${i}`}
+          page={p}
+          initialOpen={pages.length === 1}
+          onChange={(t) => onPageText(i, t)}
+        />
       ))}
       <Txt variant="caption" tone="subtle">
         {chars.toLocaleString('vi-VN')} ký tự
       </Txt>
       {error && <InlineError>{error}</InlineError>}
       <View style={{ gap: space.sm }}>
-        <Button label="Gửi văn bản" onPress={onSend} disabled={!canSend} loading={sending} fullWidth />
+        <Button
+          label="Gửi văn bản"
+          onPress={onSend}
+          disabled={!canSend}
+          loading={sending}
+          fullWidth
+        />
         <Button label="Huỷ" variant="ghost" onPress={onCancel} disabled={sending} fullWidth />
       </View>
     </View>
@@ -75,7 +87,13 @@ function PageEditor({
         accessibilityState={{ expanded: open }}
         accessibilityLabel={title}
         onPress={() => setOpen((v) => !v)}
-        style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md }}
+        style={{
+          minHeight: 48,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          paddingHorizontal: space.md,
+        }}
       >
         <Txt variant="smallStrong" style={{ flex: 1 }}>
           {title}
@@ -87,7 +105,12 @@ function PageEditor({
       </Pressable>
       {open && (
         <View style={{ padding: space.md, paddingTop: 0 }}>
-          <Field label={`Văn bản ${title.toLowerCase()}`} value={page.text} onChangeText={onChange} multiline />
+          <Field
+            label={`Văn bản ${title.toLowerCase()}`}
+            value={page.text}
+            onChangeText={onChange}
+            multiline
+          />
         </View>
       )}
     </Card>

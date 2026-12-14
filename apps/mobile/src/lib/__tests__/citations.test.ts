@@ -12,6 +12,20 @@ it('tách số trích dẫn, giữ link [n](url) và chữ thường', () => {
 });
 
 it('đánh số nguồn theo sourceChunkIds, bỏ đoạn đã mất', () => {
-  const src = (chunkId: string) => ({ chunkId, documentId: 'd', filename: 'a.pdf', pageFrom: 1, pageTo: 1, headingPath: null, excerpt: 'x', truncated: false });
-  expect(ordered([src('b'), src('a')], ['a', 'gone', 'b']).map((x) => [x.source.chunkId, x.n])).toEqual([['a', 1], ['b', 3]]);
+  const src = (chunkId: string) => ({
+    chunkId,
+    documentId: 'd',
+    filename: 'a.pdf',
+    pageFrom: 1,
+    pageTo: 1,
+    headingPath: null,
+    excerpt: 'x',
+    truncated: false,
+  });
+  expect(
+    ordered([src('b'), src('a')], ['a', 'gone', 'b']).map((x) => [x.source.chunkId, x.n]),
+  ).toEqual([
+    ['a', 1],
+    ['b', 3],
+  ]);
 });

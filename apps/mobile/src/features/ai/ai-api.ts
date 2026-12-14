@@ -62,7 +62,9 @@ export function partialFailuresOf(error: { code: string; detail: unknown } | nul
     return [
       {
         node,
-        errors: Array.isArray(errors) ? errors.filter((e): e is string => typeof e === 'string') : [],
+        errors: Array.isArray(errors)
+          ? errors.filter((e): e is string => typeof e === 'string')
+          : [],
       },
     ];
   });

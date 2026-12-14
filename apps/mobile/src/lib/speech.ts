@@ -15,7 +15,9 @@ export function toSpeakable(markdown: string): string {
 
 /** Ngôn ngữ đọc/nghe: có dấu tiếng Việt thì vi-VN, không thì en-US (khoá học chỉ có vi/en). */
 export function langOf(text: string): 'vi-VN' | 'en-US' {
-  return /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i.test(text) ? 'vi-VN' : 'en-US';
+  return /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i.test(text)
+    ? 'vi-VN'
+    : 'en-US';
 }
 
 /** Nút loa: bấm đọc, bấm lần nữa dừng; rời màn thì dừng. */

@@ -1,4 +1,7 @@
-jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.0' } } }));
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { version: '1.2.0' } },
+}));
 
 import { APP_VERSION, compareVersions } from '../server-meta';
 

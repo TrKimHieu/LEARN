@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Badge, Button, Card, Divider, ErrorState, Icon, InlineError, Notice, ProgressBar, Skeleton, Txt } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Divider,
+  ErrorState,
+  Icon,
+  InlineError,
+  Notice,
+  ProgressBar,
+  Skeleton,
+  Txt,
+} from '@/components/ui';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { dateLabel, humanizeCode } from '@/lib/format';
@@ -63,8 +75,8 @@ export function CurrentPlan() {
       {sub.billingMode === 'demo' && (
         <Notice>
           <Txt variant="small">
-            <Txt variant="smallStrong">Chế độ demo:</Txt> nâng cấp gói ở đây không phát sinh giao dịch thật, chỉ để
-            minh hoạ luồng sản phẩm.
+            <Txt variant="smallStrong">Chế độ demo:</Txt> nâng cấp gói ở đây không phát sinh giao
+            dịch thật, chỉ để minh hoạ luồng sản phẩm.
           </Txt>
         </Notice>
       )}
@@ -77,10 +89,14 @@ export function CurrentPlan() {
             <Txt variant="title">{sub.planCode}</Txt>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
-            <Badge label={STATUS_LABEL[sub.status] ?? humanizeCode(sub.status)} icon={sub.status === 'ACTIVE' ? 'check' : undefined} />
+            <Badge
+              label={STATUS_LABEL[sub.status] ?? humanizeCode(sub.status)}
+              icon={sub.status === 'ACTIVE' ? 'check' : undefined}
+            />
             {sub.currentPeriodEnd && (
               <Txt variant="caption" tone="subtle">
-                {sub.cancelAtPeriodEnd ? 'Huỷ vào' : 'Gia hạn vào'} {dateLabel(sub.currentPeriodEnd)}
+                {sub.cancelAtPeriodEnd ? 'Huỷ vào' : 'Gia hạn vào'}{' '}
+                {dateLabel(sub.currentPeriodEnd)}
               </Txt>
             )}
           </View>
@@ -96,12 +112,22 @@ export function CurrentPlan() {
                   <Txt variant="smallStrong" tone="muted">
                     {name}
                   </Txt>
-                  <Txt variant="caption" tone={atLimit ? 'fg' : 'subtle'} style={{ fontVariant: ['tabular-nums'] }}>
+                  <Txt
+                    variant="caption"
+                    tone={atLimit ? 'fg' : 'subtle'}
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
                     {u.used}
                     {u.limit !== null ? ` / ${u.limit}` : ' · không giới hạn'}
                   </Txt>
                 </View>
-                {u.limit !== null && <ProgressBar value={u.used} max={u.limit} label={`${name}: ${u.used} trên ${u.limit}`} />}
+                {u.limit !== null && (
+                  <ProgressBar
+                    value={u.used}
+                    max={u.limit}
+                    label={`${name}: ${u.used} trên ${u.limit}`}
+                  />
+                )}
                 {atLimit && (
                   <View style={styles.inlineRow}>
                     <Icon name="alert" size={12} />

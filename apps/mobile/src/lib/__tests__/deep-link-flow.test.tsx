@@ -34,26 +34,60 @@ jest.mock('expo-linking', () => ({
   createURL: (path: string) => `learn://${path}`,
   addEventListener: () => ({ remove: () => undefined }),
 }));
-jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: async () => null, setItem: async () => undefined }));
-jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: async () => null,
+  setItem: async () => undefined,
+}));
+jest.mock('expo-font', () => ({
+  ...jest.requireActual('expo-font'),
+  useFonts: () => [true, null],
+}));
 jest.mock('@/lib/offline/network', () => ({ startNetworkSync: () => undefined }));
-jest.mock('@/features/offline/offline-provider', () => ({ OfflineProvider: ({ children }: { children: unknown }) => children }));
+jest.mock('@/features/offline/offline-provider', () => ({
+  OfflineProvider: ({ children }: { children: unknown }) => children,
+}));
 jest.mock('@/components/offline-pill', () => ({ OfflinePill: () => null }));
-jest.mock('@/components/server-connection-screen', () => ({ ServerConnectionScreen: () => null, TestingBanner: () => null }));
+jest.mock('@/components/server-connection-screen', () => ({
+  ServerConnectionScreen: () => null,
+  TestingBanner: () => null,
+}));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/components/mascot', () => ({ Mascot: () => null, LogoMark: () => null }));
-jest.mock('@/features/notifications/push-registration', () => ({ registerPushToken: async () => undefined, unregisterPushToken: async () => undefined }));
-jest.mock('expo-notifications', () => ({ addNotificationResponseReceivedListener: () => ({ remove: () => undefined }) }));
+jest.mock('@/features/notifications/push-registration', () => ({
+  registerPushToken: async () => undefined,
+  unregisterPushToken: async () => undefined,
+}));
+jest.mock('expo-notifications', () => ({
+  addNotificationResponseReceivedListener: () => ({ remove: () => undefined }),
+}));
 
 const Empty = () => null;
 // Đủ mọi màn mà `_layout.tsx` khai báo, để router không cảnh báo thiếu route.
 const screens = [
-  '(auth)/login', '(tabs)/index', 'review', 'storage', 'pricing', 'settings', 'settings-password',
-  'delete-account', 'friends', 'focus', 'deck/[deckId]', 'deck-review', 'flashcards-generate',
-  'flashcards-drafts', 'course/new', 'course/[courseId]/index',
-  'course/[courseId]/lesson/[lessonId]/index', 'course/[courseId]/lesson/[lessonId]/practice',
-  'course/[courseId]/lesson/[lessonId]/edit', 'admin/index', 'admin/ai-jobs/index', 'admin/directory',
-  'admin/ai-jobs/[jobId]', 'verify-email',
+  '(auth)/login',
+  '(tabs)/index',
+  'review',
+  'storage',
+  'pricing',
+  'settings',
+  'settings-password',
+  'delete-account',
+  'friends',
+  'focus',
+  'deck/[deckId]',
+  'deck-review',
+  'flashcards-generate',
+  'flashcards-drafts',
+  'course/new',
+  'course/[courseId]/index',
+  'course/[courseId]/lesson/[lessonId]/index',
+  'course/[courseId]/lesson/[lessonId]/practice',
+  'course/[courseId]/lesson/[lessonId]/edit',
+  'admin/index',
+  'admin/ai-jobs/index',
+  'admin/directory',
+  'admin/ai-jobs/[jobId]',
+  'verify-email',
 ];
 const context = inMemoryContext({
   ...Object.fromEntries(screens.map((name) => [name, Empty])),
@@ -89,7 +123,8 @@ async function openLink(url: string) {
 }
 
 const pathname = () => getRouteInfoFromState(navigationRef.getRootState()).pathname;
-const screenCount = (name: string) => JSON.stringify(navigationRef.getRootState()).split(`"name":"${name}"`).length - 1;
+const screenCount = (name: string) =>
+  JSON.stringify(navigationRef.getRootState()).split(`"name":"${name}"`).length - 1;
 
 beforeEach(() => {
   jest.useFakeTimers();

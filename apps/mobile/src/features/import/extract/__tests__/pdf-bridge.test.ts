@@ -2,14 +2,19 @@ import { OCR_MIN_CHARS, parseBridgeMessage, planPdfPages } from '../pdf-bridge';
 
 describe('parseBridgeMessage', () => {
   it('đọc các thông điệp hợp lệ', () => {
-    expect(parseBridgeMessage('{"type":"meta","pageCount":3}')).toEqual({ type: 'meta', pageCount: 3 });
+    expect(parseBridgeMessage('{"type":"meta","pageCount":3}')).toEqual({
+      type: 'meta',
+      pageCount: 3,
+    });
     expect(parseBridgeMessage('{"type":"page","page":1,"text":"abc"}')).toEqual({
       type: 'page',
       page: 1,
       text: 'abc',
     });
     expect(
-      parseBridgeMessage('{"type":"page","page":2,"text":"","imageDataUrl":"data:image/png;base64,AA"}'),
+      parseBridgeMessage(
+        '{"type":"page","page":2,"text":"","imageDataUrl":"data:image/png;base64,AA"}',
+      ),
     ).toEqual({ type: 'page', page: 2, text: '', imageDataUrl: 'data:image/png;base64,AA' });
     expect(parseBridgeMessage('{"type":"done"}')).toEqual({ type: 'done' });
     expect(parseBridgeMessage('{"type":"error","reason":"PASSWORD"}')).toEqual({
@@ -18,7 +23,10 @@ describe('parseBridgeMessage', () => {
     });
   });
   it('lý do lạ thành OTHER', () => {
-    expect(parseBridgeMessage('{"type":"error","reason":"weird"}')).toEqual({ type: 'error', reason: 'OTHER' });
+    expect(parseBridgeMessage('{"type":"error","reason":"weird"}')).toEqual({
+      type: 'error',
+      reason: 'OTHER',
+    });
   });
   it('bỏ qua rác', () => {
     expect(parseBridgeMessage('not json')).toBeNull();

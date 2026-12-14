@@ -8,7 +8,9 @@ import { config } from './config';
  * (R2). Không phải bí mật, nhưng cất cùng chỗ và cùng phân vùng environment + origin với refresh
  * token, và xoá cùng lúc khi đăng xuất. Bản web không lưu.
  */
-const originKey = Array.from(config.apiUrl).map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+const originKey = Array.from(config.apiUrl)
+  .map((c) => c.charCodeAt(0).toString(16).padStart(2, '0'))
+  .join('');
 const KEY = `learn.lastUser.${config.environment}.${originKey}`;
 
 export async function readLastUser(): Promise<UserPublic | null> {

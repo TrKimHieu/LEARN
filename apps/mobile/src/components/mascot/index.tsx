@@ -69,10 +69,12 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 function mix(a: Pose, b: Pose, t: number): Pose {
   return {
-    rings: a.rings.map((ring, r) => ring.map((p, k) => {
-      const q = b.rings[r]?.[k] ?? p;
-      return [lerp(p[0], q[0], t), lerp(p[1], q[1], t)] as [number, number];
-    })),
+    rings: a.rings.map((ring, r) =>
+      ring.map((p, k) => {
+        const q = b.rings[r]?.[k] ?? p;
+        return [lerp(p[0], q[0], t), lerp(p[1], q[1], t)] as [number, number];
+      }),
+    ),
     mouth: a.mouth.map((v, k) => lerp(v, b.mouth[k] ?? v, t)),
     gaze: [lerp(a.gaze[0], b.gaze[0], t), lerp(a.gaze[1], b.gaze[1], t)],
   };
@@ -88,7 +90,10 @@ const between = ([min, max]: [number, number]) => min + Math.random() * (max - m
 /** Bộ máy mặt: đổi biểu cảm theo nhịp của trạng thái, nội suy hình mắt/miệng, chớp mắt. */
 function useFace(state: MascotState, still: boolean) {
   const pool = POOLS[state];
-  const [frame, setFrame] = useState<{ pose: Pose; blink: number }>(() => ({ pose: poseOf(pool[0]!), blink: 1 }));
+  const [frame, setFrame] = useState<{ pose: Pose; blink: number }>(() => ({
+    pose: poseOf(pool[0]!),
+    blink: 1,
+  }));
   const shown = useRef(frame.pose);
   const morph = useRef<{ from: Pose; to: Pose; start: number } | null>(null);
   const blinkStart = useRef<number | null>(null);
@@ -115,7 +120,8 @@ function useFace(state: MascotState, still: boolean) {
       }
       shown.current = pose;
       if (alive) setFrame({ pose, blink });
-      raf.current = morph.current || blinkStart.current !== null ? requestAnimationFrame(tick) : null;
+      raf.current =
+        morph.current || blinkStart.current !== null ? requestAnimationFrame(tick) : null;
     };
     const kick = () => {
       if (raf.current === null) raf.current = requestAnimationFrame(tick);
@@ -193,8 +199,18 @@ function useBodyMotion(state: MascotState, still: boolean, size: number) {
       anims.push(
         Animated.loop(
           Animated.sequence([
-            Animated.timing(t, { toValue: 1, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-            Animated.timing(t, { toValue: 0, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+            Animated.timing(t, {
+              toValue: 1,
+              duration: half,
+              easing: Easing.inOut(Easing.sin),
+              useNativeDriver: true,
+            }),
+            Animated.timing(t, {
+              toValue: 0,
+              duration: half,
+              easing: Easing.inOut(Easing.sin),
+              useNativeDriver: true,
+            }),
           ]),
         ),
       );
@@ -216,12 +232,35 @@ function useBodyMotion(state: MascotState, still: boolean, size: number) {
   }, [state, still, period, m.jitter, t, jitter]);
 
   return useMemo(() => {
-    const transform: ({ translateX: Animated.AnimatedInterpolation<number> } | { translateY: Animated.AnimatedInterpolation<number> } | { rotate: Animated.AnimatedInterpolation<string> | string } | { scale: Animated.AnimatedInterpolation<number> | number })[] = [];
-    if (m.bob) transform.push({ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -m.bob[0] * unit] }) });
-    if (m.jitter) transform.push({ translateX: jitter.interpolate({ inputRange: [-1, 1], outputRange: [-m.jitter[0] * unit, m.jitter[0] * unit] }) });
-    if (m.sway) transform.push({ rotate: t.interpolate({ inputRange: [0, 1], outputRange: [`${-m.sway[0]}deg`, `${m.sway[0]}deg`] }) });
+    const transform: (
+      | { translateX: Animated.AnimatedInterpolation<number> }
+      | { translateY: Animated.AnimatedInterpolation<number> }
+      | { rotate: Animated.AnimatedInterpolation<string> | string }
+      | { scale: Animated.AnimatedInterpolation<number> | number }
+    )[] = [];
+    if (m.bob)
+      transform.push({
+        translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -m.bob[0] * unit] }),
+      });
+    if (m.jitter)
+      transform.push({
+        translateX: jitter.interpolate({
+          inputRange: [-1, 1],
+          outputRange: [-m.jitter[0] * unit, m.jitter[0] * unit],
+        }),
+      });
+    if (m.sway)
+      transform.push({
+        rotate: t.interpolate({
+          inputRange: [0, 1],
+          outputRange: [`${-m.sway[0]}deg`, `${m.sway[0]}deg`],
+        }),
+      });
     if (m.tilt) transform.push({ rotate: `${m.tilt}deg` });
-    if (m.pulse) transform.push({ scale: t.interpolate({ inputRange: [0, 1], outputRange: [1, 1 + m.pulse[0]] }) });
+    if (m.pulse)
+      transform.push({
+        scale: t.interpolate({ inputRange: [0, 1], outputRange: [1, 1 + m.pulse[0]] }),
+      });
     if (m.scale) transform.push({ scale: m.scale });
     return transform;
   }, [m, t, jitter, unit]);
@@ -236,10 +275,14 @@ export function Mascot({ state, size = 96 }: { state: MascotState; size?: number
   // Đặt mắt: hướng nhìn riêng của biểu cảm (một phần) + hướng nhìn mặc định; chớp = co theo Y.
   const ox = pose.gaze[0] * LOOK_AROUND;
   const oy = pose.gaze[1] * LOOK_AROUND;
-  const rings = pose.rings.map((ring) => ring.map((q) => [q[0] + ox, q[1] + oy] as [number, number]));
+  const rings = pose.rings.map((ring) =>
+    ring.map((q) => [q[0] + ox, q[1] + oy] as [number, number]),
+  );
   const eyes = rings.map((ring) => {
     const c = ringCentre(ring);
-    return toPath(ring.map((q) => [q[0] + GX, c[1] + (q[1] - c[1]) * blink + GY] as [number, number]));
+    return toPath(
+      ring.map((q) => [q[0] + GX, c[1] + (q[1] - c[1]) * blink + GY] as [number, number]),
+    );
   });
   const frame = mouthFrame(rings, pose.mouth);
   const mouth = mouthPath({ x: frame.x + GX, y: frame.y + GY, angle: frame.angle }, pose.mouth);
@@ -251,7 +294,13 @@ export function Mascot({ state, size = 96 }: { state: MascotState; size?: number
         {eyes.map((d, i) => (
           <Path key={i} d={d} fill={p.app} />
         ))}
-        <Path d={mouth} fill="none" stroke={p.app} strokeWidth={MOUTH_STROKE} strokeLinecap="round" />
+        <Path
+          d={mouth}
+          fill="none"
+          stroke={p.app}
+          strokeWidth={MOUTH_STROKE}
+          strokeLinecap="round"
+        />
       </Svg>
     </Animated.View>
   );

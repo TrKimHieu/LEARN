@@ -7,7 +7,13 @@ export function FocusHeaderButton() {
   return (
     <Stack.Screen
       options={{
-        headerRight: () => <IconButton icon="clock" label="Mở Pomodoro" onPress={() => router.push(routes.focus())} />,
+        headerRight: () => (
+          <IconButton
+            icon="clock"
+            label="Mở Pomodoro"
+            onPress={() => router.push(routes.focus())}
+          />
+        ),
       }}
     />
   );

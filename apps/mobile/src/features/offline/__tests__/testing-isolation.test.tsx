@@ -7,24 +7,37 @@ import { openAccountDb } from '@/lib/db/sqlite';
 import { storeSession } from '@/lib/api-client';
 import { persistBuster } from '@/lib/offline/persister';
 
-const mockUser = { id: 'real-user', displayName: 'Real', email: 'real@example.com', role: 'LEARNER' };
+const mockUser = {
+  id: 'real-user',
+  displayName: 'Real',
+  email: 'real@example.com',
+  role: 'LEARNER',
+};
 const mockStorage = new Map<string, string>();
 let mockDeferredRead: Promise<string | null> | null = null;
-jest.mock('@/lib/config', () => ({ config: { environment: 'development', apiUrl: 'https://api.test' } }));
+jest.mock('@/lib/config', () => ({
+  config: { environment: 'development', apiUrl: 'https://api.test' },
+}));
 jest.mock('@/lib/server-meta', () => ({ APP_VERSION: '1.0.0' }));
 jest.mock('@/lib/last-user', () => ({ readLastUser: jest.fn(), writeLastUser: jest.fn() }));
 jest.mock('@/lib/api-client', () => ({
   apiFetch: jest.fn().mockResolvedValue(undefined),
   readRefreshToken: jest.fn(async () => 'real-refresh-token'),
   refreshSession: jest.fn(async () => ({ user: mockUser })),
-  setSessionExpiredHandler: jest.fn(), storeSession: jest.fn(), clearSession: jest.fn(),
+  setSessionExpiredHandler: jest.fn(),
+  storeSession: jest.fn(),
+  clearSession: jest.fn(),
 }));
 jest.mock('@/lib/db/sqlite', () => ({
   openAccountDb: jest.fn(async () => ({
     kv: {
       get: async (key: string) => mockDeferredRead ?? mockStorage.get(key) ?? null,
-      set: async (key: string, value: string) => { mockStorage.set(key, value); },
-      remove: async (key: string) => { mockStorage.delete(key); },
+      set: async (key: string, value: string) => {
+        mockStorage.set(key, value);
+      },
+      remove: async (key: string) => {
+        mockStorage.delete(key);
+      },
     },
     outbox: { count: async () => 0, list: async () => [] },
     close: async () => {},
@@ -42,17 +55,34 @@ it('preserves the real persisted cache and never persists demo queries', async (
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   let auth!: AuthContextValue;
   let tree!: ReactTestRenderer;
-  function Probe() { auth = useAuth(); return null; }
+  function Probe() {
+    auth = useAuth();
+    return null;
+  }
   try {
     await act(async () => {
-      tree = create(<QueryClientProvider client={client}><AuthProvider><OfflineProvider><Probe /></OfflineProvider></AuthProvider></QueryClientProvider>);
+      tree = create(
+        <QueryClientProvider client={client}>
+          <AuthProvider>
+            <OfflineProvider>
+              <Probe />
+            </OfflineProvider>
+          </AuthProvider>
+        </QueryClientProvider>,
+      );
     });
     expect(auth.user?.id).toBe('real-user');
-    await act(async () => { client.setQueryData(['courses'], { courses: [{ id: 'real-course' }] }); });
+    await act(async () => {
+      client.setQueryData(['courses'], { courses: [{ id: 'real-course' }] });
+    });
     const realCache = mockStorage.get('rq-cache');
     expect(realCache).toContain('real-course');
-    await act(async () => { await auth.enterTesting(); });
-    await act(async () => { client.setQueryData(['courses'], { courses: [{ id: 'demo-course' }] }); });
+    await act(async () => {
+      await auth.enterTesting();
+    });
+    await act(async () => {
+      client.setQueryData(['courses'], { courses: [{ id: 'demo-course' }] });
+    });
     expect(mockStorage.get('rq-cache')).toBe(realCache);
     expect(openAccountDb).toHaveBeenCalledTimes(1);
     expect(storeSession).not.toHaveBeenCalled();
@@ -68,17 +98,36 @@ it('ignores real cache restoration that finishes after Testing starts', async ()
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   const source = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   source.setQueryData(['courses'], { courses: [{ id: 'late-real-course' }] });
-  const saved = JSON.stringify({ timestamp: Date.now(), buster: persistBuster(), clientState: dehydrate(source) });
+  const saved = JSON.stringify({
+    timestamp: Date.now(),
+    buster: persistBuster(),
+    clientState: dehydrate(source),
+  });
   let release!: (value: string) => void;
-  mockDeferredRead = new Promise<string>((resolve) => { release = resolve; });
+  mockDeferredRead = new Promise<string>((resolve) => {
+    release = resolve;
+  });
   let auth!: AuthContextValue;
   let tree!: ReactTestRenderer;
-  function Probe() { auth = useAuth(); return null; }
+  function Probe() {
+    auth = useAuth();
+    return null;
+  }
   try {
     await act(async () => {
-      tree = create(<QueryClientProvider client={client}><AuthProvider><OfflineProvider><Probe /></OfflineProvider></AuthProvider></QueryClientProvider>);
+      tree = create(
+        <QueryClientProvider client={client}>
+          <AuthProvider>
+            <OfflineProvider>
+              <Probe />
+            </OfflineProvider>
+          </AuthProvider>
+        </QueryClientProvider>,
+      );
     });
-    await act(async () => { await auth.enterTesting(); });
+    await act(async () => {
+      await auth.enterTesting();
+    });
     await act(async () => {
       release(saved);
       await mockDeferredRead;

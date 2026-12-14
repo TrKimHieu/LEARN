@@ -40,10 +40,15 @@ describe('startNetworkSync', () => {
 
   it('allows local demo queries while the device is offline and restores connectivity on exit', async () => {
     let update: (event: { isConnected: boolean }) => void = () => {};
-    addListener.mockImplementation((listener) => { update = listener; return { remove: jest.fn() }; });
+    addListener.mockImplementation((listener) => {
+      update = listener;
+      return { remove: jest.fn() };
+    });
     getState.mockResolvedValue({ isConnected: false });
     const stop = startNetworkSync();
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(onlineManager.isOnline()).toBe(false);
     startTesting();
     expect(onlineManager.isOnline()).toBe(true);

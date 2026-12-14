@@ -51,7 +51,6 @@ const MASCOT = 64;
  */
 export function LearnHome() {
   const t = useTodayPlan();
-  useReminderSync(t);
   const courses = useCourses();
   const prefs = usePrefs();
   const list = courses.data?.courses ?? [];
@@ -59,9 +58,13 @@ export function LearnHome() {
   const path = useCoursePath(activeId);
   const patchPrefs = usePatchPrefs();
   const [switching, setSwitching] = useState(false);
-
-  if (courses.isSuccess && list.length === 0) return <TodayView />;
-  if (path.error && isNotFound(path.error)) return <TodayView />;
+  // Không có khoá, không tải được khoá, hoặc máy chủ cũ chưa có /path: màn Hôm nay cũ (tự đồng bộ nhắc).
+  const fallback =
+    (courses.isSuccess && list.length === 0) ||
+    Boolean(courses.error) ||
+    Boolean(path.error && isNotFound(path.error));
+  useReminderSync(t, !fallback);
+  if (fallback) return <TodayView />;
 
   const overview = t.overview.data;
   const active = list.find((c) => c.id === activeId);
@@ -77,7 +80,9 @@ export function LearnHome() {
   return (
     <Screen
       topInset
-      onRefresh={async () => void (await Promise.all([path.refetch(), t.overview.refetch()]))}
+      onRefresh={async () =>
+        void (await Promise.all([activeId ? path.refetch() : null, t.overview.refetch()]))
+      }
     >
       {header}
       <UpdateNotice />
@@ -153,7 +158,9 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: 'idle' | 'sleepi
   const [guide, setGuide] = useState<{ title: string; md: string } | null>(null);
   const next = nextLessonId(path);
   // Số thứ tự bài đánh liên tục qua các chương.
-  const starts = path.units.map((_, k) => path.units.slice(0, k).reduce((n, x) => n + x.lessons.length, 0));
+  const starts = path.units.map((_, k) =>
+    path.units.slice(0, k).reduce((n, x) => n + x.lessons.length, 0),
+  );
   return (
     <View style={{ gap: space.xl }}>
       {path.units.map((u, k) => (

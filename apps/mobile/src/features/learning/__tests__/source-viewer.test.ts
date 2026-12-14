@@ -11,7 +11,9 @@ it('chọn cách mở theo tệp trên máy và nền tảng', () => {
 });
 
 it('đoạn trích tìm được trong PDF: bỏ dấu heading, dấu cắt, gộp khoảng trắng', () => {
-  expect(searchableQuote('## Mục 1\nQuang  hợp\ncần ánh sáng…')).toBe('Mục 1 Quang hợp cần ánh sáng');
+  expect(searchableQuote('## Mục 1\nQuang  hợp\ncần ánh sáng…')).toBe(
+    'Mục 1 Quang hợp cần ánh sáng',
+  );
 });
 
 it('nhúng đoạn trích an toàn trong <script>', () => {

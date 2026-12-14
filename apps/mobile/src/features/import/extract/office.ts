@@ -28,7 +28,10 @@ export function decodeXml(s: string): string {
 export function paragraphsOf(xml: string, ns: 'w' | 'a'): string[] {
   const out: string[] = [];
   const para = new RegExp(`<${ns}:p[ >][\\s\\S]*?</${ns}:p>`, 'g');
-  const run = new RegExp(`<${ns}:t(?: [^>]*)?>([\\s\\S]*?)</${ns}:t>|<${ns}:tab/>|<${ns}:br/>`, 'g');
+  const run = new RegExp(
+    `<${ns}:t(?: [^>]*)?>([\\s\\S]*?)</${ns}:t>|<${ns}:tab/>|<${ns}:br/>`,
+    'g',
+  );
   for (const [p] of xml.matchAll(para)) {
     let line = '';
     for (const m of p.matchAll(run)) {
@@ -97,7 +100,10 @@ export function extractOfficeBytes(bytes: Uint8Array, kind: OfficeKind): Extract
   if (slides.length > LIMITS.maxPages) throw new ImportError('TOO_MANY_PAGES');
   // Số trang = thứ tự slide trong tệp (shortcut: không đọc presentation.xml nên slide ẩn/đổi thứ tự vẫn theo số tệp).
   const pages: ExtractedPage[] = slides
-    .map((s, i) => ({ page: i + 1, text: normalizeText(paragraphsOf(strFromU8(files[s.name]!), 'a').join('\n')) }))
+    .map((s, i) => ({
+      page: i + 1,
+      text: normalizeText(paragraphsOf(strFromU8(files[s.name]!), 'a').join('\n')),
+    }))
     .filter((p) => p.text);
   if (pages.length === 0) throw new ImportError('EMPTY');
   return { method: 'TEXT', pages, pageCount: slides.length };

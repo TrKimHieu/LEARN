@@ -29,18 +29,35 @@ it('chỉ ô đang nghe nhận chữ; từ chối quyền thì báo lỗi', asyn
   const a = jest.fn();
   const b = jest.fn();
   let da!: ReturnType<typeof import('../dictation').useDictation>;
-  function A() { da = useDictation(a); return null; }
-  function B() { useDictation(b); return null; }
-  act(() => { create(<><A /><B /></>); });
+  function A() {
+    da = useDictation(a);
+    return null;
+  }
+  function B() {
+    useDictation(b);
+    return null;
+  }
+  act(() => {
+    create(
+      <>
+        <A />
+        <B />
+      </>,
+    );
+  });
   expect(da.available).toBe(true);
-  await act(async () => { await da.start('Đã gõ', 'vi-VN'); });
+  await act(async () => {
+    await da.start('Đã gõ', 'vi-VN');
+  });
   expect(mockModule.start).toHaveBeenCalledWith({ lang: 'vi-VN', interimResults: true });
   act(() => emit('result', { results: [{ transcript: 'thêm chữ' }] }));
   expect(a).toHaveBeenLastCalledWith('Đã gõ thêm chữ');
   expect(b).not.toHaveBeenCalled();
 
   mockModule.requestPermissionsAsync.mockResolvedValueOnce({ granted: false });
-  await act(async () => { await da.start('', 'en-US'); });
+  await act(async () => {
+    await da.start('', 'en-US');
+  });
   expect(da.error).toContain('Cần quyền micro');
 });
 

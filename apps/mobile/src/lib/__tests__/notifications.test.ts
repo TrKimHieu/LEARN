@@ -19,7 +19,9 @@ it('replaces the previous schedule for the same id', async () => {
   await scheduleAt('x', at, 'T', 'B');
   expect(m.cancelScheduledNotificationAsync).toHaveBeenCalledWith('x');
   expect(m.scheduleNotificationAsync).toHaveBeenCalledWith({
-    identifier: 'x', content: { title: 'T', body: 'B' }, trigger: { type: 'date', date: at },
+    identifier: 'x',
+    content: { title: 'T', body: 'B' },
+    trigger: { type: 'date', date: at },
   });
 });
 

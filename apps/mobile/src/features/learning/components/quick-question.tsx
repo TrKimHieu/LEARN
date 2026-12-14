@@ -42,26 +42,51 @@ export function QuickQuestion({
     }
   }
 
-  const correctText = result && !result.isCorrect ? describeCorrect(question, result.correctAnswer) : null;
+  const correctText =
+    result && !result.isCorrect ? describeCorrect(question, result.correctAnswer) : null;
 
   return (
     <View style={{ gap: space.md }}>
       <View style={styles.head}>
-        <Mascot state={result ? (result.isCorrect ? 'happy' : 'confused') : 'listening'} size={48} />
+        <Mascot
+          state={result ? (result.isCorrect ? 'happy' : 'confused') : 'listening'}
+          size={48}
+        />
         <Txt variant="heading">Câu hỏi nhanh</Txt>
       </View>
-      <View pointerEvents={result ? 'none' : 'auto'} accessibilityState={{ disabled: Boolean(result) }}>
-        <QuestionCard index={1} question={question} value={answer} missing={false} onChange={setAnswer} />
+      <View
+        pointerEvents={result ? 'none' : 'auto'}
+        accessibilityState={{ disabled: Boolean(result) }}
+      >
+        <QuestionCard
+          index={1}
+          question={question}
+          value={answer}
+          missing={false}
+          onChange={setAnswer}
+        />
       </View>
       {result && (
         <Card style={{ gap: space.xs }}>
           <View style={styles.head} accessibilityLiveRegion="polite">
-            <Icon name={result.isCorrect ? 'check' : 'x'} size={18} color={result.isCorrect ? p.primary : p.fg} />
+            <Icon
+              name={result.isCorrect ? 'check' : 'x'}
+              size={18}
+              color={result.isCorrect ? p.primary : p.fg}
+            />
             <Txt variant="smallStrong">
-              {result.isCorrect ? 'Chính xác!' : correctText ? `Đáp án: ${correctText}` : 'Chưa đúng'}
+              {result.isCorrect
+                ? 'Chính xác!'
+                : correctText
+                  ? `Đáp án: ${correctText}`
+                  : 'Chưa đúng'}
             </Txt>
           </View>
-          {result.explanation && <Txt variant="small" tone="subtle">{result.explanation}</Txt>}
+          {result.explanation && (
+            <Txt variant="small" tone="subtle">
+              {result.explanation}
+            </Txt>
+          )}
         </Card>
       )}
       {error && <InlineError>{error}</InlineError>}
@@ -70,7 +95,13 @@ export function QuickQuestion({
       ) : (
         <View style={styles.actions}>
           <Button label="Bỏ qua" variant="ghost" onPress={onDone} />
-          <Button label="Kiểm tra" loading={check.isPending} disabled={!canCheck(answer)} onPress={() => void run()} style={{ flex: 1 }} />
+          <Button
+            label="Kiểm tra"
+            loading={check.isPending}
+            disabled={!canCheck(answer)}
+            onPress={() => void run()}
+            style={{ flex: 1 }}
+          />
         </View>
       )}
     </View>

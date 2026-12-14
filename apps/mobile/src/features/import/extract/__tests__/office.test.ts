@@ -8,23 +8,33 @@ const docx = (body: string) =>
     '[Content_Types].xml': strToU8('<Types/>'),
     'word/document.xml': strToU8(`<w:document><w:body>${body}</w:body></w:document>`),
   });
-const p = (...runs: string[]) => `<w:p><w:r>${runs.map((r) => `<w:t xml:space="preserve">${r}</w:t>`).join('')}</w:r></w:p>`;
+const p = (...runs: string[]) =>
+  `<w:p><w:r>${runs.map((r) => `<w:t xml:space="preserve">${r}</w:t>`).join('')}</w:r></w:p>`;
 const slide = (...paras: string[]) =>
-  strToU8(`<p:sld><p:txBody>${paras.map((t) => `<a:p><a:r><a:t>${t}</a:t></a:r></a:p>`).join('')}</p:txBody></p:sld>`);
+  strToU8(
+    `<p:sld><p:txBody>${paras.map((t) => `<a:p><a:r><a:t>${t}</a:t></a:r></a:p>`).join('')}</p:txBody></p:sld>`,
+  );
 
 it('decodes XML entities including Vietnamese code points', () => {
   expect(decodeXml('A &amp; B &lt;c&gt; &#7871; &#x1EBF;')).toBe('A & B <c> ế ế');
 });
 
 it('joins runs within a paragraph and keeps tabs/breaks', () => {
-  expect(paragraphsOf('<w:p><w:r><w:t>Xin </w:t><w:tab/><w:t>chào</w:t><w:br/><w:t>bạn</w:t></w:r></w:p>', 'w')).toEqual([
-    'Xin \tchào\nbạn',
-  ]);
+  expect(
+    paragraphsOf(
+      '<w:p><w:r><w:t>Xin </w:t><w:tab/><w:t>chào</w:t><w:br/><w:t>bạn</w:t></w:r></w:p>',
+      'w',
+    ),
+  ).toEqual(['Xin \tchào\nbạn']);
 });
 
 it('extracts DOCX paragraphs as TEXT', () => {
   const out = extractOfficeBytes(docx(p('Chương 1') + p('Nội dung ', 'tiếng Việt')), 'docx');
-  expect(out).toEqual({ method: 'TEXT', pages: [{ page: null, text: 'Chương 1\nNội dung tiếng Việt' }], pageCount: null });
+  expect(out).toEqual({
+    method: 'TEXT',
+    pages: [{ page: null, text: 'Chương 1\nNội dung tiếng Việt' }],
+    pageCount: null,
+  });
 });
 
 it('splits long DOCX into chunks under the per-page limit', () => {
@@ -51,9 +61,15 @@ it('extracts PPTX slides in numeric order and skips empty slides', () => {
 });
 
 it('rejects broken, empty and oversized decks', () => {
-  expect(() => extractOfficeBytes(strToU8('not a zip'), 'docx')).toThrow(expect.objectContaining({ code: 'UNREADABLE' }));
-  expect(() => extractOfficeBytes(docx('<w:p/>'), 'docx')).toThrow(expect.objectContaining({ code: 'EMPTY' }));
+  expect(() => extractOfficeBytes(strToU8('not a zip'), 'docx')).toThrow(
+    expect.objectContaining({ code: 'UNREADABLE' }),
+  );
+  expect(() => extractOfficeBytes(docx('<w:p/>'), 'docx')).toThrow(
+    expect.objectContaining({ code: 'EMPTY' }),
+  );
   const many: Record<string, Uint8Array> = {};
   for (let i = 1; i <= 101; i++) many[`ppt/slides/slide${i}.xml`] = slide(`S${i}`);
-  expect(() => extractOfficeBytes(zipSync(many), 'pptx')).toThrow(expect.objectContaining({ code: 'TOO_MANY_PAGES' }));
+  expect(() => extractOfficeBytes(zipSync(many), 'pptx')).toThrow(
+    expect.objectContaining({ code: 'TOO_MANY_PAGES' }),
+  );
 });

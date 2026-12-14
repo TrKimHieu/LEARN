@@ -16,25 +16,41 @@ let qc: QueryClient;
 function Probe() {
   const b = useBlockUser();
   const r = useReport();
-  useEffect(() => { block = b; report = r; });
+  useEffect(() => {
+    block = b;
+    report = r;
+  });
   return null;
 }
 beforeEach(() => {
   mockApiFetch.mockReset().mockResolvedValue({ ok: true });
   qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-  act(() => { tree = create(<QueryClientProvider client={qc}><Probe /></QueryClientProvider>); });
+  act(() => {
+    tree = create(
+      <QueryClientProvider client={qc}>
+        <Probe />
+      </QueryClientProvider>,
+    );
+  });
 });
-afterEach(() => { act(() => tree.unmount()); qc.clear(); });
+afterEach(() => {
+  act(() => tree.unmount());
+  qc.clear();
+});
 
 it('gửi báo cáo tới /reports', async () => {
   const input = { targetType: 'COURSE' as const, targetId: 'c1', reason: 'SPAM' as const };
-  await act(async () => { await report.mutateAsync(input); });
+  await act(async () => {
+    await report.mutateAsync(input);
+  });
   expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/reports', { method: 'POST', body: input });
 });
 
 it('chặn xong làm mới danh sách chặn, bạn bè và khoá học', async () => {
   const spy = jest.spyOn(qc, 'invalidateQueries');
-  await act(async () => { await block.mutateAsync('u2'); });
+  await act(async () => {
+    await block.mutateAsync('u2');
+  });
   expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/blocks/u2', { method: 'POST' });
   expect(spy.mock.calls.map(([f]) => f?.queryKey)).toEqual(
     expect.arrayContaining([['blocks'], ['friends'], ['courses']]),

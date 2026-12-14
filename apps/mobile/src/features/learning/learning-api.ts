@@ -33,7 +33,9 @@ export function useLessonSources(courseId: string, lessonId: string, enabled: bo
   return useQuery({
     queryKey: ['courses', courseId, 'lessons', lessonId, 'sources'],
     queryFn: () =>
-      apiFetch<{ sources: LessonSource[] }>(`/api/v1/courses/${courseId}/lessons/${lessonId}/sources`),
+      apiFetch<{ sources: LessonSource[] }>(
+        `/api/v1/courses/${courseId}/lessons/${lessonId}/sources`,
+      ),
     enabled: enabled && Boolean(courseId && lessonId),
     staleTime: 5 * 60_000,
   });

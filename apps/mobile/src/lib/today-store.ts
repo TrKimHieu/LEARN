@@ -33,12 +33,17 @@ export function setTodayListener(fn: (() => void) | null) {
 }
 
 /** Đánh dấu một việc đã xong trong danh sách hôm nay; không làm gì nếu danh sách là của ngày khác. */
-export async function markTodayDone(kv: KvStore | null, taskId: string, now = new Date()): Promise<void> {
+export async function markTodayDone(
+  kv: KvStore | null,
+  taskId: string,
+  now = new Date(),
+): Promise<void> {
   try {
     const raw = await readToday(kv, TODAY_KEY);
     if (!raw) return;
     const plan = JSON.parse(raw) as { day?: unknown; done?: unknown };
-    if (plan?.day !== todayKey(now) || !Array.isArray(plan.done) || plan.done.includes(taskId)) return;
+    if (plan?.day !== todayKey(now) || !Array.isArray(plan.done) || plan.done.includes(taskId))
+      return;
     await writeToday(kv, TODAY_KEY, JSON.stringify({ ...plan, done: [...plan.done, taskId] }));
     onChange?.();
   } catch {

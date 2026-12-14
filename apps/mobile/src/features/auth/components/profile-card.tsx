@@ -57,14 +57,24 @@ export function ProfileCard() {
             <Txt variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>
               {user?.displayName}
             </Txt>
-            {!editing && <IconButton icon="edit" label="Đổi tên hiển thị" size={40} onPress={() => setEditing(true)} />}
+            {!editing && (
+              <IconButton
+                icon="edit"
+                label="Đổi tên hiển thị"
+                size={40}
+                onPress={() => setEditing(true)}
+              />
+            )}
           </View>
           <Txt variant="small" tone="subtle" numberOfLines={1}>
             {user?.email}
           </Txt>
           {user?.role && (
             <View style={{ marginTop: 4 }}>
-              <Badge label={ROLE_LABEL[user.role] ?? humanizeCode(user.role)} icon={user.role === 'ADMIN' ? 'shield' : 'user'} />
+              <Badge
+                label={ROLE_LABEL[user.role] ?? humanizeCode(user.role)}
+                icon={user.role === 'ADMIN' ? 'shield' : 'user'}
+              />
             </View>
           )}
         </View>
@@ -72,8 +82,19 @@ export function ProfileCard() {
       {editing && <NameForm initial={user?.displayName ?? ''} onDone={() => setEditing(false)} />}
       <Divider />
       <View style={{ gap: space.sm }}>
-        <Button label="Đăng xuất" icon="logout" variant="secondary" fullWidth onPress={() => void endSession(logout)} />
-        <Button label="Đăng xuất mọi thiết bị" variant="ghost" fullWidth onPress={() => void confirmLogoutAll()} />
+        <Button
+          label="Đăng xuất"
+          icon="logout"
+          variant="secondary"
+          fullWidth
+          onPress={() => void endSession(logout)}
+        />
+        <Button
+          label="Đăng xuất mọi thiết bị"
+          variant="ghost"
+          fullWidth
+          onPress={() => void confirmLogoutAll()}
+        />
       </View>
     </Card>
   );
@@ -119,7 +140,13 @@ function NameForm({ initial, onDone }: { initial: string; onDone: () => void }) 
         error={error}
       />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Button label="Lưu" size="sm" loading={saving} disabled={name.trim() === initial} onPress={() => void save()} />
+        <Button
+          label="Lưu"
+          size="sm"
+          loading={saving}
+          disabled={name.trim() === initial}
+          onPress={() => void save()}
+        />
         <Button label="Huỷ" size="sm" variant="ghost" onPress={onDone} />
       </View>
     </View>

@@ -1,8 +1,11 @@
 import { dark, light, radius } from '../tokens';
 
 function luminance(hex: string) {
-  const rgb = hex.slice(1).match(/../g)!.map((v) => parseInt(v, 16) / 255)
-    .map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const rgb = hex
+    .slice(1)
+    .match(/../g)!
+    .map((v) => parseInt(v, 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return rgb[0]! * 0.2126 + rgb[1]! * 0.7152 + rgb[2]! * 0.0722;
 }
 function contrast(a: string, b: string) {
@@ -28,5 +31,6 @@ it.each([light, dark])('status and badge text readable on their soft fills in $s
     [p.bad, p.badSoft],
     [p.warn, p.warnSoft],
     [p.accent, p.accentSoft],
-  ] as const) expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  ] as const)
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
 });

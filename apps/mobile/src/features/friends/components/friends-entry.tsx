@@ -17,7 +17,11 @@ export function FriendsEntry() {
       ? 'Mời bạn bè cùng học'
       : `Hạng ${me?.rank ?? '–'}/${others + 1} tuần này · ${me?.xp ?? 0} XP`;
   return (
-    <Card style={styles.card} onPress={() => router.push(routes.friends)} accessibilityLabel={`Bạn học, ${sub}`}>
+    <Card
+      style={styles.card}
+      onPress={() => router.push(routes.friends)}
+      accessibilityLabel={`Bạn học, ${sub}`}
+    >
       <Icon name="trophy" size={22} />
       <View style={{ flex: 1, gap: 2 }}>
         <Txt variant="smallStrong">Bạn học</Txt>

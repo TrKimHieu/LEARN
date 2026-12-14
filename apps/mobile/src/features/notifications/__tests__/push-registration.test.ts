@@ -7,7 +7,9 @@ import { setServerReviewPush } from '@/features/reviews/server-push';
 import { registerPushToken } from '../push-registration';
 
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
-jest.mock('@/features/reviews/server-push', () => ({ setServerReviewPush: jest.fn(async () => undefined) }));
+jest.mock('@/features/reviews/server-push', () => ({
+  setServerReviewPush: jest.fn(async () => undefined),
+}));
 jest.mock('expo-constants', () => ({
   __esModule: true,
   default: {

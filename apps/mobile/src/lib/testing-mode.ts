@@ -12,17 +12,22 @@ export const isTesting = () => api !== null;
 export const testingAvailable = () => config.environment !== 'production';
 export const subscribeTesting = (listener: () => void) => {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
 export function startTesting(): NativeAuthResponse {
   if (!testingAvailable()) throw new Error('Testing không có trong bản production.');
   // Lazy loading keeps mock initialization outside normal application startup.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { createMockApi } = require('./testing/core') as { createMockApi: (options: object) => MockApi };
+  const { createMockApi } = require('./testing/core') as {
+    createMockApi: (options: object) => MockApi;
+  };
   const next = createMockApi({ accessTtlMs: Number.MAX_SAFE_INTEGER });
   const result = next.request('/api/v1/auth/login', {
-    method: 'POST', body: { email: 'demo@learn.ai', password: 'Demo@12345' },
+    method: 'POST',
+    body: { email: 'demo@learn.ai', password: 'Demo@12345' },
   });
   if (result.status !== 200) throw new Error('Không mở được chế độ Testing.');
   const session = result.payload as NativeAuthResponse;

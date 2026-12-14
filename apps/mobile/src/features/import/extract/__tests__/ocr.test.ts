@@ -37,7 +37,9 @@ describe('ocr có module', () => {
       text: 'ignored',
       blocks: [{ text: 'Khối một\ndòng hai' }, { text: ' ' }, { text: 'Khối hai' }],
     });
-    await expect(ocr.recognizeImage('file:///a.png')).resolves.toBe('Khối một\ndòng hai\n\nKhối hai');
+    await expect(ocr.recognizeImage('file:///a.png')).resolves.toBe(
+      'Khối một\ndòng hai\n\nKhối hai',
+    );
     expect(mockRecognize).toHaveBeenCalledWith('file:///a.png');
   });
   it('lỗi ML Kit thành UNREADABLE', async () => {
@@ -82,7 +84,11 @@ describe('ocr thiếu module (Expo Go)', () => {
   });
   it('recognizeImage và extractImage báo OCR_UNAVAILABLE, không crash', async () => {
     const ocr = load(false);
-    await expect(ocr.recognizeImage('file:///a.png')).rejects.toMatchObject({ code: 'OCR_UNAVAILABLE' });
-    await expect(ocr.extractImage('file:///a.png')).rejects.toMatchObject({ code: 'OCR_UNAVAILABLE' });
+    await expect(ocr.recognizeImage('file:///a.png')).rejects.toMatchObject({
+      code: 'OCR_UNAVAILABLE',
+    });
+    await expect(ocr.extractImage('file:///a.png')).rejects.toMatchObject({
+      code: 'OCR_UNAVAILABLE',
+    });
   });
 });

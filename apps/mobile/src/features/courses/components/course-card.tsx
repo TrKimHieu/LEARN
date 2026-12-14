@@ -20,7 +20,12 @@ export function CourseCard({ course }: { course: CourseSummary }) {
       accessibilityLabel={`${course.title}, ${total > 0 ? `${completed} trên ${total} bài` : 'chưa có bài học'}`}
     >
       <View>
-        <CourseCover id={course.id} title={course.title} style={{ aspectRatio: 16 / 9 }} initialSize={48} />
+        <CourseCover
+          id={course.id}
+          title={course.title}
+          style={{ aspectRatio: 16 / 9 }}
+          initialSize={48}
+        />
         {course.status !== 'READY' && (
           <View style={styles.badge}>
             <Badge label={course.status === 'DRAFT' ? 'Nháp' : 'Đã lưu trữ'} tone="outline" />
@@ -47,8 +52,10 @@ export function CourseCard({ course }: { course: CourseSummary }) {
           </Txt>
         )}
         <Txt variant="caption" tone="subtle" style={{ marginTop: 4 }}>
-          {total > 0 ? `${completed}/${total} bài${percent === 100 ? ', đã xong' : ''}` : 'Chưa có bài học'} ·{' '}
-          {course.documentCount} tài liệu
+          {total > 0
+            ? `${completed}/${total} bài${percent === 100 ? ', đã xong' : ''}`
+            : 'Chưa có bài học'}{' '}
+          · {course.documentCount} tài liệu
         </Txt>
       </View>
     </Card>

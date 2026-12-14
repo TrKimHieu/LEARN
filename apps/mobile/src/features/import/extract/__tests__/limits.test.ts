@@ -19,7 +19,9 @@ describe('kindOf', () => {
   it('trả null khi không hỗ trợ', () => {
     expect(kindOf('a.doc', null)).toBeNull();
     expect(kindOf('a.DOCX', null)).toBe('docx');
-    expect(kindOf('noext', 'application/vnd.openxmlformats-officedocument.presentationml.presentation')).toBe('pptx');
+    expect(
+      kindOf('noext', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'),
+    ).toBe('pptx');
     expect(kindOf('a.zip', 'application/zip')).toBeNull();
   });
 });

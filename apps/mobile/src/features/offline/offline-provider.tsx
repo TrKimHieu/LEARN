@@ -1,6 +1,14 @@
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { persistQueryClient } from '@tanstack/react-query-persist-client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '@/features/auth/auth-context';
 import { apiFetch } from '@/lib/api-client';
@@ -10,7 +18,12 @@ import { deleteAccountDb, openAccountDb } from '@/lib/db/sqlite';
 import type { KvStore, OutboxStore, SourceFileStore } from '@/lib/db/stores';
 import { deleteSourceDir } from '@/lib/source-files';
 import { enqueue, flushOutbox, setOutboxSink } from '@/lib/offline/outbox';
-import { createKvPersister, PERSIST_MAX_AGE, persistBuster, shouldPersistQuery } from '@/lib/offline/persister';
+import {
+  createKvPersister,
+  PERSIST_MAX_AGE,
+  persistBuster,
+  shouldPersistQuery,
+} from '@/lib/offline/persister';
 import { isTesting, subscribeTesting } from '@/lib/testing-mode';
 
 type OfflineValue = {
@@ -51,7 +64,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const auth = useAuth();
   // Demo data never opens a real account's cache or queues writes for later sync.
-  const userId = auth.testing ? null : auth.user?.id ?? null;
+  const userId = auth.testing ? null : (auth.user?.id ?? null);
   const session = useRef<Session | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
   const [sources, setSources] = useState<OfflineValue['sources']>(null);
@@ -92,9 +105,13 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Stop persistence synchronously before any demo query can publish data.
-  useEffect(() => subscribeTesting(() => {
-    if (isTesting()) void closeSession();
-  }), [closeSession]);
+  useEffect(
+    () =>
+      subscribeTesting(() => {
+        if (isTesting()) void closeSession();
+      }),
+    [closeSession],
+  );
 
   useEffect(() => {
     if (!userId) return;
@@ -107,7 +124,11 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const current: Session = {
-        name, outbox: db.outbox, sourceFiles: db.sourceFiles, close: db.close, stopPersist: () => {},
+        name,
+        outbox: db.outbox,
+        sourceFiles: db.sourceFiles,
+        close: db.close,
+        stopPersist: () => {},
       };
       session.current = current;
       setSources({ store: db.sourceFiles, dbName: name });
@@ -164,7 +185,10 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     }
   }, [closeSession]);
 
-  const countPending = useCallback(async () => (session.current ? session.current.outbox.count() : 0), []);
+  const countPending = useCallback(
+    async () => (session.current ? session.current.outbox.count() : 0),
+    [],
+  );
   const value = useMemo(
     () => ({ pendingCount, countPending, flush, discard, sources, kv }),
     [pendingCount, countPending, flush, discard, sources, kv],

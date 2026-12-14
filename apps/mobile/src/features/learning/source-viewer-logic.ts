@@ -2,7 +2,10 @@
 export type ViewerMode = 'pdf' | 'image' | 'excerpt';
 
 /** WebView không chạy trên bản web; tệp chỉ có trên máy đã nhập. */
-export function viewerMode(file: { mime: string; present: boolean } | null, platform: string): ViewerMode {
+export function viewerMode(
+  file: { mime: string; present: boolean } | null,
+  platform: string,
+): ViewerMode {
   if (!file?.present || platform === 'web') return 'excerpt';
   if (file.mime === 'application/pdf') return 'pdf';
   if (file.mime.startsWith('image/')) return 'image';

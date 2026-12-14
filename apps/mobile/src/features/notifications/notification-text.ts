@@ -34,7 +34,9 @@ export function notificationText(
       const ok = p.status === 'SUCCEEDED';
       if (p.kind === 'FLASHCARDS') {
         return {
-          text: ok ? 'Thẻ ghi nhớ AI tạo đã sẵn sàng để duyệt.' : 'Tạo thẻ ghi nhớ bằng AI không thành công.',
+          text: ok
+            ? 'Thẻ ghi nhớ AI tạo đã sẵn sàng để duyệt.'
+            : 'Tạo thẻ ghi nhớ bằng AI không thành công.',
           href: ok ? routes.drafts() : p.deckId ? routes.deck(p.deckId) : null,
         };
       }

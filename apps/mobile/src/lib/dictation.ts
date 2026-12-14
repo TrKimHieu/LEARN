@@ -51,7 +51,8 @@ export function useDictation(onText: (text: string) => void) {
     mine.current = false;
     setListening(false);
     // Người dùng tự dừng hoặc im lặng: không phải lỗi cần báo.
-    if (e.error !== 'aborted' && e.error !== 'no-speech') setError('Không nhận được giọng nói, vui lòng thử lại.');
+    if (e.error !== 'aborted' && e.error !== 'no-speech')
+      setError('Không nhận được giọng nói, vui lòng thử lại.');
   });
 
   const start = useCallback(async (current: string, lang: string) => {
