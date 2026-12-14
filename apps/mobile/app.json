@@ -37,7 +37,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Cho phép LEARN truy cập thư viện ảnh để chọn ảnh và trích chữ.",
-          "cameraPermission": "Cho phép LEARN dùng camera để chụp ảnh và trích chữ."
+          "cameraPermission": "Cho phép LEARN dùng camera để chụp ảnh và trích chữ.",
+          "microphonePermission": false
         }
       ]
     ],

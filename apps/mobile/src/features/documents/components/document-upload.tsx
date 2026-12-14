@@ -65,6 +65,7 @@ export function DocumentUpload({ courseId }: { courseId: string }) {
             loading={busy}
             fullWidth
           />
+          {state.phase === 'extracting' && <Button label="Huỷ" variant="ghost" onPress={imp.cancel} fullWidth />}
         </>
       )}
 
