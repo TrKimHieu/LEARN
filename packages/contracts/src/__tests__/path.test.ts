@@ -13,6 +13,7 @@ describe('coursePathSchema', () => {
       lessons: [],
       completedCount: 0,
       lessonCount: 0,
+      mastered: false,
     };
     expect(coursePathSchema.parse({ courseId: 'c', units: [unit] }).units[0]!.status).toBe('READY');
     expect(() => pathUnitSchema.parse({ ...unit, status: 'DONE' })).toThrow();
