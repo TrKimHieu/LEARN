@@ -58,8 +58,8 @@ Làm theo thứ tự. Mỗi bước có điều kiện xong. Chỉ sang bước 
    - Xong khi: cả 4 job xanh (`backend-build`, `backend-staging`, `web-build`, `web-staging`).
 3. **Bật EC2 staging.**
    - IP public đổi sau mỗi lần stop/start, trừ khi có Elastic IP.
-   - Khi IP đổi, cập nhật `DOMAIN`, `APP_URL` và `S3_PUBLIC_ENDPOINT` trong `/opt/learn/.env` trên host.
-   - Cũng cập nhật biến `APP_URL` và `WEB_APP_URL` trong environment `staging`. Giá trị hiện tại là `https://54-206-111-17.sslip.io`.
+   - Domain hiện tại là `https://learnwebsite.id.vn`: `DOMAIN`, `APP_URL`, `S3_PUBLIC_ENDPOINT` trong `/opt/learn/.env` và biến `APP_URL`, `WEB_APP_URL` của environment `staging` đều dùng origin này.
+   - Khi IP đổi, chỉ cần trỏ lại bản ghi DNS A của `learnwebsite.id.vn` sang IP mới. Nếu chạy tạm không có domain thì dùng `<IP-gạch-ngang>.sslip.io` và cập nhật các biến trên.
    - Instance phải có đúng các tag `Project=LEARN`, `Environment=staging`, `Service=onebox`.
    - Xong khi: instance ở trạng thái `running`, SSM Online, và URL mới trả trang qua Caddy.
 4. **Deploy backend trước.** Backend mang bundle compose/Caddy/script cho host.

@@ -18,7 +18,7 @@ Build role: ECR publish for the three backend repositories and S3 PutObject for 
 
 Amazon Linux 2023 x86_64 with Docker, Compose plugin, AWS CLI, bash and flock. Instance tags must be exactly Project=LEARN, Environment=staging, Service=onebox.
 
-Keep /opt/learn/.env root-owned mode 0600, based on infra/onebox/.env.example. Never upload it to GitHub or the deploy bucket. Keep nonempty API_IMAGE, WORKER_IMAGE, WEB_IMAGE and MIGRATE_IMAGE placeholders at bootstrap; each release replaces the relevant image with its digest. DOMAIN, APP_URL and S3_PUBLIC_ENDPOINT must use the same public origin. Update the temporary sslip.io address if the public IP changes.
+Keep /opt/learn/.env root-owned mode 0600, based on infra/onebox/.env.example. Never upload it to GitHub or the deploy bucket. Keep nonempty API_IMAGE, WORKER_IMAGE, WEB_IMAGE and MIGRATE_IMAGE placeholders at bootstrap; each release replaces the relevant image with its digest. DOMAIN, APP_URL and S3_PUBLIC_ENDPOINT must use the same public origin, currently https://learnwebsite.id.vn. If the public IP changes, point the domain's DNS A record at the new IP; only a host running without a domain uses an <IP-with-dashes>.sslip.io address, which must then be updated.
 
 Application uploads use internal MinIO; its S3_REGION=us-east-1 is independent of AWS_REGION=ap-southeast-2 for ECR/SSM/deploy storage. Allow inbound HTTP/HTTPS and outbound registry/AWS/certificate access; SSM does not require inbound SSH.
 
