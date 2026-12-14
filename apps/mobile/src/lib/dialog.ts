@@ -16,9 +16,7 @@ export function confirmAction({
   cancelLabel?: string;
 }): Promise<boolean> {
   if (Platform.OS === 'web') {
-    return Promise.resolve(
-      globalThis.confirm?.(message ? `${title}\n\n${message}` : title) ?? false,
-    );
+    return Promise.resolve(globalThis.confirm?.(message ? `${title}\n\n${message}` : title) ?? false);
   }
   return new Promise((resolve) => {
     Alert.alert(

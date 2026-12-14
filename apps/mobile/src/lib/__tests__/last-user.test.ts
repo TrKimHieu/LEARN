@@ -1,8 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { readLastUser, writeLastUser } from '../last-user';
-jest.mock('../config', () => ({
-  config: { environment: 'preview', apiUrl: 'https://staging.example.com' },
-}));
+jest.mock('../config', () => ({ config: { environment: 'preview', apiUrl: 'https://staging.example.com' } }));
 const mockStore = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(async (k: string) => mockStore.get(k) ?? null),
@@ -11,13 +9,8 @@ jest.mock('expo-secure-store', () => ({
 }));
 
 const user = {
-  id: 'u1',
-  email: 'a@b.c',
-  displayName: 'A',
-  role: 'LEARNER' as const,
-  locale: 'vi' as const,
-  emailVerifiedAt: null,
-  createdAt: '2026-11-09T00:00:00.000Z',
+  id: 'u1', email: 'a@b.c', displayName: 'A', role: 'LEARNER' as const, locale: 'vi' as const,
+  emailVerifiedAt: null, createdAt: '2026-11-09T00:00:00.000Z',
 };
 
 it('remembers the last signed-in user under an environment/origin key', async () => {

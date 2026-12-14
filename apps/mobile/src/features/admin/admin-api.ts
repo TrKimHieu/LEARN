@@ -1,12 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
-  AdminAiJobDetail,
-  AdminAiJobList,
-  AdminCourse,
-  AdminMetrics,
-  AdminSubscription,
-  AdminUser,
-  AuditLogEntry,
+  AdminAiJobDetail, AdminAiJobList, AdminCourse, AdminMetrics, AdminSubscription, AdminUser, AuditLogEntry,
 } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
 import { humanizeCode } from '@/lib/format';
@@ -26,9 +20,7 @@ export function useAdminAiJobs(status?: string) {
   return useQuery({
     queryKey: ['admin', 'ai-jobs', status ?? ''],
     queryFn: () =>
-      apiFetch<{ jobs: AdminAiJobList[] }>(
-        `/api/v1/admin/ai-jobs${status ? `?status=${status}` : ''}`,
-      ),
+      apiFetch<{ jobs: AdminAiJobList[] }>(`/api/v1/admin/ai-jobs${status ? `?status=${status}` : ''}`),
   });
 }
 
@@ -43,8 +35,7 @@ export function useAdminAiJobDetail(jobId: string) {
 export function useAiJobAuditLog(jobId: string) {
   return useQuery({
     queryKey: ['admin', 'ai-jobs', jobId, 'audit-log'],
-    queryFn: () =>
-      apiFetch<{ entries: AuditLogEntry[] }>(`/api/v1/admin/ai-jobs/${jobId}/audit-log`),
+    queryFn: () => apiFetch<{ entries: AuditLogEntry[] }>(`/api/v1/admin/ai-jobs/${jobId}/audit-log`),
     enabled: Boolean(jobId),
   });
 }
@@ -52,8 +43,7 @@ export function useAiJobAuditLog(jobId: string) {
 export function useRetryAiJob(jobId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiFetch<AdminAiJobList>(`/api/v1/admin/ai-jobs/${jobId}/retry`, { method: 'POST' }),
+    mutationFn: () => apiFetch<AdminAiJobList>(`/api/v1/admin/ai-jobs/${jobId}/retry`, { method: 'POST' }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'ai-jobs'] });
     },
@@ -87,20 +77,14 @@ export function jobTypeLabel(type: string) {
 export function useAdminUsers(q?: string) {
   return useQuery({
     queryKey: ['admin', 'users', q ?? ''],
-    queryFn: () =>
-      apiFetch<{ users: AdminUser[] }>(
-        `/api/v1/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`,
-      ),
+    queryFn: () => apiFetch<{ users: AdminUser[] }>(`/api/v1/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   });
 }
 
 export function useAdminCourses(q?: string) {
   return useQuery({
     queryKey: ['admin', 'courses', q ?? ''],
-    queryFn: () =>
-      apiFetch<{ courses: AdminCourse[] }>(
-        `/api/v1/admin/courses${q ? `?q=${encodeURIComponent(q)}` : ''}`,
-      ),
+    queryFn: () => apiFetch<{ courses: AdminCourse[] }>(`/api/v1/admin/courses${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   });
 }
 

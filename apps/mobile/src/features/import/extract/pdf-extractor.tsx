@@ -52,8 +52,7 @@ export function usePdfExtractor(): {
         throw new ImportError('UNREADABLE');
       }
       const chunks: string[] = [];
-      for (let i = 0; i < base64.length; i += CHUNK_CHARS)
-        chunks.push(base64.slice(i, i + CHUNK_CHARS));
+      for (let i = 0; i < base64.length; i += CHUNK_CHARS) chunks.push(base64.slice(i, i + CHUNK_CHARS));
 
       let job!: Job;
       const done = new Promise<PdfResult>((resolve, reject) => {

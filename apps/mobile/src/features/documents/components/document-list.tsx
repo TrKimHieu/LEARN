@@ -1,23 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import type { DocumentList as DocumentItem } from '@/contracts';
-import {
-  Badge,
-  Button,
-  Card,
-  Divider,
-  ErrorState,
-  Icon,
-  InlineError,
-  LoadingState,
-  Txt,
-} from '@/components/ui';
+import { Badge, Button, Card, Divider, ErrorState, Icon, InlineError, LoadingState, Txt } from '@/components/ui';
 import { confirmAction } from '@/lib/dialog';
-import {
-  useDeleteDocument,
-  useLocalSources,
-  useReattachSource,
-  type LocalSource,
-} from '../source-files-api';
+import { useDeleteDocument, useLocalSources, useReattachSource, type LocalSource } from '../source-files-api';
 import { errorText } from '@/lib/api-client';
 import { formatSize, humanizeCode, relativeTime } from '@/lib/format';
 import { usePalette } from '@/theme/theme';
@@ -48,13 +33,7 @@ export function DocumentList({
 }) {
   if (isLoading) return <LoadingState rows={2} height={56} label="Đang tải tài liệu" />;
   if (error) {
-    return (
-      <ErrorState
-        title="Không tải được tài liệu"
-        description={errorText(error, 'Vui lòng thử lại.')}
-        onRetry={onRetry}
-      />
-    );
+    return <ErrorState title="Không tải được tài liệu" description={errorText(error, 'Vui lòng thử lại.')} onRetry={onRetry} />;
   }
   if (!documents) return null;
   if (documents.length === 0) {
@@ -106,9 +85,7 @@ function SourceLine({ source }: { source: LocalSource }) {
         onPress={() => reattach.mutate(source)}
         style={{ alignSelf: 'flex-start' }}
       />
-      {reattach.error && (
-        <InlineError>{errorText(reattach.error, 'Không gắn lại được tệp.')}</InlineError>
-      )}
+      {reattach.error && <InlineError>{errorText(reattach.error, 'Không gắn lại được tệp.')}</InlineError>}
     </View>
   );
 }
@@ -157,11 +134,7 @@ function DocumentRow({ doc, source }: { doc: DocumentItem; source?: LocalSource 
         onPress={() => void onDelete()}
         style={{ alignSelf: 'flex-start' }}
       />
-      {remove.error && (
-        <InlineError>
-          {errorText(remove.error, 'Không xoá được tài liệu, vui lòng thử lại.')}
-        </InlineError>
-      )}
+      {remove.error && <InlineError>{errorText(remove.error, 'Không xoá được tài liệu, vui lòng thử lại.')}</InlineError>}
     </View>
   );
 }

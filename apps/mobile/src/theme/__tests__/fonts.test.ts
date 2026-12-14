@@ -6,8 +6,7 @@ it('loads every font family the tokens reference', () => {
 });
 
 it('uses Plus Jakarta Sans for headings and Inter for reading text (website ADR 014/018)', () => {
-  for (const v of ['display', 'title', 'heading'] as const)
-    expect(text[v].fontFamily).toMatch(/^PlusJakartaSans_/);
+  for (const v of ['display', 'title', 'heading'] as const) expect(text[v].fontFamily).toMatch(/^PlusJakartaSans_/);
   for (const v of ['body', 'bodyStrong', 'small', 'smallStrong', 'caption'] as const)
     expect(text[v].fontFamily).toMatch(/^Inter_/);
 });

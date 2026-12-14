@@ -31,11 +31,7 @@ const PLANS = [
     priceCents: 900,
     currency: 'USD',
     interval: 'month',
-    features: [
-      'Không giới hạn khóa học',
-      'Không giới hạn tài liệu',
-      'Không giới hạn lượt sinh bài',
-    ],
+    features: ['Không giới hạn khóa học', 'Không giới hạn tài liệu', 'Không giới hạn lượt sinh bài'],
     isFutureExtension: false,
   },
 ];
@@ -88,21 +84,8 @@ function createState(options = {}) {
   }
 
   // Khóa 1 (cùng tên với dữ liệu seed của backend thật, để e2e chạy được trên mock): đủ bài học, bài tập và lịch sử làm bài.
-  const git = addCourse(
-    state,
-    demo.id,
-    'Lập trình TypeScript',
-    'Từ kiểu dữ liệu cơ bản tới generics.',
-    now - 10 * DAY,
-  );
-  const gitDoc = addDocument(
-    state,
-    git,
-    'typescript-co-ban.md',
-    'text/markdown',
-    5442,
-    now - 10 * DAY,
-  );
+  const git = addCourse(state, demo.id, 'Lập trình TypeScript', 'Từ kiểu dữ liệu cơ bản tới generics.', now - 10 * DAY);
+  const gitDoc = addDocument(state, git, 'typescript-co-ban.md', 'text/markdown', 5442, now - 10 * DAY);
   gitDoc.status = 'EXTRACTED';
   gitDoc.pageCount = 6;
   gitDoc.chunks = buildChunks(gitDoc.id, gitDoc.filename, 6);
@@ -146,14 +129,7 @@ function createState(options = {}) {
     'Mẫu câu thường dùng nơi công sở.',
     now - 2 * DAY,
   );
-  const engDoc = addDocument(
-    state,
-    eng,
-    'english-office.pdf',
-    'application/pdf',
-    812_000,
-    now - 2 * DAY,
-  );
+  const engDoc = addDocument(state, eng, 'english-office.pdf', 'application/pdf', 812_000, now - 2 * DAY);
   engDoc.status = 'EXTRACTED';
   engDoc.pageCount = 12;
   engDoc.chunks = buildChunks(engDoc.id, engDoc.filename, 8);
@@ -317,12 +293,7 @@ function tick(state, now = Date.now()) {
           createdAt: job.finishedAt,
         },
       ];
-      if (!job.materialized && course)
-        (job.type === 'GENERATE_FLASHCARDS' ? materializeDrafts : materializeLessons)(
-          state,
-          job,
-          course,
-        );
+      if (!job.materialized && course) (job.type === 'GENERATE_FLASHCARDS' ? materializeDrafts : materializeLessons)(state, job, course);
     }
   }
 }
@@ -332,13 +303,8 @@ function materializeDrafts(state, job, course) {
   const createdAt = new Date().toISOString();
   for (let i = 1; i <= Math.min(count, 5); i++) {
     (state.flashcardDrafts ??= []).push({
-      id: randomUUID(),
-      courseId: course.id,
-      aiJobId: job.id,
-      userId: job.userId,
-      front: `${course.title}: khái niệm ${i}?`,
-      back: `Giải thích mẫu cho khái niệm ${i} (AI giả).`,
-      createdAt,
+      id: randomUUID(), courseId: course.id, aiJobId: job.id, userId: job.userId,
+      front: `${course.title}: khái niệm ${i}?`, back: `Giải thích mẫu cho khái niệm ${i} (AI giả).`, createdAt,
     });
   }
   job.materialized = true;

@@ -3,12 +3,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useOffline } from '@/features/offline/offline-provider';
 import { apiFetch } from '@/lib/api-client';
 import type { SourceFile } from '@/lib/db/stores';
-import {
-  deleteSourceCopy,
-  reattachSource,
-  sourceStatus,
-  type SourceStatus,
-} from '@/lib/source-files';
+import { deleteSourceCopy, reattachSource, sourceStatus, type SourceStatus } from '@/lib/source-files';
 
 export type LocalSource = SourceFile & { status: SourceStatus };
 
@@ -29,18 +24,10 @@ export function useReattachSource() {
   return useMutation({
     mutationFn: async (rec: SourceFile): Promise<SourceFile | null> => {
       if (!sources) throw new Error('Chưa mở được dữ liệu trên máy.');
-      const res = await DocumentPicker.getDocumentAsync({
-        type: rec.mime,
-        copyToCacheDirectory: true,
-      });
+      const res = await DocumentPicker.getDocumentAsync({ type: rec.mime, copyToCacheDirectory: true });
       const asset = res.canceled ? null : res.assets?.[0];
       if (!asset) return null;
-      return reattachSource({
-        store: sources.store,
-        dbName: sources.dbName,
-        rec,
-        pickedUri: asset.uri,
-      });
+      return reattachSource({ store: sources.store, dbName: sources.dbName, rec, pickedUri: asset.uri });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['source-files'] }),
   });

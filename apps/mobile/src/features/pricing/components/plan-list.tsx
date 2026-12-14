@@ -5,12 +5,7 @@ import { humanizeCode } from '@/lib/format';
 import { space } from '@/theme/tokens';
 import { usePlans, useSubscription } from '@/features/settings/subscription-api';
 
-const INTERVAL_LABEL: Record<string, string> = {
-  month: 'tháng',
-  year: 'năm',
-  week: 'tuần',
-  day: 'ngày',
-};
+const INTERVAL_LABEL: Record<string, string> = { month: 'tháng', year: 'năm', week: 'tuần', day: 'ngày' };
 
 /** Các gói đăng ký (chỉ xem; không mua trong app). */
 export function PlanList() {
@@ -40,11 +35,7 @@ export function PlanList() {
       {plans.data.map((plan) => {
         const current = plan.code === currentCode;
         return (
-          <Card
-            key={plan.code}
-            emphasis={current ? 'strong' : plan.isFutureExtension ? 'dashed' : 'none'}
-            style={{ gap: space.md }}
-          >
+          <Card key={plan.code} emphasis={current ? 'strong' : plan.isFutureExtension ? 'dashed' : 'none'} style={{ gap: space.md }}>
             <View style={styles.head}>
               <Txt variant="heading" style={{ flex: 1 }}>
                 {plan.name}

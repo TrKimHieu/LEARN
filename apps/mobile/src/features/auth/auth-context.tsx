@@ -1,21 +1,7 @@
 import { unregisterPushToken } from '@/features/notifications/push-registration';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react';
-import type {
-  LoginInput,
-  NativeAuthResponse,
-  PatchMeInput,
-  RegisterInput,
-  UserPublic,
-} from '@/contracts';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import type { LoginInput, NativeAuthResponse, PatchMeInput, RegisterInput, UserPublic } from '@/contracts';
 import {
   apiFetch,
   clearSession,
@@ -151,10 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const register = useCallback(
     async (input: RegisterInput) => {
       await start(
-        await apiFetch<NativeAuthResponse>('/api/v1/auth/register', {
-          method: 'POST',
-          body: input,
-        }),
+        await apiFetch<NativeAuthResponse>('/api/v1/auth/register', { method: 'POST', body: input }),
       );
     },
     [start],
@@ -162,10 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const endSession = useCallback(
     async (path: '/api/v1/auth/logout' | '/api/v1/auth/logout-all') => {
-      if (isTesting()) {
-        await exitTesting();
-        return;
-      }
+      if (isTesting()) { await exitTesting(); return; }
       // Gỡ token push trước khi mất access token: máy này thôi nhận push của tài khoản vừa thoát.
       await unregisterPushToken();
       try {
@@ -188,10 +168,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = useCallback(
     async (input: PatchMeInput) => {
-      const res = await apiFetch<{ user: UserPublic }>('/api/v1/auth/me', {
-        method: 'PATCH',
-        body: input,
-      });
+      const res = await apiFetch<{ user: UserPublic }>('/api/v1/auth/me', { method: 'PATCH', body: input });
       setVerifiedUser(res.user);
     },
     [setVerifiedUser],
@@ -222,19 +199,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       enterTesting,
       exitTesting,
     }),
-    [
-      status,
-      user,
-      login,
-      register,
-      endSession,
-      setVerifiedUser,
-      updateProfile,
-      deleteAccount,
-      testing,
-      enterTesting,
-      exitTesting,
-    ],
+    [status, user, login, register, endSession, setVerifiedUser, updateProfile, deleteAccount, testing, enterTesting, exitTesting],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

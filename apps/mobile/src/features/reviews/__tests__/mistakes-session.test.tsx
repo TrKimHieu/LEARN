@@ -89,12 +89,7 @@ it('lỗi mạng rồi đổi đáp án: gửi lại với khoá mới', async (
   let n = 0;
   jest.requireMock('expo-crypto').randomUUID = () => `k${++n}`;
   mockPractice.mockReset().mockRejectedValueOnce(new Error('net')).mockResolvedValueOnce({
-    questionId: 'q1',
-    isCorrect: true,
-    correctAnswer: null,
-    explanation: null,
-    resolved: false,
-    correctStreak: 1,
+    questionId: 'q1', isCorrect: true, correctAnswer: null, explanation: null, resolved: false, correctStreak: 1,
   });
   act(() => {
     tree = create(<MistakesSession items={[item('q1')] as never} />);

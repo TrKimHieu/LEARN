@@ -1,9 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import type {
-  ForgotPasswordInput,
-  ResetPasswordInput,
-  ResetPasswordWithCodeInput,
-} from '@/contracts';
+import type { ForgotPasswordInput, ResetPasswordInput, ResetPasswordWithCodeInput } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
 
 /**

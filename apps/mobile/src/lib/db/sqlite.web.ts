@@ -1,10 +1,5 @@
 import {
-  memoryKv,
-  memoryOutbox,
-  memorySourceFiles,
-  type KvStore,
-  type OutboxStore,
-  type SourceFileStore,
+  memoryKv, memoryOutbox, memorySourceFiles, type KvStore, type OutboxStore, type SourceFileStore,
 } from './stores';
 
 /**
@@ -13,18 +8,8 @@ import {
  */
 export async function openAccountDb(
   _name: string,
-): Promise<{
-  kv: KvStore;
-  outbox: OutboxStore;
-  sourceFiles: SourceFileStore;
-  close(): Promise<void>;
-}> {
-  return {
-    kv: memoryKv(),
-    outbox: memoryOutbox(),
-    sourceFiles: memorySourceFiles(),
-    close: async () => {},
-  };
+): Promise<{ kv: KvStore; outbox: OutboxStore; sourceFiles: SourceFileStore; close(): Promise<void> }> {
+  return { kv: memoryKv(), outbox: memoryOutbox(), sourceFiles: memorySourceFiles(), close: async () => {} };
 }
 
 export async function deleteAccountDb(_name: string): Promise<void> {}

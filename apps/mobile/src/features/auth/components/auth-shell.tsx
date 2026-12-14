@@ -1,11 +1,17 @@
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LogoMark } from '@/components/mascot';
-import { Txt } from '@/components/ui';
-import { authModeFor } from '@/features/navigation/screen-modes';
-import { contentWidth, useLayout } from '@/theme/layout';
-import { usePalette } from '@/theme/theme';
-import { space } from '@/theme/tokens';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LogoMark } from "@/components/mascot";
+import { Txt } from "@/components/ui";
+import { authModeFor } from "@/features/navigation/screen-modes";
+import { contentWidth, useLayout } from "@/theme/layout";
+import { usePalette } from "@/theme/theme";
+import { space } from "@/theme/tokens";
 
 /** Khung chung của các màn đăng nhập/đăng ký/quên mật khẩu. */
 export function AuthShell({
@@ -20,11 +26,11 @@ export function AuthShell({
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
-  const split = authModeFor(layout) === 'split';
+  const split = authModeFor(layout) === "split";
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: p.app }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -58,7 +64,13 @@ export function AuthShell({
   );
 }
 
-function TitleBlock({ title, description }: { title: string; description: string }) {
+function TitleBlock({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
   return (
     <View style={{ gap: space.xs }}>
       <Txt variant="title" accessibilityRole="header">
@@ -81,13 +93,13 @@ export function AuthLink({
   onPress: () => void;
 }) {
   return (
-    <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
-      {lead}{' '}
+    <Txt variant="small" tone="subtle" style={{ textAlign: "center" }}>
+      {lead}{" "}
       <Txt
         variant="smallStrong"
         accessibilityRole="link"
         onPress={onPress}
-        style={{ textDecorationLine: 'underline' }}
+        style={{ textDecorationLine: "underline" }}
       >
         {label}
       </Txt>
@@ -96,15 +108,15 @@ export function AuthLink({
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, alignItems: 'center' },
-  column: { width: '100%', maxWidth: contentWidth.narrow, gap: space.xl },
+  content: { flexGrow: 1, alignItems: "center" },
+  column: { width: "100%", maxWidth: contentWidth.narrow, gap: space.xl },
   split: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     maxWidth: contentWidth.narrow * 2,
     gap: space.xxl,
   },
   pane: { gap: space.xl },
   paneSplit: { flex: 1 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  brand: { flexDirection: "row", alignItems: "center", gap: space.sm },
 });

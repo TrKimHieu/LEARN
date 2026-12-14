@@ -67,19 +67,9 @@ export function Confetti({ fire }: { fire: number }) {
               borderRadius: 1,
               opacity: t.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }),
               transform: [
-                {
-                  translateY: t.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0, height * 0.75],
-                  }),
-                },
+                { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.75] }) },
                 { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, pc.drift] }) },
-                {
-                  rotate: t.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ['0deg', `${pc.spin}deg`],
-                  }),
-                },
+                { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${pc.spin}deg`] }) },
               ],
             }}
           />

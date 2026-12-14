@@ -1,14 +1,6 @@
 import { Lexer, type Token, type Tokens } from 'marked';
 import { createContext, Fragment, useContext, useMemo } from 'react';
-import {
-  Linking,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-} from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { citeParts } from '@/lib/citations';
 import { usePalette } from '@/theme/theme';
 import { font, radius, space, type Palette } from '@/theme/tokens';
@@ -53,11 +45,7 @@ export function useMarkdown(source: string) {
     const toc: TocEntry[] = [];
     tokens.forEach((t, index) => {
       if (t.type === 'heading' && (t as Tokens.Heading).depth <= 3) {
-        toc.push({
-          index,
-          text: plain((t as Tokens.Heading).tokens),
-          depth: (t as Tokens.Heading).depth,
-        });
+        toc.push({ index, text: plain((t as Tokens.Heading).tokens), depth: (t as Tokens.Heading).depth });
       }
     });
     return { tokens, toc };
@@ -104,10 +92,7 @@ export function Markdown({
     <CiteContext.Provider value={onCite}>
       <View style={{ gap: space.md }}>
         {tokens.map((t, i) => (
-          <View
-            key={i}
-            onLayout={onBlockLayout ? (e) => onBlockLayout(i, e.nativeEvent.layout.y) : undefined}
-          >
+          <View key={i} onLayout={onBlockLayout ? (e) => onBlockLayout(i, e.nativeEvent.layout.y) : undefined}>
             <Block token={t} s={s} p={p} />
           </View>
         ))}
@@ -165,14 +150,7 @@ function Block({ token, s, p }: { token: Token; s: S; p: Palette }): React.React
     }
     case 'code':
       return (
-        <ScrollView
-          horizontal
-          focusable
-          tabIndex={0}
-          aria-label="Đoạn code"
-          style={s.codeBlock}
-          contentContainerStyle={{ padding: space.md }}
-        >
+        <ScrollView horizontal focusable tabIndex={0} aria-label="Đoạn code" style={s.codeBlock} contentContainerStyle={{ padding: space.md }}>
           <Text style={s.codeText} selectable>
             {(token as Tokens.Code).text}
           </Text>
@@ -222,15 +200,7 @@ function Block({ token, s, p }: { token: Token; s: S; p: Palette }): React.React
   }
 }
 
-function Inline({
-  tokens,
-  s,
-  style,
-}: {
-  tokens: Token[] | undefined;
-  s: S;
-  style?: TextStyle;
-}): React.ReactNode {
+function Inline({ tokens, s, style }: { tokens: Token[] | undefined; s: S; style?: TextStyle }): React.ReactNode {
   if (!tokens) return null;
   return tokens.map((t, i) => {
     switch (t.type) {
@@ -305,13 +275,7 @@ function makeStyles(p: Palette) {
     p: { fontFamily: font.regular, fontSize: 17, lineHeight: 27, color: p.fg },
     h1: { fontFamily: font.bold, fontSize: 24, lineHeight: 30, color: p.fg, marginTop: space.md },
     h2: { fontFamily: font.bold, fontSize: 21, lineHeight: 28, color: p.fg, marginTop: space.md },
-    h3: {
-      fontFamily: font.semibold,
-      fontSize: 18,
-      lineHeight: 25,
-      color: p.fg,
-      marginTop: space.sm,
-    },
+    h3: { fontFamily: font.semibold, fontSize: 18, lineHeight: 25, color: p.fg, marginTop: space.sm },
     strong: { fontFamily: font.bold },
     em: { fontStyle: 'italic' },
     del: { textDecorationLine: 'line-through' },
@@ -322,12 +286,7 @@ function makeStyles(p: Palette) {
     codeText: { fontFamily: MONO, fontSize: 14, lineHeight: 21, color: p.fg },
     li: { flexDirection: 'row', gap: space.sm },
     bullet: { minWidth: 18, color: p.fgSubtle },
-    quote: {
-      borderLeftWidth: 3,
-      borderLeftColor: p.lineStrong,
-      paddingLeft: space.md,
-      gap: space.sm,
-    },
+    quote: { borderLeftWidth: 3, borderLeftColor: p.lineStrong, paddingLeft: space.md, gap: space.sm },
     hr: { height: 1, backgroundColor: p.line, marginVertical: space.sm },
     table: { borderWidth: 1, borderColor: p.line, borderRadius: radius.control },
     tr: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: p.line },

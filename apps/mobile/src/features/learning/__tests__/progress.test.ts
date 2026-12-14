@@ -5,12 +5,7 @@ const course = (courseId: string, percent: number) => ({ courseId, percent }) as
 
 describe('orderCourses', () => {
   it('khóa đang dở (gần xong trước) → chưa bắt đầu → đã xong', () => {
-    const ordered = orderCourses([
-      course('xong', 100),
-      course('moi', 0),
-      course('it', 20),
-      course('nhieu', 80),
-    ]);
+    const ordered = orderCourses([course('xong', 100), course('moi', 0), course('it', 20), course('nhieu', 80)]);
     expect(ordered.map((c) => c.courseId)).toEqual(['nhieu', 'it', 'moi', 'xong']);
   });
 
@@ -22,11 +17,10 @@ describe('orderCourses', () => {
 });
 
 describe('resumeLesson', () => {
-  const lesson = (id: string, progressStatus: string) =>
-    ({ id, progressStatus }) as never as {
-      id: string;
-      progressStatus: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
-    };
+  const lesson = (id: string, progressStatus: string) => ({ id, progressStatus }) as never as {
+    id: string;
+    progressStatus: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+  };
 
   it('ưu tiên bài đang học dở', () => {
     const list = [lesson('1', 'COMPLETED'), lesson('2', 'NOT_STARTED'), lesson('3', 'IN_PROGRESS')];

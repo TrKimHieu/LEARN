@@ -4,16 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useOffline } from '@/features/offline/offline-provider';
 import { cancelScheduled, ensureNotificationPermission, scheduleAt } from '@/lib/notifications';
 import {
-  advance,
-  initialState,
-  normalizeSettings,
-  parseTimer,
-  pause,
-  remaining,
-  start,
-  type Phase,
-  type PomodoroSettings,
-  type TimerState,
+  advance, initialState, normalizeSettings, parseTimer, pause, remaining, start,
+  type Phase, type PomodoroSettings, type TimerState,
 } from './timer';
 import { recordFocus } from './study-log';
 
@@ -45,9 +37,7 @@ export function useFocusTimer(ctx: { courseId?: string; lessonId?: string } = {}
       })
       .catch(() => undefined)
       .finally(() => !cancelled && setReady(true));
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   const save = useCallback((next: TimerState) => {
@@ -55,10 +45,9 @@ export function useFocusTimer(ctx: { courseId?: string; lessonId?: string } = {}
     AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next)).catch(() => undefined);
     // T3-3: hết chu kỳ khi app ở nền vẫn báo; dừng hoặc đặt lại thì huỷ lịch.
     if (next.running && next.endsAt !== null) {
-      const [title, body] =
-        next.phase === 'focus'
-          ? ['Hết giờ học', 'Nghỉ một chút nhé.']
-          : ['Hết giờ nghỉ', 'Quay lại học tiếp nhé.'];
+      const [title, body] = next.phase === 'focus'
+        ? ['Hết giờ học', 'Nghỉ một chút nhé.']
+        : ['Hết giờ nghỉ', 'Quay lại học tiếp nhé.'];
       void scheduleAt(NOTIFY_ID, new Date(next.endsAt), title, body);
     } else {
       void cancelScheduled(NOTIFY_ID);
@@ -77,23 +66,19 @@ export function useFocusTimer(ctx: { courseId?: string; lessonId?: string } = {}
       setFinished(out.finished);
       save(out.state);
       // T3-5: chỉ ghi chu kỳ học chạy hết (tính cả khi hết lúc app đóng); bỏ dở không tính.
-      if (out.finished === 'focus' && kv)
-        void recordFocus(kv, settings.focusMin, ctx)
+      if (out.finished === 'focus' && kv) void recordFocus(kv, settings.focusMin, ctx)
           .then(() => qc.invalidateQueries({ queryKey: ['study-log'] }))
           .catch(() => undefined);
     }
   }, [timer, settings, now, save, kv, ctx, qc]);
 
-  const setSettings = useCallback(
-    (raw: Partial<Record<keyof PomodoroSettings, string | number>>) => {
-      const next = normalizeSettings({ ...settings, ...raw });
-      setSettingsState(next);
-      AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next)).catch(() => undefined);
-      // Đổi thời lượng khi đang dừng ở đầu chu kỳ thì áp dụng ngay.
-      if (!timer.running) save(initialState(next, timer.phase));
-    },
-    [settings, timer, save],
-  );
+  const setSettings = useCallback((raw: Partial<Record<keyof PomodoroSettings, string | number>>) => {
+    const next = normalizeSettings({ ...settings, ...raw });
+    setSettingsState(next);
+    AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next)).catch(() => undefined);
+    // Đổi thời lượng khi đang dừng ở đầu chu kỳ thì áp dụng ngay.
+    if (!timer.running) save(initialState(next, timer.phase));
+  }, [settings, timer, save]);
 
   return {
     ready,
@@ -103,8 +88,7 @@ export function useFocusTimer(ctx: { courseId?: string; lessonId?: string } = {}
     running: timer.running,
     remainingMs: remaining(timer, now),
     /** Đang giữa chu kỳ: đã chạy hoặc đã tạm dừng sau khi bắt đầu. */
-    inProgress:
-      timer.running || remaining(timer, now) < initialState(settings, timer.phase).remainingMs,
+    inProgress: timer.running || remaining(timer, now) < initialState(settings, timer.phase).remainingMs,
     finished,
     clearFinished: () => setFinished(null),
     start: () => {

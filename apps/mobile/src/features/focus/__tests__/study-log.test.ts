@@ -18,13 +18,7 @@ it('lists 7 days oldest first with zeros', () => {
   const log = addMinutes({}, '2026-11-14', 30);
   const days = lastDays(log, new Date(2026, 10, 16));
   expect(days.map((d) => d.date)).toEqual([
-    '2026-11-10',
-    '2026-11-11',
-    '2026-11-12',
-    '2026-11-13',
-    '2026-11-14',
-    '2026-11-15',
-    '2026-11-16',
+    '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16',
   ]);
   expect(days.map((d) => d.minutes)).toEqual([0, 0, 0, 0, 30, 0, 0]);
 });

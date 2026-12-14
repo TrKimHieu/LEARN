@@ -7,10 +7,7 @@ export const OFFICE_MIME = {
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 } as const;
 
-export function kindOf(
-  name: string,
-  mime: string | null,
-): 'text' | 'pdf' | 'image' | 'docx' | 'pptx' | null {
+export function kindOf(name: string, mime: string | null): 'text' | 'pdf' | 'image' | 'docx' | 'pptx' | null {
   const ext = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
   if (ext === 'txt' || ext === 'md') return 'text';
   if (ext === 'pdf') return 'pdf';

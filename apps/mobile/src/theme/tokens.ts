@@ -141,13 +141,7 @@ export const font = {
 
 /** Bóng thẻ như web `--sh-card` (tông tối gần như tắt, viền gánh việc tách lớp). */
 export const shadow = {
-  card: {
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 15,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 1,
-  },
+  card: { shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 15, shadowOffset: { width: 0, height: 8 }, elevation: 1 },
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;

@@ -6,15 +6,7 @@ import { markTodayDone } from '@/lib/today-store';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DueFlashcardsResponse } from '@/contracts';
-import {
-  Button,
-  EmptyState,
-  FlipCard,
-  InlineError,
-  ProgressBar,
-  Screen,
-  Txt,
-} from '@/components/ui';
+import { Button, EmptyState, FlipCard, InlineError, ProgressBar, Screen, Txt } from '@/components/ui';
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { errorText } from '@/lib/api-client';
 import { relativeTime } from '@/lib/format';
@@ -23,15 +15,7 @@ import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { useSubmitCardReview } from '../flashcards-api';
 import {
-  choose,
-  confirmPending,
-  currentCard,
-  GRADES,
-  isFinished,
-  progressLabel,
-  reveal,
-  startSession,
-  type Grade,
+  choose, confirmPending, currentCard, GRADES, isFinished, progressLabel, reveal, startSession, type Grade,
 } from '../review-session';
 
 /**
@@ -59,11 +43,7 @@ export function CardReviewSession({ data }: { data: DueFlashcardsResponse }) {
       <Screen width="reading">
         <EmptyState
           title="Chưa có thẻ đến hạn"
-          description={
-            data.nextDueAt
-              ? `Thẻ kế tiếp đến hạn ${relativeTime(data.nextDueAt)}.`
-              : 'Thêm thẻ vào bộ để bắt đầu ôn.'
-          }
+          description={data.nextDueAt ? `Thẻ kế tiếp đến hạn ${relativeTime(data.nextDueAt)}.` : 'Thêm thẻ vào bộ để bắt đầu ôn.'}
           action={{ label: 'Về Thẻ', onPress: () => router.navigate('/(tabs)/decks' as Href) }}
         />
       </Screen>
@@ -91,10 +71,7 @@ export function CardReviewSession({ data }: { data: DueFlashcardsResponse }) {
     setError(null);
     try {
       await submit.mutateAsync({
-        cardId: pending.cardId,
-        grade: pending.grade,
-        reviewedAt: pending.reviewedAt,
-        key: pending.key,
+        cardId: pending.cardId, grade: pending.grade, reviewedAt: pending.reviewedAt, key: pending.key,
       });
       setS((cur) => confirmPending(cur));
     } catch (err) {
@@ -123,14 +100,8 @@ export function CardReviewSession({ data }: { data: DueFlashcardsResponse }) {
       <ActionBar>
         <View style={styles.bar}>
           <View style={{ gap: 6 }}>
-            <Txt variant="caption" tone="subtle">
-              {progressLabel(s)}
-            </Txt>
-            <ProgressBar
-              value={s.index}
-              max={s.cards.length}
-              label={`Đã ôn ${s.index} trên ${s.cards.length} thẻ`}
-            />
+            <Txt variant="caption" tone="subtle">{progressLabel(s)}</Txt>
+            <ProgressBar value={s.index} max={s.cards.length} label={`Đã ôn ${s.index} trên ${s.cards.length} thẻ`} />
           </View>
           {s.revealed && (
             <View style={styles.grades}>

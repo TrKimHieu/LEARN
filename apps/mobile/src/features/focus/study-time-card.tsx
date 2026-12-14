@@ -23,20 +23,14 @@ export function StudyTimeCard() {
     <Card>
       <View style={{ gap: space.sm }}>
         <Txt variant="heading">Thời gian học 7 ngày · {total} phút</Txt>
-        <Txt variant="caption" tone="subtle">
-          Tính từ Pomodoro trên máy này.
-        </Txt>
+        <Txt variant="caption" tone="subtle">Tính từ Pomodoro trên máy này.</Txt>
         {days.map((d) => (
           <View key={d.date} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Txt variant="caption" style={{ width: 28 }}>
-              {WEEKDAY[new Date(`${d.date}T12:00:00`).getDay()]}
-            </Txt>
+            <Txt variant="caption" style={{ width: 28 }}>{WEEKDAY[new Date(`${d.date}T12:00:00`).getDay()]}</Txt>
             <View style={{ flex: 1 }}>
               <ProgressBar value={d.minutes} max={max} label={`${d.date}: ${d.minutes} phút`} />
             </View>
-            <Txt variant="caption" tone="subtle" style={{ width: 52, textAlign: 'right' }}>
-              {d.minutes} phút
-            </Txt>
+            <Txt variant="caption" tone="subtle" style={{ width: 52, textAlign: 'right' }}>{d.minutes} phút</Txt>
           </View>
         ))}
       </View>

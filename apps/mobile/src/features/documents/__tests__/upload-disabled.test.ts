@@ -9,9 +9,7 @@ it('blocks legacy original upload before any network or native file operation', 
   const fetchSpy = jest.spyOn(globalThis, 'fetch');
   useUploadDocument('course-1');
   const { mutationFn } = mockMutation.mock.calls[0]![0];
-  await expect(mutationFn({ name: 'private.pdf', uri: 'file:///private.pdf' })).rejects.toThrow(
-    /thiết bị/,
-  );
+  await expect(mutationFn({ name: 'private.pdf', uri: 'file:///private.pdf' })).rejects.toThrow(/thiết bị/);
   expect(fetchSpy).not.toHaveBeenCalled();
   fetchSpy.mockRestore();
 });

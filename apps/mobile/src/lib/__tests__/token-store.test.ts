@@ -1,8 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { readRefreshToken, writeRefreshToken } from '../token-store';
-jest.mock('../config', () => ({
-  config: { environment: 'preview', apiUrl: 'https://staging.example.com' },
-}));
+jest.mock('../config', () => ({ config: { environment: 'preview', apiUrl: 'https://staging.example.com' } }));
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(async () => null),
   setItemAsync: jest.fn(async () => undefined),

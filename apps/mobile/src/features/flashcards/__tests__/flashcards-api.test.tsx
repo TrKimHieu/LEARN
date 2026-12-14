@@ -16,40 +16,21 @@ let tree: ReactTestRenderer;
 let qc: QueryClient;
 function Probe() {
   const v = useSubmitCardReview();
-  useEffect(() => {
-    api = v;
-  });
+  useEffect(() => { api = v; });
   return null;
 }
 beforeEach(() => {
   jest.clearAllMocks();
   qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-  act(() => {
-    tree = create(
-      <QueryClientProvider client={qc}>
-        <Probe />
-      </QueryClientProvider>,
-    );
-  });
+  act(() => { tree = create(<QueryClientProvider client={qc}><Probe /></QueryClientProvider>); });
 });
-afterEach(() => {
-  act(() => tree.unmount());
-  qc.clear();
-  setOutboxSink(null);
-});
+afterEach(() => { act(() => tree.unmount()); qc.clear(); setOutboxSink(null); });
 
-const input = {
-  cardId: 'c 1',
-  grade: 'GOOD' as const,
-  reviewedAt: '2026-11-16T10:00:00.000Z',
-  key: 'k-1',
-};
+const input = { cardId: 'c 1', grade: 'GOOD' as const, reviewedAt: '2026-11-16T10:00:00.000Z', key: 'k-1' };
 
 it('posts the grade with the session key and time', async () => {
   mockApiFetch.mockResolvedValue({ cardId: 'c 1' });
-  await act(async () => {
-    await api.mutateAsync(input);
-  });
+  await act(async () => { await api.mutateAsync(input); });
   expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/cards/c%201/review', {
     method: 'POST',
     body: { grade: 'GOOD', reviewedAt: '2026-11-16T10:00:00.000Z' },
@@ -62,13 +43,9 @@ it('queues offline with the same key as eventId', async () => {
   setOutboxSink(sink);
   mockApiFetch.mockRejectedValue(new ApiClientError(0, undefined, 'offline'));
   let res: unknown = 'x';
-  await act(async () => {
-    res = await api.mutateAsync(input);
-  });
+  await act(async () => { res = await api.mutateAsync(input); });
   expect(res).toBeUndefined();
-  expect(sink).toHaveBeenCalledWith(
-    expect.objectContaining({ eventId: 'k-1', path: '/api/v1/cards/c%201/review' }),
-  );
+  expect(sink).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'k-1', path: '/api/v1/cards/c%201/review' }));
 });
 
 it('refreshes deck counts after grading but leaves the open session list alone', async () => {
@@ -77,9 +54,7 @@ it('refreshes deck counts after grading but leaves the open session list alone',
   qc.setQueryData(['decks', 'd1'], { deck: {}, cards: [] });
   qc.setQueryData(['decks', 'd1', 'due'], { cards: [], dueCount: 0, nextDueAt: null });
   const spy = jest.spyOn(qc, 'invalidateQueries');
-  await act(async () => {
-    await api.mutateAsync(input);
-  });
+  await act(async () => { await api.mutateAsync(input); });
   const refetched = spy.mock.calls.find(([f]) => f?.refetchType !== 'none')![0]!;
   const pick = (key: unknown[]) => refetched.predicate!({ queryKey: key } as never);
   expect(pick(['decks'])).toBe(true);

@@ -5,11 +5,7 @@ import { todayKey } from './timer';
  * Thời gian học cục bộ (T3-5, T3-6). Lưu trong DB SQLite của tài khoản nên đổi tài khoản không lẫn,
  * đăng xuất hẳn thì mất cùng DB. Không gửi lên server (quyết định 2026-11-16).
  */
-export type DayLog = {
-  total: number;
-  byCourse: Record<string, number>;
-  byLesson: Record<string, number>;
-};
+export type DayLog = { total: number; byCourse: Record<string, number>; byLesson: Record<string, number> };
 export type StudyLog = Record<string, DayLog>;
 
 export const STUDY_LOG_KEY = 'focus.study-log';
@@ -24,17 +20,11 @@ export function addMinutes(
   const day = log[date] ?? { total: 0, byCourse: {}, byLesson: {} };
   const next: DayLog = {
     total: day.total + minutes,
-    byCourse: ctx.courseId
-      ? { ...day.byCourse, [ctx.courseId]: (day.byCourse[ctx.courseId] ?? 0) + minutes }
-      : day.byCourse,
-    byLesson: ctx.lessonId
-      ? { ...day.byLesson, [ctx.lessonId]: (day.byLesson[ctx.lessonId] ?? 0) + minutes }
-      : day.byLesson,
+    byCourse: ctx.courseId ? { ...day.byCourse, [ctx.courseId]: (day.byCourse[ctx.courseId] ?? 0) + minutes } : day.byCourse,
+    byLesson: ctx.lessonId ? { ...day.byLesson, [ctx.lessonId]: (day.byLesson[ctx.lessonId] ?? 0) + minutes } : day.byLesson,
   };
   // Chỉ giữ 90 ngày gần nhất để kv không phình mãi.
-  const keep = Object.keys({ ...log, [date]: next })
-    .sort()
-    .slice(-KEEP_DAYS);
+  const keep = Object.keys({ ...log, [date]: next }).sort().slice(-KEEP_DAYS);
   return Object.fromEntries(keep.map((k) => [k, k === date ? next : log[k]!]));
 }
 

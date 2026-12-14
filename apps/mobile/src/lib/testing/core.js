@@ -5,36 +5,13 @@
  * Chỉ để làm giao diện và thử luồng — KHÔNG phải backend thật, không bảo mật gì cả.
  */
 const { randomUUID } = require('./uuid');
-const {
-  LIMITS,
-  PLANS,
-  createState,
-  addCourse,
-  addDocument,
-  addJob,
-  tick,
-  setProgress,
-  getProgress,
-  iso,
-  DAY,
-} = require('./state');
+const { LIMITS, PLANS, createState, addCourse, addDocument, addJob, tick, setProgress, getProgress, iso, DAY } = require('./state');
 
 /** Đọc từ workspace `packages/contracts` nên luôn khớp schema hiện tại. Là TS source: chạy bằng `tsx` (`npm run mock`), Metro hoặc Jest, không chạy bằng `node` thuần. */
 const {
-  CONTRACTS_HASH,
-  importTextDocumentSchema,
-  submitReviewSchema,
-  REVIEW_QUEUE_LIMIT,
-  createDeckSchema,
-  patchDeckSchema,
-  createFlashcardSchema,
-  patchFlashcardSchema,
-  submitFlashcardReviewSchema,
-  generateFlashcardsSchema,
-  patchFlashcardDraftSchema,
-  acceptFlashcardDraftsSchema,
-  submitFeedbackSchema,
-  changePasswordSchema,
+  CONTRACTS_HASH, importTextDocumentSchema, submitReviewSchema, REVIEW_QUEUE_LIMIT,
+  createDeckSchema, patchDeckSchema, createFlashcardSchema, patchFlashcardSchema, submitFlashcardReviewSchema,
+  generateFlashcardsSchema, patchFlashcardDraftSchema, acceptFlashcardDraftsSchema, submitFeedbackSchema, changePasswordSchema,
   patchMeSchema,
 } = require('@learn/contracts');
 const MIN_MOBILE_VERSION = '1.0.0';
@@ -53,15 +30,8 @@ const unauth = (d = 'Cần đăng nhập.') => new HttpError(401, 'UNAUTHENTICAT
 const bad = (d) => new HttpError(422, 'VALIDATION_FAILED', d);
 
 const TITLES = {
-  400: 'Bad Request',
-  401: 'Unauthorized',
-  402: 'Payment Required',
-  403: 'Forbidden',
-  404: 'Not Found',
-  409: 'Conflict',
-  413: 'Payload Too Large',
-  422: 'Unprocessable Entity',
-  500: 'Internal Server Error',
+  400: 'Bad Request', 401: 'Unauthorized', 402: 'Payment Required', 403: 'Forbidden', 404: 'Not Found',
+  409: 'Conflict', 413: 'Payload Too Large', 422: 'Unprocessable Entity', 500: 'Internal Server Error',
 };
 
 function createMockApi(options = {}) {
@@ -71,8 +41,7 @@ function createMockApi(options = {}) {
   const log = options.log ?? (() => {});
 
   // ── Token ────────────────────────────────────────────────────────────────
-  const issueAccess = (user) =>
-    `mock.${user.id}.${Date.now() + accessTtl}.${randomUUID().slice(0, 8)}`;
+  const issueAccess = (user) => `mock.${user.id}.${Date.now() + accessTtl}.${randomUUID().slice(0, 8)}`;
   function issueSession(user) {
     const refreshToken = `mock-refresh-${randomUUID()}`;
     state.refreshTokens.set(refreshToken, { userId: user.id, used: false });
@@ -82,34 +51,26 @@ function createMockApi(options = {}) {
     const header = req.headers.authorization ?? '';
     const [, token] = header.match(/^Bearer (.+)$/) ?? [];
     const [prefix, userId, exp] = (token ?? '').split('.');
-    if (prefix !== 'mock' || !userId || Number(exp) < Date.now())
-      throw unauth('Phiên đăng nhập đã hết hạn.');
+    if (prefix !== 'mock' || !userId || Number(exp) < Date.now()) throw unauth('Phiên đăng nhập đã hết hạn.');
     const user = state.users.get(userId);
     if (!user) throw unauth();
     return user;
   }
   const requireAdmin = (user) => {
-    if (user.role !== 'ADMIN')
-      throw new HttpError(403, 'FORBIDDEN', 'Chỉ quản trị viên được truy cập.');
+    if (user.role !== 'ADMIN') throw new HttpError(403, 'FORBIDDEN', 'Chỉ quản trị viên được truy cập.');
   };
 
   // ── Hình dữ liệu ─────────────────────────────────────────────────────────
   const publicUser = ({ password: _p, ...rest }) => rest;
   const ownCourse = (user, id) => {
-    const c = state.courses.find(
-      (x) => x.id === id && (x.userId === user.id || user.role === 'ADMIN'),
-    );
+    const c = state.courses.find((x) => x.id === id && (x.userId === user.id || user.role === 'ADMIN'));
     if (!c) throw notFound('Không tìm thấy khóa học.');
     return c;
   };
   const courseLessons = (courseId) =>
-    state.lessons
-      .filter((l) => l.courseId === courseId)
-      .sort((a, b) => a.orderIndex - b.orderIndex);
+    state.lessons.filter((l) => l.courseId === courseId).sort((a, b) => a.orderIndex - b.orderIndex);
   const ownLesson = (user, lessonId, courseId) => {
-    const l = state.lessons.find(
-      (x) => x.id === lessonId && (!courseId || x.courseId === courseId),
-    );
+    const l = state.lessons.find((x) => x.id === lessonId && (!courseId || x.courseId === courseId));
     if (!l) throw notFound('Không tìm thấy bài học.');
     ownCourse(user, l.courseId);
     return l;
@@ -117,146 +78,81 @@ function createMockApi(options = {}) {
   const lessonSummary = (user, l) => {
     const p = getProgress(state, user.id, l.id);
     return {
-      id: l.id,
-      title: l.title,
-      orderIndex: l.orderIndex,
-      status: l.status,
-      exerciseCount: l.exercises.length,
-      confidence: l.confidence,
-      progressStatus: p.status,
-      bestScore: p.bestScore,
+      id: l.id, title: l.title, orderIndex: l.orderIndex, status: l.status,
+      exerciseCount: l.exercises.length, confidence: l.confidence,
+      progressStatus: p.status, bestScore: p.bestScore,
     };
   };
   const lessonRead = (user, l) => {
     const p = getProgress(state, user.id, l.id);
     return {
-      id: l.id,
-      title: l.title,
-      summary: l.summary,
-      contentMd: l.contentMd,
-      estimatedMinutes: l.estimatedMinutes,
-      orderIndex: l.orderIndex,
-      status: l.status,
-      sourceChunkIds: l.chunkIds,
-      confidence: l.confidence,
-      editedByUserAt: l.editedByUserAt,
+      id: l.id, title: l.title, summary: l.summary, contentMd: l.contentMd,
+      estimatedMinutes: l.estimatedMinutes, orderIndex: l.orderIndex, status: l.status,
+      sourceChunkIds: l.chunkIds, confidence: l.confidence, editedByUserAt: l.editedByUserAt,
       progress: { status: p.status, bestScore: p.bestScore },
     };
   };
   const courseCounts = (user, c) => {
     const lessons = courseLessons(c.id);
-    const done = lessons.filter(
-      (l) => getProgress(state, user.id, l.id).status === 'COMPLETED',
-    ).length;
+    const done = lessons.filter((l) => getProgress(state, user.id, l.id).status === 'COMPLETED').length;
     return { lessons, done };
   };
   const courseSummary = (user, c) => {
     const { lessons, done } = courseCounts(user, c);
     return {
-      id: c.id,
-      title: c.title,
-      description: c.description,
-      language: c.language,
+      id: c.id, title: c.title, description: c.description, language: c.language,
       status: lessons.length ? 'READY' : 'DRAFT',
       progress: { completed: done, total: lessons.length },
       documentCount: state.documents.filter((d) => d.courseId === c.id).length,
-      lessonCount: lessons.length,
-      updatedAt: c.updatedAt,
-      access: 'OWNER',
-      ownerName: null,
+      lessonCount: lessons.length, updatedAt: c.updatedAt,
+      access: 'OWNER', ownerName: null,
     };
   };
   const courseDetail = (user, c) => {
     const { lessons, done } = courseCounts(user, c);
-    const scores = lessons
-      .map((l) => getProgress(state, user.id, l.id).bestScore)
-      .filter((s) => s !== null);
+    const scores = lessons.map((l) => getProgress(state, user.id, l.id).bestScore).filter((s) => s !== null);
     return {
-      id: c.id,
-      title: c.title,
-      description: c.description,
-      language: c.language,
-      status: lessons.length ? 'READY' : 'DRAFT',
-      createdAt: c.createdAt,
-      updatedAt: c.updatedAt,
+      id: c.id, title: c.title, description: c.description, language: c.language,
+      status: lessons.length ? 'READY' : 'DRAFT', createdAt: c.createdAt, updatedAt: c.updatedAt,
       stats: {
-        completedLessons: done,
-        totalLessons: lessons.length,
+        completedLessons: done, totalLessons: lessons.length,
         averageScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
       },
-      access: 'OWNER',
-      ownerName: null,
-      ownerHidden: Boolean(c.ownerHiddenAt),
+      access: 'OWNER', ownerName: null, ownerHidden: Boolean(c.ownerHiddenAt),
     };
   };
   const documentList = (d) => ({
-    id: d.id,
-    filename: d.filename,
-    mimeType: d.mimeType,
-    sizeBytes: d.sizeBytes,
-    status: d.status,
-    pageCount: d.pageCount,
-    chunkCount: d.chunkCount,
-    errorMessage: d.errorMessage,
-    createdAt: d.createdAt,
+    id: d.id, filename: d.filename, mimeType: d.mimeType, sizeBytes: d.sizeBytes, status: d.status,
+    pageCount: d.pageCount, chunkCount: d.chunkCount, errorMessage: d.errorMessage, createdAt: d.createdAt,
   });
   const jobSummary = (j) => ({
-    id: j.id,
-    courseId: j.courseId,
-    documentId: j.documentId,
-    type: j.type,
-    status: j.status,
-    progress: j.progress,
-    progressLabel: j.progressLabel,
-    error: j.error,
-    queuedAt: j.queuedAt,
-    startedAt: j.startedAt,
-    finishedAt: j.finishedAt,
+    id: j.id, courseId: j.courseId, documentId: j.documentId, type: j.type, status: j.status,
+    progress: j.progress, progressLabel: j.progressLabel, error: j.error,
+    queuedAt: j.queuedAt, startedAt: j.startedAt, finishedAt: j.finishedAt,
   });
   const adminJob = (j) => {
     const course = state.courses.find((c) => c.id === j.courseId);
     const owner = state.users.get(j.userId);
-    return {
-      ...jobSummary(j),
-      courseTitle: course?.title ?? '(đã xoá)',
-      requesterEmail: owner?.email ?? '',
-    };
+    return { ...jobSummary(j), courseTitle: course?.title ?? '(đã xoá)', requesterEmail: owner?.email ?? '' };
   };
 
   // ── Hạn mức ──────────────────────────────────────────────────────────────
-  const monthStart = () => {
-    const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-  };
+  const monthStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
   function usageFor(user) {
     const plan = state.subscriptions.get(user.id)?.planCode ?? 'FREE';
     const lim = LIMITS[plan] ?? LIMITS.FREE;
     const since = monthStart();
     const used = {
       COURSES_CREATED: [state.courses.filter((c) => c.userId === user.id).length, 'lifetime'],
-      DOCUMENTS_UPLOADED: [
-        state.documents.filter((d) => d.userId === user.id && d.confirmedAtMs >= since).length,
-        'month',
-      ],
-      AI_JOBS_RUN: [
-        state.jobs.filter(
-          (j) => j.userId === user.id && j.type === 'GENERATE_LESSONS' && j.queuedAtMs >= since,
-        ).length,
-        'month',
-      ],
+      DOCUMENTS_UPLOADED: [state.documents.filter((d) => d.userId === user.id && d.confirmedAtMs >= since).length, 'month'],
+      AI_JOBS_RUN: [state.jobs.filter((j) => j.userId === user.id && j.type === 'GENERATE_LESSONS' && j.queuedAtMs >= since).length, 'month'],
     };
-    return Object.fromEntries(
-      Object.entries(used).map(([k, [n, window]]) => [k, { used: n, limit: lim[k], window }]),
-    );
+    return Object.fromEntries(Object.entries(used).map(([k, [n, window]]) => [k, { used: n, limit: lim[k], window }]));
   }
   function checkQuota(user, metric) {
     const u = usageFor(user)[metric];
     if (u.limit !== null && u.used >= u.limit) {
-      throw new HttpError(402, 'QUOTA_EXCEEDED', 'Bạn đã dùng hết hạn mức của gói hiện tại.', {
-        metric,
-        limit: u.limit,
-        used: u.used,
-      });
+      throw new HttpError(402, 'QUOTA_EXCEEDED', 'Bạn đã dùng hết hạn mức của gói hiện tại.', { metric, limit: u.limit, used: u.used });
     }
   }
 
@@ -268,47 +164,22 @@ function createMockApi(options = {}) {
     if (q.type === 'TRUE_FALSE') return a.value === q.key.value;
     const t = norm(a.text ?? '');
     if (!t) return false;
-    return q.key.acceptable.some((k) =>
-      q.type === 'FILL_BLANK' ? t === norm(k) : t.includes(norm(k)),
-    );
+    return q.key.acceptable.some((k) => (q.type === 'FILL_BLANK' ? t === norm(k) : t.includes(norm(k))));
   }
   const exerciseRead = (user, lesson, ex) => {
     const subs = state.submissions.filter((s) => s.userId === user.id && s.exerciseId === ex.id);
     const best = subs.reduce((m, s) => (!m || s.score > m.score ? s : m), null);
     return {
-      id: ex.id,
-      title: ex.title,
-      instruction: ex.instruction,
-      difficulty: ex.difficulty,
-      passScore: ex.passScore,
-      orderIndex: ex.orderIndex,
-      questions: ex.questions.map(({ id, orderIndex, type, prompt, points, options }) => ({
-        id,
-        orderIndex,
-        type,
-        prompt,
-        points,
-        options,
-      })),
-      bestSubmission: best
-        ? {
-            attemptNo: best.attemptNo,
-            score: best.score,
-            maxScore: best.maxScore,
-            createdAt: best.createdAt,
-          }
-        : null,
+      id: ex.id, title: ex.title, instruction: ex.instruction, difficulty: ex.difficulty,
+      passScore: ex.passScore, orderIndex: ex.orderIndex,
+      questions: ex.questions.map(({ id, orderIndex, type, prompt, points, options }) => ({ id, orderIndex, type, prompt, points, options })),
+      bestSubmission: best ? { attemptNo: best.attemptNo, score: best.score, maxScore: best.maxScore, createdAt: best.createdAt } : null,
       exercises: lesson.exercises.map((e) => {
         const bs = state.submissions.filter((s) => s.userId === user.id && s.exerciseId === e.id);
         const bestScore = bs.length ? Math.max(...bs.map((s) => s.score)) : null;
         return {
-          id: e.id,
-          title: e.title,
-          orderIndex: e.orderIndex,
-          difficulty: e.difficulty,
-          questionCount: e.questions.length,
-          passScore: e.passScore,
-          bestScore,
+          id: e.id, title: e.title, orderIndex: e.orderIndex, difficulty: e.difficulty,
+          questionCount: e.questions.length, passScore: e.passScore, bestScore,
           passed: bestScore !== null && bestScore >= e.passScore,
         };
       }),
@@ -319,103 +190,55 @@ function createMockApi(options = {}) {
   const routes = [];
   const route = (method, pattern, handler, { auth = true } = {}) => {
     const keys = [];
-    const re = new RegExp(
-      '^' + pattern.replace(/:([a-zA-Z]+)/g, (_m, k) => (keys.push(k), '([^/]+)')) + '/?$',
-    );
+    const re = new RegExp('^' + pattern.replace(/:([a-zA-Z]+)/g, (_m, k) => (keys.push(k), '([^/]+)')) + '/?$');
     routes.push({ method, re, keys, handler, auth });
   };
   const body = (ctx) => {
-    if (ctx.body === null || typeof ctx.body !== 'object')
-      throw bad('Nội dung gửi lên không hợp lệ.');
+    if (ctx.body === null || typeof ctx.body !== 'object') throw bad('Nội dung gửi lên không hợp lệ.');
     return ctx.body;
   };
 
   // Hệ thống
   route('GET', '/api/v1/health', () => ({ status: 'ok', mock: true }), { auth: false });
   route('GET', '/api/v1/health/ready', () => ({ status: 'ok', mock: true }), { auth: false });
-  route(
-    'GET',
-    '/api/v1/meta',
-    () => ({
-      apiVersion: 'v1',
-      contractsHash: CONTRACTS_HASH,
-      minMobileVersion: MIN_MOBILE_VERSION,
-    }),
-    { auth: false },
-  );
+  route('GET', '/api/v1/meta', () => ({ apiVersion: 'v1', contractsHash: CONTRACTS_HASH, minMobileVersion: MIN_MOBILE_VERSION }), { auth: false });
 
   // Xác thực
-  route(
-    'POST',
-    '/api/v1/auth/register',
-    (ctx) => {
-      const { email, password, displayName } = body(ctx);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email ?? '')) throw bad('Email không hợp lệ.');
-      if (typeof password !== 'string' || password.length < 8)
-        throw bad('Mật khẩu cần ít nhất 8 ký tự.');
-      if (typeof displayName !== 'string' || displayName.trim().length < 2)
-        throw bad('Tên hiển thị cần từ 2 ký tự.');
-      const lower = email.toLowerCase();
-      if ([...state.users.values()].some((u) => u.email === lower))
-        throw new HttpError(409, 'CONFLICT', 'Email này đã được đăng ký.');
-      const user = {
-        id: randomUUID(),
-        email: lower,
-        displayName: displayName.trim(),
-        role: 'LEARNER',
-        locale: 'vi',
-        emailVerifiedAt: null,
-        createdAt: iso(Date.now()),
-        password,
-      };
-      state.users.set(user.id, user);
-      state.subscriptions.set(user.id, {
-        planCode: 'FREE',
-        status: 'ACTIVE',
-        currentPeriodEnd: null,
-        cancelAtPeriodEnd: false,
-      });
-      return [201, issueSession(user)];
-    },
-    { auth: false },
-  );
-  route(
-    'POST',
-    '/api/v1/auth/login',
-    (ctx) => {
-      const { email, password } = body(ctx);
-      const user = [...state.users.values()].find(
-        (u) => u.email === String(email ?? '').toLowerCase(),
-      );
-      if (!user || user.password !== password) throw unauth('Email hoặc mật khẩu không đúng.');
-      return issueSession(user);
-    },
-    { auth: false },
-  );
-  route(
-    'POST',
-    '/api/v1/auth/refresh',
-    (ctx) => {
-      const { refreshToken } = body(ctx);
-      const rec = state.refreshTokens.get(refreshToken);
-      if (!rec) throw unauth('Phiên đăng nhập không còn hợp lệ.');
-      if (rec.used) {
-        // Dùng lại token đã xoay vòng = nghi bị đánh cắp → thu hồi cả họ token (như máy chủ thật).
-        for (const [t, r] of state.refreshTokens)
-          if (r.userId === rec.userId) state.refreshTokens.delete(t);
-        throw unauth('Phiên đăng nhập không còn hợp lệ.');
-      }
-      rec.used = true;
-      return issueSession(state.users.get(rec.userId));
-    },
-    { auth: false },
-  );
+  route('POST', '/api/v1/auth/register', (ctx) => {
+    const { email, password, displayName } = body(ctx);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email ?? '')) throw bad('Email không hợp lệ.');
+    if (typeof password !== 'string' || password.length < 8) throw bad('Mật khẩu cần ít nhất 8 ký tự.');
+    if (typeof displayName !== 'string' || displayName.trim().length < 2) throw bad('Tên hiển thị cần từ 2 ký tự.');
+    const lower = email.toLowerCase();
+    if ([...state.users.values()].some((u) => u.email === lower)) throw new HttpError(409, 'CONFLICT', 'Email này đã được đăng ký.');
+    const user = { id: randomUUID(), email: lower, displayName: displayName.trim(), role: 'LEARNER', locale: 'vi', emailVerifiedAt: null, createdAt: iso(Date.now()), password };
+    state.users.set(user.id, user);
+    state.subscriptions.set(user.id, { planCode: 'FREE', status: 'ACTIVE', currentPeriodEnd: null, cancelAtPeriodEnd: false });
+    return [201, issueSession(user)];
+  }, { auth: false });
+  route('POST', '/api/v1/auth/login', (ctx) => {
+    const { email, password } = body(ctx);
+    const user = [...state.users.values()].find((u) => u.email === String(email ?? '').toLowerCase());
+    if (!user || user.password !== password) throw unauth('Email hoặc mật khẩu không đúng.');
+    return issueSession(user);
+  }, { auth: false });
+  route('POST', '/api/v1/auth/refresh', (ctx) => {
+    const { refreshToken } = body(ctx);
+    const rec = state.refreshTokens.get(refreshToken);
+    if (!rec) throw unauth('Phiên đăng nhập không còn hợp lệ.');
+    if (rec.used) {
+      // Dùng lại token đã xoay vòng = nghi bị đánh cắp → thu hồi cả họ token (như máy chủ thật).
+      for (const [t, r] of state.refreshTokens) if (r.userId === rec.userId) state.refreshTokens.delete(t);
+      throw unauth('Phiên đăng nhập không còn hợp lệ.');
+    }
+    rec.used = true;
+    return issueSession(state.users.get(rec.userId));
+  }, { auth: false });
   const endSession = (all) => (ctx) => {
     const token = ctx.body?.refreshToken;
     const rec = state.refreshTokens.get(token);
     if (rec && all) {
-      for (const [k, r] of state.refreshTokens)
-        if (r.userId === rec.userId) state.refreshTokens.delete(k);
+      for (const [k, r] of state.refreshTokens) if (r.userId === rec.userId) state.refreshTokens.delete(k);
     } else if (rec) {
       state.refreshTokens.delete(token);
     }
@@ -423,49 +246,28 @@ function createMockApi(options = {}) {
   };
   route('POST', '/api/v1/auth/logout', endSession(false), { auth: false });
   route('POST', '/api/v1/auth/logout-all', endSession(true), { auth: false });
-  route(
-    'POST',
-    '/api/v1/auth/forgot-password',
-    (ctx) => {
-      const user = [...state.users.values()].find(
-        (u) => u.email === String(body(ctx).email ?? '').toLowerCase(),
-      );
-      if (user) {
-        const token = `mock-reset-${randomUUID()}`;
-        state.resetTokens.set(token, user.id);
-        log(`[mock] Đặt lại mật khẩu cho ${user.email}: learn://reset-password?token=${token}`);
-      }
-      return [202, { message: 'Nếu email có tài khoản, một thư đặt lại mật khẩu đã được gửi.' }];
-    },
-    { auth: false },
-  );
-  route(
-    'POST',
-    '/api/v1/auth/reset-password',
-    (ctx) => {
-      const { token, newPassword } = body(ctx);
-      const userId = state.resetTokens.get(token);
-      if (!userId)
-        throw new HttpError(
-          400,
-          'VALIDATION_FAILED',
-          'Đường dẫn đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
-        );
-      if (typeof newPassword !== 'string' || newPassword.length < 8)
-        throw bad('Mật khẩu cần ít nhất 8 ký tự.');
-      state.users.get(userId).password = newPassword;
-      state.resetTokens.delete(token);
-      return [204];
-    },
-    { auth: false },
-  );
+  route('POST', '/api/v1/auth/forgot-password', (ctx) => {
+    const user = [...state.users.values()].find((u) => u.email === String(body(ctx).email ?? '').toLowerCase());
+    if (user) {
+      const token = `mock-reset-${randomUUID()}`;
+      state.resetTokens.set(token, user.id);
+      log(`[mock] Đặt lại mật khẩu cho ${user.email}: learn://reset-password?token=${token}`);
+    }
+    return [202, { message: 'Nếu email có tài khoản, một thư đặt lại mật khẩu đã được gửi.' }];
+  }, { auth: false });
+  route('POST', '/api/v1/auth/reset-password', (ctx) => {
+    const { token, newPassword } = body(ctx);
+    const userId = state.resetTokens.get(token);
+    if (!userId) throw new HttpError(400, 'VALIDATION_FAILED', 'Đường dẫn đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
+    if (typeof newPassword !== 'string' || newPassword.length < 8) throw bad('Mật khẩu cần ít nhất 8 ký tự.');
+    state.users.get(userId).password = newPassword;
+    state.resetTokens.delete(token);
+    return [204];
+  }, { auth: false });
 
   // Khóa học
   route('GET', '/api/v1/workspace', (ctx) => ({
-    courses: state.courses
-      .filter((c) => c.userId === ctx.user.id && !c.ownerHiddenAt)
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .map((c) => courseSummary(ctx.user, c)),
+    courses: state.courses.filter((c) => c.userId === ctx.user.id && !c.ownerHiddenAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((c) => courseSummary(ctx.user, c)),
   }));
   route('POST', '/api/v1/courses', (ctx) => {
     const { title, description, language } = body(ctx);
@@ -477,19 +279,12 @@ function createMockApi(options = {}) {
     c.language = language === 'en' ? 'en' : 'vi';
     return [201, courseDetail(ctx.user, c)];
   });
-  route('GET', '/api/v1/courses/:id', (ctx) =>
-    courseDetail(ctx.user, ownCourse(ctx.user, ctx.params.id)),
-  );
+  route('GET', '/api/v1/courses/:id', (ctx) => courseDetail(ctx.user, ownCourse(ctx.user, ctx.params.id)));
 
   // Tài liệu
   route('GET', '/api/v1/courses/:id/documents', (ctx) => {
     const c = ownCourse(ctx.user, ctx.params.id);
-    return {
-      documents: state.documents
-        .filter((d) => d.courseId === c.id)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map(documentList),
-    };
+    return { documents: state.documents.filter((d) => d.courseId === c.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(documentList) };
   });
   route('POST', '/api/v1/courses/:id/documents/text', (ctx) => {
     const c = ownCourse(ctx.user, ctx.params.id);
@@ -498,45 +293,26 @@ function createMockApi(options = {}) {
     const input = parsed.data;
     if (!input.pages.some((page) => page.text.trim())) throw bad('Tài liệu chưa có văn bản.');
     checkQuota(ctx.user, 'DOCUMENTS_UPLOADED');
-    const doc = addDocument(
-      state,
-      c,
-      input.filename,
-      input.sourceMimeType,
-      input.sourceSizeBytes,
-      Date.now(),
-    );
+    const doc = addDocument(state, c, input.filename, input.sourceMimeType, input.sourceSizeBytes, Date.now());
     doc.status = 'EXTRACTED';
     doc.pageCount = input.pages.filter((page) => page.page !== null).length || null;
-    doc.chunks = input.pages
-      .filter((page) => page.text.trim())
-      .map((page) => ({
-        id: randomUUID(),
-        documentId: doc.id,
-        filename: doc.filename,
-        pageFrom: page.page,
-        pageTo: page.page,
-        headingPath: null,
-        excerpt: page.text.slice(0, 1000),
-        truncated: page.text.length > 1000,
-      }));
+    doc.chunks = input.pages.filter((page) => page.text.trim()).map((page) => ({
+      id: randomUUID(), documentId: doc.id, filename: doc.filename,
+      pageFrom: page.page, pageTo: page.page, headingPath: null,
+      excerpt: page.text.slice(0, 1000), truncated: page.text.length > 1000,
+    }));
     doc.chunkCount = doc.chunks.length;
     return [201, documentList(doc)];
   });
   route('POST', '/api/v1/courses/:id/documents/upload-url', (ctx) => {
     const c = ownCourse(ctx.user, ctx.params.id);
     const { filename, mimeType, sizeBytes } = body(ctx);
-    if (!/\.(pdf|txt|md|docx|pptx)$/i.test(filename ?? ''))
-      throw new HttpError(422, 'UNSUPPORTED_FILE_TYPE', 'Chỉ nhận PDF, TXT, Markdown, DOCX, PPTX.');
-    if (!(sizeBytes > 0) || sizeBytes > 26_214_400)
-      throw new HttpError(413, 'PAYLOAD_TOO_LARGE', 'Tệp tối đa 25 MB.');
+    if (!/\.(pdf|txt|md|docx|pptx)$/i.test(filename ?? '')) throw new HttpError(422, 'UNSUPPORTED_FILE_TYPE', 'Chỉ nhận PDF, TXT, Markdown, DOCX, PPTX.');
+    if (!(sizeBytes > 0) || sizeBytes > 26_214_400) throw new HttpError(413, 'PAYLOAD_TOO_LARGE', 'Tệp tối đa 25 MB.');
     checkQuota(ctx.user, 'DOCUMENTS_UPLOADED');
     const doc = addDocument(state, c, filename, mimeType, sizeBytes, Date.now());
     // Presigned URL giả trỏ về chính server này, theo Host của request → điện thoại trong LAN tới được.
-    return [
-      201,
-      { documentId: doc.id, uploadUrl: `${ctx.origin}/mock-storage/${doc.id}`, expiresInSec: 900 },
-    ];
+    return [201, { documentId: doc.id, uploadUrl: `${ctx.origin}/mock-storage/${doc.id}`, expiresInSec: 900 }];
   });
   route('POST', '/api/v1/documents/:id/confirm', (ctx) => {
     const doc = state.documents.find((d) => d.id === ctx.params.id && d.userId === ctx.user.id);
@@ -554,15 +330,11 @@ function createMockApi(options = {}) {
     if (!state.documents.some((d) => d.courseId === c.id && d.status === 'EXTRACTED')) {
       throw new HttpError(409, 'CONFLICT', 'Khóa học chưa có tài liệu nào đã trích xuất xong.');
     }
-    const running = state.jobs.find(
-      (j) => j.courseId === c.id && (j.status === 'QUEUED' || j.status === 'RUNNING'),
-    );
+    const running = state.jobs.find((j) => j.courseId === c.id && (j.status === 'QUEUED' || j.status === 'RUNNING'));
     if (running) return [202, jobSummary(running)];
     checkQuota(ctx.user, 'AI_JOBS_RUN');
     const job = addJob(state, c, ctx.user, Date.now());
-    job.difficulty = ['EASY', 'MEDIUM', 'HARD'].includes(input.difficulty)
-      ? input.difficulty
-      : 'MEDIUM';
+    job.difficulty = ['EASY', 'MEDIUM', 'HARD'].includes(input.difficulty) ? input.difficulty : 'MEDIUM';
     job.inputParams = { difficulty: job.difficulty, language: input.language ?? c.language };
     return [202, jobSummary(job)];
   });
@@ -591,30 +363,17 @@ function createMockApi(options = {}) {
     const c = ownCourse(ctx.user, ctx.params.id);
     const ids = body(ctx).lessonIds;
     const mine = courseLessons(c.id);
-    if (!Array.isArray(ids) || ids.length !== mine.length || !mine.every((l) => ids.includes(l.id)))
-      throw bad('Danh sách bài học không khớp khóa học.');
-    ids.forEach((id, i) => {
-      state.lessons.find((l) => l.id === id).orderIndex = i;
-    });
+    if (!Array.isArray(ids) || ids.length !== mine.length || !mine.every((l) => ids.includes(l.id))) throw bad('Danh sách bài học không khớp khóa học.');
+    ids.forEach((id, i) => { state.lessons.find((l) => l.id === id).orderIndex = i; });
     return { lessons: courseLessons(c.id).map((l) => lessonSummary(ctx.user, l)) };
   });
-  route('GET', '/api/v1/courses/:id/lessons/:lessonId', (ctx) =>
-    lessonRead(ctx.user, ownLesson(ctx.user, ctx.params.lessonId, ctx.params.id)),
-  );
+  route('GET', '/api/v1/courses/:id/lessons/:lessonId', (ctx) => lessonRead(ctx.user, ownLesson(ctx.user, ctx.params.lessonId, ctx.params.id)));
   route('PATCH', '/api/v1/courses/:id/lessons/:lessonId', (ctx) => {
     const l = ownLesson(ctx.user, ctx.params.lessonId, ctx.params.id);
     const p = body(ctx);
-    if (p.title !== undefined) {
-      if (String(p.title).length < 5 || String(p.title).length > 200)
-        throw bad('Tiêu đề cần từ 5 đến 200 ký tự.');
-      l.title = p.title;
-    }
+    if (p.title !== undefined) { if (String(p.title).length < 5 || String(p.title).length > 200) throw bad('Tiêu đề cần từ 5 đến 200 ký tự.'); l.title = p.title; }
     if (p.summary !== undefined) l.summary = p.summary;
-    if (p.contentMd !== undefined) {
-      if (String(p.contentMd).length < 10 || String(p.contentMd).length > 12000)
-        throw bad('Nội dung cần từ 10 đến 12000 ký tự.');
-      l.contentMd = p.contentMd;
-    }
+    if (p.contentMd !== undefined) { if (String(p.contentMd).length < 10 || String(p.contentMd).length > 12000) throw bad('Nội dung cần từ 10 đến 12000 ký tự.'); l.contentMd = p.contentMd; }
     if (p.status !== undefined) l.status = p.status;
     l.editedByUserAt = iso(Date.now());
     return lessonRead(ctx.user, l);
@@ -622,35 +381,18 @@ function createMockApi(options = {}) {
   route('DELETE', '/api/v1/courses/:id/lessons/:lessonId', (ctx) => {
     const l = ownLesson(ctx.user, ctx.params.lessonId, ctx.params.id);
     state.lessons = state.lessons.filter((x) => x.id !== l.id);
-    courseLessons(l.courseId).forEach((x, i) => {
-      x.orderIndex = i;
-    });
+    courseLessons(l.courseId).forEach((x, i) => { x.orderIndex = i; });
     return [204];
   });
   route('GET', '/api/v1/courses/:id/lessons/:lessonId/sources', (ctx) => {
     const l = ownLesson(ctx.user, ctx.params.lessonId, ctx.params.id);
     const chunks = state.documents.flatMap((d) => d.chunks);
-    return {
-      sources: l.chunkIds
-        .map((id) => chunks.find((c) => c.id === id))
-        .filter(Boolean)
-        .map((c) => ({
-          chunkId: c.id,
-          documentId: c.documentId,
-          filename: c.filename,
-          pageFrom: c.pageFrom,
-          pageTo: c.pageTo,
-          headingPath: c.headingPath,
-          excerpt: c.excerpt,
-          truncated: c.truncated,
-        })),
-    };
+    return { sources: l.chunkIds.map((id) => chunks.find((c) => c.id === id)).filter(Boolean).map((c) => ({ chunkId: c.id, documentId: c.documentId, filename: c.filename, pageFrom: c.pageFrom, pageTo: c.pageTo, headingPath: c.headingPath, excerpt: c.excerpt, truncated: c.truncated })) };
   });
   route('POST', '/api/v1/courses/:id/lessons/:lessonId/start', (ctx) => {
     const l = ownLesson(ctx.user, ctx.params.lessonId, ctx.params.id);
     const p = getProgress(state, ctx.user.id, l.id);
-    if (p.status === 'NOT_STARTED')
-      setProgress(state, ctx.user.id, l.id, 'IN_PROGRESS', p.bestScore);
+    if (p.status === 'NOT_STARTED') setProgress(state, ctx.user.id, l.id, 'IN_PROGRESS', p.bestScore);
     return [204];
   });
 
@@ -659,9 +401,7 @@ function createMockApi(options = {}) {
     const l = ownLesson(ctx.user, ctx.params.lessonId);
     if (!l.exercises.length) throw notFound('Bài học này chưa có bài tập.');
     const wanted = ctx.query.get('exerciseId');
-    const ex = wanted
-      ? l.exercises.find((e) => e.id === wanted)
-      : [...l.exercises].sort((a, b) => a.orderIndex - b.orderIndex)[0];
+    const ex = wanted ? l.exercises.find((e) => e.id === wanted) : [...l.exercises].sort((a, b) => a.orderIndex - b.orderIndex)[0];
     if (!ex) throw notFound('Không tìm thấy bài tập.');
     return exerciseRead(ctx.user, l, ex);
   });
@@ -673,12 +413,7 @@ function createMockApi(options = {}) {
     if (!ex) throw notFound('Không tìm thấy bài tập.');
     const q = ex.questions.find((x) => x.id === answer?.questionId);
     if (!q) throw notFound('Không tìm thấy câu hỏi.');
-    return {
-      questionId: q.id,
-      isCorrect: gradeQuestion(q, answer),
-      correctAnswer: q.key,
-      explanation: q.explanation ?? null,
-    };
+    return { questionId: q.id, isCorrect: gradeQuestion(q, answer), correctAnswer: q.key, explanation: q.explanation ?? null };
   });
   route('POST', '/api/v1/lessons/:lessonId/exercise/submit', (ctx) => {
     const l = ownLesson(ctx.user, ctx.params.lessonId);
@@ -689,51 +424,19 @@ function createMockApi(options = {}) {
     const byQ = new Map(answers.map((a) => [a.questionId, a]));
     const results = ex.questions.map((q) => {
       const ok = gradeQuestion(q, byQ.get(q.id));
-      return {
-        questionId: q.id,
-        isCorrect: ok,
-        correctAnswer: q.key,
-        explanation: q.explanation,
-        pointsEarned: ok ? q.points : 0,
-      };
+      return { questionId: q.id, isCorrect: ok, correctAnswer: q.key, explanation: q.explanation, pointsEarned: ok ? q.points : 0 };
     });
     const score = results.reduce((s, r) => s + r.pointsEarned, 0);
     const maxScore = ex.questions.reduce((s, q) => s + q.points, 0);
     const passed = score >= ex.passScore;
-    const attemptNo =
-      state.submissions.filter((s) => s.userId === ctx.user.id && s.exerciseId === ex.id).length +
-      1;
-    const sub = {
-      id: randomUUID(),
-      userId: ctx.user.id,
-      courseId: l.courseId,
-      lessonId: l.id,
-      exerciseId: ex.id,
-      attemptNo,
-      score,
-      maxScore,
-      passed,
-      createdAt: iso(Date.now()),
-    };
+    const attemptNo = state.submissions.filter((s) => s.userId === ctx.user.id && s.exerciseId === ex.id).length + 1;
+    const sub = { id: randomUUID(), userId: ctx.user.id, courseId: l.courseId, lessonId: l.id, exerciseId: ex.id, attemptNo, score, maxScore, passed, createdAt: iso(Date.now()) };
     state.submissions.push(sub);
     const prev = getProgress(state, ctx.user.id, l.id);
     const best = Math.max(prev.bestScore ?? 0, score);
     const done = prev.status === 'COMPLETED' || passed;
     setProgress(state, ctx.user.id, l.id, done ? 'COMPLETED' : 'IN_PROGRESS', best);
-    return [
-      201,
-      {
-        id: sub.id,
-        exerciseId: ex.id,
-        lessonCompleted: done,
-        attemptNo,
-        score,
-        maxScore,
-        passed,
-        createdAt: sub.createdAt,
-        results,
-      },
-    ];
+    return [201, { id: sub.id, exerciseId: ex.id, lessonCompleted: done, attemptNo, score, maxScore, passed, createdAt: sub.createdAt, results }];
   });
 
   // Tiến trình
@@ -763,16 +466,11 @@ function createMockApi(options = {}) {
     const d = new Date(day + 'T00:00:00Z');
     return iso(d.getTime() - ((d.getUTCDay() + 6) % 7) * DAY).slice(0, 10);
   };
-  const mySubs = (user) =>
-    state.submissions
-      .filter((s) => s.userId === user.id)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const mySubs = (user) => state.submissions.filter((s) => s.userId === user.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   route('GET', '/api/v1/progress/overview', (ctx) => {
     const courses = state.courses.filter((c) => c.userId === ctx.user.id);
     const all = courses.flatMap((c) => courseLessons(c.id));
-    const scores = all
-      .map((l) => getProgress(state, ctx.user.id, l.id).bestScore)
-      .filter((s) => s !== null);
+    const scores = all.map((l) => getProgress(state, ctx.user.id, l.id).bestScore).filter((s) => s !== null);
     const days = new Set(mySubs(ctx.user).map((s) => s.createdAt.slice(0, 10)));
     // Chuỗi ngày liên tiếp có làm bài, tính tới hôm nay (hoặc hôm qua nếu hôm nay chưa làm).
     const dayKey = (ms) => iso(ms).slice(0, 10);
@@ -784,9 +482,7 @@ function createMockApi(options = {}) {
     }
     return {
       courseCount: courses.length,
-      completedLessons: all.filter(
-        (l) => getProgress(state, ctx.user.id, l.id).status === 'COMPLETED',
-      ).length,
+      completedLessons: all.filter((l) => getProgress(state, ctx.user.id, l.id).status === 'COMPLETED').length,
       totalLessons: all.length,
       averageScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
       activeStreak: streak,
@@ -794,18 +490,10 @@ function createMockApi(options = {}) {
     };
   });
   route('GET', '/api/v1/progress/courses', (ctx) => ({
-    courses: state.courses
-      .filter((c) => c.userId === ctx.user.id)
-      .map((c) => {
-        const { lessons, done } = courseCounts(ctx.user, c);
-        return {
-          courseId: c.id,
-          courseTitle: c.title,
-          completed: done,
-          total: lessons.length,
-          percent: lessons.length ? Math.round((done / lessons.length) * 100) : 0,
-        };
-      }),
+    courses: state.courses.filter((c) => c.userId === ctx.user.id).map((c) => {
+      const { lessons, done } = courseCounts(ctx.user, c);
+      return { courseId: c.id, courseTitle: c.title, completed: done, total: lessons.length, percent: lessons.length ? Math.round((done / lessons.length) * 100) : 0 };
+    }),
   }));
   route('GET', '/api/v1/progress/history', (ctx) => {
     const limit = Math.min(100, Math.max(1, Number(ctx.query.get('limit')) || 20));
@@ -815,39 +503,18 @@ function createMockApi(options = {}) {
       const course = state.courses.find((c) => c.id === s.courseId);
       const lesson = state.lessons.find((l) => l.id === s.lessonId);
       const ex = lesson?.exercises.find((e) => e.id === s.exerciseId);
-      return {
-        id: s.id,
-        courseId: s.courseId,
-        lessonId: s.lessonId,
-        exerciseId: s.exerciseId,
-        passed: s.passed,
-        lessonTitle: lesson?.title ?? '(bài đã xoá)',
-        courseTitle: course?.title ?? '(khóa đã xoá)',
-        exerciseTitle: ex?.title ?? null,
-        score: s.score,
-        maxScore: s.maxScore,
-        createdAt: s.createdAt,
-      };
+      return { id: s.id, courseId: s.courseId, lessonId: s.lessonId, exerciseId: s.exerciseId, passed: s.passed, lessonTitle: lesson?.title ?? '(bài đã xoá)', courseTitle: course?.title ?? '(khóa đã xoá)', exerciseTitle: ex?.title ?? null, score: s.score, maxScore: s.maxScore, createdAt: s.createdAt };
     });
     return { items, nextCursor: offset + limit < all.length ? String(offset + limit) : null };
   });
 
   // Gói đăng ký
   route('GET', '/api/v1/plans', () => PLANS, { auth: false });
-  route('GET', '/api/v1/subscription', (ctx) => ({
-    ...state.subscriptions.get(ctx.user.id),
-    billingMode: 'demo',
-    usage: usageFor(ctx.user),
-  }));
+  route('GET', '/api/v1/subscription', (ctx) => ({ ...state.subscriptions.get(ctx.user.id), billingMode: 'demo', usage: usageFor(ctx.user) }));
   route('POST', '/api/v1/subscription/checkout', (ctx) => {
     const { planCode } = body(ctx);
     if (!PLANS.some((p) => p.code === planCode)) throw bad('Gói không tồn tại.');
-    state.subscriptions.set(ctx.user.id, {
-      planCode,
-      status: 'ACTIVE',
-      currentPeriodEnd: planCode === 'FREE' ? null : iso(Date.now() + 30 * DAY),
-      cancelAtPeriodEnd: false,
-    });
+    state.subscriptions.set(ctx.user.id, { planCode, status: 'ACTIVE', currentPeriodEnd: planCode === 'FREE' ? null : iso(Date.now() + 30 * DAY), cancelAtPeriodEnd: false });
     return { url: `${ctx.origin}/mock/checkout-demo`, mode: 'demo' };
   });
   route('POST', '/api/v1/subscription/cancel', (ctx) => {
@@ -866,31 +533,17 @@ function createMockApi(options = {}) {
       totals: {
         users: state.users.size,
         usersToday: [...state.users.values()].filter((u) => u.createdAt.startsWith(today)).length,
-        courses: state.courses.length,
-        documents: state.documents.length,
-        aiJobs: state.jobs.length,
+        courses: state.courses.length, documents: state.documents.length, aiJobs: state.jobs.length,
         aiJobsToday: state.jobs.filter((j) => j.queuedAt.startsWith(today)).length,
-        submissions: state.submissions.length,
-        totalCostUsd: Number((state.jobs.length * 0.0312).toFixed(4)),
+        submissions: state.submissions.length, totalCostUsd: Number((state.jobs.length * 0.0312).toFixed(4)),
       },
-      dailyCosts: days.map((date, i) => ({
-        date,
-        totalCostUsd: Number((0.02 + i * 0.011).toFixed(4)),
-        jobCount: 1 + (i % 3),
-        totalInputTokens: 2400 * (1 + (i % 3)),
-        totalOutputTokens: 1300 * (1 + (i % 3)),
-      })),
+      dailyCosts: days.map((date, i) => ({ date, totalCostUsd: Number((0.02 + i * 0.011).toFixed(4)), jobCount: 1 + (i % 3), totalInputTokens: 2400 * (1 + (i % 3)), totalOutputTokens: 1300 * (1 + (i % 3)) })),
     };
   });
   route('GET', '/api/v1/admin/ai-jobs', (ctx) => {
     requireAdmin(ctx.user);
     const status = ctx.query.get('status');
-    return {
-      jobs: state.jobs
-        .filter((j) => !status || j.status === status)
-        .sort((a, b) => b.queuedAt.localeCompare(a.queuedAt))
-        .map(adminJob),
-    };
+    return { jobs: state.jobs.filter((j) => !status || j.status === status).sort((a, b) => b.queuedAt.localeCompare(a.queuedAt)).map(adminJob) };
   });
   const anyJob = (ctx) => {
     requireAdmin(ctx.user);
@@ -902,34 +555,12 @@ function createMockApi(options = {}) {
     const j = anyJob(ctx);
     return { ...adminJob(j), attempt: j.attempt, inputParams: j.inputParams, runs: j.runs };
   });
-  route('GET', '/api/v1/admin/ai-jobs/:jobId/audit-log', (ctx) => ({
-    entries: state.audit.filter((a) => a.entityId === anyJob(ctx).id),
-  }));
+  route('GET', '/api/v1/admin/ai-jobs/:jobId/audit-log', (ctx) => ({ entries: state.audit.filter((a) => a.entityId === anyJob(ctx).id) }));
   route('POST', '/api/v1/admin/ai-jobs/:jobId/retry', (ctx) => {
     const j = anyJob(ctx);
-    if (j.status !== 'FAILED' && j.status !== 'CANCELLED')
-      throw new HttpError(409, 'CONFLICT', 'Chỉ chạy lại được tác vụ đã lỗi hoặc đã hủy.');
-    Object.assign(j, {
-      status: 'QUEUED',
-      progress: 0,
-      progressLabel: null,
-      error: null,
-      queuedAt: iso(Date.now()),
-      queuedAtMs: Date.now(),
-      startedAt: null,
-      finishedAt: null,
-      attempt: j.attempt + 1,
-      materialized: false,
-    });
-    state.audit.push({
-      id: randomUUID(),
-      actorEmail: ctx.user.email,
-      action: 'AI_JOB_RETRIED',
-      entityType: 'AIJob',
-      entityId: j.id,
-      metadata: { attempt: j.attempt },
-      createdAt: iso(Date.now()),
-    });
+    if (j.status !== 'FAILED' && j.status !== 'CANCELLED') throw new HttpError(409, 'CONFLICT', 'Chỉ chạy lại được tác vụ đã lỗi hoặc đã hủy.');
+    Object.assign(j, { status: 'QUEUED', progress: 0, progressLabel: null, error: null, queuedAt: iso(Date.now()), queuedAtMs: Date.now(), startedAt: null, finishedAt: null, attempt: j.attempt + 1, materialized: false });
+    state.audit.push({ id: randomUUID(), actorEmail: ctx.user.email, action: 'AI_JOB_RETRIED', entityType: 'AIJob', entityId: j.id, metadata: { attempt: j.attempt }, createdAt: iso(Date.now()) });
     return adminJob(j);
   });
 
@@ -938,42 +569,26 @@ function createMockApi(options = {}) {
     return state.lessons.flatMap((lesson) => {
       const course = state.courses.find((c) => c.id === lesson.courseId && c.userId === user.id);
       if (!course) return [];
-      return lesson.exercises.flatMap((exercise) =>
-        exercise.questions.map((question) => {
-          const saved = reviewState.get(`${user.id}:${question.id}`);
-          const answerText =
-            question.type === 'MULTIPLE_CHOICE'
-              ? (question.options.find((option) => option.id === question.key.optionId)?.content ??
-                '')
-              : question.type === 'TRUE_FALSE'
-                ? question.key.value
-                  ? 'Đúng'
-                  : 'Sai'
-                : question.key.acceptable.join(', ');
-          return {
-            questionId: question.id,
-            prompt: question.prompt,
-            type: question.type,
-            answerText,
-            explanation: question.explanation ?? null,
-            courseId: course.id,
-            courseTitle: course.title,
-            lessonId: lesson.id,
-            lessonTitle: lesson.title,
-            dueAt: saved?.dueAt ?? iso(Date.now() - DAY),
-            intervalDays: saved?.intervalDays ?? 0,
-            repetitions: saved?.repetitions ?? 0,
-          };
-        }),
-      );
+      return lesson.exercises.flatMap((exercise) => exercise.questions.map((question) => {
+        const saved = reviewState.get(`${user.id}:${question.id}`);
+        const answerText = question.type === 'MULTIPLE_CHOICE'
+          ? question.options.find((option) => option.id === question.key.optionId)?.content ?? ''
+          : question.type === 'TRUE_FALSE' ? (question.key.value ? 'Đúng' : 'Sai')
+          : question.key.acceptable.join(', ');
+        return {
+          questionId: question.id, prompt: question.prompt, type: question.type,
+          answerText, explanation: question.explanation ?? null,
+          courseId: course.id, courseTitle: course.title, lessonId: lesson.id, lessonTitle: lesson.title,
+          dueAt: saved?.dueAt ?? iso(Date.now() - DAY),
+          intervalDays: saved?.intervalDays ?? 0, repetitions: saved?.repetitions ?? 0,
+        };
+      }));
     });
   }
   route('GET', '/api/v1/reviews/due', (ctx) => {
     const cards = reviewCards(ctx.user);
     const due = cards.filter((card) => Date.parse(card.dueAt) <= Date.now());
-    const next = cards
-      .filter((card) => Date.parse(card.dueAt) > Date.now())
-      .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+    const next = cards.filter((card) => Date.parse(card.dueAt) > Date.now()).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
     const limit = Math.max(1, Math.min(50, Number(ctx.query.get('limit')) || 20));
     return { cards: due.slice(0, limit), dueCount: due.length, nextDueAt: next[0]?.dueAt ?? null };
   });
@@ -984,12 +599,9 @@ function createMockApi(options = {}) {
     if (!card) throw notFound('Không tìm thấy thẻ ôn tập.');
     const intervalDays = { AGAIN: 0, HARD: 1, GOOD: 3, EASY: 7 }[parsed.data.grade];
     const result = {
-      questionId: card.questionId,
-      dueAt: iso(Date.now() + intervalDays * DAY),
-      intervalDays,
-      repetitions: intervalDays ? card.repetitions + 1 : 0,
-      easeFactor: 2.5,
-      applied: true,
+      questionId: card.questionId, dueAt: iso(Date.now() + intervalDays * DAY),
+      intervalDays, repetitions: intervalDays ? card.repetitions + 1 : 0,
+      easeFactor: 2.5, applied: true,
     };
     reviewState.set(`${ctx.user.id}:${card.questionId}`, result);
     return result;
@@ -1001,37 +613,15 @@ function createMockApi(options = {}) {
     if (!all.some((d) => d.userId === user.id) && !state.seededDecks?.has(user.id)) {
       (state.seededDecks ??= new Set()).add(user.id);
       const now = iso(Date.now());
-      const deck = {
-        id: randomUUID(),
-        userId: user.id,
-        title: 'Từ vựng mẫu',
-        courseId: null,
-        createdAt: now,
-        updatedAt: now,
-      };
+      const deck = { id: randomUUID(), userId: user.id, title: 'Từ vựng mẫu', courseId: null, createdAt: now, updatedAt: now };
       all.push(deck);
-      [
-        ['hello', 'xin chào'],
-        ['thank you', 'cảm ơn'],
-        ['goodbye', 'tạm biệt'],
-      ].forEach(([front, back]) => newCard(deck, front, back));
+      [['hello', 'xin chào'], ['thank you', 'cảm ơn'], ['goodbye', 'tạm biệt']].forEach(([front, back]) => newCard(deck, front, back));
     }
     return all.filter((d) => d.userId === user.id);
   };
   function newCard(deck, front, back) {
     const now = iso(Date.now());
-    const card = {
-      id: randomUUID(),
-      deckId: deck.id,
-      front,
-      back,
-      dueAt: now,
-      intervalDays: 0,
-      repetitions: 0,
-      lastReviewedAt: null,
-      createdAt: now,
-      updatedAt: now,
-    };
+    const card = { id: randomUUID(), deckId: deck.id, front, back, dueAt: now, intervalDays: 0, repetitions: 0, lastReviewedAt: null, createdAt: now, updatedAt: now };
     (state.cards ??= []).push(card);
     return card;
   }
@@ -1040,15 +630,10 @@ function createMockApi(options = {}) {
   const deckSummary = (d) => {
     const cards = cardsOf(d.id);
     return {
-      id: d.id,
-      title: d.title,
-      courseId: d.courseId,
-      cardCount: cards.length,
+      id: d.id, title: d.title, courseId: d.courseId, cardCount: cards.length,
       newCount: cards.filter((c) => c.repetitions === 0 && !c.lastReviewedAt).length,
       learningCount: cards.filter((c) => c.lastReviewedAt).length,
-      dueCount: cards.filter(isDue).length,
-      createdAt: d.createdAt,
-      updatedAt: d.updatedAt,
+      dueCount: cards.filter(isDue).length, createdAt: d.createdAt, updatedAt: d.updatedAt,
     };
   };
   const ownDeck = (ctx, id = ctx.params.id) => {
@@ -1058,8 +643,7 @@ function createMockApi(options = {}) {
   };
   const ownCard = (ctx) => {
     const c = (state.cards ?? []).find((x) => x.id === ctx.params.id);
-    if (!c || !decksOf(ctx.user).some((d) => d.id === c.deckId))
-      throw notFound('Không tìm thấy thẻ.');
+    if (!c || !decksOf(ctx.user).some((d) => d.id === c.deckId)) throw notFound('Không tìm thấy thẻ.');
     return c;
   };
   const parse = (schema, ctx) => {
@@ -1071,20 +655,8 @@ function createMockApi(options = {}) {
     const limit = Math.max(1, Math.min(50, Number(ctx.query.get('limit')) || 20));
     const due = cards.filter(isDue).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
     const next = cards.filter((c) => !isDue(c)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-    const pick = ({ id, deckId, front, back, dueAt, intervalDays, repetitions }) => ({
-      id,
-      deckId,
-      front,
-      back,
-      dueAt,
-      intervalDays,
-      repetitions,
-    });
-    return {
-      cards: due.slice(0, limit).map(pick),
-      dueCount: due.length,
-      nextDueAt: next[0]?.dueAt ?? null,
-    };
+    const pick = ({ id, deckId, front, back, dueAt, intervalDays, repetitions }) => ({ id, deckId, front, back, dueAt, intervalDays, repetitions });
+    return { cards: due.slice(0, limit).map(pick), dueCount: due.length, nextDueAt: next[0]?.dueAt ?? null };
   };
   const myCards = (user) => decksOf(user).flatMap((d) => cardsOf(d.id));
 
@@ -1094,14 +666,7 @@ function createMockApi(options = {}) {
     if (input.courseId) ownCourse(ctx.user, input.courseId);
     decksOf(ctx.user);
     const now = iso(Date.now());
-    const deck = {
-      id: randomUUID(),
-      userId: ctx.user.id,
-      title: input.title,
-      courseId: input.courseId ?? null,
-      createdAt: now,
-      updatedAt: now,
-    };
+    const deck = { id: randomUUID(), userId: ctx.user.id, title: input.title, courseId: input.courseId ?? null, createdAt: now, updatedAt: now };
     state.decks.push(deck);
     return [201, deckSummary(deck)];
   });
@@ -1148,21 +713,8 @@ function createMockApi(options = {}) {
     const intervalDays = { AGAIN: 0, HARD: 1, GOOD: 3, EASY: 7 }[grade];
     const now = Date.now();
     // AGAIN: đến hạn lại sau 1 phút để phiên ôn không lặp ngay thẻ vừa chấm.
-    Object.assign(card, {
-      dueAt: iso(now + (intervalDays ? intervalDays * DAY : 60_000)),
-      intervalDays,
-      repetitions: intervalDays ? card.repetitions + 1 : 0,
-      lastReviewedAt: iso(now),
-      updatedAt: iso(now),
-    });
-    return {
-      cardId: card.id,
-      dueAt: card.dueAt,
-      intervalDays,
-      repetitions: card.repetitions,
-      easeFactor: 2.5,
-      applied: true,
-    };
+    Object.assign(card, { dueAt: iso(now + (intervalDays ? intervalDays * DAY : 60_000)), intervalDays, repetitions: intervalDays ? card.repetitions + 1 : 0, lastReviewedAt: iso(now), updatedAt: iso(now) });
+    return { cardId: card.id, dueAt: card.dueAt, intervalDays, repetitions: card.repetitions, easeFactor: 2.5, applied: true };
   });
 
   // Hàng đợi "Ôn tập": câu hỏi bài tập + thẻ tự tạo, trộn theo dueAt, cắt REVIEW_QUEUE_LIMIT.
@@ -1170,23 +722,11 @@ function createMockApi(options = {}) {
     const titles = new Map(decksOf(ctx.user).map((d) => [d.id, d.title]));
     const all = [
       ...reviewCards(ctx.user).map((c) => ({ kind: 'question', ...c })),
-      ...myCards(ctx.user).map((c) => ({
-        kind: 'flashcard',
-        id: c.id,
-        deckId: c.deckId,
-        deckTitle: titles.get(c.deckId),
-        front: c.front,
-        back: c.back,
-        dueAt: c.dueAt,
-      })),
+      ...myCards(ctx.user).map((c) => ({ kind: 'flashcard', id: c.id, deckId: c.deckId, deckTitle: titles.get(c.deckId), front: c.front, back: c.back, dueAt: c.dueAt })),
     ];
     const due = all.filter(isDue).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
     const next = all.filter((c) => !isDue(c)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-    return {
-      items: due.slice(0, REVIEW_QUEUE_LIMIT),
-      dueCount: due.length,
-      nextDueAt: next[0]?.dueAt ?? null,
-    };
+    return { items: due.slice(0, REVIEW_QUEUE_LIMIT), dueCount: due.length, nextDueAt: next[0]?.dueAt ?? null };
   });
 
   route('POST', '/api/v1/ai/courses/:id/generate-flashcards', (ctx) => {
@@ -1206,11 +746,7 @@ function createMockApi(options = {}) {
   const publicDraft = ({ userId: _u, ...d }) => d;
   route('GET', '/api/v1/flashcards/drafts', (ctx) => {
     const jobId = ctx.query.get('aiJobId');
-    return {
-      drafts: myDrafts(ctx.user)
-        .filter((d) => !jobId || d.aiJobId === jobId)
-        .map(publicDraft),
-    };
+    return { drafts: myDrafts(ctx.user).filter((d) => !jobId || d.aiJobId === jobId).map(publicDraft) };
   });
   route('POST', '/api/v1/flashcards/drafts/accept', (ctx) => {
     const input = parse(acceptFlashcardDraftsSchema, ctx);
@@ -1221,14 +757,7 @@ function createMockApi(options = {}) {
     else {
       decksOf(ctx.user);
       const now = iso(Date.now());
-      deck = {
-        id: randomUUID(),
-        userId: ctx.user.id,
-        title: input.newDeckTitle,
-        courseId: drafts[0].courseId,
-        createdAt: now,
-        updatedAt: now,
-      };
+      deck = { id: randomUUID(), userId: ctx.user.id, title: input.newDeckTitle, courseId: drafts[0].courseId, createdAt: now, updatedAt: now };
       state.decks.push(deck);
     }
     drafts.forEach((d) => newCard(deck, d.front, d.back));
@@ -1262,8 +791,7 @@ function createMockApi(options = {}) {
     if (ctx.user.password !== input.currentPassword) throw unauth('Mật khẩu hiện tại không đúng.');
     ctx.user.password = input.newPassword;
     // Giống máy chủ thật: thu hồi mọi phiên cũ, cấp phiên mới cho máy đang dùng.
-    for (const [token, rec] of state.refreshTokens)
-      if (rec.userId === ctx.user.id) state.refreshTokens.delete(token);
+    for (const [token, rec] of state.refreshTokens) if (rec.userId === ctx.user.id) state.refreshTokens.delete(token);
     return issueSession(ctx.user);
   });
 
@@ -1282,9 +810,7 @@ function createMockApi(options = {}) {
           { userId: randomUUID(), displayName: 'Minh Quân', xp: 40, since: ago(6), hidden: false },
           { userId: randomUUID(), displayName: 'Thảo', xp: 0, since: ago(3), hidden: true },
         ],
-        incoming: [
-          { id: randomUUID(), userId: randomUUID(), displayName: 'Hoàng Nam', createdAt: ago(1) },
-        ],
+        incoming: [{ id: randomUUID(), userId: randomUUID(), displayName: 'Hoàng Nam', createdAt: ago(1) }],
         outgoing: [],
       });
     }
@@ -1301,12 +827,7 @@ function createMockApi(options = {}) {
     return {
       myCode: b.myCode,
       leaderboardHidden: b.hidden,
-      friends: b.friends.map((f) => ({
-        userId: f.userId,
-        displayName: f.displayName,
-        xpThisWeek: f.hidden ? null : f.xp,
-        since: f.since,
-      })),
+      friends: b.friends.map((f) => ({ userId: f.userId, displayName: f.displayName, xpThisWeek: f.hidden ? null : f.xp, since: f.since })),
       incoming: b.incoming,
       outgoing: b.outgoing,
     };
@@ -1317,9 +838,7 @@ function createMockApi(options = {}) {
   const membersOf = (id) => courseMembers.get(id) ?? [];
   const linkOf = (id) => {
     const l = shareLinks.get(id);
-    return {
-      link: l ? { url: `https://learn.example/share/${l.token}`, createdAt: l.createdAt } : null,
-    };
+    return { link: l ? { url: `https://learn.example/share/${l.token}`, createdAt: l.createdAt } : null };
   };
   route('GET', '/api/v1/courses/:id/members', (ctx) => {
     ownCourse(ctx.user, ctx.params.id);
@@ -1331,12 +850,7 @@ function createMockApi(options = {}) {
     const list = membersOf(ctx.params.id);
     for (const f of book(ctx.user).friends) {
       if (userIds.includes(f.userId) && !list.some((m) => m.userId === f.userId)) {
-        list.push({
-          userId: f.userId,
-          displayName: f.displayName,
-          source: 'FRIEND',
-          addedAt: iso(Date.now()),
-        });
+        list.push({ userId: f.userId, displayName: f.displayName, source: 'FRIEND', addedAt: iso(Date.now()) });
       }
     }
     courseMembers.set(ctx.params.id, list);
@@ -1344,10 +858,7 @@ function createMockApi(options = {}) {
   });
   route('DELETE', '/api/v1/courses/:id/members/:userId', (ctx) => {
     ownCourse(ctx.user, ctx.params.id);
-    courseMembers.set(
-      ctx.params.id,
-      membersOf(ctx.params.id).filter((m) => m.userId !== ctx.params.userId),
-    );
+    courseMembers.set(ctx.params.id, membersOf(ctx.params.id).filter((m) => m.userId !== ctx.params.userId));
     return [204];
   });
   route('GET', '/api/v1/courses/:id/share-link', (ctx) => {
@@ -1356,10 +867,7 @@ function createMockApi(options = {}) {
   });
   route('POST', '/api/v1/courses/:id/share-link', (ctx) => {
     ownCourse(ctx.user, ctx.params.id);
-    shareLinks.set(ctx.params.id, {
-      token: randomUUID().replace(/-/g, '').slice(0, 22),
-      createdAt: iso(Date.now()),
-    });
+    shareLinks.set(ctx.params.id, { token: randomUUID().replace(/-/g, '').slice(0, 22), createdAt: iso(Date.now()) });
     return [201, linkOf(ctx.params.id)];
   });
   route('DELETE', '/api/v1/courses/:id/share-link', (ctx) => {
@@ -1389,48 +897,26 @@ function createMockApi(options = {}) {
   route('GET', '/api/v1/friends/leaderboard', (ctx) => {
     const b = book(ctx.user);
     const rows = [
-      {
-        userId: ctx.user.id,
-        displayName: ctx.user.displayName,
-        xp: xpSummary(ctx.user).xpThisWeek,
-        me: true,
-      },
-      ...b.friends
-        .filter((f) => !f.hidden)
-        .map((f) => ({ userId: f.userId, displayName: f.displayName, xp: f.xp, me: false })),
+      { userId: ctx.user.id, displayName: ctx.user.displayName, xp: xpSummary(ctx.user).xpThisWeek, me: true },
+      ...b.friends.filter((f) => !f.hidden).map((f) => ({ userId: f.userId, displayName: f.displayName, xp: f.xp, me: false })),
     ].sort((x, y) => y.xp - x.xp || x.displayName.localeCompare(y.displayName, 'vi'));
-    return {
-      weekStart: weekStart(iso(Date.now()).slice(0, 10)),
-      entries: rows.map((r, i) => ({ rank: i + 1, ...r })),
-    };
+    return { weekStart: weekStart(iso(Date.now()).slice(0, 10)), entries: rows.map((r, i) => ({ rank: i + 1, ...r })) };
   });
   route('POST', '/api/v1/friends/code/rotate', (ctx) => {
     const b = book(ctx.user);
-    b.myCode = randomUUID()
-      .replace(/[^A-HJ-NP-Z2-9]/gi, '')
-      .toUpperCase()
-      .slice(0, 8)
-      .padEnd(8, 'X');
+    b.myCode = randomUUID().replace(/[^A-HJ-NP-Z2-9]/gi, '').toUpperCase().slice(0, 8).padEnd(8, 'X');
     return [201, { myCode: b.myCode }];
   });
   route('POST', '/api/v1/friends/invite', (ctx) => {
     const input = body(ctx);
     const b = book(ctx.user);
     if (typeof input.email === 'string') return [201, { message: EMAIL_INVITE_MESSAGE }];
-    const code = String(input.code ?? '')
-      .trim()
-      .toUpperCase();
+    const code = String(input.code ?? '').trim().toUpperCase();
     if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) throw bad('Mã mời gồm 8 ký tự chữ và số.');
     if (code === b.myCode) throw new HttpError(400, 'BAD_REQUEST', 'Đây là mã mời của chính bạn.');
     if (code !== DEMO_CODE) throw notFound('Không tìm thấy mã mời này.');
-    if (b.outgoing.some((r) => r.displayName === 'Bạn Demo'))
-      return [201, { message: 'Bạn đã gửi lời mời này rồi.' }];
-    b.outgoing.unshift({
-      id: randomUUID(),
-      userId: randomUUID(),
-      displayName: 'Bạn Demo',
-      createdAt: iso(Date.now()),
-    });
+    if (b.outgoing.some((r) => r.displayName === 'Bạn Demo')) return [201, { message: 'Bạn đã gửi lời mời này rồi.' }];
+    b.outgoing.unshift({ id: randomUUID(), userId: randomUUID(), displayName: 'Bạn Demo', createdAt: iso(Date.now()) });
     return [201, { message: 'Đã gửi lời mời kết bạn.' }];
   });
   route('POST', '/api/v1/friends/requests/:id/accept', (ctx) => {
@@ -1438,13 +924,7 @@ function createMockApi(options = {}) {
     const { inc } = findRequest(b, ctx.params.id);
     if (!inc) throw notFound('Không tìm thấy lời mời.');
     b.incoming = b.incoming.filter((r) => r !== inc);
-    b.friends.push({
-      userId: inc.userId,
-      displayName: inc.displayName,
-      xp: 0,
-      since: iso(Date.now()),
-      hidden: false,
-    });
+    b.friends.push({ userId: inc.userId, displayName: inc.displayName, xp: 0, since: iso(Date.now()), hidden: false });
     return [201, { ok: true }];
   });
   route('DELETE', '/api/v1/friends/requests/:id', (ctx) => {
@@ -1462,24 +942,13 @@ function createMockApi(options = {}) {
   });
   route('DELETE', '/api/v1/friends/:userId', (ctx) => {
     const b = book(ctx.user);
-    if (!b.friends.some((f) => f.userId === ctx.params.userId))
-      throw notFound('Không tìm thấy bạn học.');
+    if (!b.friends.some((f) => f.userId === ctx.params.userId)) throw notFound('Không tìm thấy bạn học.');
     b.friends = b.friends.filter((f) => f.userId !== ctx.params.userId);
     return { ok: true };
   });
 
   // Công cụ của mock
-  route(
-    'POST',
-    '/__mock/reset',
-    () => {
-      state = createState(options);
-      reviewState.clear();
-      friendBook.clear();
-      return [200, { reset: true }];
-    },
-    { auth: false },
-  );
+  route('POST', '/__mock/reset', () => { state = createState(options); reviewState.clear(); friendBook.clear(); return [200, { reset: true }]; }, { auth: false });
 
   // Transport-independent dispatcher, shared by HTTP and in-app testing.
   function request(path, { method = 'GET', body = null, headers = {} } = {}) {
@@ -1491,37 +960,15 @@ function createMockApi(options = {}) {
       if (!found) throw notFound('Không có endpoint ' + method + ' ' + url.pathname + '.');
       const params = {};
       const m = url.pathname.match(found.re);
-      found.keys.forEach((k, i) => {
-        params[k] = decodeURIComponent(m[i + 1]);
-      });
-      const ctx = {
-        params,
-        query: url.searchParams,
-        body,
-        origin: url.origin,
-        user: found.auth ? authenticate({ headers }) : null,
-      };
+      found.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); });
+      const ctx = { params, query: url.searchParams, body, origin: url.origin, user: found.auth ? authenticate({ headers }) : null };
       const out = found.handler(ctx);
       const [status, payload] = Array.isArray(out) && typeof out[0] === 'number' ? out : [200, out];
       return { status, payload };
     } catch (err) {
-      const e =
-        err instanceof HttpError
-          ? err
-          : new HttpError(500, 'INTERNAL_ERROR', 'Lỗi nội bộ của API mock.');
+      const e = err instanceof HttpError ? err : new HttpError(500, 'INTERNAL_ERROR', 'Lỗi nội bộ của API mock.');
       if (!(err instanceof HttpError)) log(String(err.stack));
-      return {
-        status: e.status,
-        payload: {
-          type: 'about:blank',
-          title: TITLES[e.status] ?? 'Error',
-          status: e.status,
-          code: e.code,
-          detail: e.message,
-          requestId,
-          ...(e.meta ? { meta: e.meta } : {}),
-        },
-      };
+      return { status: e.status, payload: { type: 'about:blank', title: TITLES[e.status] ?? 'Error', status: e.status, code: e.code, detail: e.message, requestId, ...(e.meta ? { meta: e.meta } : {}) } };
     }
   }
   return { request, getState: () => state };

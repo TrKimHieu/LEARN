@@ -16,9 +16,7 @@ describe('dbNameFor', () => {
     expect(names.size).toBe(4);
   });
   it('keeps the file name safe', () => {
-    expect(dbNameFor({ ...base, userId: '../a/b' })).toMatch(
-      /^learn-development-[0-9a-f]{8}-[A-Za-z0-9_-]+\.db$/,
-    );
+    expect(dbNameFor({ ...base, userId: '../a/b' })).toMatch(/^learn-development-[0-9a-f]{8}-[A-Za-z0-9_-]+\.db$/);
   });
 });
 
@@ -30,7 +28,7 @@ function fakeRunner(version: number) {
       const m = /PRAGMA user_version = (\d+)/.exec(sql);
       if (m) version = Number(m[1]);
     },
-    getFirstAsync: async <T>() => ({ user_version: version }) as T,
+    getFirstAsync: async <T,>() => ({ user_version: version }) as T,
   };
   return { db, executed };
 }
@@ -50,13 +48,7 @@ describe('migrate', () => {
 
 describe('memoryOutbox', () => {
   const item = (eventId: string, createdAt: number): OutboxItem => ({
-    eventId,
-    method: 'POST',
-    path: '/p',
-    body: null,
-    createdAt,
-    attempts: 0,
-    lastError: null,
+    eventId, method: 'POST', path: '/p', body: null, createdAt, attempts: 0, lastError: null,
   });
   it('lists oldest first and counts failures', async () => {
     const box = memoryOutbox();

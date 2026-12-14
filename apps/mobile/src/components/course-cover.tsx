@@ -41,14 +41,11 @@ export function CourseCover({
   const initial = title.trim().charAt(0).toUpperCase() || 'L';
 
   return (
-    <View aria-hidden style={[{ backgroundColor: bg, overflow: 'hidden' }, style]}>
-      <Svg
-        width="100%"
-        height="100%"
-        viewBox="0 0 200 120"
-        preserveAspectRatio="xMidYMid slice"
-        style={{ position: 'absolute' }}
-      >
+    <View
+      aria-hidden
+      style={[{ backgroundColor: bg, overflow: 'hidden' }, style]}
+    >
+      <Svg width="100%" height="100%" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute' }}>
         <MotifShape motif={motif} seed={h} accent={accent} ink={p.coverInk} dot={p.fgSubtle} />
       </Svg>
       {showInitial && (
@@ -115,26 +112,10 @@ function MotifShape({
       <>
         <Rect x={120 + (seed % 3) * 20} y={40} width={40} height={40} fill={accent} />
         {Array.from({ length: 11 }, (_, i) => (
-          <Line
-            key={`v${i}`}
-            x1={i * 20}
-            y1={0}
-            x2={i * 20}
-            y2={120}
-            stroke={ink}
-            strokeWidth={0.75}
-          />
+          <Line key={`v${i}`} x1={i * 20} y1={0} x2={i * 20} y2={120} stroke={ink} strokeWidth={0.75} />
         ))}
         {Array.from({ length: 7 }, (_, i) => (
-          <Line
-            key={`h${i}`}
-            x1={0}
-            y1={i * 20}
-            x2={200}
-            y2={i * 20}
-            stroke={ink}
-            strokeWidth={0.75}
-          />
+          <Line key={`h${i}`} x1={0} y1={i * 20} x2={200} y2={i * 20} stroke={ink} strokeWidth={0.75} />
         ))}
       </>
     );
@@ -142,26 +123,8 @@ function MotifShape({
   return (
     <>
       <Circle cx={132} cy={58} r={16} fill={accent} />
-      <Ellipse
-        cx={130}
-        cy={60}
-        rx={78}
-        ry={26}
-        stroke={ink}
-        strokeWidth={1}
-        fill="none"
-        transform="rotate(-16 130 60)"
-      />
-      <Ellipse
-        cx={130}
-        cy={60}
-        rx={52}
-        ry={16}
-        stroke={ink}
-        strokeWidth={1}
-        fill="none"
-        transform="rotate(-16 130 60)"
-      />
+      <Ellipse cx={130} cy={60} rx={78} ry={26} stroke={ink} strokeWidth={1} fill="none" transform="rotate(-16 130 60)" />
+      <Ellipse cx={130} cy={60} rx={52} ry={16} stroke={ink} strokeWidth={1} fill="none" transform="rotate(-16 130 60)" />
       <Circle cx={60 + (seed % 30)} cy={80} r={3} fill={dot} />
     </>
   );

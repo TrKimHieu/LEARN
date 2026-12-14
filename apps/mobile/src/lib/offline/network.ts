@@ -45,10 +45,7 @@ export function startNetworkSync(): () => void {
         if (active) update(isOnlineState(s));
       })
       .catch(() => {});
-    return () => {
-      offTesting();
-      sub.remove();
-    };
+    return () => { offTesting(); sub.remove(); };
   });
   return () => onlineManager.setEventListener(() => () => {});
 }

@@ -18,14 +18,8 @@ export function LowConfidenceNotice({ onShowSources }: { onShowSources: () => vo
     <Notice icon="alert">
       <Txt variant="smallStrong">Bài này có thể lệch khỏi tài liệu của bạn</Txt>
       <Txt variant="small" tone="muted" style={{ marginTop: 2 }}>
-        Khi kiểm tra tự động, nhiều thuật ngữ trong bài không tìm thấy trong tài liệu gốc. Hãy đối
-        chiếu với{' '}
-        <Txt
-          variant="smallStrong"
-          accessibilityRole="link"
-          onPress={onShowSources}
-          style={{ textDecorationLine: 'underline' }}
-        >
+        Khi kiểm tra tự động, nhiều thuật ngữ trong bài không tìm thấy trong tài liệu gốc. Hãy đối chiếu với{' '}
+        <Txt variant="smallStrong" accessibilityRole="link" onPress={onShowSources} style={{ textDecorationLine: 'underline' }}>
           đoạn tài liệu nguồn
         </Txt>{' '}
         trước khi dựa vào nội dung, hoặc sửa lại bài.
@@ -77,21 +71,16 @@ export function LessonSources({
         />
       </View>
 
-      {open && sources.isLoading && (
-        <LoadingState rows={2} height={90} label="Đang tải đoạn tài liệu nguồn" />
-      )}
+      {open && sources.isLoading && <LoadingState rows={2} height={90} label="Đang tải đoạn tài liệu nguồn" />}
       {open && sources.isError && (
-        <InlineError>
-          {errorText(sources.error, 'Không tải được tài liệu nguồn, vui lòng thử lại.')}
-        </InlineError>
+        <InlineError>{errorText(sources.error, 'Không tải được tài liệu nguồn, vui lòng thử lại.')}</InlineError>
       )}
       {open && sources.data && list.length === 0 && (
         <Txt variant="small" tone="subtle">
           Không còn đoạn nguồn nào. Tài liệu gốc có thể đã bị xoá khỏi khóa học.
         </Txt>
       )}
-      {open &&
-        ordered(list, sourceChunkIds).map(({ source, n }) => (
+      {open && ordered(list, sourceChunkIds).map(({ source, n }) => (
           <SourceCard
             key={source.chunkId}
             source={source}
@@ -104,15 +93,7 @@ export function LessonSources({
 }
 
 /** Một đoạn nguồn: tệp, trang, mục, đoạn trích. */
-export function SourceCard({
-  source: s,
-  n,
-  onOpen,
-}: {
-  source: LessonSource;
-  n?: number;
-  onOpen?: () => void;
-}) {
+export function SourceCard({ source: s, n, onOpen }: { source: LessonSource; n?: number; onOpen?: () => void }) {
   const p = usePalette();
   const page = pageLabel(s);
   return (
@@ -137,15 +118,7 @@ export function SourceCard({
           {s.truncated ? '…' : ''}
         </Txt>
       </View>
-      {onOpen && (
-        <Button
-          label="Mở tài liệu tại chỗ này"
-          icon="file"
-          variant="secondary"
-          size="sm"
-          onPress={onOpen}
-        />
-      )}
+      {onOpen && <Button label="Mở tài liệu tại chỗ này" icon="file" variant="secondary" size="sm" onPress={onOpen} />}
     </Card>
   );
 }
@@ -166,14 +139,9 @@ export function CitationDetail({
 }) {
   const sources = useLessonSources(courseId, lessonId, true);
   const source = sources.data?.sources.find((x) => x.chunkId === chunkId);
-  if (sources.isLoading)
-    return <LoadingState rows={1} height={90} label="Đang tải đoạn tài liệu nguồn" />;
+  if (sources.isLoading) return <LoadingState rows={1} height={90} label="Đang tải đoạn tài liệu nguồn" />;
   if (sources.isError)
-    return (
-      <InlineError>
-        {errorText(sources.error, 'Không tải được tài liệu nguồn, vui lòng thử lại.')}
-      </InlineError>
-    );
+    return <InlineError>{errorText(sources.error, 'Không tải được tài liệu nguồn, vui lòng thử lại.')}</InlineError>;
   if (!source)
     return (
       <Txt variant="small" tone="subtle">

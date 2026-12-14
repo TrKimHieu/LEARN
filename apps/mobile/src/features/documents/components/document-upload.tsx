@@ -28,11 +28,7 @@ export function DocumentUpload({ courseId }: { courseId: string }) {
           onCancel={imp.cancel}
         />
       )}
-      {(state.phase === 'idle' ||
-        state.phase === 'picking' ||
-        state.phase === 'extracting' ||
-        state.phase === 'error' ||
-        state.phase === 'done') && (
+      {(state.phase === 'idle' || state.phase === 'picking' || state.phase === 'extracting' || state.phase === 'error' || state.phase === 'done') && (
         <>
           {state.phase === 'done' && (
             <Notice icon="check">

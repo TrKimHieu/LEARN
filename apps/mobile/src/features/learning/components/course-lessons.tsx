@@ -57,8 +57,8 @@ export function CourseLessons({
             !canEdit
               ? 'Khoá học chưa có bài nào.'
               : hasExtractedDoc
-                ? 'Tài liệu đã sẵn sàng. Chạm "Sinh bài học" để tạo lộ trình.'
-                : 'Tải tài liệu lên ở phần bên dưới, rồi chạm "Sinh bài học" để tạo lộ trình.'
+              ? 'Tài liệu đã sẵn sàng. Chạm "Sinh bài học" để tạo lộ trình.'
+              : 'Tải tài liệu lên ở phần bên dưới, rồi chạm "Sinh bài học" để tạo lộ trình.'
           }
         />
       )}

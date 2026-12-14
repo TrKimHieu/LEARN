@@ -12,9 +12,7 @@ import { config } from './config';
  */
 // SecureStore accepts only alphanumeric, '.', '-' and '_'. Hex the canonical public origin.
 // Do not migrate the old unscoped token: its issuing server cannot be identified safely.
-const originKey = Array.from(config.apiUrl)
-  .map((c) => c.charCodeAt(0).toString(16).padStart(2, '0'))
-  .join('');
+const originKey = Array.from(config.apiUrl).map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
 const KEY = `learn.refreshToken.${config.environment}.${originKey}`;
 let webMemory: string | null = null;
 

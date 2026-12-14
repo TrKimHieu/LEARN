@@ -37,8 +37,7 @@ export function useDecks() {
 export function useDeck(deckId: string) {
   return useQuery({
     queryKey: [...DECKS, deckId],
-    queryFn: () =>
-      apiFetch<DeckDetailResponse>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`),
+    queryFn: () => apiFetch<DeckDetailResponse>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`),
     enabled: Boolean(deckId),
   });
 }
@@ -51,8 +50,7 @@ function useInvalidateDecks() {
 export function useCreateDeck() {
   const done = useInvalidateDecks();
   return useMutation({
-    mutationFn: (input: CreateDeckInput) =>
-      apiFetch<DeckSummary>('/api/v1/decks', { method: 'POST', body: input }),
+    mutationFn: (input: CreateDeckInput) => apiFetch<DeckSummary>('/api/v1/decks', { method: 'POST', body: input }),
     onSuccess: done,
   });
 }
@@ -61,10 +59,7 @@ export function usePatchDeck(deckId: string) {
   const done = useInvalidateDecks();
   return useMutation({
     mutationFn: (input: PatchDeckInput) =>
-      apiFetch<DeckSummary>(`/api/v1/decks/${encodeURIComponent(deckId)}`, {
-        method: 'PATCH',
-        body: input,
-      }),
+      apiFetch<DeckSummary>(`/api/v1/decks/${encodeURIComponent(deckId)}`, { method: 'PATCH', body: input }),
     onSuccess: done,
   });
 }
@@ -84,10 +79,7 @@ export function useCreateCard(deckId: string) {
   const done = useInvalidateDecks();
   return useMutation({
     mutationFn: (input: CreateFlashcardInput) =>
-      apiFetch<Flashcard>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`, {
-        method: 'POST',
-        body: input,
-      }),
+      apiFetch<Flashcard>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`, { method: 'POST', body: input }),
     onSuccess: done,
   });
 }
@@ -96,10 +88,7 @@ export function usePatchCard() {
   const done = useInvalidateDecks();
   return useMutation({
     mutationFn: ({ cardId, ...input }: PatchFlashcardInput & { cardId: string }) =>
-      apiFetch<Flashcard>(`/api/v1/cards/${encodeURIComponent(cardId)}`, {
-        method: 'PATCH',
-        body: input,
-      }),
+      apiFetch<Flashcard>(`/api/v1/cards/${encodeURIComponent(cardId)}`, { method: 'PATCH', body: input }),
     onSuccess: done,
   });
 }
@@ -107,8 +96,7 @@ export function usePatchCard() {
 export function useDeleteCard() {
   const done = useInvalidateDecks();
   return useMutation({
-    mutationFn: (cardId: string) =>
-      apiFetch(`/api/v1/cards/${encodeURIComponent(cardId)}`, { method: 'DELETE' }),
+    mutationFn: (cardId: string) => apiFetch(`/api/v1/cards/${encodeURIComponent(cardId)}`, { method: 'DELETE' }),
     onSuccess: done,
   });
 }
@@ -130,9 +118,7 @@ export function useDueCards(deckId: string | null) {
     queryKey: [...DECKS, deckId ?? 'all', 'due'],
     queryFn: () =>
       apiFetch<DueFlashcardsResponse>(
-        deckId
-          ? `/api/v1/decks/${encodeURIComponent(deckId)}/due?limit=50`
-          : '/api/v1/flashcards/due?limit=50',
+        deckId ? `/api/v1/decks/${encodeURIComponent(deckId)}/due?limit=50` : '/api/v1/flashcards/due?limit=50',
       ),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -156,32 +142,17 @@ export function useDueCardCount() {
 export function useSubmitCardReview() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      cardId,
-      key,
-      ...body
-    }: SubmitFlashcardReviewInput & { cardId: string; key: string }) => {
+    mutationFn: ({ cardId, key, ...body }: SubmitFlashcardReviewInput & { cardId: string; key: string }) => {
       const path = `/api/v1/cards/${encodeURIComponent(cardId)}/review`;
       return queueOrSend<FlashcardReviewResult>({ method: 'POST', path, body, eventId: key }, () =>
-        apiFetch<FlashcardReviewResult>(path, {
-          method: 'POST',
-          body,
-          headers: { 'Idempotency-Key': key },
-        }),
+        apiFetch<FlashcardReviewResult>(path, { method: 'POST', body, headers: { 'Idempotency-Key': key } }),
       );
     },
     onSuccess: () => {
       // Trên stack native, danh sách bộ và chi tiết bộ vẫn mount dưới phiên ôn: làm tươi ngay để số đếm
       // đúng khi quay lại. Danh sách thẻ đến hạn chỉ đánh dấu cũ; phiên đang mở đã chụp danh sách riêng.
-      void client.invalidateQueries({
-        queryKey: DECKS,
-        refetchType: 'none',
-        predicate: (q) => q.queryKey.at(-1) === 'due',
-      });
-      return client.invalidateQueries({
-        queryKey: DECKS,
-        predicate: (q) => q.queryKey.at(-1) !== 'due',
-      });
+      void client.invalidateQueries({ queryKey: DECKS, refetchType: 'none', predicate: (q) => q.queryKey.at(-1) === 'due' });
+      return client.invalidateQueries({ queryKey: DECKS, predicate: (q) => q.queryKey.at(-1) !== 'due' });
     },
   });
 }

@@ -36,12 +36,7 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 }
 
 /** Lên lịch một thông báo theo id cố định; gọi lại cùng id thì thay lịch cũ. */
-export async function scheduleAt(
-  id: string,
-  date: Date,
-  title: string,
-  body: string,
-): Promise<void> {
+export async function scheduleAt(id: string, date: Date, title: string, body: string): Promise<void> {
   if (!supported) return;
   await cancelScheduled(id);
   if (date.getTime() <= Date.now()) return;

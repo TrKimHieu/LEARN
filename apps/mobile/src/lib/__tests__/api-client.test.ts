@@ -18,10 +18,7 @@ import { apiFetch, refreshSession, setAccessToken, setSessionExpiredHandler } fr
 type Handler = (url: string, init: RequestInit) => Promise<Response> | Response;
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
 function mockFetch(handler: Handler) {
@@ -45,23 +42,15 @@ beforeEach(() => {
 describe('apiFetch + refreshSession', () => {
   it('times out an unreachable API without deleting the saved session', async () => {
     jest.useFakeTimers();
-    globalThis.fetch = jest.fn(
-      (_url, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
-        }),
-    ) as typeof fetch;
+    globalThis.fetch = jest.fn((_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    })) as typeof fetch;
     try {
-      const result = expect(apiFetch('/api/v1/health')).rejects.toMatchObject({
-        status: 0,
-        code: 'NETWORK',
-      });
+      const result = expect(apiFetch('/api/v1/health')).rejects.toMatchObject({ status: 0, code: 'NETWORK' });
       await jest.advanceTimersByTimeAsync(8_000);
       await result;
       expect(mockStored).toBe('refresh-token-number-0-xxxxxxxx');
-    } finally {
-      jest.useRealTimers();
-    }
+    } finally { jest.useRealTimers(); }
   });
   it('mọi request gửi header client native', async () => {
     const fetchFn = mockFetch(() => json(200, { ok: true }));
@@ -73,9 +62,7 @@ describe('apiFetch + refreshSession', () => {
 
   it('gửi kèm header riêng (Idempotency-Key) nhưng không cho ghi đè header client', async () => {
     const fetchFn = mockFetch(() => json(200, { ok: true }));
-    await apiFetch('/api/v1/meta', {
-      headers: { 'Idempotency-Key': 'k1', 'x-learn-client': 'web' },
-    });
+    await apiFetch('/api/v1/meta', { headers: { 'Idempotency-Key': 'k1', 'x-learn-client': 'web' } });
     const headers = fetchFn.mock.calls[0]![1]!.headers as Record<string, string>;
     expect(headers['Idempotency-Key']).toBe('k1');
     expect(headers['x-learn-client']).toBe('native');
@@ -86,22 +73,14 @@ describe('apiFetch + refreshSession', () => {
     const fetchFn = mockFetch((url, init) => {
       if (url.endsWith('/auth/refresh')) {
         refreshCalls++;
-        expect(JSON.parse(String(init.body))).toEqual({
-          refreshToken: 'refresh-token-number-0-xxxxxxxx',
-        });
+        expect(JSON.parse(String(init.body))).toEqual({ refreshToken: 'refresh-token-number-0-xxxxxxxx' });
         return json(201, session(1));
       }
       const auth = (init.headers as Record<string, string>)['Authorization'];
-      return auth === 'Bearer access-1'
-        ? json(200, { url })
-        : json(401, { code: 'UNAUTHENTICATED' });
+      return auth === 'Bearer access-1' ? json(200, { url }) : json(401, { code: 'UNAUTHENTICATED' });
     });
 
-    const results = await Promise.all([
-      apiFetch('/api/v1/a'),
-      apiFetch('/api/v1/b'),
-      apiFetch('/api/v1/c'),
-    ]);
+    const results = await Promise.all([apiFetch('/api/v1/a'), apiFetch('/api/v1/b'), apiFetch('/api/v1/c')]);
     expect(results).toHaveLength(3);
     expect(refreshCalls).toBe(1);
     expect(mockStored).toBe(session(1).refreshToken); // token xoay vòng được cất lại
@@ -112,9 +91,7 @@ describe('apiFetch + refreshSession', () => {
     const expired = jest.fn();
     setSessionExpiredHandler(expired);
     mockFetch((url) =>
-      url.endsWith('/auth/refresh')
-        ? json(401, { code: 'UNAUTHENTICATED' })
-        : json(401, { code: 'UNAUTHENTICATED' }),
+      url.endsWith('/auth/refresh') ? json(401, { code: 'UNAUTHENTICATED' }) : json(401, { code: 'UNAUTHENTICATED' }),
     );
     await expect(apiFetch('/api/v1/progress/overview')).rejects.toMatchObject({ status: 401 });
     expect(mockStored).toBeNull();
@@ -130,14 +107,7 @@ describe('apiFetch + refreshSession', () => {
   });
 
   it('lỗi có envelope → ApiClientError mang detail/code/requestId', async () => {
-    mockFetch(() =>
-      json(402, {
-        detail: 'Hết hạn mức',
-        code: 'QUOTA_EXCEEDED',
-        requestId: 'req-1',
-        meta: { used: 3 },
-      }),
-    );
+    mockFetch(() => json(402, { detail: 'Hết hạn mức', code: 'QUOTA_EXCEEDED', requestId: 'req-1', meta: { used: 3 } }));
     await expect(apiFetch('/api/v1/courses', { method: 'POST', body: {} })).rejects.toMatchObject({
       status: 402,
       code: 'QUOTA_EXCEEDED',

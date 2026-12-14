@@ -24,8 +24,6 @@ describe('partialFailuresOf', () => {
 
   it('detail hỏng không làm vỡ màn hình', () => {
     expect(partialFailuresOf({ code: 'PARTIAL_FAILURES', detail: null })).toEqual([]);
-    expect(
-      partialFailuresOf({ code: 'PARTIAL_FAILURES', detail: { partialFailures: 'x' } }),
-    ).toEqual([]);
+    expect(partialFailuresOf({ code: 'PARTIAL_FAILURES', detail: { partialFailures: 'x' } })).toEqual([]);
   });
 });

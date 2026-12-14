@@ -51,8 +51,7 @@ export function memorySourceFiles(): SourceFileStore {
   return {
     put: async (f) => void m.set(f.documentId, { ...f }),
     get: async (id) => (m.has(id) ? { ...m.get(id)! } : null),
-    list: async () =>
-      [...m.values()].sort((a, b) => b.createdAt - a.createdAt).map((f) => ({ ...f })),
+    list: async () => [...m.values()].sort((a, b) => b.createdAt - a.createdAt).map((f) => ({ ...f })),
     remove: async (id) => void m.delete(id),
   };
 }
@@ -71,8 +70,7 @@ export function memoryOutbox(): OutboxStore {
   const m = new Map<string, OutboxItem>();
   return {
     add: async (item) => void m.set(item.eventId, { ...item }),
-    list: async () =>
-      [...m.values()].sort((a, b) => a.createdAt - b.createdAt).map((i) => ({ ...i })),
+    list: async () => [...m.values()].sort((a, b) => a.createdAt - b.createdAt).map((i) => ({ ...i })),
     remove: async (id) => void m.delete(id),
     markFailed: async (id, error) => {
       const i = m.get(id);

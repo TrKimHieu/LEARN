@@ -12,9 +12,7 @@ export function orderCourses(courses: ProgressCourse[]): ProgressCourse[] {
 }
 
 /** Bài kế tiếp để học: bài đang học dở, không có thì bài chưa bắt đầu đầu tiên. */
-export function resumeLesson<T extends Pick<LessonSummary, 'progressStatus'>>(
-  lessons: T[],
-): T | undefined {
+export function resumeLesson<T extends Pick<LessonSummary, 'progressStatus'>>(lessons: T[]): T | undefined {
   return (
     lessons.find((l) => l.progressStatus === 'IN_PROGRESS') ??
     lessons.find((l) => l.progressStatus === 'NOT_STARTED')

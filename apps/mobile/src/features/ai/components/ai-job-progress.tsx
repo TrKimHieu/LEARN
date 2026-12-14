@@ -21,13 +21,7 @@ function Panel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function AiJobProgress({
-  jobId,
-  onDone,
-}: {
-  jobId: string;
-  onDone: (r: { succeeded: boolean }) => void;
-}) {
+export function AiJobProgress({ jobId, onDone }: { jobId: string; onDone: (r: { succeeded: boolean }) => void }) {
   const p = usePalette();
   const job = useAiJob(jobId);
   const cancel = useCancelAiJob(jobId);
@@ -79,11 +73,7 @@ export function AiJobProgress({
           {queued ? 'Đang xếp hàng…' : (j.progressLabel ?? 'Đang xử lý…')}
         </Txt>
         <View style={{ alignSelf: 'stretch', gap: 6 }}>
-          <ProgressBar
-            value={Math.max(4, j.progress)}
-            max={100}
-            label={`Tiến độ sinh bài học: ${j.progress}%`}
-          />
+          <ProgressBar value={Math.max(4, j.progress)} max={100} label={`Tiến độ sinh bài học: ${j.progress}%`} />
           <Txt variant="caption" tone="subtle" style={styles.center}>
             {j.progress}%
           </Txt>
@@ -110,25 +100,18 @@ export function AiJobProgress({
           </Txt>
           <Notice>
             <Txt variant="small">
-              Những phần dưới đây không sinh được bài học hợp lệ. Các bài còn lại đã sẵn sàng, bạn
-              có thể học ngay, rồi chạy sinh lại để bổ sung phần thiếu.
+              Những phần dưới đây không sinh được bài học hợp lệ. Các bài còn lại đã sẵn sàng, bạn có thể học
+              ngay, rồi chạy sinh lại để bổ sung phần thiếu.
             </Txt>
           </Notice>
           <View style={{ alignSelf: 'stretch', gap: space.xs }}>
             {partial.map((f) => (
-              <View
-                key={f.node}
-                style={[styles.failure, { borderColor: p.line, backgroundColor: p.panel2 }]}
-              >
+              <View key={f.node} style={[styles.failure, { borderColor: p.line, backgroundColor: p.panel2 }]}>
                 <Txt variant="caption">
                   <Txt variant="caption" style={{ fontWeight: '600' }}>
                     {f.node}
                   </Txt>
-                  {f.errors.length > 0 && (
-                    <Txt variant="caption" tone="subtle">
-                      : {f.errors.join('; ')}
-                    </Txt>
-                  )}
+                  {f.errors.length > 0 && <Txt variant="caption" tone="subtle">: {f.errors.join('; ')}</Txt>}
                 </Txt>
               </View>
             ))}

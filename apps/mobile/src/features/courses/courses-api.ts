@@ -51,8 +51,7 @@ export function useCreateCourse() {
 export function useDeleteCourse(courseId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiFetch(`/api/v1/courses/${encodeURIComponent(courseId)}`, { method: 'DELETE' }),
+    mutationFn: () => apiFetch(`/api/v1/courses/${encodeURIComponent(courseId)}`, { method: 'DELETE' }),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ['courses', courseId] });
       void queryClient.invalidateQueries({ queryKey: ['courses'] });

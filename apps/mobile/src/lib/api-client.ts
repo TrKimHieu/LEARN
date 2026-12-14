@@ -85,7 +85,8 @@ async function readError(res: Response): Promise<ErrorEnvelope> {
   }
 }
 
-const NETWORK_MESSAGE = 'Không kết nối được máy chủ. Kiểm tra kết nối Internet rồi thử lại.';
+const NETWORK_MESSAGE =
+  'Không kết nối được máy chủ. Kiểm tra kết nối Internet rồi thử lại.';
 
 /** Gọi API kèm Bearer token + tự refresh một lần khi nhận 401. */
 export async function apiFetch<T = unknown>(
@@ -94,14 +95,7 @@ export async function apiFetch<T = unknown>(
 ): Promise<T> {
   if (isTesting()) {
     const { status, payload } = requestTesting(path, options);
-    if (status >= 400)
-      throw new ApiClientError(
-        status,
-        payload?.code,
-        payload?.detail ?? 'Lỗi dữ liệu Testing.',
-        payload?.requestId,
-        payload?.meta,
-      );
+    if (status >= 400) throw new ApiClientError(status, payload?.code, payload?.detail ?? 'Lỗi dữ liệu Testing.', payload?.requestId, payload?.meta);
     return payload as T;
   }
   const { method = 'GET', body, retried = false } = options;

@@ -85,14 +85,8 @@ export async function reattachSource(args: {
 }): Promise<SourceFile> {
   if ((await sha256Of(args.pickedUri)) !== args.rec.sha256) throw new SourceMismatchError();
   return saveSourceCopy({
-    store: args.store,
-    dbName: args.dbName,
-    pickedUri: args.pickedUri,
-    documentId: args.rec.documentId,
-    courseId: args.rec.courseId,
-    filename: args.rec.filename,
-    mime: args.rec.mime,
-    now: args.rec.createdAt,
+    store: args.store, dbName: args.dbName, pickedUri: args.pickedUri, documentId: args.rec.documentId,
+    courseId: args.rec.courseId, filename: args.rec.filename, mime: args.rec.mime, now: args.rec.createdAt,
   });
 }
 

@@ -17,12 +17,7 @@ export function LeaderboardToggle() {
       <Segmented
         label="Hiện trên bảng xếp hạng của bạn bè"
         value={hidden ? 'hidden' : 'shown'}
-        options={
-          [
-            { value: 'shown', label: 'Hiện' },
-            { value: 'hidden', label: 'Ẩn' },
-          ] as const
-        }
+        options={[{ value: 'shown', label: 'Hiện' }, { value: 'hidden', label: 'Ẩn' }] as const}
         disabled={update.isPending}
         onChange={(v) => update.mutate(v === 'hidden')}
       />
