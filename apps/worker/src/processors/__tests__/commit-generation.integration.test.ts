@@ -104,4 +104,29 @@ describe('atomic generation persistence on real PostgreSQL', () => {
       'GENERATING',
     );
   });
+  it('hai chương cùng khoá commit song song với orderIndex trùng vẫn qua cả hai', async () => {
+    const { job, rows, unit } = await fixture('RUNNING');
+    const courseId = unit.courseId;
+    const unit2 = await prisma.unit.create({
+      data: { courseId, orderIndex: 1, title: 'Chương 2', status: 'GENERATING' },
+    });
+    const job2 = await prisma.aIJob.create({
+      data: {
+        courseId,
+        requestedById: job.requestedById,
+        type: 'GENERATE_UNIT',
+        idempotencyKey: newId(),
+        inputParams: {},
+        status: 'RUNNING',
+      },
+    });
+    const lesson2 = { ...rows.lessons[0]!, id: newId(), aiJobId: job2.id };
+    const outcomes = await Promise.all([
+      commitGeneration(job.id, rows, unit.id),
+      commitGeneration(job2.id, { ...rows, lessons: [lesson2] }, unit2.id),
+    ]);
+    expect(outcomes).toEqual([true, true]);
+    const idx = (await prisma.lesson.findMany({ where: { courseId } })).map((l) => l.orderIndex);
+    expect(idx.sort()).toEqual([0, 1]);
+  });
 });

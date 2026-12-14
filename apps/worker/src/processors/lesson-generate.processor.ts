@@ -200,7 +200,18 @@ export class LessonGenerateProcessor {
   ) {
     const { aiJobId, courseId, params } = data;
     const claimed = await prisma.unit.updateMany({
-      where: { id: unitId, courseId, status: { in: ['PENDING', 'FAILED'] } },
+      where: {
+        id: unitId,
+        courseId,
+        OR: [
+          { status: { in: ['PENDING', 'FAILED'] } },
+          // Kẹt GENERATING quá 2 lần hạn chót: job trước đã chết, nhận lại (API dùng cùng mốc).
+          {
+            status: 'GENERATING',
+            updatedAt: { lt: new Date(Date.now() - 2 * env.AI_JOB_TIMEOUT_MS) },
+          },
+        ],
+      },
       data: { status: 'GENERATING' },
     });
     if (claimed.count === 0) {

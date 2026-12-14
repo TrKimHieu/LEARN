@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AiService } from '../ai.service';
 
-function setup(unit: { status: string } | null, hasActive = false) {
+function setup(unit: { status: string; updatedAt?: Date } | null, hasActive = false) {
   const job = {
     id: 'j1',
     courseId: 'c1',
@@ -23,7 +23,9 @@ function setup(unit: { status: string } | null, hasActive = false) {
   const queue = { lessonGenerate: { add: vi.fn(async (..._args: unknown[]) => ({})) } };
   const jobs = {
     findWritableUnit: vi.fn(async () =>
-      unit ? { id: 'u1', courseId: 'c1', ...unit, course: { language: 'vi' } } : null,
+      unit
+        ? { id: 'u1', courseId: 'c1', updatedAt: new Date(), ...unit, course: { language: 'vi' } }
+        : null,
     ),
     findActiveUnitJob: vi.fn(async () => (hasActive ? { ...job, id: 'old' } : null)),
     create: vi.fn(async (..._args: unknown[]) => job),
@@ -79,5 +81,34 @@ describe('AiService.generateUnit', () => {
     const { svc, usage } = setup(null);
     await expect(svc.generateUnit('me', 'u1')).rejects.toMatchObject({ status: 404 });
     expect(usage.consume).not.toHaveBeenCalled();
+  });
+
+  it('hai POST đồng thời: lượt sau đụng idempotencyKey (P2002) thì trả job đang chạy, không xếp hàng', async () => {
+    const { svc, usage, queue, jobs } = setup({ status: 'PENDING' });
+    usage.consume.mockRejectedValueOnce(Object.assign(new Error('dup'), { code: 'P2002' }));
+    jobs.findActiveUnitJob
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...(await jobs.create()), id: 'other' });
+    const res = await svc.generateUnit('me', 'u1');
+    expect(res.id).toBe('other');
+    expect(queue.lessonGenerate.add).not.toHaveBeenCalled();
+  });
+
+  it('idempotencyKey cố định theo lần cập nhật chương (không theo Date.now)', async () => {
+    const updatedAt = new Date('2026-12-16T00:00:00Z');
+    const { svc, jobs } = setup({ status: 'PENDING', updatedAt });
+    await svc.generateUnit('me', 'u1');
+    expect(jobs.create.mock.calls[0]![0]).toMatchObject({
+      idempotencyKey: `unit:u1:${updatedAt.getTime()}`,
+    });
+  });
+
+  it('GENERATING quá 2 lần hạn chót (worker chết) thì sinh lại được', async () => {
+    const { svc, usage } = setup({
+      status: 'GENERATING',
+      updatedAt: new Date(Date.now() - 3 * 900_000),
+    });
+    await svc.generateUnit('me', 'u1');
+    expect(usage.consume).toHaveBeenCalledTimes(1);
   });
 });
