@@ -24,6 +24,8 @@ import {
   registerSchema,
   loginSchema,
   patchMeSchema,
+  updateUserPrefsSchema,
+  type UpdateUserPrefsInput,
   changePasswordSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -44,13 +46,17 @@ import {
   type ChangePasswordInput,
 } from '@learn/contracts';
 import { AuthService } from '../application/auth.service';
+import { PrefsService } from '../application/prefs.service';
 import { env } from '../../../environment';
 
 const REFRESH_COOKIE = 'refresh_token';
 
 @Controller('api/v1/auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly prefsService: PrefsService,
+  ) {}
 
   @Post('register')
   @UseGuards(RateLimitGuard)
@@ -193,6 +199,22 @@ export class AuthController {
     @Body(zodBody(patchMeSchema)) body: PatchMeInput,
   ) {
     return this.auth.patchMe(user.userId, body);
+  }
+
+  /** Tuỳ chọn học: khoá đang học, mục tiêu phút mỗi ngày (spec §5 5.1, 5.2). */
+  @Get('me/prefs')
+  @Auth()
+  async prefs(@CurrentUser() user: UserContext) {
+    return this.prefsService.get(user.userId);
+  }
+
+  @Patch('me/prefs')
+  @Auth()
+  async patchPrefs(
+    @CurrentUser() user: UserContext,
+    @Body(zodBody(updateUserPrefsSchema)) body: UpdateUserPrefsInput,
+  ) {
+    return this.prefsService.update(user.userId, body);
   }
 
   /** Trả phiên mới (cùng dạng `login`): mọi phiên cũ đã bị thu hồi, máy này vẫn đăng nhập. */
