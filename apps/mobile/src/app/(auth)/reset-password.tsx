@@ -52,7 +52,13 @@ export default function ResetPasswordScreen() {
         title="Đã đặt mật khẩu mới"
         description="Mọi phiên đăng nhập cũ đã được đăng xuất để bảo vệ tài khoản. Đăng nhập lại bằng mật khẩu mới."
       >
-        <Button label="Đăng nhập" iconRight="arrow-right" size="lg" fullWidth onPress={() => router.replace('/login')} />
+        <Button
+          label="Đăng nhập"
+          iconRight="arrow-right"
+          size="lg"
+          fullWidth
+          onPress={() => router.replace('/login')}
+        />
       </AuthShell>
     );
   }
@@ -65,7 +71,11 @@ export default function ResetPasswordScreen() {
       >
         <View style={{ gap: space.lg, alignItems: 'flex-start' }}>
           <Mascot state="confused" size={72} />
-          <Button label="Xin đường dẫn mới" variant="secondary" onPress={() => router.replace('/forgot-password')} />
+          <Button
+            label="Xin đường dẫn mới"
+            variant="secondary"
+            onPress={() => router.replace('/forgot-password')}
+          />
         </View>
       </AuthShell>
     );
@@ -101,7 +111,11 @@ export default function ResetPasswordScreen() {
         {Boolean(error) && (
           <InlineError>
             {errorText(error, 'Không đặt lại được mật khẩu, vui lòng thử lại.')}{' '}
-            <Txt variant="smallStrong" onPress={() => router.replace('/forgot-password')} style={{ textDecorationLine: 'underline' }}>
+            <Txt
+              variant="smallStrong"
+              onPress={() => router.replace('/forgot-password')}
+              style={{ textDecorationLine: 'underline' }}
+            >
               Xin đường dẫn mới
             </Txt>
           </InlineError>
@@ -113,7 +127,11 @@ export default function ResetPasswordScreen() {
           loading={submitting}
           onPress={() => void onSubmit()}
         />
-        <AuthLink lead="Nhớ ra mật khẩu rồi?" label="Đăng nhập" onPress={() => router.replace('/login')} />
+        <AuthLink
+          lead="Nhớ ra mật khẩu rồi?"
+          label="Đăng nhập"
+          onPress={() => router.replace('/login')}
+        />
       </View>
     </AuthShell>
   );

@@ -13,21 +13,32 @@ jest.mock('@/lib/api-client', () => {
 let seen: ReturnType<typeof useReviewQueue>['data'];
 function Probe() {
   const { data } = useReviewQueue();
-  useEffect(() => { seen = data; });
+  useEffect(() => {
+    seen = data;
+  });
   return null;
 }
 
 afterEach(() => jest.useRealTimers());
 
 it('asks the server without any device time and shows the server count, even with the clock moved a year ahead', async () => {
-  jest.useFakeTimers({ now: new Date('2027-11-16T00:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
+  jest.useFakeTimers({
+    now: new Date('2027-11-16T00:00:00Z'),
+    doNotFake: ['nextTick', 'setImmediate'],
+  });
   mockApiFetch.mockResolvedValue({ items: [], dueCount: 3, nextDueAt: null });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   let tree: ReturnType<typeof create> | undefined;
   await act(async () => {
-    tree = create(<QueryClientProvider client={qc}><Probe /></QueryClientProvider>);
+    tree = create(
+      <QueryClientProvider client={qc}>
+        <Probe />
+      </QueryClientProvider>,
+    );
   });
-  await act(async () => { await jest.runOnlyPendingTimersAsync(); });
+  await act(async () => {
+    await jest.runOnlyPendingTimersAsync();
+  });
   expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/reviews/queue');
   expect(seen?.dueCount).toBe(3);
   act(() => tree!.unmount());

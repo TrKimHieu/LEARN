@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import {
-  Badge, Card, Divider, EmptyState, ErrorState, Field, LoadingState, Screen, Segmented, Txt,
+  Badge,
+  Card,
+  Divider,
+  EmptyState,
+  ErrorState,
+  Field,
+  LoadingState,
+  Screen,
+  Segmented,
+  Txt,
 } from '@/components/ui';
 import { useAdminCourses, useAdminSubscriptions, useAdminUsers } from '@/features/admin/admin-api';
 import { errorDetail, errorText } from '@/lib/api-client';
@@ -15,9 +24,16 @@ const TABS = [
   { value: 'subscriptions', label: 'Gói' },
 ] as const;
 
-const COURSE_STATUS: Record<string, string> = { DRAFT: 'Nháp', READY: 'Sẵn sàng', ARCHIVED: 'Đã lưu trữ' };
+const COURSE_STATUS: Record<string, string> = {
+  DRAFT: 'Nháp',
+  READY: 'Sẵn sàng',
+  ARCHIVED: 'Đã lưu trữ',
+};
 const SUB_STATUS: Record<string, string> = {
-  TRIALING: 'Đang dùng thử', ACTIVE: 'Đang hoạt động', PAST_DUE: 'Quá hạn thanh toán', CANCELED: 'Đã huỷ',
+  TRIALING: 'Đang dùng thử',
+  ACTIVE: 'Đang hoạt động',
+  PAST_DUE: 'Quá hạn thanh toán',
+  CANCELED: 'Đã huỷ',
 };
 
 /** W6: người dùng, khóa học, gói trả phí — chỉ xem, như web. Quyền ADMIN do server kiểm. */
@@ -54,7 +70,16 @@ export default function AdminDirectoryScreen() {
 
   return (
     <Screen onRefresh={() => active.refetch()}>
-      <Segmented label="Danh mục" value={tab} options={TABS} onChange={(v) => { setTab(v); setDraft(''); setQ(''); }} />
+      <Segmented
+        label="Danh mục"
+        value={tab}
+        options={TABS}
+        onChange={(v) => {
+          setTab(v);
+          setDraft('');
+          setQ('');
+        }}
+      />
       {tab !== 'subscriptions' && (
         <Field
           label={tab === 'users' ? 'Tìm theo email' : 'Tìm theo tên khóa học'}
@@ -77,8 +102,18 @@ export default function AdminDirectoryScreen() {
       {active.data && rows.length === 0 && (
         <EmptyState
           compact
-          title={q ? `Không có kết quả khớp "${q}"` : tab === 'subscriptions' ? 'Chưa có gói trả phí nào đang hoạt động' : 'Chưa có dữ liệu'}
-          description={q ? 'Thử một phần của từ khoá, hoặc xoá ô tìm.' : 'Dữ liệu sẽ xuất hiện khi có người dùng.'}
+          title={
+            q
+              ? `Không có kết quả khớp "${q}"`
+              : tab === 'subscriptions'
+                ? 'Chưa có gói trả phí nào đang hoạt động'
+                : 'Chưa có dữ liệu'
+          }
+          description={
+            q
+              ? 'Thử một phần của từ khoá, hoặc xoá ô tìm.'
+              : 'Dữ liệu sẽ xuất hiện khi có người dùng.'
+          }
         />
       )}
       {rows.length > 0 && (
@@ -88,10 +123,14 @@ export default function AdminDirectoryScreen() {
               {i > 0 && <Divider />}
               <View style={{ padding: space.md, gap: space.xs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                  <Txt variant="smallStrong" numberOfLines={1} style={{ flex: 1 }}>{r.title}</Txt>
+                  <Txt variant="smallStrong" numberOfLines={1} style={{ flex: 1 }}>
+                    {r.title}
+                  </Txt>
                   {r.badge && <Badge label={r.badge} tone="outline" />}
                 </View>
-                <Txt variant="caption" tone="subtle">{r.sub}</Txt>
+                <Txt variant="caption" tone="subtle">
+                  {r.sub}
+                </Txt>
               </View>
             </View>
           ))}

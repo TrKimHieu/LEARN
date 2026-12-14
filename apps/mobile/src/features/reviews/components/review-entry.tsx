@@ -12,12 +12,18 @@ export function ReminderToggle() {
     <Card style={{ gap: space.md }}>
       <Txt variant="heading">Nhắc học</Txt>
       <Txt variant="small" tone="subtle">
-        Thông báo lúc {REMINDER_HOUR}:00 khi hôm nay còn việc chưa xong. Cần cho phép thông báo trên máy này.
+        Thông báo lúc {REMINDER_HOUR}:00 khi hôm nay còn việc chưa xong. Cần cho phép thông báo trên
+        máy này.
       </Txt>
       <Segmented
         label="Nhắc học"
         value={r.enabled ? 'on' : 'off'}
-        options={[{ value: 'off', label: 'Tắt' }, { value: 'on', label: 'Bật' }] as const}
+        options={
+          [
+            { value: 'off', label: 'Tắt' },
+            { value: 'on', label: 'Bật' },
+          ] as const
+        }
         onChange={(v) => void r.set(v === 'on')}
       />
     </Card>

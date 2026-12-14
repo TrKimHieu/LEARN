@@ -3,7 +3,12 @@ import { FRESH_SM2 as fresh, predictDueAt, sm2 } from '../sm2';
 // Bảng ví dụ cố định, cùng giá trị với test SM-2 của backend.
 describe('sm2', () => {
   it('first GOOD -> 1 day, repetitions 1, EF unchanged', () => {
-    expect(sm2(fresh, 'GOOD')).toEqual({ easeFactor: 2.5, intervalDays: 1, repetitions: 1, lapses: 0 });
+    expect(sm2(fresh, 'GOOD')).toEqual({
+      easeFactor: 2.5,
+      intervalDays: 1,
+      repetitions: 1,
+      lapses: 0,
+    });
   });
 
   it('second GOOD -> 6 days; third GOOD -> 15 days', () => {
@@ -46,6 +51,8 @@ describe('sm2', () => {
   });
 
   it('predictDueAt adds whole days', () => {
-    expect(predictDueAt(new Date('2026-11-16T10:00:00Z'), 6).toISOString()).toBe('2026-11-22T10:00:00.000Z');
+    expect(predictDueAt(new Date('2026-11-16T10:00:00Z'), 6).toISOString()).toBe(
+      '2026-11-22T10:00:00.000Z',
+    );
   });
 });

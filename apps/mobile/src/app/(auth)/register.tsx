@@ -100,11 +100,24 @@ export default function RegisterScreen() {
         {error && <InlineError>{error}</InlineError>}
         <Txt variant="caption" tone="subtle">
           Khi tạo tài khoản, bạn đồng ý với{' '}
-          <Txt variant="caption" accessibilityRole="link" style={{ textDecorationLine: 'underline' }}
-            onPress={() => void Linking.openURL(`${config.apiUrl}/terms`)}>Điều khoản sử dụng</Txt>
-          {' '}và{' '}
-          <Txt variant="caption" accessibilityRole="link" style={{ textDecorationLine: 'underline' }}
-            onPress={() => void Linking.openURL(`${config.apiUrl}/privacy`)}>Chính sách quyền riêng tư</Txt>.
+          <Txt
+            variant="caption"
+            accessibilityRole="link"
+            style={{ textDecorationLine: 'underline' }}
+            onPress={() => void Linking.openURL(`${config.apiUrl}/terms`)}
+          >
+            Điều khoản sử dụng
+          </Txt>{' '}
+          và{' '}
+          <Txt
+            variant="caption"
+            accessibilityRole="link"
+            style={{ textDecorationLine: 'underline' }}
+            onPress={() => void Linking.openURL(`${config.apiUrl}/privacy`)}
+          >
+            Chính sách quyền riêng tư
+          </Txt>
+          .
         </Txt>
         <Button
           label={submitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
@@ -113,7 +126,11 @@ export default function RegisterScreen() {
           loading={submitting}
           onPress={() => void onSubmit()}
         />
-        <AuthLink lead="Đã có tài khoản?" label="Đăng nhập" onPress={() => router.replace('/login')} />
+        <AuthLink
+          lead="Đã có tài khoản?"
+          label="Đăng nhập"
+          onPress={() => router.replace('/login')}
+        />
       </View>
     </AuthShell>
   );

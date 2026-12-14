@@ -17,7 +17,16 @@ export default function NotFoundScreen() {
   const { status } = useAuth();
   if (status === 'guest') return <Redirect href={routes.login} />;
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl, backgroundColor: p.app }}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.md,
+        padding: space.xl,
+        backgroundColor: p.app,
+      }}
+    >
       <Stack.Screen options={{ title: 'Không tìm thấy' }} />
       <Mascot state="confused" size={88} />
       <Txt variant="title" style={{ textAlign: 'center' }}>

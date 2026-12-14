@@ -45,8 +45,8 @@ export default function DeleteAccountScreen() {
     <Screen width="reading">
       <View style={{ gap: space.lg }}>
         <Txt variant="body">
-          Tài khoản sẽ bị xoá cùng toàn bộ khoá học, bộ thẻ và tiến độ học. Bạn sẽ bị đăng xuất trên mọi
-          thiết bị. Thao tác này không thể hoàn tác.
+          Tài khoản sẽ bị xoá cùng toàn bộ khoá học, bộ thẻ và tiến độ học. Bạn sẽ bị đăng xuất trên
+          mọi thiết bị. Thao tác này không thể hoàn tác.
         </Txt>
         {testing ? (
           <Txt variant="small" tone="subtle">
@@ -65,9 +65,18 @@ export default function DeleteAccountScreen() {
               onSubmitEditing={onSubmit}
             />
             {Boolean(failure) && (
-              <InlineError>{errorText(failure, 'Chưa xoá được tài khoản, vui lòng thử lại.')}</InlineError>
+              <InlineError>
+                {errorText(failure, 'Chưa xoá được tài khoản, vui lòng thử lại.')}
+              </InlineError>
             )}
-            <Button label="Xoá tài khoản" icon="trash" size="lg" fullWidth loading={pending} onPress={onSubmit} />
+            <Button
+              label="Xoá tài khoản"
+              icon="trash"
+              size="lg"
+              fullWidth
+              loading={pending}
+              onPress={onSubmit}
+            />
           </>
         )}
       </View>

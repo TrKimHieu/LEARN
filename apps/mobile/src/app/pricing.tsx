@@ -10,7 +10,10 @@ export default function PricingScreen() {
   const subscription = useSubscription();
 
   return (
-    <Screen width="reading" onRefresh={() => Promise.all([plans.refetch(), subscription.refetch()])}>
+    <Screen
+      width="reading"
+      onRefresh={() => Promise.all([plans.refetch(), subscription.refetch()])}
+    >
       <CurrentPlan />
       <PlanList />
     </Screen>

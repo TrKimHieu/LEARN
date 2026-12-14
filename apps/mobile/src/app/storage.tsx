@@ -1,6 +1,20 @@
 import { View } from 'react-native';
-import { Button, Card, Divider, EmptyState, ErrorState, InlineError, LoadingState, Screen, Txt } from '@/components/ui';
-import { useDeleteSource, useLocalSources, type LocalSource } from '@/features/documents/source-files-api';
+import {
+  Button,
+  Card,
+  Divider,
+  EmptyState,
+  ErrorState,
+  InlineError,
+  LoadingState,
+  Screen,
+  Txt,
+} from '@/components/ui';
+import {
+  useDeleteSource,
+  useLocalSources,
+  type LocalSource,
+} from '@/features/documents/source-files-api';
 import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { formatSize } from '@/lib/format';
@@ -27,20 +41,42 @@ export default function StorageScreen() {
       {local.isLoading ? (
         <LoadingState rows={3} height={56} label="Đang đọc dung lượng" />
       ) : local.error ? (
-        <ErrorState title="Không đọc được dữ liệu trên máy" description={errorText(local.error, 'Vui lòng thử lại.')} onRetry={() => local.refetch()} />
+        <ErrorState
+          title="Không đọc được dữ liệu trên máy"
+          description={errorText(local.error, 'Vui lòng thử lại.')}
+          onRetry={() => local.refetch()}
+        />
       ) : list.length === 0 ? (
-        <EmptyState title="Chưa có tệp gốc nào trên máy" description="Tệp nhập từ điện thoại này sẽ được giữ ở đây." />
+        <EmptyState
+          title="Chưa có tệp gốc nào trên máy"
+          description="Tệp nhập từ điện thoại này sẽ được giữ ở đây."
+        />
       ) : (
         <>
-          <Txt variant="heading">Tổng {formatSize(totalBytes(list))} · {list.length} tệp</Txt>
-          {remove.error && <InlineError>{errorText(remove.error, 'Không xoá được, vui lòng thử lại.')}</InlineError>}
+          <Txt variant="heading">
+            Tổng {formatSize(totalBytes(list))} · {list.length} tệp
+          </Txt>
+          {remove.error && (
+            <InlineError>
+              {errorText(remove.error, 'Không xoá được, vui lòng thử lại.')}
+            </InlineError>
+          )}
           <Card padded={false}>
             {list.map((f, i) => (
               <View key={f.documentId}>
                 {i > 0 && <Divider />}
-                <View style={{ padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                <View
+                  style={{
+                    padding: space.md,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.md,
+                  }}
+                >
                   <View style={{ flex: 1 }}>
-                    <Txt variant="smallStrong" numberOfLines={1}>{f.filename}</Txt>
+                    <Txt variant="smallStrong" numberOfLines={1}>
+                      {f.filename}
+                    </Txt>
                     <Txt variant="caption" tone="subtle">
                       {formatSize(f.sizeBytes)}
                       {f.status === 'missing' ? ' · Tệp không còn trên máy' : ''}

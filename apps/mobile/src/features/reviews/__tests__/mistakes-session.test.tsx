@@ -1,0 +1,86 @@
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { Button } from '@/components/ui';
+import { MistakesSession } from '../components/mistakes-session';
+
+const mockPractice = jest.fn();
+let mockChange: ((a: unknown) => void) | null = null;
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'k' }));
+jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+jest.mock('../mistakes-api', () => ({
+  usePracticeMistake: () => ({
+    mutateAsync: (...a: unknown[]) => mockPractice(...a),
+    isPending: false,
+  }),
+}));
+jest.mock('@/features/exercises/components/question-card', () => ({
+  QuestionCard: (p: { onChange: (a: unknown) => void }) => {
+    mockChange = p.onChange;
+    return null;
+  },
+}));
+jest.mock('@/components/mascot', () => ({ Mascot: () => null }));
+jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
+jest.mock('@/theme/theme', () => ({
+  usePalette: () => jest.requireActual('@/theme/tokens').light,
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }));
+
+const item = (id: string) => ({
+  question: { id, type: 'TRUE_FALSE', prompt: id, options: [] },
+  exerciseId: 'E',
+  lessonId: 'L',
+  lessonTitle: 'Bài',
+  courseId: 'C',
+  courseTitle: 'Khoá',
+  wrongCount: 2,
+  correctStreak: 1,
+  lastWrongAt: '2026-12-01',
+});
+
+let tree: ReactTestRenderer;
+const press = async (label: string) => {
+  const b = tree.root.findAllByType(Button).find((n) => n.props.label === label)!;
+  await act(async () => {
+    await b.props.onPress();
+  });
+};
+
+it('luyện từng câu, báo "Đã khép" khi server khép, cuối phiên tổng kết', async () => {
+  mockPractice
+    .mockResolvedValueOnce({
+      questionId: 'q1',
+      isCorrect: true,
+      correctAnswer: null,
+      explanation: null,
+      resolved: true,
+      correctStreak: 2,
+    })
+    .mockResolvedValueOnce({
+      questionId: 'q2',
+      isCorrect: false,
+      correctAnswer: { value: true },
+      explanation: null,
+      resolved: false,
+      correctStreak: 0,
+    });
+  act(() => {
+    tree = create(<MistakesSession items={[item('q1'), item('q2')] as never} />);
+  });
+  act(() => mockChange!({ type: 'TRUE_FALSE', questionId: 'q1', value: true }));
+  await press('Kiểm tra');
+  expect(mockPractice).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      questionId: 'q1',
+      body: { answer: { type: 'TRUE_FALSE', questionId: 'q1', value: true } },
+    }),
+  );
+  expect(JSON.stringify(tree.toJSON())).toContain('Đã khép');
+  await press('Tiếp');
+  act(() => mockChange!({ type: 'TRUE_FALSE', questionId: 'q2', value: false }));
+  await press('Kiểm tra');
+  await press('Hiểu rồi');
+  expect(JSON.stringify(tree.toJSON())).toContain('Đã luyện 2 câu · khép 1 câu');
+});

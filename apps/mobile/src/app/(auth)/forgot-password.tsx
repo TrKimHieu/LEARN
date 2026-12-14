@@ -68,7 +68,11 @@ export default function ForgotPasswordScreen() {
           loading={submitting}
           onPress={() => void onSubmit()}
         />
-        <AuthLink lead="Nhớ ra mật khẩu rồi?" label="Đăng nhập" onPress={() => router.replace('/login')} />
+        <AuthLink
+          lead="Nhớ ra mật khẩu rồi?"
+          label="Đăng nhập"
+          onPress={() => router.replace('/login')}
+        />
       </View>
     </AuthShell>
   );
@@ -84,7 +88,11 @@ function ResetWithCode({ email, onResend }: { email: string; onResend: () => voi
 
   async function onSubmit() {
     reset.reset();
-    const parsed = resetPasswordWithCodeSchema.safeParse({ email, code: code.trim(), newPassword: password });
+    const parsed = resetPasswordWithCodeSchema.safeParse({
+      email,
+      code: code.trim(),
+      newPassword: password,
+    });
     if (!parsed.success) {
       setFieldError(code.trim().length !== 6 ? 'Mã gồm 6 chữ số.' : 'Mật khẩu mới cần 8–72 ký tự.');
       return;
@@ -100,7 +108,10 @@ function ResetWithCode({ email, onResend }: { email: string; onResend: () => voi
 
   if (done) {
     return (
-      <AuthShell title="Đã đặt lại mật khẩu" description="Đăng nhập bằng mật khẩu mới. Các thiết bị khác đã bị đăng xuất.">
+      <AuthShell
+        title="Đã đặt lại mật khẩu"
+        description="Đăng nhập bằng mật khẩu mới. Các thiết bị khác đã bị đăng xuất."
+      >
         <Button label="Đăng nhập" size="lg" fullWidth onPress={() => router.replace('/login')} />
       </AuthShell>
     );
@@ -132,12 +143,25 @@ function ResetWithCode({ email, onResend }: { email: string; onResend: () => voi
         />
         {fieldError && <InlineError>{fieldError}</InlineError>}
         {Boolean(reset.error) && (
-          <InlineError>{errorText(reset.error, 'Chưa đặt lại được mật khẩu, vui lòng thử lại.')}</InlineError>
+          <InlineError>
+            {errorText(reset.error, 'Chưa đặt lại được mật khẩu, vui lòng thử lại.')}
+          </InlineError>
         )}
-        <Button label="Đặt mật khẩu mới" size="lg" fullWidth loading={reset.isPending} onPress={() => void onSubmit()} />
+        <Button
+          label="Đặt mật khẩu mới"
+          size="lg"
+          fullWidth
+          loading={reset.isPending}
+          onPress={() => void onSubmit()}
+        />
         <Txt variant="small" tone="subtle">
           Không thấy thư? Xem thư mục Spam, hoặc{' '}
-          <Txt variant="smallStrong" accessibilityRole="link" onPress={onResend} style={{ textDecorationLine: 'underline' }}>
+          <Txt
+            variant="smallStrong"
+            accessibilityRole="link"
+            onPress={onResend}
+            style={{ textDecorationLine: 'underline' }}
+          >
             gửi lại
           </Txt>
           .
