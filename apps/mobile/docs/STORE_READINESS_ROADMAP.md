@@ -35,7 +35,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Tạo từ tài liệu (import/OCR/PDF) | `(tabs)/create.tsx`, `src/features/import` | [MOCK/PARTIAL] | Gate PDF 100 trang/25 MiB chưa xác nhận trên máy thật |
 | Tiến trình | `(tabs)/progress.tsx` | [DONE] | Backend có `gamification` (XP); không thấy dữ liệu giả. Chưa nghiệm thu thiết bị |
 | Focus (pomodoro) | `src/app/focus.tsx` | [DONE] | |
-| Bạn bè / leaderboard | `src/app/friends.tsx`, `src/features/friends` | [MOCK/PARTIAL] | Không có chặn/báo cáo người dùng |
+| Bạn bè / leaderboard | `src/app/friends.tsx`, `src/features/friends`, `src/features/moderation` | [DONE] | Báo cáo, chặn/bỏ chặn (2026-12-14) |
 | Chia sẻ link | `src/app/share/[token].tsx`, `+native-intent.ts` | [MOCK/PARTIAL] | Android App Links có; iOS Universal Links chưa |
 | Thông báo | `src/app/notifications.tsx`, `src/features/notifications/push-registration.ts` | [MOCK/PARTIAL] | Chưa cấu hình APNs/FCM credentials |
 | Bảng giá | `src/app/pricing.tsx` | [MOCK/PARTIAL] | Chỉ xem, không mua trong app; backend Stripe trả 501 khi không có key |
@@ -72,7 +72,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Android permissions | Mặc định Expo | Rà `POST_NOTIFICATIONS`, loại quyền thừa bằng `android.blockedPermissions` |
 | Export compliance | `usesNonExemptEncryption: false` | OK |
 | Privacy Manifest (iOS) / Data safety (Play) | Chưa có | Khai `privacyManifests` trong `app.json` (AsyncStorage/UserDefaults API reasons), điền Data safety form |
-| UGC (bạn bè, chia sẻ khoá học/deck) — Apple 1.2 | Thiếu báo cáo/chặn | Thêm report content + block user + EULA |
+| UGC (bạn bè, chia sẻ khoá học/deck) — Apple 1.2 | Có báo cáo, chặn, admin gỡ/khoá, EULA trong `/terms` | Quy trình trực xử lý báo cáo ≤24h (con người) |
 | Thanh toán số (Apple 3.1.1, Play Billing) | Chỉ xem gói, không mua | Giữ "không mua, không link ra ngoài" hoặc tích hợp IAP. Không được dẫn tới Stripe từ app |
 
 ### 2.2 Tài nguyên & cấu hình release
@@ -119,7 +119,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Privacy Policy URL cố định + link ở đăng ký | `apps/web/src/app/privacy`, `(auth)/register.tsx` | P0 | URL production mở được không cần đăng nhập |
 | Web URL xoá tài khoản (Google Play) | `apps/web`, `apps/api/src/domains/auth` | P0 | Trang web cho phép yêu cầu xoá; URL điền trong Play Console |
 | Xoá/ẩn nội dung của tài khoản đã xoá | `apps/api/src/domains/auth/application/auth.service.ts` | Đã xong | Ngoài soft delete user: khoá học, bộ thẻ, tài liệu, link chia sẻ bị xoá hoặc ẩn; Privacy Policy nêu rõ thời hạn lưu |
-| UGC: báo cáo + chặn | `src/features/friends`, `src/features/sharing`, `apps/api` | P0 | Report nội dung/người dùng, block user, có quy trình xử lý ≤24h |
+| UGC: báo cáo + chặn | `src/features/friends`, `src/features/sharing`, `apps/api` | Đã xong | Report nội dung/người dùng, block user, có quy trình xử lý ≤24h |
 | Quyết định Testing mode | `src/lib/testing-mode.ts`, `src/components/server-connection-screen.tsx` | P0 | Build production không có nút "Testing" (gate theo `appEnvironment`) hoặc được đổi tên/giải thích rõ là demo |
 | Pricing tuân thủ 3.1.1 | `src/app/pricing.tsx`, `src/features/pricing` | P0 | Không có nút/link mua ngoài app; hoặc tích hợp IAP/Play Billing |
 | Splash + notifications plugin | `app.json` | P0 | `expo-splash-screen`, `expo-notifications` khai trong `plugins`; prebuild sạch |

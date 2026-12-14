@@ -62,6 +62,8 @@ import {
   Warning,
   X,
   XCircle,
+  Flag,
+  Prohibit,
 } from '@phosphor-icons/react/ssr';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react/lib';
 
@@ -136,6 +138,8 @@ const ICONS = {
   upload: UploadSimple,
   user: User,
   users: Users,
+  flag: Flag,
+  prohibit: Prohibit,
   bell: Bell,
   copy: Copy,
   link: LinkSimple,

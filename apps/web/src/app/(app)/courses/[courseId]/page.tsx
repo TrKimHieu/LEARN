@@ -28,6 +28,7 @@ import { LessonList } from '@/features/learning/lesson-list';
 import { docsStartOpen } from '@/features/courses/docs-disclosure';
 import { courseRole } from '@/features/sharing/course-permissions';
 import { SharePanel } from '@/features/sharing/share-panel';
+import { ReportForm } from '@/features/moderation/report-form';
 import { useFriends } from '@/features/friends/friends-api';
 import {
   useCourseMembers,
@@ -102,6 +103,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
   const hideCourse = useHideCourse(courseId);
   const unhideCourse = useUnhideCourse(courseId);
   const leaveCourse = useLeaveCourse(courseId);
+  const [reporting, setReporting] = useState(false);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const friends = useFriends();
   const upload = useUploadDocument(courseId);
@@ -701,11 +703,19 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
                 </Button>
               </div>
             </div>
+          ) : reporting ? (
+            <ReportForm targetType="COURSE" targetId={courseId} onDone={() => setReporting(false)} />
           ) : (
-            <Button size="sm" variant="ghost" onClick={() => setConfirmingLeave(true)}>
-              <Icon name="x" size={15} />
-              Gỡ khỏi khoá học của tôi
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setConfirmingLeave(true)}>
+                <Icon name="x" size={15} />
+                Gỡ khỏi khoá học của tôi
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setReporting(true)}>
+                <Icon name="flag" size={15} />
+                Báo cáo vi phạm
+              </Button>
+            </div>
           )
         ) : confirmingDelete ? (
           <div role="alert" className="max-w-xl text-sm text-fg">
