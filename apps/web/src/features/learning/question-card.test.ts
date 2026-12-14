@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseRead } from '@learn/contracts';
-import { describeCorrectAnswer } from './question-card';
+import { describeCorrectAnswer } from './answers';
 
 const q = (type: string) =>
   ({
