@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Markdown, useMarkdown } from "@/components/markdown";
+import { useSpeak } from "@/lib/speech";
 import {
   Badge,
   Button,
@@ -88,6 +89,7 @@ export default function LessonScreen() {
   const [tocOpen, setTocOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [cite, setCite] = useState<number | null>(null);
+  const speech = useSpeak();
   const [deleteError, setDeleteError] = useState<unknown>(null);
   const [index, setIndex] = useState(0);
   const [restored, setRestored] = useState(false);
@@ -119,6 +121,9 @@ export default function LessonScreen() {
   const item = sequence[current];
   const last = isLastItem(current, sequence.length);
   const stepIndex = item?.kind === "step" ? item.step : null;
+  const stopSpeech = speech.stop;
+  // Sang bước khác thì thôi đọc bước cũ.
+  useEffect(() => stopSpeech(), [stepIndex, stopSpeech]);
   const { tokens } = useMarkdown(stepIndex !== null ? (steps[stepIndex]?.markdown ?? "") : "");
 
   // Nhớ bước đang đọc theo bài: mở lại bài là về đúng chỗ.
@@ -176,6 +181,13 @@ export default function LessonScreen() {
     <View style={styles.headerActions}>
       {titled.length > 1 && !tocSide && (
         <IconButton icon="list" label="Các bước" onPress={() => setTocOpen(true)} />
+      )}
+      {stepIndex !== null && (
+        <IconButton
+          icon={speech.speaking ? "stop" : "speaker"}
+          label={speech.speaking ? "Dừng đọc" : "Đọc to bước này"}
+          onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? "")}
+        />
       )}
       {lesson.data && (
         <IconButton

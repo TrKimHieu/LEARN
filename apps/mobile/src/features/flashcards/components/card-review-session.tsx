@@ -10,6 +10,7 @@ import { Button, EmptyState, FlipCard, InlineError, ProgressBar, Screen, Txt } f
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { errorText } from '@/lib/api-client';
 import { relativeTime } from '@/lib/format';
+import { useSpeak } from '@/lib/speech';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { useSubmitCardReview } from '../flashcards-api';
@@ -26,6 +27,10 @@ export function CardReviewSession({ data }: { data: DueFlashcardsResponse }) {
   const insets = useSafeAreaInsets();
   const submit = useSubmitCardReview();
   const [s, setS] = useState(() => startSession(data.cards));
+  const speech = useSpeak();
+  const stopSpeech = speech.stop;
+  // Lật thẻ hoặc sang thẻ khác thì thôi đọc mặt cũ.
+  useEffect(() => stopSpeech(), [s.index, s.revealed, stopSpeech]);
   const [error, setError] = useState<string | null>(null);
   const { kv } = useOffline();
   const finished = s.cards.length > 0 && isFinished(s);
@@ -82,6 +87,13 @@ export function CardReviewSession({ data }: { data: DueFlashcardsResponse }) {
           prompt={card.front}
           answer={card.back}
           onFlip={(revealed) => revealed && setS((cur) => reveal(cur))}
+        />
+        <Button
+          label={speech.speaking ? 'Dừng đọc' : s.revealed ? 'Đọc to mặt sau' : 'Đọc to mặt trước'}
+          icon={speech.speaking ? 'stop' : 'speaker'}
+          variant="ghost"
+          size="sm"
+          onPress={() => speech.toggle(s.revealed ? card.back : card.front)}
         />
         {error && <InlineError>{error}</InlineError>}
       </Screen>
