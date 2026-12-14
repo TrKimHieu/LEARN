@@ -26,14 +26,14 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Quên / đặt lại mật khẩu | `(auth)/forgot-password.tsx`, `reset-password.tsx` | [DONE] | Cần nghiệm thu mail thật trên staging |
 | Xác minh email | `src/app/verify-email.tsx` | [DONE] | |
 | Đổi mật khẩu | `src/app/settings-password.tsx` | [DONE] | |
-| Xoá tài khoản | `src/app/delete-account.tsx` | [DONE] | Xác nhận mật khẩu + Alert; cần kiểm backend xoá/ẩn dữ liệu thật |
-| Chỉnh sửa profile | `src/features/auth/components/profile-card.tsx` | [MOCK/PARTIAL] | Cần xác minh có sửa tên/avatar |
-| Home / tổng quan | `(tabs)/index.tsx` | [MOCK/PARTIAL] | Roadmap ghi SRS chưa có backend |
+| Xoá tài khoản | `src/app/delete-account.tsx`, `apps/api/src/domains/auth/application/auth.service.ts` | [DONE] | Backend soft delete: ẩn email/tên, xoá hash mật khẩu, thu hồi refresh token, ghi audit. Khoá học/bộ thẻ vẫn còn trong DB |
+| Chỉnh sửa profile | `src/features/auth/components/profile-card.tsx` | [MISSING] | Card chỉ hiển thị tên. Backend đã có `PATCH /api/v1/auth/me` (`displayName`, `locale`) nhưng app chưa gọi |
+| Home / tổng quan | `(tabs)/index.tsx` | [DONE] | SRS đã có API thật (`/api/v1/reviews`, `/api/v1/cards`); không thấy dữ liệu giả |
 | Khoá học CRUD, chi tiết, bài học, sửa bài | `(tabs)/courses.tsx`, `course/**` | [DONE] | |
 | Luyện tập / chấm điểm | `course/[courseId]/lesson/[lessonId]/practice.tsx` | [DONE] | Offline submit qua outbox + `Idempotency-Key` |
 | Flashcards, deck, review, drafts, generate AI | `(tabs)/decks.tsx`, `deck/[deckId].tsx`, `deck-review.tsx`, `review.tsx`, `flashcards-*.tsx` | [DONE] | Cần nghiệm thu staging |
 | Tạo từ tài liệu (import/OCR/PDF) | `(tabs)/create.tsx`, `src/features/import` | [MOCK/PARTIAL] | Gate PDF 100 trang/25 MiB chưa xác nhận trên máy thật |
-| Tiến trình | `(tabs)/progress.tsx` | [MOCK/PARTIAL] | XP/SRS/social chưa đầy đủ theo roadmap |
+| Tiến trình | `(tabs)/progress.tsx` | [DONE] | Backend có `gamification` (XP); không thấy dữ liệu giả. Chưa nghiệm thu thiết bị |
 | Focus (pomodoro) | `src/app/focus.tsx` | [DONE] | |
 | Bạn bè / leaderboard | `src/app/friends.tsx`, `src/features/friends` | [MOCK/PARTIAL] | Không có chặn/báo cáo người dùng |
 | Chia sẻ link | `src/app/share/[token].tsx`, `+native-intent.ts` | [MOCK/PARTIAL] | Android App Links có; iOS Universal Links chưa |
@@ -79,7 +79,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 
 | Hạng mục | Trạng thái | Gap |
 | --- | --- | --- |
-| App icon | `assets/icon.png` 1024×1024 RGB (không alpha), adaptive icon đủ 3 lớp | Xác nhận không phải icon mặc định Expo (sinh bởi `scripts/gen-icons.mjs`) |
+| App icon | `assets/icon.png` 1024×1024 RGB (không alpha), adaptive icon đủ 3 lớp | OK: sinh từ logo riêng `assets/logo/learn-mark.svg` bởi `scripts/gen-icons.mjs` |
 | Splash screen | Có `assets/splash-icon.png` nhưng chưa khai plugin `expo-splash-screen` | Thêm config splash (sáng/tối) |
 | Bundle ID / package | `com.learnapp.mobile` | Xác nhận sở hữu tên, đăng ký trên ASC/Play Console |
 | Version | `version 1.0.0`, `versionCode 1`, `appVersionSource: local`, `autoIncrement` | Cân nhắc `appVersionSource: remote` để tránh trùng build number |
@@ -105,8 +105,8 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | --- | --- | --- | --- |
 | Backend production có domain riêng + HTTPS | `eas.json`, `apps/api`, `infra/` | Đã xong | `EXPO_PUBLIC_API_URL` production = `https://learnwebsite.id.vn`; `/api/v1/health` và `/privacy` trả 200 |
 | Nghiệm thu luồng chính trên staging | `src/app/**` | P0 | Đăng ký → xác minh email → khoá học → bài → luyện tập → tiến trình chạy trên Android + iOS thật, không crash |
-| Hoàn thiện Home/Progress khi SRS chưa có backend | `(tabs)/index.tsx`, `(tabs)/progress.tsx` | P0 | Không còn khối hiển thị dữ liệu giả; khối chưa hỗ trợ được ẩn |
-| Profile edit | `src/features/auth/components/profile-card.tsx` | P1 | Sửa tên lưu qua API, có lỗi/loading |
+| Nghiệm thu Home/Progress với dữ liệu thật | `(tabs)/index.tsx`, `(tabs)/progress.tsx` | P1 | Số liệu XP/streak/thẻ đến hạn khớp backend trên staging |
+| Profile edit | `src/features/auth/components/profile-card.tsx`, `src/features/auth/auth-context.tsx` | P1 | Sửa `displayName` qua `PATCH /api/v1/auth/me`, có lỗi/loading |
 | Import PDF/OCR gate | `src/features/import` | P1 | PDF 100 trang/25 MiB < 30 s, RAM tăng ≤150 MiB trên máy tầm trung; vượt gate thì báo lỗi rõ |
 | Checklist offline R2 + responsive | `docs/mobile-roadmap-status.md` | P1 | Tất cả checkbox được tick với bằng chứng thiết bị |
 | Crash reporting | `src/app/_layout.tsx` | P1 | Lỗi JS/native gửi về dashboard; sourcemap upload trong EAS build |
@@ -118,7 +118,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Terms of Service | `apps/web/src/app/terms/`, `src/app/settings.tsx`, `(auth)/register.tsx` | P0 | Trang `/terms` live; link ở đăng ký + Settings |
 | Privacy Policy URL cố định + link ở đăng ký | `apps/web/src/app/privacy`, `(auth)/register.tsx` | P0 | URL production mở được không cần đăng nhập |
 | Web URL xoá tài khoản (Google Play) | `apps/web`, `apps/api/src/domains/auth` | P0 | Trang web cho phép yêu cầu xoá; URL điền trong Play Console |
-| Xác minh xoá dữ liệu backend | `apps/api/src/domains/auth` | P0 | Test chứng minh user + dữ liệu cá nhân bị xoá/ẩn danh, token thu hồi |
+| Xoá/ẩn nội dung của tài khoản đã xoá | `apps/api/src/domains/auth/application/auth.service.ts` | P0 | Ngoài soft delete user: khoá học, bộ thẻ, tài liệu, link chia sẻ bị xoá hoặc ẩn; Privacy Policy nêu rõ thời hạn lưu |
 | UGC: báo cáo + chặn | `src/features/friends`, `src/features/sharing`, `apps/api` | P0 | Report nội dung/người dùng, block user, có quy trình xử lý ≤24h |
 | Quyết định Testing mode | `src/lib/testing-mode.ts`, `src/components/server-connection-screen.tsx` | P0 | Build production không có nút "Testing" (gate theo `appEnvironment`) hoặc được đổi tên/giải thích rõ là demo |
 | Pricing tuân thủ 3.1.1 | `src/app/pricing.tsx`, `src/features/pricing` | P0 | Không có nút/link mua ngoài app; hoặc tích hợp IAP/Play Billing |
