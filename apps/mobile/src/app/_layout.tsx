@@ -170,6 +170,7 @@ function RootNavigator() {
           <Stack.Screen name="settings-password" options={{ title: 'Đổi mật khẩu' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Xoá tài khoản' }} />
           <Stack.Screen name="friends" options={{ title: 'Bạn học' }} />
+          <Stack.Screen name="report" options={{ presentation: 'modal', title: 'Báo cáo vi phạm' }} />
           <Stack.Screen name="notifications" options={{ title: 'Thông báo' }} />
           <Stack.Screen name="share/[token]" options={{ title: 'Khoá học được chia sẻ' }} />
           <Stack.Screen name="focus" options={{ title: 'Pomodoro' }} />
@@ -191,6 +192,7 @@ function RootNavigator() {
           <Stack.Screen name="admin/index" options={{ title: 'Quản trị' }} />
           <Stack.Screen name="admin/ai-jobs/index" options={{ title: 'AI Job' }} />
           <Stack.Screen name="admin/directory" options={{ title: 'Quản trị' }} />
+          <Stack.Screen name="admin/reports" options={{ title: 'Báo cáo vi phạm' }} />
           <Stack.Screen name="admin/ai-jobs/[jobId]" options={{ title: 'AI Job' }} />
         </Stack.Protected>
         <Stack.Protected guard={needsVerify}>

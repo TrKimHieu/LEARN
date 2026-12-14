@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import { inviteFriendSchema, type FriendRequest } from '@/contracts';
@@ -26,8 +27,10 @@ import {
   useRemoveFriend,
   useRotateCode,
 } from '@/features/friends/friends-api';
+import { useBlockUser, useBlockedUsers, useUnblockUser } from '@/features/moderation/moderation-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
+import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
@@ -132,6 +135,8 @@ export default function FriendsScreen() {
           <RequestList requests={data.outgoing} incoming={false} />
         </View>
       )}
+
+      <BlockedList />
     </Screen>
   );
 }
@@ -224,6 +229,7 @@ function RequestList({ requests, incoming }: { requests: FriendRequest[]; incomi
                 onPress={() => accept.mutate(r.id)}
               />
             )}
+            {incoming && <BlockButton userId={r.userId} name={r.displayName} />}
             <Button
               label={incoming ? 'Từ chối' : 'Huỷ'}
               size="sm"
@@ -259,6 +265,13 @@ function FriendList({ friends }: { friends: { userId: string; displayName: strin
               {f.xpThisWeek === null ? 'Ẩn XP' : `${f.xpThisWeek} XP tuần`}
             </Txt>
             <IconButton
+              icon="flag"
+              label={`Báo cáo ${f.displayName}`}
+              onPress={() => router.push(routes.report('USER', f.userId, f.displayName))}
+              size={40}
+            />
+            <BlockButton userId={f.userId} name={f.displayName} />
+            <IconButton
               icon="x"
               label={`Xoá ${f.displayName} khỏi bạn học`}
               onPress={() => void confirmRemove(f.userId, f.displayName)}
@@ -268,6 +281,59 @@ function FriendList({ friends }: { friends: { userId: string; displayName: strin
         </View>
       ))}
     </Card>
+  );
+}
+
+/** Chặn: huỷ kết bạn, gỡ quyền vào khoá học của nhau, người kia không mời lại được. */
+function BlockButton({ userId, name }: { userId: string; name: string }) {
+  const block = useBlockUser();
+  const confirmBlock = async () => {
+    const ok = await confirmAction({
+      title: `Chặn ${name}?`,
+      message: 'Hai bạn sẽ không còn là bạn học, không xem được khoá học của nhau và người này không mời bạn được nữa.',
+      confirmLabel: 'Chặn',
+    });
+    if (ok) block.mutate(userId);
+  };
+  return (
+    <IconButton
+      icon="prohibit"
+      label={`Chặn ${name}`}
+      onPress={() => void confirmBlock()}
+      disabled={block.isPending}
+      size={40}
+    />
+  );
+}
+
+function BlockedList() {
+  const blocked = useBlockedUsers();
+  const unblock = useUnblockUser();
+  if (!blocked.data?.blocked.length) return null;
+  return (
+    <View>
+      <SectionTitle title="Đã chặn" />
+      <Card padded={false}>
+        {blocked.data.blocked.map((b, i) => (
+          <View key={b.userId}>
+            {i > 0 && <Divider />}
+            <View style={styles.row}>
+              <Txt variant="small" numberOfLines={1} style={{ flex: 1 }}>
+                {b.displayName}
+              </Txt>
+              <Button
+                label="Bỏ chặn"
+                size="sm"
+                variant="ghost"
+                accessibilityLabel={`Bỏ chặn ${b.displayName}`}
+                disabled={unblock.isPending}
+                onPress={() => unblock.mutate(b.userId)}
+              />
+            </View>
+          </View>
+        ))}
+      </Card>
+    </View>
   );
 }
 

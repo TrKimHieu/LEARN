@@ -18,6 +18,7 @@ import { SharePanel } from '@/features/sharing/share-panel';
 import { useCourseMembers, useHideCourse, useLeaveCourse, useUnhideCourse } from '@/features/sharing/sharing-api';
 import { errorDetail, errorText, isNotFound } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
+import { routes } from '@/lib/routes';
 import { space } from '@/theme/tokens';
 
 export default function CourseDetailScreen() {
@@ -210,14 +211,21 @@ export default function CourseDetailScreen() {
       )}
 
       {role?.isViewer ? (
-        <Button
-          label="Gỡ khỏi khoá học của tôi"
-          variant="secondary"
-          icon="x"
-          loading={leaveCourse.isPending}
-          onPress={() => void onLeaveCourse()}
-          style={{ alignSelf: 'flex-start' }}
-        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          <Button
+            label="Gỡ khỏi khoá học của tôi"
+            variant="secondary"
+            icon="x"
+            loading={leaveCourse.isPending}
+            onPress={() => void onLeaveCourse()}
+          />
+          <Button
+            label="Báo cáo vi phạm"
+            variant="ghost"
+            icon="flag"
+            onPress={() => router.push(routes.report('COURSE', courseId, course.data.title))}
+          />
+        </View>
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {!role?.hidden && (
