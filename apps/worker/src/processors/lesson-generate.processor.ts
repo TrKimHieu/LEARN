@@ -1,19 +1,27 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Queue } from 'bullmq';
+import { z } from 'zod';
 import { prisma, newId, Prisma } from '@learn/db';
 import {
   outlinePrompt,
   outlineCoverage,
   coverageFeedback,
+  batchOutlineChunks,
+  unitOutlineErrors,
+  MAX_UNITS,
   OUTLINE_PROMPT_VERSION,
   OUTLINE_PREVIEW_CHARS,
   OUTLINE_MAX_UNCOVERED_RATIO,
-  OutlineOutput,
+  UnitOutlineOutput,
+  OutlineNodeOutput,
   lessonPrompt,
   LESSON_PROMPT_VERSION,
   validateLessonOutput,
   extractJson,
   type LlmProvider,
-  type OutlineOutputT,
+  type UnitOutlineOutputT,
+  type UnitOutputT,
+  type OutlineNodeOutputT,
   type LessonOutputT,
 } from '@learn/ai';
 import { RedisPublisher } from '../common/redis';
@@ -22,24 +30,30 @@ import { env } from '../environment';
 import { commitGeneration } from './commit-generation';
 import { JobCancelledError, JobError } from './job-errors';
 import { notifyAiJobFinished } from '../common/notify';
+import { BACKGROUND_UNITS, unitRowsFromOutline } from './unit-plan';
 
 export interface LessonGenerateJobData {
   aiJobId: string;
   courseId: string;
   userId: string;
   params: { documentIds: string[]; language: 'vi' | 'en'; difficulty: 'EASY' | 'MEDIUM' | 'HARD' };
+  /** Có = job GENERATE_UNIT sinh đúng chương này từ `Unit.plan`; không = outline + chương đầu. */
+  unitId?: string;
 }
 
-interface RunRecord {
-  step: string;
-  model: string;
-  promptVersion: string;
-  inputTokens: number;
-  outputTokens: number;
+/** Ký tự preview tối đa mỗi lượt gọi outline; tài liệu dài hơn chia batch (spec E1). */
+const OUTLINE_BATCH_CHARS = 60_000;
+
+let unitQueue: Queue | null = null;
+export async function closeLessonQueue(): Promise<void> {
+  await unitQueue?.close();
+  unitQueue = null;
+}
+
+/** Trạng thái chạy chung của một job: chi phí cộng dồn và chương đang GENERATING (để trả về FAILED khi lỗi). */
+interface RunCtx {
   costUsd: number;
-  latencyMs: number;
-  attempt: number;
-  validationReport?: unknown;
+  unitId?: string;
 }
 
 @Injectable()
@@ -50,7 +64,7 @@ export class LessonGenerateProcessor {
   constructor(private readonly redis: RedisPublisher) {}
 
   async process(data: LessonGenerateJobData): Promise<void> {
-    const { aiJobId, courseId, params } = data;
+    const { aiJobId } = data;
     const job = await prisma.aIJob.findUnique({ where: { id: aiJobId } });
     if (!job) {
       this.logger.warn(`AIJob ${aiJobId} không tồn tại — bỏ qua.`);
@@ -67,9 +81,7 @@ export class LessonGenerateProcessor {
     if (claimed.count === 0) return; // worker khác đã nhận
 
     const deadline = Date.now() + env.AI_JOB_TIMEOUT_MS;
-    const runs: RunRecord[] = [];
-    let costSoFar = 0;
-
+    const ctx: RunCtx = { costUsd: 0 };
     try {
       await this.publish(aiJobId, {
         status: 'RUNNING',
@@ -77,201 +89,357 @@ export class LessonGenerateProcessor {
         label: 'Đang chuẩn bị dữ liệu',
       });
       await this.assertNotCancelled(aiJobId);
-
-      const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId } });
-      const chunks = await prisma.documentChunk.findMany({
-        where: {
-          document: {
-            courseId,
-            status: 'EXTRACTED',
-            ...(params.documentIds.length ? { id: { in: params.documentIds } } : {}),
-          },
-        },
-        orderBy: [{ documentId: 'asc' }, { index: 'asc' }],
-      });
-      if (chunks.length === 0) {
-        throw new JobError(
-          'NO_EXTRACTED_CONTENT',
-          'Chưa có tài liệu nào trích xuất xong trong khóa học này để sinh bài học.',
-        );
-      }
-
-      const chunkContentById = new Map(chunks.map((c) => [c.id, c.content]));
-      const availableChunkIds = chunks.map((c) => c.id);
-      const language = params.language ?? (course.language as 'vi' | 'en');
-
-      // ── Giai đoạn A: Outline (1 lần gọi, retry tối đa 2 lần lỗi schema) — HANDBOOK §8.3 ──
-      await this.publish(aiJobId, { status: 'RUNNING', progress: 15, label: 'Đang lập outline' });
-      const outline = await this.generateOutline(
-        aiJobId,
-        {
-          language,
-          chunks: chunks.map((c) => ({
-            id: c.id,
-            headingPath: c.headingPath ?? '',
-            preview: c.content.slice(0, OUTLINE_PREVIEW_CHARS),
-          })),
-        },
-        runs,
-        (cost) => (costSoFar += cost),
-        deadline,
-      );
-      await this.assertNotCancelled(aiJobId);
-
-      // ── Giai đoạn B: Lesson + Exercise (song song tối đa AI_MAX_CONCURRENT_CALLS) ──
-      const existingLessonTitles = (
-        await prisma.lesson.findMany({
-          where: { courseId, deletedAt: null },
-          select: { title: true },
-        })
-      ).map((l) => l.title.trim().toLowerCase());
-
-      // Kết quả ghi theo CHỈ SỐ của node trong outline, không `push` theo thứ tự hoàn thành.
-      // Các lượt gọi chạy song song nên thứ tự về đích là ngẫu nhiên; `push` làm `orderIndex`
-      // của bài học phụ thuộc bài nào LLM trả lời nhanh hơn, tức trình tự sư phạm của outline
-      // bị xáo mỗi lần chạy.
-      type NodeResult =
-        | { ok: true; lesson: LessonOutputT; confidence: 'HIGH' | 'LOW' }
-        | { ok: false; node: OutlineOutputT['nodes'][number]; errors: string[] };
-      const slots: Array<NodeResult | undefined> = new Array(outline.nodes.length);
-      const titlesSoFar = [...existingLessonTitles];
-
-      let completed = 0;
-      let cancelled = false;
-      await mapLimit(outline.nodes, env.AI_MAX_CONCURRENT_CALLS, async (node, nodeIndex) => {
-        if (cancelled) return;
-        if (await this.isCancelled(aiJobId)) {
-          cancelled = true;
-          return;
-        }
-        if (Date.now() > deadline) {
-          slots[nodeIndex] = { ok: false, node, errors: ['Hết thời gian job (timeout).'] };
-          return;
-        }
-        if (costSoFar >= env.AI_JOB_MAX_COST_USD) {
-          slots[nodeIndex] = {
-            ok: false,
-            node,
-            errors: ['Vượt trần chi phí job (AI_JOB_MAX_COST_USD).'],
-          };
-          return;
-        }
-        const nodeChunks = node.chunkIds
-          .filter((id) => chunkContentById.has(id))
-          .map((id) => ({ id, content: chunkContentById.get(id) as string }));
-        const outcome = await this.generateLesson(
-          aiJobId,
-          {
-            language,
-            courseTitle: course.title,
-            nodeTitle: node.title,
-            nodeDescription: node.description,
-            chunks: nodeChunks,
-            difficulty: params.difficulty,
-          },
-          { availableChunkIds, chunkContentById, existingLessonTitles: titlesSoFar },
-          runs,
-          (cost) => (costSoFar += cost),
-        );
-        if (outcome.ok) {
-          titlesSoFar.push(outcome.lesson.title.trim().toLowerCase());
-          slots[nodeIndex] = { ok: true, lesson: outcome.lesson, confidence: outcome.confidence };
-        } else {
-          slots[nodeIndex] = { ok: false, node, errors: outcome.errors };
-        }
-        completed += 1;
-        await this.publish(aiJobId, {
-          status: 'RUNNING',
-          progress: 20 + Math.round((completed / outline.nodes.length) * 70),
-          label: `Đã sinh ${completed}/${outline.nodes.length} bài học`,
-        });
-      });
-
-      if (cancelled) {
-        throw new JobCancelledError();
-      }
-
-      const results = slots.filter((r): r is NodeResult => r !== undefined);
-      const succeeded = results.filter(
-        (r): r is { ok: true; lesson: LessonOutputT; confidence: 'HIGH' | 'LOW' } => r.ok,
-      );
-      const failed = results.filter(
-        (r): r is { ok: false; node: OutlineOutputT['nodes'][number]; errors: string[] } => !r.ok,
-      );
-
-      if (succeeded.length === 0) {
-        throw new JobError('ALL_LESSONS_FAILED', 'Không sinh được bài học nào hợp lệ.', {
-          failures: failed.map((f) => ({ node: f.node.title, errors: f.errors })),
-        });
-      }
-
-      // ── Ghi DB trong một transaction — HANDBOOK §8.3/§8.4 ──
-      //
-      // Trước đây khối này `create()` từng dòng một trong bốn vòng lặp lồng nhau. Một lượt
-      // sinh 10 bài học × 2 bài tập × 5 câu hỏi × 4 phương án = 10 + 20 + 100 + 400 ≈ **530
-      // round-trip tuần tự** giữ khoá và một kết nối trong suốt thời gian đó. Transaction
-      // tương tác của Prisma mặc định hết hạn sau 5 giây, nên lượt sinh lớn sẽ P2028 và mất
-      // sạch kết quả — sau khi đã trả tiền cho toàn bộ lời gọi LLM.
-      //
-      // Nay: dựng toàn bộ dòng trong bộ nhớ trước (id sinh sẵn nên biết khoá ngoại mà không
-      // cần INSERT … RETURNING), rồi 4 lệnh `createMany` theo đúng thứ tự phụ thuộc.
-      const rows = buildLessonRows(succeeded, {
-        courseId,
-        aiJobId,
-        startIndex: await nextOrderIndex(courseId),
-      });
-
-      const lessonIds = rows.lessons.map((l) => l.id);
-
-      const partialFailures =
-        failed.length > 0
-          ? failed.map((f) => ({ node: f.node.title, errors: f.errors }))
-          : undefined;
-
-      const committed = await commitGeneration(
-        aiJobId,
-        rows,
-        partialFailures
-          ? {
-              code: 'PARTIAL_FAILURES',
-              message: 'Some lessons could not be generated.',
-              detail: { partialFailures },
-            }
-          : undefined,
-      );
-      if (!committed) throw new JobCancelledError();
-      await this.publish(aiJobId, {
-        status: 'SUCCEEDED',
-        progress: 100,
-        label: 'Hoàn tất',
-        lessonIds,
-        lessonCount: lessonIds.length,
-      });
-      this.logger.log(
-        `AIJob ${aiJobId} SUCCEEDED — ${lessonIds.length} lesson, ${failed.length} lỗi.`,
-      );
+      if (data.unitId) await this.runUnit(data, data.unitId, ctx, deadline);
+      else await this.runCourse(data, ctx, deadline);
     } catch (err) {
+      // Chương đang sinh dở trả về FAILED để sinh lại được (POST /units/:id/generate).
+      if (ctx.unitId)
+        await prisma.unit.updateMany({
+          where: { id: ctx.unitId, status: 'GENERATING' },
+          data: { status: 'FAILED' },
+        });
       await this.fail(aiJobId, err);
     }
   }
 
+  /** Pha 1: outline theo chương → lưu chương/khái niệm → sinh chương đầu → xếp hàng 2 chương nền. */
+  private async runCourse(data: LessonGenerateJobData, ctx: RunCtx, deadline: number) {
+    const { aiJobId, courseId, params } = data;
+    const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId } });
+    const chunks = await prisma.documentChunk.findMany({
+      where: {
+        document: {
+          courseId,
+          status: 'EXTRACTED',
+          ...(params.documentIds.length ? { id: { in: params.documentIds } } : {}),
+        },
+      },
+      orderBy: [{ documentId: 'asc' }, { index: 'asc' }],
+    });
+    if (chunks.length === 0) {
+      throw new JobError(
+        'NO_EXTRACTED_CONTENT',
+        'Chưa có tài liệu nào trích xuất xong trong khóa học này để sinh bài học.',
+      );
+    }
+    const language = params.language ?? (course.language as 'vi' | 'en');
+
+    // ── Pha 1: outline theo chương; tài liệu dài chia batch theo heading cấp 1 ──
+    await this.publish(aiJobId, { status: 'RUNNING', progress: 10, label: 'Đang lập dàn ý' });
+    const previews = chunks.map((c) => ({
+      id: c.id,
+      headingPath: c.headingPath ?? '',
+      preview: c.content.slice(0, OUTLINE_PREVIEW_CHARS),
+    }));
+    const batches = batchOutlineChunks(previews, OUTLINE_BATCH_CHARS);
+    const maxUnits = Math.max(1, Math.floor(MAX_UNITS / batches.length));
+    const units: UnitOutputT[] = [];
+    let courseTitle = course.title;
+    for (const batch of batches) {
+      const o = await this.generateOutline(
+        aiJobId,
+        { language, chunks: batch, maxUnits },
+        ctx,
+        deadline,
+      );
+      if (units.length === 0) courseTitle = o.courseTitle;
+      units.push(...o.units);
+      await this.assertNotCancelled(aiJobId);
+    }
+    const outline: UnitOutlineOutputT = {
+      courseTitle,
+      language,
+      units: units.slice(0, MAX_UNITS),
+    };
+
+    // Chương nối tiếp chương đã có (sinh lại khoá học không đè chương cũ).
+    const { _max } = await prisma.unit.aggregate({
+      where: { courseId },
+      _max: { orderIndex: true },
+    });
+    const planned = unitRowsFromOutline(courseId, outline, (_max.orderIndex ?? -1) + 1);
+    const first = planned.units[0]!;
+    first.status = 'GENERATING';
+    await prisma.$transaction([
+      prisma.unit.createMany({ data: planned.units }),
+      prisma.concept.createMany({ data: planned.concepts, skipDuplicates: true }),
+    ]);
+    ctx.unitId = first.id;
+
+    // ── Pha 2 cho chương đầu, ngay trong job này: người dùng học được sớm nhất ──
+    await this.generateAndCommit(
+      aiJobId,
+      {
+        courseId,
+        courseTitle: course.title,
+        language,
+        difficulty: params.difficulty,
+        nodes: outline.units[0]!.nodes,
+        chunks,
+        label: 'Chương 1',
+      },
+      ctx,
+      deadline,
+    );
+
+    const next = planned.units.slice(1, 1 + BACKGROUND_UNITS).map((u) => u.id as string);
+    try {
+      await this.enqueueUnits(data, next);
+    } catch (err) {
+      // Khoá học đã có chương 1; chương nền lỗi xếp hàng vẫn PENDING, sinh theo yêu cầu được.
+      this.logger.warn(`AIJob ${aiJobId}: không xếp hàng được chương nền: ${String(err)}`);
+    }
+  }
+
+  /** Pha 2 cho một chương: sinh bài theo `Unit.plan`. Chương không còn PENDING/FAILED thì bỏ qua. */
+  private async runUnit(
+    data: LessonGenerateJobData,
+    unitId: string,
+    ctx: RunCtx,
+    deadline: number,
+  ) {
+    const { aiJobId, courseId, params } = data;
+    const claimed = await prisma.unit.updateMany({
+      where: { id: unitId, courseId, status: { in: ['PENDING', 'FAILED'] } },
+      data: { status: 'GENERATING' },
+    });
+    if (claimed.count === 0) {
+      await prisma.aIJob.updateMany({
+        where: { id: aiJobId, status: 'RUNNING' },
+        data: {
+          status: 'SUCCEEDED',
+          progress: 100,
+          progressLabel: 'Hoàn tất',
+          finishedAt: new Date(),
+        },
+      });
+      await this.redis.publishJobEvent(aiJobId, {
+        status: 'SUCCEEDED',
+        progress: 100,
+        label: 'Hoàn tất',
+      });
+      this.logger.log(`AIJob ${aiJobId}: chương ${unitId} không còn chờ sinh — bỏ qua.`);
+      return;
+    }
+    ctx.unitId = unitId;
+    const unit = await prisma.unit.findUniqueOrThrow({ where: { id: unitId } });
+    const plan = z.array(OutlineNodeOutput).min(1).safeParse(unit.plan);
+    if (!plan.success) throw new JobError('UNIT_PLAN_MISSING', 'Chương không có kế hoạch bài học.');
+    const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId } });
+    const chunks = await prisma.documentChunk.findMany({
+      where: { id: { in: unit.sourceChunkIds } },
+      orderBy: [{ documentId: 'asc' }, { index: 'asc' }],
+    });
+    if (chunks.length === 0) {
+      throw new JobError('NO_EXTRACTED_CONTENT', 'Tài liệu gốc của chương không còn.');
+    }
+    await this.generateAndCommit(
+      aiJobId,
+      {
+        courseId,
+        courseTitle: course.title,
+        language: params.language ?? (course.language as 'vi' | 'en'),
+        difficulty: params.difficulty,
+        nodes: plan.data,
+        chunks,
+        label: `Chương ${unit.orderIndex + 1}`,
+      },
+      ctx,
+      deadline,
+    );
+  }
+
+  /** Tạo AIJob GENERATE_UNIT cho các chương nền rồi đẩy vào cùng hàng đợi. Không trừ hạn mức. */
+  private async enqueueUnits(data: LessonGenerateJobData, unitIds: string[]) {
+    for (const unitId of unitIds) {
+      const id = newId();
+      await prisma.aIJob.create({
+        data: {
+          id,
+          courseId: data.courseId,
+          requestedById: data.userId,
+          type: 'GENERATE_UNIT',
+          unitId,
+          idempotencyKey: `unit-bg-${unitId}`,
+          inputParams: { ...data.params, unitId, background: true },
+        },
+      });
+      unitQueue ??= new Queue('lesson-generate', { connection: { url: env.REDIS_URL } });
+      await unitQueue.add(
+        'GENERATE_UNIT',
+        { ...data, aiJobId: id, unitId },
+        { jobId: `gen-${id}`, attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
+      );
+    }
+  }
+
+  /** Sinh bài cho các node của một chương (song song có giới hạn) rồi commit cùng trạng thái job. */
+  private async generateAndCommit(
+    aiJobId: string,
+    input: {
+      courseId: string;
+      courseTitle: string;
+      language: 'vi' | 'en';
+      difficulty: 'EASY' | 'MEDIUM' | 'HARD';
+      nodes: OutlineNodeOutputT[];
+      chunks: Array<{ id: string; content: string }>;
+      label: string;
+    },
+    ctx: RunCtx,
+    deadline: number,
+  ) {
+    const { courseId, nodes } = input;
+    const chunkContentById = new Map(input.chunks.map((c) => [c.id, c.content]));
+    const availableChunkIds = input.chunks.map((c) => c.id);
+    const existingLessonTitles = (
+      await prisma.lesson.findMany({
+        where: { courseId, deletedAt: null },
+        select: { title: true },
+      })
+    ).map((l) => l.title.trim().toLowerCase());
+
+    // Kết quả ghi theo CHỈ SỐ của node trong outline, không `push` theo thứ tự hoàn thành.
+    // Các lượt gọi chạy song song nên thứ tự về đích là ngẫu nhiên; `push` làm `orderIndex`
+    // của bài học phụ thuộc bài nào LLM trả lời nhanh hơn, tức trình tự sư phạm của outline
+    // bị xáo mỗi lần chạy.
+    type NodeResult =
+      | { ok: true; lesson: LessonOutputT; confidence: 'HIGH' | 'LOW' }
+      | { ok: false; node: OutlineNodeOutputT; errors: string[] };
+    const slots: Array<NodeResult | undefined> = new Array(nodes.length);
+    const titlesSoFar = [...existingLessonTitles];
+
+    let completed = 0;
+    let cancelled = false;
+    await mapLimit(nodes, env.AI_MAX_CONCURRENT_CALLS, async (node, nodeIndex) => {
+      if (cancelled) return;
+      if (await this.isCancelled(aiJobId)) {
+        cancelled = true;
+        return;
+      }
+      if (Date.now() > deadline) {
+        slots[nodeIndex] = { ok: false, node, errors: ['Hết thời gian job (timeout).'] };
+        return;
+      }
+      if (ctx.costUsd >= env.AI_JOB_MAX_COST_USD) {
+        slots[nodeIndex] = {
+          ok: false,
+          node,
+          errors: ['Vượt trần chi phí job (AI_JOB_MAX_COST_USD).'],
+        };
+        return;
+      }
+      const nodeChunks = node.chunkIds
+        .filter((id) => chunkContentById.has(id))
+        .map((id) => ({ id, content: chunkContentById.get(id) as string }));
+      const outcome = await this.generateLesson(
+        aiJobId,
+        {
+          language: input.language,
+          courseTitle: input.courseTitle,
+          nodeTitle: node.title,
+          nodeDescription: node.description,
+          chunks: nodeChunks,
+          difficulty: input.difficulty,
+        },
+        { availableChunkIds, chunkContentById, existingLessonTitles: titlesSoFar },
+        (cost) => (ctx.costUsd += cost),
+      );
+      if (outcome.ok) {
+        titlesSoFar.push(outcome.lesson.title.trim().toLowerCase());
+        slots[nodeIndex] = { ok: true, lesson: outcome.lesson, confidence: outcome.confidence };
+      } else {
+        slots[nodeIndex] = { ok: false, node, errors: outcome.errors };
+      }
+      completed += 1;
+      await this.publish(aiJobId, {
+        status: 'RUNNING',
+        progress: 20 + Math.round((completed / nodes.length) * 70),
+        label: `${input.label}: đã sinh ${completed}/${nodes.length} bài`,
+      });
+    });
+
+    if (cancelled) {
+      throw new JobCancelledError();
+    }
+
+    const results = slots.filter((r): r is NodeResult => r !== undefined);
+    const succeeded = results.filter(
+      (r): r is { ok: true; lesson: LessonOutputT; confidence: 'HIGH' | 'LOW' } => r.ok,
+    );
+    const failed = results.filter(
+      (r): r is { ok: false; node: OutlineNodeOutputT; errors: string[] } => !r.ok,
+    );
+
+    if (succeeded.length === 0) {
+      throw new JobError('ALL_LESSONS_FAILED', 'Không sinh được bài học nào hợp lệ.', {
+        failures: failed.map((f) => ({ node: f.node.title, errors: f.errors })),
+      });
+    }
+
+    // ── Ghi DB trong một transaction — HANDBOOK §8.3/§8.4 ──
+    //
+    // Trước đây khối này `create()` từng dòng một trong bốn vòng lặp lồng nhau. Một lượt
+    // sinh 10 bài học × 2 bài tập × 5 câu hỏi × 4 phương án = 10 + 20 + 100 + 400 ≈ **530
+    // round-trip tuần tự** giữ khoá và một kết nối trong suốt thời gian đó. Transaction
+    // tương tác của Prisma mặc định hết hạn sau 5 giây, nên lượt sinh lớn sẽ P2028 và mất
+    // sạch kết quả — sau khi đã trả tiền cho toàn bộ lời gọi LLM.
+    //
+    // Nay: dựng toàn bộ dòng trong bộ nhớ trước (id sinh sẵn nên biết khoá ngoại mà không
+    // cần INSERT … RETURNING), rồi 4 lệnh `createMany` theo đúng thứ tự phụ thuộc.
+    const rows = buildLessonRows(succeeded, {
+      courseId,
+      aiJobId,
+      startIndex: await nextOrderIndex(courseId),
+    });
+
+    const lessonIds = rows.lessons.map((l) => l.id);
+
+    const partialFailures =
+      failed.length > 0 ? failed.map((f) => ({ node: f.node.title, errors: f.errors })) : undefined;
+
+    const committed = await commitGeneration(
+      aiJobId,
+      rows,
+      ctx.unitId!,
+      partialFailures
+        ? {
+            code: 'PARTIAL_FAILURES',
+            message: 'Some lessons could not be generated.',
+            detail: { partialFailures },
+          }
+        : undefined,
+    );
+    if (!committed) throw new JobCancelledError();
+    await this.publish(aiJobId, {
+      status: 'SUCCEEDED',
+      progress: 100,
+      label: 'Hoàn tất',
+      lessonIds,
+      lessonCount: lessonIds.length,
+    });
+    this.logger.log(
+      `AIJob ${aiJobId} SUCCEEDED — ${input.label}: ${lessonIds.length} lesson, ${failed.length} lỗi.`,
+    );
+  }
+
   private async generateOutline(
     aiJobId: string,
-    ctx: {
+    input: {
       language: 'vi' | 'en';
       chunks: Array<{ id: string; headingPath: string; preview: string }>;
+      maxUnits: number;
     },
-    runs: RunRecord[],
-    addCost: (n: number) => void,
+    ctx: RunCtx,
     deadline: number,
-  ): Promise<OutlineOutputT> {
+  ): Promise<UnitOutlineOutputT> {
+    const available = new Set(input.chunks.map((c) => c.id));
     let previousError: string | undefined;
     for (let attempt = 1; attempt <= 3; attempt++) {
       if (Date.now() > deadline) throw new JobError('AI_GENERATION_TIMEOUT', 'Hết thời gian job.');
-      const prompt = outlinePrompt({ ...ctx, previousError });
+      const prompt = outlinePrompt({ ...input, previousError });
       const res = await this.callLlm(prompt);
       const cost = estimateCostUsd(res.model, res.inputTokens, res.outputTokens);
-      addCost(cost);
+      ctx.costUsd += cost;
       await this.recordRun(
         aiJobId,
         'outline',
@@ -290,13 +458,23 @@ export class LessonGenerateProcessor {
         if (attempt >= 3) throw new JobError('OUTLINE_SCHEMA_INVALID', previousError);
         continue;
       }
-      const parsed = OutlineOutput.safeParse(raw);
+      const parsed = UnitOutlineOutput.safeParse(raw);
       if (parsed.success) {
-        // Outline hợp lệ về schema nhưng bỏ sót nhiều mục thì lập lại một lần nữa, kèm danh sách
-        // mục bị sót. Hết lượt thì vẫn nhận: một khoá học thiếu vài mục tốt hơn job thất bại.
-        const coverage = outlineCoverage(parsed.data, ctx.chunks);
-        if (coverage.ratio <= OUTLINE_MAX_UNCOVERED_RATIO || attempt >= 3) return parsed.data;
-        previousError = coverageFeedback(coverage);
+        // Hợp lệ về schema nhưng sai chunk/trích dẫn hoặc bỏ sót nhiều mục thì lập lại, kèm lỗi.
+        // Hết lượt thì vẫn nhận: một khoá học thiếu vài mục tốt hơn job thất bại; chunk lạ bị
+        // lọc khi sinh bài.
+        if (attempt >= 3) return parsed.data;
+        const errors = unitOutlineErrors(parsed.data, available);
+        const coverage = outlineCoverage(
+          { nodes: parsed.data.units.flatMap((u) => u.nodes) },
+          input.chunks,
+        );
+        if (errors.length === 0 && coverage.ratio <= OUTLINE_MAX_UNCOVERED_RATIO)
+          return parsed.data;
+        previousError = [
+          ...errors.slice(0, 10),
+          ...(coverage.ratio > OUTLINE_MAX_UNCOVERED_RATIO ? [coverageFeedback(coverage)] : []),
+        ].join('; ');
         this.logger.warn(`AIJob ${aiJobId} outline lần ${attempt}: ${previousError}`);
         continue;
       }
@@ -326,7 +504,6 @@ export class LessonGenerateProcessor {
       chunkContentById: Map<string, string>;
       existingLessonTitles: string[];
     },
-    runs: RunRecord[],
     addCost: (n: number) => void,
   ): Promise<
     | { ok: true; lesson: LessonOutputT; confidence: 'HIGH' | 'LOW' }

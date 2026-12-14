@@ -31,6 +31,9 @@ async function fixture(status: 'RUNNING' | 'CANCELLED') {
       status,
     },
   });
+  const unit = await prisma.unit.create({
+    data: { courseId: course.id, orderIndex: 0, title: 'Chương 1', status: 'GENERATING' },
+  });
   const rows = {
     lessons: [
       {
@@ -49,7 +52,7 @@ async function fixture(status: 'RUNNING' | 'CANCELLED') {
     questions: [],
     options: [],
   };
-  return { job, rows };
+  return { job, rows, unit };
 }
 afterEach(async () => {
   for (const id of users.splice(0)) {
@@ -59,18 +62,18 @@ afterEach(async () => {
 });
 describe('atomic generation persistence on real PostgreSQL', () => {
   it('cannot persist a result after cancellation', async () => {
-    const { job, rows } = await fixture('CANCELLED');
-    expect(await commitGeneration(job.id, rows)).toBe(false);
+    const { job, rows, unit } = await fixture('CANCELLED');
+    expect(await commitGeneration(job.id, rows, unit.id)).toBe(false);
     expect(await prisma.lesson.count({ where: { aiJobId: job.id } })).toBe(0);
     expect((await prisma.aIJob.findUniqueOrThrow({ where: { id: job.id } })).status).toBe(
       'CANCELLED',
     );
   });
   it('concurrent replay commits exactly one batch and one terminal state', async () => {
-    const { job, rows } = await fixture('RUNNING');
+    const { job, rows, unit } = await fixture('RUNNING');
     const outcomes = await Promise.all([
-      commitGeneration(job.id, rows),
-      commitGeneration(job.id, rows),
+      commitGeneration(job.id, rows, unit.id),
+      commitGeneration(job.id, rows, unit.id),
     ]);
     expect(outcomes.sort()).toEqual([false, true]);
     expect(await prisma.lesson.count({ where: { aiJobId: job.id } })).toBe(1);
@@ -78,54 +81,27 @@ describe('atomic generation persistence on real PostgreSQL', () => {
       'SUCCEEDED',
     );
   });
-  it('gắn mọi bài vào đúng một chương mặc định, kể cả job thứ hai cùng khoá', async () => {
-    const { job, rows } = await fixture('RUNNING');
-    expect(await commitGeneration(job.id, rows)).toBe(true);
-    const courseId = rows.lessons[0]!.courseId;
-    const job2 = await prisma.aIJob.create({
-      data: {
-        courseId,
-        requestedById: job.requestedById,
-        type: 'GENERATE_LESSONS',
-        idempotencyKey: newId(),
-        inputParams: {},
-        status: 'RUNNING',
-      },
-    });
-    const lesson2 = { ...rows.lessons[0]!, id: newId(), aiJobId: job2.id, orderIndex: 1 };
-    expect(await commitGeneration(job2.id, { ...rows, lessons: [lesson2] })).toBe(true);
-    const units = await prisma.unit.findMany({ where: { courseId } });
-    expect(units).toHaveLength(1);
-    expect(units[0]).toMatchObject({ orderIndex: 0, status: 'READY', title: 'Chương 1' });
+  it('gắn bài vào chương, orderInUnit theo thứ tự batch, chương READY', async () => {
+    const { job, rows, unit } = await fixture('RUNNING');
+    const second = { ...rows.lessons[0]!, id: newId(), orderIndex: 7 };
+    expect(
+      await commitGeneration(job.id, { ...rows, lessons: [...rows.lessons, second] }, unit.id),
+    ).toBe(true);
     const lessons = await prisma.lesson.findMany({
-      where: { courseId },
-      orderBy: { orderIndex: 'asc' },
+      where: { unitId: unit.id },
+      orderBy: { orderInUnit: 'asc' },
     });
-    expect(lessons.map((l) => [l.unitId, l.orderInUnit])).toEqual([
-      [units[0]!.id, 0],
-      [units[0]!.id, 1],
+    expect(lessons.map((l) => [l.id, l.orderInUnit])).toEqual([
+      [rows.lessons[0]!.id, 0],
+      [second.id, 1],
     ]);
+    expect((await prisma.unit.findUniqueOrThrow({ where: { id: unit.id } })).status).toBe('READY');
   });
-  it('hai job cùng khoá commit song song vẫn chỉ tạo một chương', async () => {
-    const { job, rows } = await fixture('RUNNING');
-    const courseId = rows.lessons[0]!.courseId;
-    const job2 = await prisma.aIJob.create({
-      data: {
-        courseId,
-        requestedById: job.requestedById,
-        type: 'GENERATE_LESSONS',
-        idempotencyKey: newId(),
-        inputParams: {},
-        status: 'RUNNING',
-      },
-    });
-    const lesson2 = { ...rows.lessons[0]!, id: newId(), aiJobId: job2.id, orderIndex: 1 };
-    const outcomes = await Promise.all([
-      commitGeneration(job.id, rows),
-      commitGeneration(job2.id, { ...rows, lessons: [lesson2] }),
-    ]);
-    expect(outcomes).toEqual([true, true]);
-    expect(await prisma.unit.count({ where: { courseId } })).toBe(1);
-    expect(await prisma.lesson.count({ where: { courseId, unitId: null } })).toBe(0);
+  it('job đã huỷ thì chương không đổi trạng thái', async () => {
+    const { job, rows, unit } = await fixture('CANCELLED');
+    expect(await commitGeneration(job.id, rows, unit.id)).toBe(false);
+    expect((await prisma.unit.findUniqueOrThrow({ where: { id: unit.id } })).status).toBe(
+      'GENERATING',
+    );
   });
 });

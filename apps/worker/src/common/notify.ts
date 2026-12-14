@@ -34,9 +34,11 @@ export async function notifyAiJobFinished(
   try {
     const job = await prisma.aIJob.findUnique({
       where: { id: aiJobId },
-      select: { requestedById: true, courseId: true, type: true },
+      select: { requestedById: true, courseId: true, type: true, inputParams: true },
     });
     if (!job) return;
+    // Chương sinh nền sau chương đầu: người dùng đã được báo khi khoá học xong, không báo thêm.
+    if ((job.inputParams as { background?: boolean } | null)?.background) return;
     const kind = job.type === 'GENERATE_FLASHCARDS' ? 'FLASHCARDS' : 'COURSE';
     // Thẻ nháp chưa thuộc bộ thẻ nào: deckId để trống, app mở màn duyệt thẻ nháp.
     const payload: AiJobFinishedPayload = { kind, status, courseId: job.courseId, deckId: null };
