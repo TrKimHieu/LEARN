@@ -4,7 +4,11 @@ import { PrismaService, type Db } from '../../../../infra/services';
 import { env } from '../../../../environment';
 
 export type AIJobTypeName =
-  'EXTRACT_DOCUMENT' | 'GENERATE_LESSONS' | 'REGENERATE_LESSON' | 'GENERATE_FLASHCARDS';
+  | 'EXTRACT_DOCUMENT'
+  | 'GENERATE_LESSONS'
+  | 'REGENERATE_LESSON'
+  | 'GENERATE_FLASHCARDS'
+  | 'GENERATE_UNIT';
 
 @Injectable()
 export class AIJobRepository {

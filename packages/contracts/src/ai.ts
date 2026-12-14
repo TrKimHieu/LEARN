@@ -7,6 +7,7 @@ export const aiJobTypeSchema = z.enum([
   'EXTRACT_DOCUMENT',
   'GENERATE_LESSONS',
   'REGENERATE_LESSON',
+  'GENERATE_UNIT',
 ]);
 
 export const aiJobSummarySchema = z.object({

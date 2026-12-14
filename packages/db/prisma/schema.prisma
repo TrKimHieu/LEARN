@@ -202,9 +202,12 @@ model AIJob {
   queuedAt       DateTime    @default(now())
   startedAt      DateTime?
   finishedAt     DateTime?
+  /// Chương mà job GENERATE_UNIT sinh (G2).
+  unitId         String?
 
   course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   document  Document?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  unit      Unit?            @relation(fields: [unitId], references: [id], onDelete: SetNull)
   requester User             @relation(fields: [requestedById], references: [id])
   runs      GenerationRun[]
   drafts    FlashcardDraft[]
@@ -218,6 +221,7 @@ enum AIJobType {
   EXTRACT_DOCUMENT
   GENERATE_LESSONS
   REGENERATE_LESSON
+  GENERATE_UNIT
 }
 
 enum AIJobStatus {
@@ -293,12 +297,15 @@ model Unit {
   guidebookMd    String?    @db.Text
   status         UnitStatus @default(PENDING)
   sourceChunkIds String[]
+  /// Kế hoạch bài của chương: mảng node outline { title, description, chunkIds } (G2).
+  plan           Json?
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
   course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
   lessons  Lesson[]
   concepts Concept[]
+  aiJobs   AIJob[]
 
   @@unique([courseId, orderIndex])
   @@index([courseId])
@@ -610,6 +617,7 @@ enum UsageMetric {
   PAGES_PROCESSED
   AI_JOBS_RUN
   LLM_TOKENS
+  UNITS_GENERATED
 }
 
 // ─── Vận hành ───────────────────────────────────────────────────────
