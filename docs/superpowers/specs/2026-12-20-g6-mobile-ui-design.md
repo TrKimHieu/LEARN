@@ -38,20 +38,25 @@ Người dùng chọn B. Về hình ảnh, người dùng xem 3 hướng (sáng 
 
 **Giữ nguyên từ website:**
 
-- Bảng màu `light` và `dark` trong `apps/mobile/src/theme/tokens.ts`: nền giấy `#faf8f5`, xanh `primary #2f66e8` có gờ `primaryEdge`, `amber`, `ok`, `bad`, bìa khoá pastel `cover[]`.
+- Bảng màu `light` và `dark` trong `apps/mobile/src/theme/tokens.ts`: nền giấy `#faf8f5`, xanh `primary #2f66e8` có gờ `primaryEdge`, `brandSoft`, mực `fg`/`accent`, và các màu trung tính (`panel`, `line`, `track`).
+- **Ít màu như web, không đa màu kiểu Duolingo** (yêu cầu của người dùng). Chỉ dùng xanh `primary` (và các sắc độ `brandSoft`, `primaryEdge`) cùng màu trung tính.
+  - `ok` / `bad` chỉ dùng để báo đúng/sai sau khi kiểm tra.
+  - `amber`, `cover[]` nhiều màu và gradient không dùng trên màn mới.
+  - Bìa khoá dùng `brandSoft` hoặc màu trung tính.
 - Font Inter cho chữ thường, Plus Jakarta Sans cho tiêu đề.
 - Nút và thẻ "nổi" có gờ đáy, giống `--edge` trên web.
 
 **Bổ sung:**
 
 - **Nút bài trên lộ trình:** hình tròn khoảng 62pt, có gờ đáy.
-  - Vàng (`amber`) là đã thuộc (`strength ≥ 0,8`).
-  - Vàng nhạt (`amberSoft`) là mờ (`0,5–0,8`).
-  - Nền `badSoft` với viền `badLine` nét đứt là nứt (`< 0,5`).
-  - Màu `primary` có vòng sáng là bài kế tiếp.
-  - Màu `track` là chưa học (`strength` null).
-- **Thẻ chương:** màu `primary` có gờ đáy, kèm nút 📖 mở bí kíp (`guidebookMd`). Chương chưa có bài hiện thẻ trung tính, ghi "Đang tạo bài…" hoặc "Tạo chương này".
-- **Chip trạng thái** ở đầu màn: 🔥 chuỗi ngày học, 🧊 freeze.
+  - Trạng thái được phân biệt bằng **độ đậm của màu xanh cộng ký hiệu**, không thêm màu.
+  - Đã thuộc (`strength ≥ 0,8`): `primary` đặc, ký hiệu ★.
+  - Mờ (`0,5–0,8`): nền `brandSoft`, viền `primary`, ký hiệu ★.
+  - Nứt (`< 0,5`): nền `panel`, viền `lineStrong` nét đứt, ký hiệu ⚡ màu `fg`.
+  - Bài kế tiếp: `primary` đặc có vòng `brandSoft` quanh, ký hiệu ▶.
+  - Chưa học (`strength` null): nền `track`, số thứ tự bài.
+- **Thẻ chương:** màu `primary` có gờ đáy (chương đã `mastered` thì thêm ★ cạnh tiêu đề), kèm nút 📖 mở bí kíp (`guidebookMd`). Chương chưa có bài hiện thẻ trung tính, ghi "Đang tạo bài…" hoặc "Tạo chương này".
+- **Chip trạng thái** ở đầu màn: chuỗi ngày học và freeze. Chip dùng nền `panel`, icon đơn sắc, không dùng emoji màu.
 - Mọi màn phải dùng token, không viết mã màu cứng. Sáng và tối đều phải kiểm.
 
 ## Mascot (nới luật cũ)
