@@ -11,6 +11,10 @@ import { ProhibitIcon } from 'phosphor-react-native/src/icons/Prohibit';
 import { SpeakerHighIcon } from 'phosphor-react-native/src/icons/SpeakerHigh';
 import { MicrophoneIcon } from 'phosphor-react-native/src/icons/Microphone';
 import { StopIcon } from 'phosphor-react-native/src/icons/Stop';
+import { SnowflakeIcon } from 'phosphor-react-native/src/icons/Snowflake';
+import { LightningIcon } from 'phosphor-react-native/src/icons/Lightning';
+import { BookOpenIcon } from 'phosphor-react-native/src/icons/BookOpen';
+import { PlayIcon } from 'phosphor-react-native/src/icons/Play';
 import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
 import { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
@@ -93,6 +97,10 @@ const ICONS = {
   speaker: SpeakerHighIcon,
   mic: MicrophoneIcon,
   stop: StopIcon,
+  snowflake: SnowflakeIcon,
+  bolt: LightningIcon,
+  book: BookOpenIcon,
+  play: PlayIcon,
 } as const;
 
 export type IconName = keyof typeof ICONS;
