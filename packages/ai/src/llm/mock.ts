@@ -215,7 +215,7 @@ export class MockLlmProvider implements LlmProvider {
  */
 function mockExtraExercise(body: string, sourceChunkId: string) {
   const words = body
-    .replace(/[#*\[\]]/g, ' ')
+    .replace(/[#*[\]]/g, ' ')
     .split(/\s+/)
     .filter(Boolean);
   const group = (i: number) => words.slice(i * 5, i * 5 + 5).join(' ') || 'nội dung tài liệu';
