@@ -30,13 +30,19 @@ export async function commitGeneration(
       if (claimed.count === 0) return false;
       const courseId = rows.lessons[0]?.courseId;
       // shortcut: G1 gom mọi bài vào chương 0; G2 thay bằng GENERATE_UNIT theo chương.
-      const unit = courseId
-        ? await tx.unit.upsert({
-            where: { courseId_orderIndex: { courseId, orderIndex: 0 } },
-            create: { courseId, orderIndex: 0, title: 'Chương 1', status: 'READY' },
-            update: {},
-          })
-        : null;
+      // createMany+skipDuplicates là INSERT … ON CONFLICT DO NOTHING: hai job cùng khoá chạy song song không đụng unique.
+      let unit: { id: string } | null = null;
+      if (courseId) {
+        const key = { courseId, orderIndex: 0 };
+        await tx.unit.createMany({
+          data: [{ ...key, title: 'Chương 1', status: 'READY' }],
+          skipDuplicates: true,
+        });
+        unit = await tx.unit.findUniqueOrThrow({
+          where: { courseId_orderIndex: key },
+          select: { id: true },
+        });
+      }
       await tx.lesson.createMany({
         data: rows.lessons.map((l) => ({ ...l, unitId: unit?.id, orderInUnit: l.orderIndex })),
       });

@@ -68,7 +68,7 @@ ALTER TABLE "Concept" ADD CONSTRAINT "Concept_unitId_fkey" FOREIGN KEY ("unitId"
 INSERT INTO "Unit" ("id", "courseId", "orderIndex", "title", "status", "sourceChunkIds", "createdAt", "updatedAt")
 SELECT gen_random_uuid()::text, c."id", 0, 'Chương 1', 'READY', '{}', now(), now()
 FROM "Course" c
-WHERE EXISTS (SELECT 1 FROM "Lesson" l WHERE l."courseId" = c."id");
+WHERE EXISTS (SELECT 1 FROM "Lesson" l WHERE l."courseId" = c."id" AND l."deletedAt" IS NULL);
 
 UPDATE "Lesson" l SET "unitId" = u."id", "orderInUnit" = l."orderIndex"
 FROM "Unit" u WHERE u."courseId" = l."courseId" AND u."orderIndex" = 0 AND l."unitId" IS NULL;
