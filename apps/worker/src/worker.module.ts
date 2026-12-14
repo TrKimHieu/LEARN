@@ -5,6 +5,7 @@ import { DocumentExtractProcessor } from './processors/document-extract.processo
 import { LessonGenerateProcessor } from './processors/lesson-generate.processor';
 import { FlashcardGenerateProcessor } from './processors/flashcard-generate.processor';
 import { NotificationPushProcessor } from './processors/notification-push.processor';
+import { ReviewReminderProcessor } from './processors/review-reminder.processor';
 
 @Module({
   providers: [
@@ -14,6 +15,7 @@ import { NotificationPushProcessor } from './processors/notification-push.proces
     LessonGenerateProcessor,
     FlashcardGenerateProcessor,
     NotificationPushProcessor,
+    ReviewReminderProcessor,
   ],
 })
 export class WorkerModule {}

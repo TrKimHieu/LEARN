@@ -12,6 +12,7 @@ import { RedisPublisher } from '../common/redis';
 import { createLlmProvider, estimateCostUsd } from '../common/llm';
 import { env } from '../environment';
 import { JobCancelledError, JobError } from './job-errors';
+import { notifyAiJobFinished } from '../common/notify';
 
 export interface FlashcardGenerateJobData {
   aiJobId: string;
@@ -131,6 +132,7 @@ export class FlashcardGenerateProcessor {
         label: 'Hoàn tất',
         draftCount: cards.length,
       });
+      await notifyAiJobFinished(aiJobId, 'SUCCEEDED');
     } catch (err) {
       await this.fail(aiJobId, err);
     }
@@ -281,6 +283,7 @@ export class FlashcardGenerateProcessor {
       code: jobErr.code,
       message: jobErr.message,
     });
+    await notifyAiJobFinished(aiJobId, 'FAILED');
     this.logger.error(`AIJob ${aiJobId} FAILED [${jobErr.code}]: ${jobErr.message}`);
   }
 }

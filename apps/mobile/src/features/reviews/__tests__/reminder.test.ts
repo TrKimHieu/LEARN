@@ -4,6 +4,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn
 jest.mock('@/lib/notifications', () => ({
   cancelScheduled: jest.fn(), ensureNotificationPermission: jest.fn(), scheduleAt: jest.fn(),
 }));
+jest.mock('@/lib/api-client', () => ({ apiFetch: jest.fn(async () => ({})) }));
 
 describe('nextReminderAt', () => {
   it('is today at 19:00 when still ahead', () => {
@@ -70,5 +71,21 @@ describe('streak at risk (T4-5)', () => {
 
   it('stays silent when nothing is left and the streak is safe', () => {
     expect(studyReminderText([], morning, seven, 0)).toBeNull();
+  });
+});
+
+describe('server push replaces the local reminder', () => {
+  const { setServerReviewPush, syncStudyReminder } = jest.requireActual('../reminder') as typeof import('../reminder');
+  const storage = jest.requireMock('@react-native-async-storage/async-storage') as { getItem: jest.Mock };
+  const notify = jest.requireMock('@/lib/notifications') as { scheduleAt: jest.Mock; cancelScheduled: jest.Mock };
+  beforeEach(() => jest.clearAllMocks());
+  afterEach(() => setServerReviewPush(false));
+
+  it('cancels the pending local reminder and stops scheduling new ones', async () => {
+    await setServerReviewPush(true);
+    expect(notify.cancelScheduled).toHaveBeenCalledWith('learn.review.due');
+    storage.getItem.mockResolvedValue('1');
+    await syncStudyReminder(['5 thẻ đến hạn'], new Date(2026, 10, 19, 8));
+    expect(notify.scheduleAt).not.toHaveBeenCalled();
   });
 });

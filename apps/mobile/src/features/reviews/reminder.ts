@@ -1,9 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
+import { apiFetch } from '@/lib/api-client';
 import { cancelScheduled, ensureNotificationPermission, scheduleAt } from '@/lib/notifications';
+import { NOTIFY_ID, hasServerReviewPush } from './server-push';
+
+export { setServerReviewPush } from './server-push';
 
 const KEY = 'learn.reminder.review';
-const NOTIFY_ID = 'learn.review.due';
 export const REMINDER_HOUR = 19;
 
 /** Lần nhắc kế tiếp: hôm nay lúc `hour` giờ nếu còn kịp, không thì ngày mai (giờ máy, chỉ để báo). */
@@ -14,7 +17,10 @@ export function nextReminderAt(now: Date, hour = REMINDER_HOUR): Date {
   return at;
 }
 
-/** Công tắc nhắc ôn, mặc định tắt. Bật thì xin quyền; từ chối thì giữ tắt. */
+/**
+ * Công tắc nhắc ôn, mặc định tắt. Bật thì xin quyền; từ chối thì giữ tắt.
+ * Báo lên máy chủ (`reviewReminder`) để bật/tắt push nhắc ôn; lỗi mạng thì vẫn giữ lựa chọn trên máy.
+ */
 export function useReviewReminder() {
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
@@ -26,6 +32,9 @@ export function useReviewReminder() {
     setEnabled(next);
     await AsyncStorage.setItem(KEY, next ? '1' : '0').catch(() => undefined);
     if (!next) await cancelScheduled(NOTIFY_ID);
+    await apiFetch('/api/v1/auth/me', { method: 'PATCH', body: { reviewReminder: next } }).catch(
+      () => undefined,
+    );
     return next;
   }, []);
   return { enabled, set };
@@ -58,7 +67,7 @@ export function studyReminderText(
 
 /** Gọi khi màn Học biết danh sách việc hôm nay: còn việc (hoặc chuỗi sắp đứt) thì hẹn nhắc 19:00, không thì huỷ. */
 export async function syncStudyReminder(remaining: string[], now = new Date(), streakAtRisk = 0): Promise<void> {
-  const on = (await AsyncStorage.getItem(KEY).catch(() => null)) === '1';
+  const on = !hasServerReviewPush() && (await AsyncStorage.getItem(KEY).catch(() => null)) === '1';
   const at = nextReminderAt(now);
   const text = on ? studyReminderText(remaining, now, at, streakAtRisk) : null;
   if (!text) return cancelScheduled(NOTIFY_ID);

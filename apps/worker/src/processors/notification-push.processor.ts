@@ -1,17 +1,20 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { prisma } from '@learn/db';
+import type {
+  AiJobFinishedPayload,
+  CourseNotificationPayload,
+  NotificationPayload,
+  NotificationType,
+  ReviewDuePayload,
+} from '@learn/contracts';
 import { env } from '../environment';
 
 export interface NotificationPushJobData {
   notificationIds: string[];
 }
 
-type PushType = 'COURSE_SHARED' | 'COURSE_DELETED' | 'COURSE_ACCESS_REMOVED';
-interface PushPayload {
-  courseId: string;
-  courseTitle: string;
-  actorName: string;
-}
+type PushType = NotificationType;
+type PushPayload = NotificationPayload;
 export interface PushMessage {
   to: string;
   title: string;
@@ -22,12 +25,51 @@ export interface PushMessage {
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const BATCH = 100;
 
-/** Câu chữ push cho từng loại thông báo (chia sẻ khoá học). `data.url` là route app mở khi bấm. */
+/** Câu chữ AI_JOB_FINISHED: khoá học/thẻ nháp xong thì mở đúng màn, lỗi thì mở hộp thông báo. */
+function aiJobMessage(p: AiJobFinishedPayload): Omit<PushMessage, 'to'> {
+  const ok = p.status === 'SUCCEEDED';
+  if (p.kind === 'FLASHCARDS') {
+    return ok
+      ? {
+          title: 'Thẻ ghi nhớ đã sẵn sàng',
+          body: 'Mở để duyệt thẻ AI vừa tạo.',
+          data: { url: '/flashcards-drafts' },
+        }
+      : {
+          title: 'Tạo thẻ không thành công',
+          body: 'Thử lại hoặc chọn nguồn khác.',
+          data: { url: '/notifications' },
+        };
+  }
+  return ok
+    ? {
+        title: 'Khoá học đã sẵn sàng',
+        body: 'Bài học AI tạo đã xong, vào học thôi.',
+        data: { url: p.courseId ? `/course/${p.courseId}` : '/notifications' },
+      }
+    : {
+        title: 'Tạo khoá học không thành công',
+        body: 'Mở khoá học để thử lại.',
+        data: { url: p.courseId ? `/course/${p.courseId}` : '/notifications' },
+      };
+}
+
+/** Câu chữ push cho từng loại thông báo. `data.url` là route app mở khi bấm. */
 export function buildPushMessages(
   rows: Array<{ token: string; type: PushType; payload: PushPayload }>,
 ): PushMessage[] {
-  return rows.map(({ token, type, payload: p }) => {
+  return rows.map(({ token, type, payload }) => {
+    const p = payload as CourseNotificationPayload;
     switch (type) {
+      case 'AI_JOB_FINISHED':
+        return { to: token, ...aiJobMessage(payload as AiJobFinishedPayload) };
+      case 'REVIEW_DUE':
+        return {
+          to: token,
+          title: 'Đến giờ ôn thẻ',
+          body: `${(payload as ReviewDuePayload).dueCount} thẻ đang chờ bạn ôn hôm nay.`,
+          data: { url: '/deck-review' },
+        };
       case 'COURSE_SHARED':
         return {
           to: token,
