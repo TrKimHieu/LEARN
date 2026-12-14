@@ -7,11 +7,11 @@ import { SubscriptionRepository } from '../infrastructure/repositories/subscript
 import { UsageCounterRepository } from '../infrastructure/repositories/usage-counter.repository';
 
 export type UsageMetricKey =
-  'COURSES_CREATED' | 'DOCUMENTS_UPLOADED' | 'PAGES_PROCESSED' | 'AI_JOBS_RUN';
+  'COURSES_CREATED' | 'DOCUMENTS_UPLOADED' | 'PAGES_PROCESSED' | 'AI_JOBS_RUN' | 'UNITS_GENERATED';
 
 export interface LimitConfig {
   limit: number;
-  window: 'total' | 'month' | 'per_document';
+  window: 'total' | 'month' | 'day' | 'per_document';
 }
 
 interface PlanLike {
@@ -38,6 +38,7 @@ const USAGE_SOURCE: Record<UsageMetricKey, 'derived' | 'counter' | 'per_document
   COURSES_CREATED: 'derived',
   DOCUMENTS_UPLOADED: 'counter',
   AI_JOBS_RUN: 'counter',
+  UNITS_GENERATED: 'counter',
   PAGES_PROCESSED: 'per_document',
 };
 
@@ -68,7 +69,14 @@ export class UsageService {
     // Bản trước `await` trong vòng `for`, nên N metric = N lượt chờ nối tiếp nhau dù chúng
     // hoàn toàn độc lập.
     const used = await Promise.all(
-      keys.map((key) => this.currentUsage(this.prisma.client, userId, key)),
+      keys.map((key) =>
+        this.currentUsage(
+          this.prisma.client,
+          userId,
+          key,
+          (plan.limits[key] as LimitConfig).window,
+        ),
+      ),
     );
 
     const out: Record<string, { used: number; limit: number | null; window: string }> = {};
@@ -110,11 +118,11 @@ export class UsageService {
       // đụng nhau. `hashtext` cho int4 — thừa đủ cho khoá lock.
       await this.usageCounter.lockQuota(userId, metric, tx);
 
-      const used = await this.currentUsage(tx, userId, metric);
+      const used = await this.currentUsage(tx, userId, metric, cfg.window);
       if (used >= cfg.limit) throw ApiError.quota(cfg.limit, used, metric);
 
       const result = await work(tx);
-      await this.record(tx, userId, metric);
+      await this.record(tx, userId, metric, cfg.window);
       return result;
     });
   }
@@ -127,18 +135,28 @@ export class UsageService {
     const plan = await this.planForUser(userId);
     const cfg = plan.limits[metric] as LimitConfig | undefined;
     if (!cfg) return undefined;
-    const used = await this.currentUsage(this.prisma.client, userId, metric);
+    const used = await this.currentUsage(this.prisma.client, userId, metric, cfg.window);
     if (used >= cfg.limit) throw ApiError.quota(cfg.limit, used, metric);
     return cfg;
   }
 
   /** Ghi nhận một đơn vị đã dùng. Chỉ có tác dụng với metric kiểu `counter`. */
-  private async record(db: Db, userId: string, metric: UsageMetricKey): Promise<void> {
+  private async record(
+    db: Db,
+    userId: string,
+    metric: UsageMetricKey,
+    window: LimitConfig['window'],
+  ): Promise<void> {
     if (USAGE_SOURCE[metric] !== 'counter') return;
-    await this.usageCounter.increment(userId, currentPeriod(), metric, db);
+    await this.usageCounter.increment(userId, periodFor(window), metric, db);
   }
 
-  private async currentUsage(db: Db, userId: string, metric: UsageMetricKey): Promise<number> {
+  private async currentUsage(
+    db: Db,
+    userId: string,
+    metric: UsageMetricKey,
+    window: LimitConfig['window'],
+  ): Promise<number> {
     switch (USAGE_SOURCE[metric]) {
       case 'derived':
         return this.usageCounter.countOwnedCourses(userId, db);
@@ -151,7 +169,7 @@ export class UsageService {
         return 0;
 
       default: {
-        const row = await this.usageCounter.findValue(userId, currentPeriod(), metric, db);
+        const row = await this.usageCounter.findValue(userId, periodFor(window), metric, db);
         return row?.value ?? 0;
       }
     }
@@ -160,4 +178,9 @@ export class UsageService {
 
 export function currentPeriod(date = new Date()): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Khoá kỳ của bộ đếm: `YYYY-MM-DD` (UTC) cho window `day`, còn lại theo tháng như cũ. */
+export function periodFor(window: LimitConfig['window'], date = new Date()): string {
+  return window === 'day' ? date.toISOString().slice(0, 10) : currentPeriod(date);
 }
