@@ -1,5 +1,15 @@
-import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useCallback, useRef, useState } from 'react';
+
+// Expo Go không có module native này: import thẳng sẽ ném lỗi và làm crash cả route.
+const speech: typeof import('expo-speech-recognition') | null = (() => {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('expo-speech-recognition');
+  } catch {
+    return null;
+  }
+})();
+const useSpeechRecognitionEvent = speech?.useSpeechRecognitionEvent ?? (() => {});
 
 /** Ghép chữ đọc được vào sau phần đã gõ (không ghi đè chữ người dùng). */
 export function joinDictation(base: string, spoken: string): string {
@@ -10,7 +20,7 @@ export function joinDictation(base: string, spoken: string): string {
 
 function recognitionAvailable(): boolean {
   try {
-    return ExpoSpeechRecognitionModule.isRecognitionAvailable();
+    return speech?.ExpoSpeechRecognitionModule.isRecognitionAvailable() ?? false;
   } catch {
     return false;
   }
@@ -45,6 +55,8 @@ export function useDictation(onText: (text: string) => void) {
   });
 
   const start = useCallback(async (current: string, lang: string) => {
+    if (!speech) return;
+    const { ExpoSpeechRecognitionModule } = speech;
     setError(undefined);
     const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
     if (!perm.granted) {
@@ -57,7 +69,7 @@ export function useDictation(onText: (text: string) => void) {
     // Mỗi lần bấm nghe một câu (tự dừng khi ngừng nói); nói tiếp thì bấm lại, chữ được ghép thêm.
     ExpoSpeechRecognitionModule.start({ lang, interimResults: true });
   }, []);
-  const stop = useCallback(() => ExpoSpeechRecognitionModule.stop(), []);
+  const stop = useCallback(() => speech?.ExpoSpeechRecognitionModule.stop(), []);
 
   return { available, listening, error, start, stop };
 }

@@ -43,3 +43,12 @@ it('chỉ ô đang nghe nhận chữ; từ chối quyền thì báo lỗi', asyn
   await act(async () => { await da.start('', 'en-US'); });
   expect(da.error).toContain('Cần quyền micro');
 });
+
+test('Expo Go (thiếu module native): import không ném lỗi', () => {
+  jest.isolateModules(() => {
+    jest.doMock('expo-speech-recognition', () => {
+      throw new Error("Cannot find native module 'ExpoSpeechRecognition'");
+    });
+    expect(() => require('../dictation')).not.toThrow();
+  });
+});
