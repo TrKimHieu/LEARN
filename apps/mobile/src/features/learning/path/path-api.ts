@@ -26,7 +26,7 @@ export function usePatchPrefs() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: UpdateUserPrefsInput) =>
-      apiFetch<UserPrefs>('/api/v1/auth/me/prefs', { method: 'PATCH', body: JSON.stringify(body) }),
+      apiFetch<UserPrefs>('/api/v1/auth/me/prefs', { method: 'PATCH', body }),
     onSuccess: (prefs) => qc.setQueryData(['me', 'prefs'], prefs),
   });
 }
