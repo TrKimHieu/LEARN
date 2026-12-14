@@ -5,7 +5,7 @@ import { LessonOutput } from '../schemas/output';
  * lesson@3: nhận độ khó người dùng chọn khi sinh bài (trước đây `params.difficulty` bị bỏ qua).
  * lesson@2: nhúng JSON Schema đầy đủ — lesson@1 chỉ nêu tên trường, model thật bịa giá trị enum.
  */
-export const LESSON_PROMPT_VERSION = 'lesson@3';
+export const LESSON_PROMPT_VERSION = 'lesson@4';
 
 export type LessonDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
 
@@ -46,6 +46,9 @@ export function lessonPrompt(ctx: LessonContext): string {
     `- Trích nguồn: sau mỗi câu/ý lấy từ tài liệu, ghi [n] với n là thứ tự (bắt đầu từ 1) của chunk đó trong sourceChunkIds, ví dụ "... quang hợp cần ánh sáng [2].". Không dùng [n] cho việc khác.`,
     `- Bài tập: 1–5 exercise, mỗi exercise 1–10 câu hỏi.`,
     `- MULTIPLE_CHOICE phải đúng 4 options, đúng một đáp án đúng, không có "Tất cả đáp án trên".`,
+    `- Đa dạng dạng câu: bài có từ 3 câu trở lên phải dùng ít nhất 3 "type" khác nhau. Quy trình/các bước → "ORDERING" (3–7 bước, đúng thứ tự); khái niệm–định nghĩa → "MATCHING" (3–5 cặp, không trùng vế).`,
+    `- "FILL_BLANK": prompt có "___" ở chỗ trống; "answer" phải là cụm từ xuất hiện nguyên văn trong chunk nguồn; "distractors" là 2–4 từ nhiễu cùng loại, khác đáp án.`,
+    `- Mỗi vế phải (right) của "MATCHING" phải dùng từ ngữ có trong chunk nguồn.`,
     `- giải thích (explanation) không được lặp nguyên văn prompt.`,
     `- Độ khó bài tập: "difficulty" của mọi exercise là "${ctx.difficulty ?? 'MEDIUM'}". ${DIFFICULTY_GUIDE[ctx.difficulty ?? 'MEDIUM']}`,
   ];

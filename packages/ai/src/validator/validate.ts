@@ -60,11 +60,35 @@ export function businessRuleViolations(lesson: LessonOutputT): string[] {
           );
         }
       }
+      if (q.type === 'MATCHING') {
+        const lefts = q.pairs.map((p) => normalize(p.left));
+        const rights = q.pairs.map((p) => normalize(p.right));
+        if (new Set(lefts).size !== lefts.length || new Set(rights).size !== rights.length)
+          errors.push(`Câu "${q.prompt.slice(0, 40)}..." (MATCHING) có hai cặp trùng vế.`);
+      }
+      if (q.type === 'ORDERING') {
+        const steps = q.steps.map(normalize);
+        if (new Set(steps).size !== steps.length)
+          errors.push(`Câu "${q.prompt.slice(0, 40)}..." (ORDERING) có hai bước trùng bước.`);
+      }
+      if (q.type === 'FILL_BLANK') {
+        const bank = [q.answer, ...q.distractors].map(normalize);
+        if (new Set(bank).size !== bank.length)
+          errors.push(
+            `Câu "${q.prompt.slice(0, 40)}..." (FILL_BLANK) có từ nhiễu trùng đáp án hoặc trùng nhau.`,
+          );
+      }
       if (q.explanation && normalize(q.explanation).includes(promptNorm)) {
         errors.push(`Câu "${q.prompt.slice(0, 40)}..." giải thích lặp nguyên văn câu hỏi.`);
       }
     }
   }
+  const questions = lesson.exercises.flatMap((e) => e.questions);
+  const types = new Set(questions.map((q) => q.type));
+  if (questions.length >= 3 && types.size < 3)
+    errors.push(
+      `Bài có ${questions.length} câu phải dùng ít nhất 3 dạng câu khác nhau (đang có ${types.size}).`,
+    );
   if (lesson.contentMd.length < 200) errors.push('Nội dung lesson quá ngắn (< 200 ký tự).');
   if (/(<script|javascript:|onclick=)/i.test(lesson.contentMd)) {
     errors.push('Nội dung chứa HTML/script không hợp lệ.');
@@ -136,6 +160,19 @@ export function sanitizeLessonOutput(raw: LessonOutputT): LessonOutputT {
             options: base.options.map((o) => ({ ...o, content: clean(o.content, 2000) })),
           };
         }
+        if (base.type === 'MATCHING') {
+          return {
+            ...base,
+            pairs: base.pairs.map((p) => ({
+              left: clean(p.left, 200),
+              right: clean(p.right, 300),
+            })),
+          };
+        }
+        if (base.type === 'ORDERING')
+          return { ...base, steps: base.steps.map((x) => clean(x, 300)) };
+        if (base.type === 'FILL_BLANK')
+          return { ...base, distractors: base.distractors.map((x) => clean(x, 200)) };
         return base;
       }),
     })),
@@ -155,6 +192,34 @@ export function citationErrors(contentMd: string, sourceCount: number): string[]
         `Trích dẫn [n] phải từ [1] đến [${sourceCount}] theo thứ tự sourceChunkIds; sai: ${[...new Set(bad)].map((n) => `[${n}]`).join(', ')}`,
       ]
     : [];
+}
+
+const words = (s: string): string[] =>
+  normalize(s)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 3);
+
+/**
+ * Bám nguồn cho dạng câu mới (E3): đáp án điền khuyết phải có nguyên văn trong chunk nguồn, mỗi
+ * vế phải của MATCHING phải có ít nhất một từ (≥3 ký tự) của chunk. Chunk không tìm thấy thì bỏ qua
+ * (đã có kiểm tra chunkId riêng).
+ */
+export function groundingErrors(lesson: LessonOutputT, chunks: Map<string, string>): string[] {
+  const errors: string[] = [];
+  for (const q of lesson.exercises.flatMap((e) => e.questions)) {
+    const source = chunks.get(q.sourceChunkId);
+    if (source === undefined) continue;
+    const text = normalize(source);
+    if (q.type === 'FILL_BLANK' && !text.includes(normalize(q.answer)))
+      errors.push(`Đáp án điền khuyết "${q.answer}" không có trong tài liệu nguồn.`);
+    if (q.type === 'MATCHING') {
+      const vocab = new Set(words(source));
+      for (const p of q.pairs)
+        if (!words(p.right).some((w) => vocab.has(w)))
+          errors.push(`Vế "${p.right}" của câu nối không bám tài liệu nguồn.`);
+    }
+  }
+  return errors;
 }
 
 /**
@@ -183,6 +248,8 @@ export function validateLessonOutput(
       errors: [`sourceChunkIds chứa id không tồn tại: ${invalidChunks.join(', ')}`],
     };
   }
+  const groundErrors = groundingErrors(parsed.data, ctx.chunkContentById);
+  if (groundErrors.length > 0) return { ok: false, errors: groundErrors };
   const citeErrors = citationErrors(parsed.data.contentMd, parsed.data.sourceChunkIds.length);
   if (citeErrors.length > 0) return { ok: false, errors: citeErrors };
   if (ctx.existingLessonTitles.includes(parsed.data.title.trim().toLowerCase())) {

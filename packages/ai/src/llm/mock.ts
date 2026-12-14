@@ -61,50 +61,54 @@ export class MockLlmProvider implements LlmProvider {
         contentMd: fixture.contentMd,
         estimatedMinutes: fixture.estimatedMinutes,
         sourceChunkIds: chunkIds,
-        exercises: fixture.exercises.map((ex) => ({
-          title: ex.title,
-          instruction: ex.instruction,
-          difficulty: ex.difficulty,
-          questions: ex.questions.map((q) => {
-            const sourceChunkId = chunkIds[0] ?? '';
-            if (q.type === 'MULTIPLE_CHOICE') {
+        exercises: [
+          ...fixture.exercises.map((ex) => ({
+            title: ex.title,
+            instruction: ex.instruction,
+            difficulty: ex.difficulty,
+            questions: ex.questions.map((q) => {
+              const sourceChunkId = chunkIds[0] ?? '';
+              if (q.type === 'MULTIPLE_CHOICE') {
+                return {
+                  type: 'MULTIPLE_CHOICE',
+                  prompt: q.prompt,
+                  options: q.options ?? [],
+                  explanation: q.explanation,
+                  sourceChunkId,
+                };
+              }
+              if (q.type === 'TRUE_FALSE') {
+                return {
+                  type: 'TRUE_FALSE',
+                  prompt: q.prompt,
+                  statement: q.statement ?? q.prompt,
+                  answer: q.answer === true || q.answer === 'true',
+                  explanation: q.explanation,
+                  sourceChunkId,
+                };
+              }
+              if (q.type === 'SHORT_ANSWER') {
+                return {
+                  type: 'SHORT_ANSWER',
+                  prompt: q.prompt,
+                  modelAnswer: q.modelAnswer ?? '',
+                  explanation: q.explanation,
+                  sourceChunkId,
+                };
+              }
               return {
-                type: 'MULTIPLE_CHOICE',
+                type: 'FILL_BLANK',
                 prompt: q.prompt,
-                options: q.options ?? [],
+                blankHint: q.blankHint ?? '',
+                answer: String(q.answer ?? ''),
+                distractors: ['(từ nhiễu 1)', '(từ nhiễu 2)'],
                 explanation: q.explanation,
                 sourceChunkId,
               };
-            }
-            if (q.type === 'TRUE_FALSE') {
-              return {
-                type: 'TRUE_FALSE',
-                prompt: q.prompt,
-                statement: q.statement ?? q.prompt,
-                answer: q.answer === true || q.answer === 'true',
-                explanation: q.explanation,
-                sourceChunkId,
-              };
-            }
-            if (q.type === 'SHORT_ANSWER') {
-              return {
-                type: 'SHORT_ANSWER',
-                prompt: q.prompt,
-                modelAnswer: q.modelAnswer ?? '',
-                explanation: q.explanation,
-                sourceChunkId,
-              };
-            }
-            return {
-              type: 'FILL_BLANK',
-              prompt: q.prompt,
-              blankHint: q.blankHint ?? '',
-              answer: String(q.answer ?? ''),
-              explanation: q.explanation,
-              sourceChunkId,
-            };
-          }),
-        })),
+            }),
+          })),
+          mockExtraExercise(body, chunkIds[0] ?? ''),
+        ],
       };
       return JSON.stringify(lesson);
     }
@@ -144,6 +148,7 @@ export class MockLlmProvider implements LlmProvider {
             },
           ],
         },
+        mockExtraExercise(body, chunkIds[0] ?? ''),
       ],
     };
     return JSON.stringify(lesson);
@@ -202,6 +207,39 @@ export class MockLlmProvider implements LlmProvider {
     };
     return JSON.stringify(outline);
   }
+}
+
+/**
+ * Exercise MATCHING + ORDERING dựng từ chính văn bản chunk (G3), để bài mock có ≥3 dạng câu và qua
+ * kiểm tra bám nguồn. Đánh số trong vế/bước để không trùng khi tài liệu lặp câu.
+ */
+function mockExtraExercise(body: string, sourceChunkId: string) {
+  const words = body
+    .replace(/[#*\[\]]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  const group = (i: number) => words.slice(i * 5, i * 5 + 5).join(' ') || 'nội dung tài liệu';
+  return {
+    title: 'Ôn nhanh',
+    instruction: 'Nối và sắp xếp theo đúng tài liệu.',
+    difficulty: 'EASY',
+    questions: [
+      {
+        type: 'MATCHING',
+        prompt: 'Nối mỗi ý với đoạn tương ứng trong tài liệu.',
+        pairs: [0, 1, 2].map((i) => ({ left: `Ý ${i + 1}`, right: `(${i + 1}) ${group(i)}` })),
+        explanation: 'Các đoạn được lấy theo thứ tự xuất hiện trong tài liệu.',
+        sourceChunkId,
+      },
+      {
+        type: 'ORDERING',
+        prompt: 'Sắp xếp các đoạn theo thứ tự xuất hiện trong tài liệu.',
+        steps: [0, 1, 2].map((i) => `Bước ${i + 1}: ${group(i)}`),
+        explanation: 'Thứ tự bám theo trình tự của tài liệu gốc.',
+        sourceChunkId,
+      },
+    ],
+  };
 }
 
 function fallbackLessonJson(): string {
