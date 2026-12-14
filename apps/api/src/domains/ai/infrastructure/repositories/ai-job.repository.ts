@@ -2,9 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { newId } from '@learn/db';
 import { PrismaService, type Db } from '../../../../infra/services';
 import { env } from '../../../../environment';
+import { writableCourseWhere } from '../../../courses/infrastructure/repositories/course.repository';
 
 export type AIJobTypeName =
-  'EXTRACT_DOCUMENT' | 'GENERATE_LESSONS' | 'REGENERATE_LESSON' | 'GENERATE_FLASHCARDS';
+  | 'EXTRACT_DOCUMENT'
+  | 'GENERATE_LESSONS'
+  | 'REGENERATE_LESSON'
+  | 'GENERATE_FLASHCARDS'
+  | 'GENERATE_UNIT';
 
 @Injectable()
 export class AIJobRepository {
@@ -45,12 +50,33 @@ export class AIJobRepository {
     });
   }
 
+  /** Chương thuộc khoá người dùng được sửa (chủ, chưa xoá/đóng băng) — chống IDOR. */
+  findWritableUnit(unitId: string, userId: string, db: Db = this.prisma.client) {
+    return db.unit.findFirst({
+      where: { id: unitId, course: writableCourseWhere(userId) },
+      include: { course: { select: { language: true } } },
+    });
+  }
+
+  /** Job sinh chương đang chờ/chạy — chống nộp trùng (job nền hoặc người dùng bấm hai lần). */
+  findActiveUnitJob(unitId: string, db: Db = this.prisma.client) {
+    return db.aIJob.findFirst({
+      where: {
+        unitId,
+        type: 'GENERATE_UNIT',
+        status: { in: ['QUEUED', 'RUNNING'] },
+        queuedAt: { gte: new Date(Date.now() - 2 * env.AI_JOB_TIMEOUT_MS) },
+      },
+    });
+  }
+
   create(
     data: {
       courseId: string;
       requestedById: string;
       type: AIJobTypeName;
       documentId?: string | null;
+      unitId?: string;
       idempotencyKey: string;
       params: Record<string, unknown>;
       queuedAt: Date;
@@ -64,6 +90,7 @@ export class AIJobRepository {
         requestedById: data.requestedById,
         type: data.type,
         documentId: data.documentId ?? null,
+        unitId: data.unitId,
         idempotencyKey: data.idempotencyKey,
         inputParams: data.params as never,
         queuedAt: data.queuedAt,

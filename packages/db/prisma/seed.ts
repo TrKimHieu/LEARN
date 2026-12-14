@@ -10,18 +10,21 @@ const PLAN_LIMITS = {
     DOCUMENTS_UPLOADED: { limit: 5, window: 'month' },
     PAGES_PROCESSED: { limit: 50, window: 'per_document' },
     AI_JOBS_RUN: { limit: 10, window: 'month' },
+    UNITS_GENERATED: { limit: 10, window: 'day' },
   },
   PRO: {
     COURSES_CREATED: { limit: 50, window: 'total' },
     DOCUMENTS_UPLOADED: { limit: 100, window: 'month' },
     PAGES_PROCESSED: { limit: 300, window: 'per_document' },
     AI_JOBS_RUN: { limit: 200, window: 'month' },
+    UNITS_GENERATED: { limit: 100, window: 'day' },
   },
   TEAM: {
     COURSES_CREATED: { limit: 9999, window: 'total' },
     DOCUMENTS_UPLOADED: { limit: 9999, window: 'month' },
     PAGES_PROCESSED: { limit: 9999, window: 'per_document' },
     AI_JOBS_RUN: { limit: 9999, window: 'month' },
+    UNITS_GENERATED: { limit: 300, window: 'day' },
   },
 } as const;
 

@@ -9,10 +9,14 @@ interface GenerationRows {
   options: Prisma.AnswerOptionCreateManyInput[];
 }
 
-/** Job state and lesson batch commit together; cancellation and replay compete for one row lock. */
+/**
+ * Job state, lesson batch and unit status commit together; cancellation and replay compete for one
+ * row lock. Bài gắn vào `unitId`, `orderInUnit` theo thứ tự batch (thứ tự kế hoạch của chương).
+ */
 export async function commitGeneration(
   jobId: string,
   rows: GenerationRows,
+  unitId: string,
   error?: Prisma.InputJsonValue,
 ): Promise<boolean> {
   const committed = await prisma.$transaction(
@@ -28,27 +32,30 @@ export async function commitGeneration(
         },
       });
       if (claimed.count === 0) return false;
+      // Các chương sinh song song cùng khoá: tính orderIndex dưới khoá theo khoá học, trong transaction,
+      // để không đụng @@unique([courseId, orderIndex]) sau khi đã trả tiền LLM.
       const courseId = rows.lessons[0]?.courseId;
-      // shortcut: G1 gom mọi bài vào chương 0; G2 thay bằng GENERATE_UNIT theo chương.
-      // createMany+skipDuplicates là INSERT … ON CONFLICT DO NOTHING: hai job cùng khoá chạy song song không đụng unique.
-      let unit: { id: string } | null = null;
+      let start = 0;
       if (courseId) {
-        const key = { courseId, orderIndex: 0 };
-        await tx.unit.createMany({
-          data: [{ ...key, title: 'Chương 1', status: 'READY' }],
-          skipDuplicates: true,
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${courseId}))::text`;
+        const { _max } = await tx.lesson.aggregate({
+          where: { courseId, deletedAt: null },
+          _max: { orderIndex: true },
         });
-        unit = await tx.unit.findUniqueOrThrow({
-          where: { courseId_orderIndex: key },
-          select: { id: true },
-        });
+        start = (_max.orderIndex ?? -1) + 1;
       }
       await tx.lesson.createMany({
-        data: rows.lessons.map((l) => ({ ...l, unitId: unit?.id, orderInUnit: l.orderIndex })),
+        data: rows.lessons.map((l, i) => ({
+          ...l,
+          orderIndex: start + i,
+          unitId,
+          orderInUnit: i,
+        })),
       });
       if (rows.exercises.length) await tx.exercise.createMany({ data: rows.exercises });
       if (rows.questions.length) await tx.question.createMany({ data: rows.questions });
       if (rows.options.length) await tx.answerOption.createMany({ data: rows.options });
+      await tx.unit.update({ where: { id: unitId }, data: { status: 'READY' } });
       return true;
     },
     { timeout: 30000, maxWait: 10000 },

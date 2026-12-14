@@ -62,6 +62,7 @@ const JOB_TYPE_LABELS: Record<string, string> = {
   EXTRACT_DOCUMENT: 'Trích xuất tài liệu',
   GENERATE_LESSONS: 'Sinh bài học',
   REGENERATE_LESSON: 'Sinh lại một bài',
+  GENERATE_UNIT: 'Sinh một chương',
 };
 
 export function statusLabel(status: string) {
