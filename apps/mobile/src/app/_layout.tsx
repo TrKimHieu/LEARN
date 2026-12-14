@@ -14,6 +14,7 @@ import * as Notifications from 'expo-notifications';
 import { queryClient } from '@/lib/query-client';
 import { OfflinePill } from '@/components/offline-pill';
 import { ServerConnectionScreen, TestingBanner } from '@/components/server-connection-screen';
+import { testingAvailable } from '@/lib/testing-mode';
 import { OfflineProvider } from '@/features/offline/offline-provider';
 import { startNetworkSync } from '@/lib/offline/network';
 import { FONT_SOURCES } from '@/theme/fonts';
@@ -142,7 +143,7 @@ function RootNavigator() {
           Phiên đăng nhập vẫn được giữ trên máy. Kiểm tra kết nối Internet rồi thử lại.
         </Txt>
         <Button label="Thử lại" icon="retry" onPress={retry} />
-        <Button label="Testing" variant="secondary" onPress={() => void enterTesting()} />
+        {testingAvailable() && <Button label="Testing" variant="secondary" onPress={() => void enterTesting()} />}
       </View>
     );
   }

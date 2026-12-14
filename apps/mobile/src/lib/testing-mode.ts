@@ -1,4 +1,5 @@
 import type { NativeAuthResponse } from '@/contracts';
+import { config } from './config';
 
 type Result = { status: number; payload: any };
 type MockApi = { request: (path: string, options?: object) => Result };
@@ -7,12 +8,15 @@ let token = '';
 const listeners = new Set<() => void>();
 
 export const isTesting = () => api !== null;
+/** Dữ liệu mẫu chỉ cho development/preview: bản production nộp Store không được trông như app demo. */
+export const testingAvailable = () => config.environment !== 'production';
 export const subscribeTesting = (listener: () => void) => {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 };
 
 export function startTesting(): NativeAuthResponse {
+  if (!testingAvailable()) throw new Error('Testing không có trong bản production.');
   // Lazy loading keeps mock initialization outside normal application startup.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { createMockApi } = require('./testing/core') as { createMockApi: (options: object) => MockApi };

@@ -7,6 +7,7 @@ import { Button, Txt } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
 import { apiFetch } from '@/lib/api-client';
 import { setServerDisconnected, useServerDisconnected } from '@/lib/server-connection';
+import { testingAvailable } from '@/lib/testing-mode';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
@@ -32,7 +33,7 @@ export function ServerConnectionScreen() {
       if (status === 'offline') retryAuth();
     } catch {
       setServerDisconnected(true);
-      setError('Vẫn chưa kết nối được với server. Bạn có thể chọn Testing để dùng thử.');
+      setError(testingAvailable() ? 'Vẫn chưa kết nối được với server. Bạn có thể chọn Testing để dùng thử.' : 'Vẫn chưa kết nối được với server. Vui lòng thử lại sau.');
     } finally { setBusy(false); }
   };
 
@@ -50,10 +51,12 @@ export function ServerConnectionScreen() {
         <Mascot state="alerting" size={88} />
         <Txt variant="heading" style={{ textAlign: 'center' }}>Sản phẩm đang không kết nối được với server</Txt>
         <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
-          Kiểm tra kết nối rồi thử lại, hoặc chọn Testing để test các tính năng với dữ liệu mẫu ngay trên thiết bị.
+          {testingAvailable()
+            ? 'Kiểm tra kết nối rồi thử lại, hoặc chọn Testing để test các tính năng với dữ liệu mẫu ngay trên thiết bị.'
+            : 'Kiểm tra kết nối Internet rồi thử lại.'}
         </Txt>
-        <Button label="Testing" onPress={() => void start()} disabled={busy} />
-        <Button label="Thử lại" variant="secondary" onPress={() => void retry()} loading={busy} />
+        {testingAvailable() && <Button label="Testing" onPress={() => void start()} disabled={busy} />}
+        <Button label="Thử lại" variant={testingAvailable() ? 'secondary' : 'primary'} onPress={() => void retry()} loading={busy} />
         {error ? <Txt variant="small" style={{ textAlign: 'center' }}>{error}</Txt> : null}
       </ScrollView>
     </Modal>

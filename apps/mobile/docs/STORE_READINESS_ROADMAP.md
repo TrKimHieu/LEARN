@@ -51,7 +51,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | --- | --- | --- |
 | Cả 3 profile đã trỏ `https://learnwebsite.id.vn` (health 200, 2026-12-14) | `eas.json` | P2 |
 | `@expo/ngrok` nằm trong `dependencies` (công cụ dev) | `package.json` | P1 |
-| Mock API + Testing mode được bundle vào app production; tài khoản demo `demo@learn.ai` hardcode | `src/lib/testing-mode.ts`, `src/lib/testing/`, `mock-api/` | P1 (xem 2.3) |
+| Testing mode tắt ở production (`testingAvailable()`); mã mock vẫn nằm trong bundle | `src/lib/testing-mode.ts`, `src/lib/testing/` | P2 |
 | Settings hiển thị URL máy chủ cho người dùng cuối | `src/app/settings.tsx` | P2 |
 | `submit.production` rỗng; chưa có ASC App ID / Play service account | `eas.json` | P0 |
 | CI chỉ build APK preview, chưa có job AAB/IPA production | `.github/workflows/mobile-apk.yml` | P1 |
@@ -120,7 +120,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Web URL xoá tài khoản (Google Play) | `apps/web`, `apps/api/src/domains/auth` | P0 | Trang web cho phép yêu cầu xoá; URL điền trong Play Console |
 | Xoá/ẩn nội dung của tài khoản đã xoá | `apps/api/src/domains/auth/application/auth.service.ts` | Đã xong | Ngoài soft delete user: khoá học, bộ thẻ, tài liệu, link chia sẻ bị xoá hoặc ẩn; Privacy Policy nêu rõ thời hạn lưu |
 | UGC: báo cáo + chặn | `src/features/friends`, `src/features/sharing`, `apps/api` | Đã xong | Report nội dung/người dùng, block user, có quy trình xử lý ≤24h |
-| Quyết định Testing mode | `src/lib/testing-mode.ts`, `src/components/server-connection-screen.tsx` | P0 | Build production không có nút "Testing" (gate theo `appEnvironment`) hoặc được đổi tên/giải thích rõ là demo |
+| Quyết định Testing mode | `src/lib/testing-mode.ts`, `src/components/server-connection-screen.tsx` | Đã xong | Build production không có nút "Testing" (gate theo `appEnvironment`) hoặc được đổi tên/giải thích rõ là demo |
 | Pricing tuân thủ 3.1.1 | `src/app/pricing.tsx`, `src/features/pricing` | P0 | Không có nút/link mua ngoài app; hoặc tích hợp IAP/Play Billing |
 | Splash + notifications plugin | `app.json` | P0 | `expo-splash-screen`, `expo-notifications` khai trong `plugins`; prebuild sạch |
 | Purpose strings & permissions | `app.json` (`ios.infoPlist`, `android.permissions`/`blockedPermissions`) | P0 | Chỉ quyền thật sự dùng; mỗi quyền iOS có mô tả tiếng Việt + Anh |
