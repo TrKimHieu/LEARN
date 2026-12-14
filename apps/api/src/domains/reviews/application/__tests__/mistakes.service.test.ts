@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MistakesService } from '../mistakes.service';
+import { MistakesService, practiceFingerprint } from '../mistakes.service';
 
 const Q = '11111111-1111-4111-8111-111111111111';
 const now = new Date('2026-12-01T00:00:00Z');
@@ -12,7 +12,9 @@ function mistakeRow(over: Record<string, unknown> = {}) {
     lastWrongAt: now,
     resolvedAt: null,
     lastAnswerKey: null,
+    lastRequestHash: null,
     lastResponse: null,
+    updatedAt: now,
     question: {
       id: Q,
       orderIndex: 0,
@@ -33,12 +35,12 @@ function mistakeRow(over: Record<string, unknown> = {}) {
   };
 }
 
-function setup(row: unknown) {
+function setup(row: unknown, updated = 1) {
   const prisma = {
     mistakeItem: {
       findFirst: vi.fn(async (_a?: unknown) => row),
       findMany: vi.fn(async (_a?: unknown) => (row ? [row] : [])),
-      update: vi.fn(async (_a?: unknown) => ({})),
+      updateMany: vi.fn(async (_a?: unknown) => ({ count: updated })),
     },
     documentChunk: { findUnique: vi.fn(async () => null) },
   };
@@ -77,7 +79,8 @@ describe('MistakesService.practice', () => {
     const { svc, prisma } = setup(mistakeRow());
     const res = await svc.practice('u', Q, answer(true), 'k1');
     expect(res).toMatchObject({ isCorrect: true, correctStreak: 1, resolved: false });
-    expect(prisma.mistakeItem.update.mock.calls[0]![0]).toMatchObject({
+    expect(prisma.mistakeItem.updateMany.mock.calls[0]![0]).toMatchObject({
+      where: { updatedAt: now },
       data: { correctStreak: 1, lastAnswerKey: 'k1' },
     });
   });
@@ -90,9 +93,15 @@ describe('MistakesService.practice', () => {
   });
   it('gửi lại cùng key: phát lại phản hồi cũ, không ghi lần hai', async () => {
     const prior = { questionId: Q, isCorrect: true, resolved: false, correctStreak: 1 };
-    const { svc, prisma } = setup(mistakeRow({ lastAnswerKey: 'k1', lastResponse: prior }));
+    const { svc, prisma } = setup(
+      mistakeRow({
+        lastAnswerKey: 'k1',
+        lastRequestHash: practiceFingerprint(Q, answer(true)),
+        lastResponse: prior,
+      }),
+    );
     expect(await svc.practice('u', Q, answer(true), 'k1')).toEqual(prior);
-    expect(prisma.mistakeItem.update).not.toHaveBeenCalled();
+    expect(prisma.mistakeItem.updateMany).not.toHaveBeenCalled();
   });
   it('không có lỗi sai (hoặc không có quyền đọc khoá): 404', async () => {
     const { svc } = setup(null);
@@ -108,5 +117,19 @@ describe('MistakesService.practice', () => {
       },
     };
     await expect(svc.practice('u', Q, bad, null)).rejects.toMatchObject({ status: 400 });
+  });
+  it('cùng key nhưng khác câu trả lời: 409', async () => {
+    const { svc } = setup(
+      mistakeRow({
+        lastAnswerKey: 'k1',
+        lastRequestHash: practiceFingerprint(Q, answer(true)),
+        lastResponse: {},
+      }),
+    );
+    await expect(svc.practice('u', Q, answer(false), 'k1')).rejects.toMatchObject({ status: 409 });
+  });
+  it('dòng đã bị lượt khác ghi trong lúc chấm: 409, không ghi đè', async () => {
+    const { svc } = setup(mistakeRow(), 0);
+    await expect(svc.practice('u', Q, answer(true), null)).rejects.toMatchObject({ status: 409 });
   });
 });

@@ -9,6 +9,7 @@ CREATE TABLE "MistakeItem" (
     "correctStreak" INTEGER NOT NULL DEFAULT 0,
     "resolvedAt" TIMESTAMP(3),
     "lastAnswerKey" TEXT,
+    "lastRequestHash" TEXT,
     "lastResponse" JSONB,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

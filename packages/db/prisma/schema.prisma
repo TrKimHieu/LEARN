@@ -514,22 +514,23 @@ model CardSchedule {
   @@index([userId, dueAt])
 }
 
-/// Lịch sử chấm thẻ; `idempotencyKey` cho phép app mobile gửi lại từ hàng chờ offline.
 /// Kho lỗi sai (spec §4 3.1): câu người học từng trả lời sai, khép lại khi đúng 2 lần liên tiếp.
 model MistakeItem {
-  id            String    @id @default(uuid())
-  userId        String
-  questionId    String
-  firstWrongAt  DateTime  @default(now())
-  lastWrongAt   DateTime  @default(now())
-  wrongCount    Int       @default(1)
+  id              String    @id @default(uuid())
+  userId          String
+  questionId      String
+  firstWrongAt    DateTime  @default(now())
+  lastWrongAt     DateTime  @default(now())
+  wrongCount      Int       @default(1)
   /// Số lần đúng liên tiếp kể từ lần sai gần nhất; đủ 2 thì đặt `resolvedAt`.
-  correctStreak Int       @default(0)
-  resolvedAt    DateTime?
+  correctStreak   Int       @default(0)
+  resolvedAt      DateTime?
   /// Idempotency của lượt luyện lỗi sai gần nhất: cùng key thì phát lại `lastResponse`.
-  lastAnswerKey String?
-  lastResponse  Json?
-  updatedAt     DateTime  @updatedAt
+  lastAnswerKey   String?
+  /// sha256 của body lượt đó — cùng key khác body thì 409.
+  lastRequestHash String?
+  lastResponse    Json?
+  updatedAt       DateTime  @updatedAt
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -552,6 +553,7 @@ model LessonMastery {
   @@unique([userId, lessonId])
 }
 
+/// Lịch sử chấm thẻ; `idempotencyKey` cho phép app mobile gửi lại từ hàng chờ offline.
 model CardReview {
   id             String   @id @default(uuid())
   userId         String

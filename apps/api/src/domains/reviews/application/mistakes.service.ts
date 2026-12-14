@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@learn/db';
 import type {
@@ -8,6 +9,7 @@ import type {
   PracticeMistakeResult,
 } from '@learn/contracts';
 import { ApiError } from '../../../core/exceptions/errors';
+import { idempotencyKeyReused } from '../../../core/srs/idempotency';
 import { nextMistake } from '../../../core/srs/mastery';
 import { PrismaService } from '../../../infra/services';
 import { readableCourseWhere } from '../../courses/infrastructure/repositories/course.repository';
@@ -18,6 +20,13 @@ import {
 } from '../../learning/application/exercises.service';
 
 const LIST_LIMIT = 50;
+
+/** Dấu vân tay body một lượt luyện: cùng key khác body → 409, như submit và review. */
+export function practiceFingerprint(questionId: string, input: PracticeMistakeInput): string {
+  return createHash('sha256')
+    .update(JSON.stringify([questionId, input.answer]))
+    .digest('hex');
+}
 
 /** Câu thuộc bài chưa xoá của khoá người dùng còn đọc được — mất quyền thì lỗi sai cũng ẩn. */
 function readableQuestion(userId: string, courseId?: string): Prisma.QuestionWhereInput {
@@ -110,8 +119,12 @@ export class MistakesService {
       include,
     });
     if (!m) throw ApiError.notFound('Không có câu này trong kho lỗi sai.');
-    if (idempotencyKey && m.lastAnswerKey === idempotencyKey && m.lastResponse)
+    // shortcut: chỉ nhớ key cuối; gửi lại key cũ hơn sau key mới sẽ chấm lại — cần bảng riêng nếu hàng chờ offline dùng endpoint này.
+    const requestHash = idempotencyKey ? practiceFingerprint(questionId, input) : null;
+    if (idempotencyKey && m.lastAnswerKey === idempotencyKey && m.lastResponse) {
+      if (m.lastRequestHash !== requestHash) throw idempotencyKeyReused();
       return m.lastResponse as unknown as PracticeMistakeResult;
+    }
 
     const q = m.question;
     const isCorrect = gradeAnswer(q, input.answer).isCorrect;
@@ -135,17 +148,20 @@ export class MistakesService {
       resolved: next.resolvedAt !== null,
       correctStreak: next.correctStreak,
     };
-    await this.prisma.client.mistakeItem.update({
-      where: { userId_questionId: { userId, questionId } },
+    // Khoá lạc quan: lượt nộp/chấm thẻ/luyện khác ghi dòng này sau lúc đọc thì không ghi đè.
+    const { count } = await this.prisma.client.mistakeItem.updateMany({
+      where: { userId, questionId, updatedAt: m.updatedAt },
       data: {
         wrongCount: next.wrongCount,
         correctStreak: next.correctStreak,
         lastWrongAt: next.lastWrongAt,
         resolvedAt: next.resolvedAt,
         lastAnswerKey: idempotencyKey,
+        lastRequestHash: requestHash,
         lastResponse: result as unknown as Prisma.InputJsonValue,
       },
     });
+    if (count === 0) throw ApiError.conflict('Câu này vừa được cập nhật ở nơi khác, hãy thử lại.');
     return result;
   }
 }
