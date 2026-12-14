@@ -90,11 +90,17 @@ describe('quick-queue', () => {
 describe('optionMarks', () => {
   it('trắc nghiệm sai: lựa chọn đã chọn đỏ, đáp án đúng xanh', () => {
     expect(
-      optionMarks({ type: 'MULTIPLE_CHOICE', questionId: 'q', optionId: 'o1' }, { optionId: 'o2' }, false),
+      optionMarks(
+        { type: 'MULTIPLE_CHOICE', questionId: 'q', optionId: 'o1' },
+        { optionId: 'o2' },
+        false,
+      ),
     ).toEqual({ o1: 'bad', o2: 'ok' });
   });
   it('đúng/sai đúng: chỉ tô xanh lựa chọn', () => {
-    expect(optionMarks({ type: 'TRUE_FALSE', questionId: 'q', value: true }, { value: true }, true)).toEqual({
+    expect(
+      optionMarks({ type: 'TRUE_FALSE', questionId: 'q', value: true }, { value: true }, true),
+    ).toEqual({
       true: 'ok',
     });
   });
@@ -118,5 +124,15 @@ describe('isCheckpoint', () => {
     let s = startQuick(['a']);
     s = recordCheck(s, short('a', 'x'), true);
     expect(isCheckpoint(s)).toBe(false);
+  });
+});
+
+describe('canCheck dạng mới', () => {
+  it('MATCHING rỗng hoặc ORDERING rỗng thì chưa kiểm được', () => {
+    expect(canCheck({ type: 'MATCHING', questionId: 'q', pairs: [] })).toBe(false);
+    expect(canCheck({ type: 'ORDERING', questionId: 'q', order: [] })).toBe(false);
+    expect(
+      canCheck({ type: 'MATCHING', questionId: 'q', pairs: [{ left: 'a', right: 'b' }] }),
+    ).toBe(true);
   });
 });

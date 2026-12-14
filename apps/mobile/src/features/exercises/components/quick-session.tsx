@@ -5,7 +5,17 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CheckResult, ExerciseRead, SubmissionResult } from '@/contracts';
 import { Mascot, type MascotState } from '@/components/mascot';
-import { Button, EmptyState, Icon, InlineError, LoadingState, Notice, ProgressBar, Screen, Txt } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  Icon,
+  InlineError,
+  LoadingState,
+  Notice,
+  ProgressBar,
+  Screen,
+  Txt,
+} from '@/components/ui';
 import { useOffline } from '@/features/offline/offline-provider';
 import { errorText } from '@/lib/api-client';
 import { markTodayDone } from '@/lib/today-store';
@@ -14,7 +24,14 @@ import { space } from '@/theme/tokens';
 import { type Answer, type AnswerState, describeCorrect } from '../answers';
 import { useCheckAnswer, useSubmitExercise } from '../exercises-api';
 import {
-  canCheck, currentQuestion, isFinished, progress, recordCheck, startQuick, submissionAnswers, type QuickState,
+  canCheck,
+  currentQuestion,
+  isFinished,
+  progress,
+  recordCheck,
+  startQuick,
+  submissionAnswers,
+  type QuickState,
 } from '../quick-queue';
 import { ActionBar } from './action-bar';
 import { QuestionCard } from './question-card';
@@ -41,7 +58,11 @@ export function QuickSession({
   lessonId: string;
   data: ExerciseRead;
   /** `result` undefined = bài nộp đang chờ mạng. */
-  onFinished: (result: SubmissionResult | undefined, answers: AnswerState, summary: QuickSummary) => void;
+  onFinished: (
+    result: SubmissionResult | undefined,
+    answers: AnswerState,
+    summary: QuickSummary,
+  ) => void;
   onExamMode: () => void;
 }) {
   const p = usePalette();
@@ -106,7 +127,14 @@ export function QuickSession({
   }
 
   if (data.questions.length === 0) {
-    return <Screen width="reading"><EmptyState title="Bài tập này chưa có câu hỏi" description="Sinh lại bài học để có bài tập." /></Screen>;
+    return (
+      <Screen width="reading">
+        <EmptyState
+          title="Bài tập này chưa có câu hỏi"
+          description="Sinh lại bài học để có bài tập."
+        />
+      </Screen>
+    );
   }
   if (!question) {
     return (
@@ -123,7 +151,10 @@ export function QuickSession({
     );
   }
 
-  const correctText = verdict && !verdict.result.isCorrect ? describeCorrect(question, verdict.result.correctAnswer) : null;
+  const correctText =
+    verdict && !verdict.result.isCorrect
+      ? describeCorrect(question, verdict.result.correctAnswer)
+      : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
@@ -140,7 +171,10 @@ export function QuickSession({
           )}
         </View>
         {/* Đã kiểm tra thì khoá đáp án: lần trả lời được ghi là lần vừa chấm. */}
-        <View pointerEvents={verdict ? 'none' : 'auto'} accessibilityState={{ disabled: Boolean(verdict) }}>
+        <View
+          pointerEvents={verdict ? 'none' : 'auto'}
+          accessibilityState={{ disabled: Boolean(verdict) }}
+        >
           <QuestionCard
             index={data.questions.indexOf(question) + 1}
             question={question}
@@ -152,11 +186,23 @@ export function QuickSession({
             }}
           />
         </View>
-        <Button label="Làm kiểu kiểm tra" variant="ghost" size="sm" onPress={onExamMode} style={{ alignSelf: 'flex-start' }} />
+        <Button
+          label="Làm kiểu kiểm tra"
+          variant="ghost"
+          size="sm"
+          onPress={onExamMode}
+          style={{ alignSelf: 'flex-start' }}
+        />
         {error && (
           <View style={{ gap: space.sm }}>
             <InlineError>{error}</InlineError>
-            <Button label="Thử lại" variant="secondary" size="sm" onPress={() => void runCheck()} style={{ alignSelf: 'flex-start' }} />
+            <Button
+              label="Thử lại"
+              variant="secondary"
+              size="sm"
+              onPress={() => void runCheck()}
+              style={{ alignSelf: 'flex-start' }}
+            />
           </View>
         )}
       </Screen>
@@ -172,16 +218,25 @@ export function QuickSession({
               </View>
             )}
             {verdict && !verdict.result.isCorrect && (
-              <Txt variant="smallStrong" numberOfLines={3}>{correctText ? `Đáp án: ${correctText}` : 'Chưa đúng'}</Txt>
+              <Txt variant="smallStrong" numberOfLines={3}>
+                {correctText ? `Đáp án: ${correctText}` : 'Chưa đúng'}
+              </Txt>
             )}
             {verdict?.result.explanation && (
-              <Txt variant="caption" tone="subtle" numberOfLines={3}>{verdict.result.explanation}</Txt>
+              <Txt variant="caption" tone="subtle" numberOfLines={3}>
+                {verdict.result.explanation}
+              </Txt>
             )}
           </View>
           {verdict ? (
             <Button label={verdict.result.isCorrect ? 'Tiếp' : 'Hiểu rồi'} onPress={next} />
           ) : (
-            <Button label="Kiểm tra" loading={check.isPending} disabled={!canCheck(answer)} onPress={() => void runCheck()} />
+            <Button
+              label="Kiểm tra"
+              loading={check.isPending}
+              disabled={!canCheck(answer)}
+              onPress={() => void runCheck()}
+            />
           )}
         </View>
       </ActionBar>
@@ -193,13 +248,14 @@ export function QuickSession({
 export function OfflineNotice({ onExamMode }: { onExamMode: () => void }) {
   return (
     <View style={{ gap: space.sm }}>
-      <Notice>Chấm từng câu cần mạng. Bạn vẫn làm được kiểu kiểm tra; bài nộp sẽ gửi khi có mạng.</Notice>
+      <Notice>
+        Chấm từng câu cần mạng. Bạn vẫn làm được kiểu kiểm tra; bài nộp sẽ gửi khi có mạng.
+      </Notice>
       <Button label="Làm kiểu kiểm tra" variant="secondary" onPress={onExamMode} />
       <Button label="Về bài học" variant="ghost" onPress={() => router.back()} />
     </View>
   );
 }
-
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

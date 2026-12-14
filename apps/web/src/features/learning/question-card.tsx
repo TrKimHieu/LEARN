@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import type { ExerciseRead, SubmitExerciseInput } from '@learn/contracts';
 import { UserText } from '@/components/ui/user-text';
 import { Card, Icon, cn } from '@/components/ui';
@@ -18,7 +19,21 @@ type Question = ExerciseRead['questions'][number];
  */
 export function describeCorrectAnswer(question: Question, correctAnswer: unknown): string | null {
   if (correctAnswer === null || typeof correctAnswer !== 'object') return null;
-  const c = correctAnswer as { optionId?: unknown; value?: unknown; acceptable?: unknown };
+  const c = correctAnswer as {
+    optionId?: unknown;
+    value?: unknown;
+    acceptable?: unknown;
+    pairs?: unknown;
+    order?: unknown;
+  };
+  if (Array.isArray(c.pairs))
+    return (
+      (c.pairs as { left: string; right: string }[])
+        .map((p) => `${p.left} → ${p.right}`)
+        .join(' · ') || null
+    );
+  if (Array.isArray(c.order))
+    return (c.order as string[]).map((s, i) => `${i + 1}. ${s}`).join(' · ') || null;
 
   if (question.type === 'MULTIPLE_CHOICE' && typeof c.optionId === 'string') {
     const opt = question.options.find((o) => o.id === c.optionId);
@@ -60,6 +75,20 @@ const MARK_ROW: Record<OptionMark, string> = {
   ok: '!border-ok !bg-ok-soft [--edge:var(--ok)]',
   bad: '!border-bad !bg-bad-soft [--edge:var(--bad)]',
 };
+
+const CHIP =
+  'rounded-control border border-line-strong bg-panel px-3 py-1.5 text-sm text-fg hover:border-accent disabled:opacity-40';
+
+/** Payload công khai của dạng mới (G3); thiếu hoặc sai dạng thì null — dữ liệu cũ vẫn hiển thị được. */
+const payload = (q: Question) => (q.payload ?? null) as Record<string, unknown> | null;
+const bankOf = (q: Question) =>
+  Array.isArray(payload(q)?.bank) ? (payload(q)!.bank as string[]) : null;
+const stepsOf = (q: Question) =>
+  Array.isArray(payload(q)?.steps) ? (payload(q)!.steps as string[]) : null;
+const matchingOf = (q: Question) =>
+  Array.isArray(payload(q)?.left) && Array.isArray(payload(q)?.right)
+    ? (payload(q) as { left: string[]; right: string[] })
+    : null;
 
 function MarkText({ mark }: { mark: OptionMark | undefined }) {
   if (!mark) return null;
@@ -103,6 +132,13 @@ export function QuestionCard({
   marks?: Record<string, OptionMark>;
 }) {
   const promptId = `prompt-${question.id}`;
+  // ORDERING: thứ tự đang hiện chính là câu trả lời — ghi ngay để kiểm/nộp "như đang thấy" được.
+  useEffect(() => {
+    const steps = stepsOf(question);
+    if (question.type === 'ORDERING' && !value && steps)
+      onChange({ type: 'ORDERING', questionId: question.id, order: steps });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ một lần khi câu hiện ra
+  }, [question.id]);
   return (
     <Card
       id={`question-${question.id}`}
@@ -202,6 +238,98 @@ export function QuestionCard({
           aria-labelledby={promptId}
           className="mt-4 h-11 w-full rounded-control border border-line bg-panel px-3.5 text-[0.9375rem] text-fg outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-fg-subtle/80 hover:border-line-strong focus:border-fg focus:shadow-[0_0_0_4px_rgb(94_200_245/0.18)]"
         />
+      )}
+
+      {question.type === 'FILL_BLANK' && bankOf(question) && (
+        <div aria-label="Ngân hàng từ" className="mt-3 flex flex-wrap gap-2">
+          {bankOf(question)!.map((w) => (
+            <button
+              key={w}
+              type="button"
+              aria-pressed={value?.type === 'FILL_BLANK' && value.text === w}
+              onClick={() => onChange({ type: 'FILL_BLANK', questionId: question.id, text: w })}
+              className={cn(
+                CHIP,
+                value?.type === 'FILL_BLANK' && value.text === w && 'border-brand bg-brand-soft',
+              )}
+            >
+              {w}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {question.type === 'MATCHING' && matchingOf(question) && (
+        <div className="mt-4 space-y-2">
+          {matchingOf(question)!.left.map((l) => {
+            const pairs = value?.type === 'MATCHING' ? value.pairs : [];
+            return (
+              <label key={l} className="flex flex-wrap items-center gap-3">
+                <span className="min-w-32 font-medium text-fg">{l}</span>
+                <select
+                  className="h-10 flex-1 rounded-control border border-line bg-panel px-3 text-fg"
+                  value={pairs.find((p) => p.left === l)?.right ?? ''}
+                  onChange={(e) => {
+                    const map = new Map(pairs.map((p) => [p.left, p.right]));
+                    map.set(l, e.target.value);
+                    onChange({
+                      type: 'MATCHING',
+                      questionId: question.id,
+                      pairs: matchingOf(question)!
+                        .left.filter((x) => map.get(x))
+                        .map((x) => ({ left: x, right: map.get(x)! })),
+                    });
+                  }}
+                >
+                  <option value="">— Chọn —</option>
+                  {matchingOf(question)!.right.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+      )}
+
+      {question.type === 'ORDERING' && stepsOf(question) && (
+        <ol className="mt-4 space-y-2">
+          {(value?.type === 'ORDERING' ? value.order : stepsOf(question)!).map((step, i, order) => {
+            const move = (dir: -1 | 1) => {
+              const next = [...order];
+              [next[i], next[i + dir]] = [next[i + dir]!, next[i]!];
+              onChange({ type: 'ORDERING', questionId: question.id, order: next });
+            };
+            return (
+              <li
+                key={step}
+                className="flex items-center gap-2 rounded-control border border-line bg-panel px-3 py-2"
+              >
+                <span className="flex-1 text-fg">{`${i + 1}. ${step}`}</span>
+                <button
+                  type="button"
+                  className={CHIP}
+                  disabled={i === 0}
+                  aria-label={`Đưa "${step}" lên`}
+                  onClick={() => move(-1)}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className={CHIP}
+                  disabled={i === order.length - 1}
+                  aria-label={`Đưa "${step}" xuống`}
+                  onClick={() => move(1)}
+                >
+                  ↓
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       )}
     </Card>
   );

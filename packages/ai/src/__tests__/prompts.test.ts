@@ -43,7 +43,7 @@ describe('lessonPrompt — nêu đủ hợp đồng output để model thật kh
   });
 
   it('đổi nội dung prompt thì tăng version để GenerationRun phân biệt được', () => {
-    expect(LESSON_PROMPT_VERSION).toBe('lesson@3');
+    expect(LESSON_PROMPT_VERSION).toBe('lesson@4');
   });
 });
 

@@ -103,7 +103,8 @@ export function LessonSources({
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   useEffect(() => {
-    if (target && list.length > 0) document.getElementById(target)?.scrollIntoView({ block: 'center' });
+    if (target && list.length > 0)
+      document.getElementById(target)?.scrollIntoView({ block: 'center' });
   }, [target, list.length]);
 
   return (
@@ -153,34 +154,34 @@ export function LessonSources({
             {[...list]
               .sort((a, b) => numberOf(a.chunkId) - numberOf(b.chunkId))
               .map((s) => {
-              const page = pageLabel(s);
-              return (
-                <li
-                  key={s.chunkId}
-                  id={numberOf(s.chunkId) > 0 ? `nguon-${numberOf(s.chunkId)}` : undefined}
-                  className="scroll-mt-24 rounded-card border border-line bg-panel p-4 target:border-primary"
-                >
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
-                    {numberOf(s.chunkId) > 0 && (
-                      <span className="font-semibold text-fg">[{numberOf(s.chunkId)}]</span>
+                const page = pageLabel(s);
+                return (
+                  <li
+                    key={s.chunkId}
+                    id={numberOf(s.chunkId) > 0 ? `nguon-${numberOf(s.chunkId)}` : undefined}
+                    className="scroll-mt-24 rounded-card border border-line bg-panel p-4 target:border-primary"
+                  >
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
+                      {numberOf(s.chunkId) > 0 && (
+                        <span className="font-semibold text-fg">[{numberOf(s.chunkId)}]</span>
+                      )}
+                      <Icon name="file" size={14} className="shrink-0" />
+                      <span className="min-w-0 truncate font-medium text-fg">
+                        <UserText>{s.filename}</UserText>
+                      </span>
+                      {page && <span>· {page}</span>}
+                    </p>
+                    {s.headingPath && (
+                      <p className="mt-1 text-xs font-medium text-fg-muted">{s.headingPath}</p>
                     )}
-                    <Icon name="file" size={14} className="shrink-0" />
-                    <span className="min-w-0 truncate font-medium text-fg">
-                      <UserText>{s.filename}</UserText>
-                    </span>
-                    {page && <span>· {page}</span>}
-                  </p>
-                  {s.headingPath && (
-                    <p className="mt-1 text-xs font-medium text-fg-muted">{s.headingPath}</p>
-                  )}
-                  <blockquote className="mt-3 whitespace-pre-line border-l-2 border-line-strong pl-3 text-sm leading-relaxed text-fg-muted">
-                    {/* Dấu `#` là của bộ trích xuất (heading PDF/DOCX quy về Markdown), không
+                    <blockquote className="mt-3 whitespace-pre-line border-l-2 border-line-strong pl-3 text-sm leading-relaxed text-fg-muted">
+                      {/* Dấu `#` là của bộ trích xuất (heading PDF/DOCX quy về Markdown), không
                         phải chữ trong tài liệu; tiêu đề mục đã hiện ở dòng trên. */}
-                    {s.excerpt.replace(/^#{1,6}\s+/gm, '')}
-                  </blockquote>
-                </li>
-              );
-            })}
+                      {s.excerpt.replace(/^#{1,6}\s+/gm, '')}
+                    </blockquote>
+                  </li>
+                );
+              })}
           </ol>
         )}
       </div>

@@ -1,8 +1,8 @@
-import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { contentWidth, useLayout } from "@/theme/layout";
-import { usePalette } from "@/theme/theme";
-import { space } from "@/theme/tokens";
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { contentWidth, useLayout } from '@/theme/layout';
+import { usePalette } from '@/theme/theme';
+import { space } from '@/theme/tokens';
 
 /** Thanh hành động ghim đáy màn bài tập. Màn đặt `bottomSpace` đủ để nội dung không bị che. */
 export function ActionBar({ children }: { children: React.ReactNode }) {
@@ -29,19 +29,19 @@ export function ActionBar({ children }: { children: React.ReactNode }) {
 
 const styles = StyleSheet.create({
   bar: {
-    position: "absolute",
+    position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    alignItems: "center",
+    alignItems: 'center',
     paddingTop: space.md,
     borderTopWidth: StyleSheet.hairlineWidth * 2,
   },
   inner: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: space.md,
-    width: "100%",
+    width: '100%',
     maxWidth: contentWidth.reading,
   },
 });

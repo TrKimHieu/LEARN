@@ -59,5 +59,8 @@ export function submissionAnswers(s: QuickState): Answer[] {
 
 export function canCheck(answer: Answer | undefined): boolean {
   if (!answer) return false;
+  // API từ chối mảng rỗng (`min(1)`): bỏ chọn hết cặp/bước thì chưa kiểm được.
+  if (answer.type === 'MATCHING') return answer.pairs.length > 0;
+  if (answer.type === 'ORDERING') return answer.order.length > 0;
   return !('text' in answer) || answer.text.trim() !== '';
 }

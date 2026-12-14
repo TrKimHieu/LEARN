@@ -161,4 +161,3 @@ export function useProgressHistory(limit: number) {
     queryFn: () => apiFetch<HistoryPage>(`/api/v1/progress/history?limit=${limit}`),
   });
 }
-

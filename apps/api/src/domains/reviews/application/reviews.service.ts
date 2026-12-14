@@ -40,6 +40,14 @@ export function answerTextOf(q: AnswerSource): string {
       return q.options.find((o) => o.isCorrect)?.content ?? '';
     case 'TRUE_FALSE':
       return correct.value === true ? 'Đúng' : 'Sai';
+    case 'MATCHING': {
+      const pairs = (q.correctAnswer as { pairs?: Array<{ left: string; right: string }> })?.pairs;
+      return (pairs ?? []).map((p) => `${p.left} → ${p.right}`).join(' · ');
+    }
+    case 'ORDERING': {
+      const order = (q.correctAnswer as { order?: string[] })?.order;
+      return (order ?? []).map((s, i) => `${i + 1}. ${s}`).join(' · ');
+    }
     default: {
       const first = Array.isArray(correct.acceptable) ? correct.acceptable[0] : undefined;
       return typeof first === 'string' ? first : '';

@@ -8,7 +8,11 @@ import type { QuestionInputProps, QuestionTypeModule } from './types';
 function Input({ index, question, value, onChange }: QuestionInputProps) {
   const p = usePalette();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={`Câu ${index}`} style={{ flexDirection: 'row', gap: space.sm }}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={`Câu ${index}`}
+      style={{ flexDirection: 'row', gap: space.sm }}
+    >
       {[true, false].map((v) => {
         const selected = value?.type === 'TRUE_FALSE' && value.value === v;
         return (

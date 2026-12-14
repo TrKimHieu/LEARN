@@ -3,7 +3,7 @@ import { Card, Icon, Txt } from '@/components/ui';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import type { Answer, Question } from '../answers';
-import { questionTypes } from '../question-types/registry';
+import { questionTypeOf } from '../question-types/registry';
 
 export function QuestionCard({
   index,
@@ -19,9 +19,12 @@ export function QuestionCard({
   missing: boolean;
 }) {
   const p = usePalette();
-  const { Input } = questionTypes[question.type];
+  const { Input } = questionTypeOf(question.type);
   return (
-    <Card emphasis={missing ? 'strong' : 'none'} style={[{ gap: space.md }, missing && { backgroundColor: p.panel2 }]}>
+    <Card
+      emphasis={missing ? 'strong' : 'none'}
+      style={[{ gap: space.md }, missing && { backgroundColor: p.panel2 }]}
+    >
       <View style={styles.inline}>
         <Txt variant="bodyStrong" tone="subtle" style={{ alignSelf: 'flex-start' }}>
           {index}.

@@ -73,3 +73,10 @@ describe('quick-queue', () => {
     expect(progress(s)).toEqual({ done: 1, total: 3 });
   });
 });
+
+describe('canCheck dạng mới', () => {
+  it('MATCHING rỗng hoặc ORDERING rỗng thì chưa kiểm được', () => {
+    expect(canCheck({ type: 'MATCHING', questionId: 'q', pairs: [] })).toBe(false);
+    expect(canCheck({ type: 'ORDERING', questionId: 'q', order: [] })).toBe(false);
+  });
+});

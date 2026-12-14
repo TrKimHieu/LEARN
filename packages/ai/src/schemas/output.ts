@@ -32,6 +32,28 @@ export const FillBlankQuestionOutput = z.object({
   prompt: z.string().min(10),
   blankHint: z.string().min(1).max(100),
   answer: z.string().min(1).max(200),
+  /** Từ nhiễu cùng loại cho ngân hàng từ (G3). */
+  distractors: z.array(z.string().min(1).max(200)).min(2).max(4),
+  explanation: z.string().min(10),
+  sourceChunkId: z.string(),
+});
+
+export const MatchingQuestionOutput = z.object({
+  type: z.literal('MATCHING'),
+  prompt: z.string().min(10),
+  pairs: z
+    .array(z.object({ left: z.string().min(1).max(200), right: z.string().min(1).max(300) }))
+    .min(3)
+    .max(5),
+  explanation: z.string().min(10),
+  sourceChunkId: z.string(),
+});
+
+export const OrderingQuestionOutput = z.object({
+  type: z.literal('ORDERING'),
+  prompt: z.string().min(10),
+  /** Các bước theo ĐÚNG thứ tự; client nhận bản xáo. */
+  steps: z.array(z.string().min(1).max(300)).min(3).max(7),
   explanation: z.string().min(10),
   sourceChunkId: z.string(),
 });
@@ -41,6 +63,8 @@ export const QuestionOutput = z.discriminatedUnion('type', [
   TrueFalseQuestionOutput,
   ShortAnswerQuestionOutput,
   FillBlankQuestionOutput,
+  MatchingQuestionOutput,
+  OrderingQuestionOutput,
 ]);
 
 export const ExerciseOutput = z.object({

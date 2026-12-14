@@ -39,7 +39,13 @@ export function Option({
   );
 }
 
-export function LetterChip({ selected, children }: { selected: boolean; children: React.ReactNode }) {
+export function LetterChip({
+  selected,
+  children,
+}: {
+  selected: boolean;
+  children: React.ReactNode;
+}) {
   const p = usePalette();
   return (
     <View
@@ -51,7 +57,10 @@ export function LetterChip({ selected, children }: { selected: boolean; children
         },
       ]}
     >
-      <Txt variant="caption" style={{ color: selected ? p.primaryFg : p.fgMuted, fontFamily: font.semibold }}>
+      <Txt
+        variant="caption"
+        style={{ color: selected ? p.primaryFg : p.fgMuted, fontFamily: font.semibold }}
+      >
         {children}
       </Txt>
     </View>

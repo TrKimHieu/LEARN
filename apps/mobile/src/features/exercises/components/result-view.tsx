@@ -5,11 +5,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ExerciseRead, SubmissionResult } from '@/contracts';
 import { Confetti } from '@/components/celebrate';
 import { Mascot } from '@/components/mascot';
-import { Badge, Button, Card, Icon, IconButton, Notice, ProgressRing, Screen, Txt } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Icon,
+  IconButton,
+  Notice,
+  ProgressRing,
+  Screen,
+  Txt,
+} from '@/components/ui';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { type AnswerState, describeCorrect, describeGiven, nextUnpassedExercise } from '../answers';
-import { questionTypes } from '../question-types/registry';
+import { questionTypeOf } from '../question-types/registry';
 import { ActionBar } from './action-bar';
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import type { FeedbackItem } from '@/features/feedback/feedback-policy';
@@ -18,8 +28,18 @@ import type { FeedbackItem } from '@/features/feedback/feedback-policy';
 function practiceFeedbackItems(lessonId: string): FeedbackItem[] {
   return [
     { topic: 'LESSON', subjectId: lessonId, question: 'QUALITY', label: 'Nội dung bài học' },
-    { topic: 'LESSON', subjectId: lessonId, question: 'UNDERSTANDING', label: 'Bạn đã nắm được bài chưa?' },
-    { topic: 'PRACTICE', subjectId: lessonId, question: 'QUALITY', label: 'Bài kiểm tra có sát nội dung?' },
+    {
+      topic: 'LESSON',
+      subjectId: lessonId,
+      question: 'UNDERSTANDING',
+      label: 'Bạn đã nắm được bài chưa?',
+    },
+    {
+      topic: 'PRACTICE',
+      subjectId: lessonId,
+      question: 'QUALITY',
+      label: 'Bài kiểm tra có sát nội dung?',
+    },
   ];
 }
 
@@ -43,7 +63,10 @@ export const ResultView = forwardRef<
     /** Có thì hỏi ý kiến về bài học sau khi nộp. */
     lessonId?: string;
   }
->(function ResultView({ data, result, answers, nextLesson, onRetry, onOpenExercise, summary, lessonId }, ref) {
+>(function ResultView(
+  { data, result, answers, nextLesson, onRetry, onOpenExercise, summary, lessonId },
+  ref,
+) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const byQuestion = new Map(result.results.map((r) => [r.questionId, r]));
@@ -59,7 +82,9 @@ export const ResultView = forwardRef<
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
       <Screen ref={ref} bottomSpace={110 + insets.bottom}>
-        {lessonId && <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />}
+        {lessonId && (
+          <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
+        )}
         {/* HANDBOOK §13.2: `celebrate` khi người dùng qua bài. */}
         <Card emphasis={result.passed ? 'strong' : 'dashed'} style={styles.resultCard}>
           <Mascot state={result.passed ? 'celebrate' : 'confused'} size={96} />
@@ -75,7 +100,10 @@ export const ResultView = forwardRef<
               stroke={7}
               label={`Đạt ${result.score} trên ${result.maxScore} điểm`}
             />
-            <Txt variant="display" style={{ fontSize: 40, lineHeight: 46, fontVariant: ['tabular-nums'] }}>
+            <Txt
+              variant="display"
+              style={{ fontSize: 40, lineHeight: 46, fontVariant: ['tabular-nums'] }}
+            >
               {result.score}
               <Txt variant="heading" tone="subtle">
                 {' '}
@@ -113,7 +141,7 @@ export const ResultView = forwardRef<
           const r = byQuestion.get(q.id);
           const isCorrect = r?.isCorrect ?? false;
           const given = answers[q.id];
-          const { Review } = questionTypes[q.type];
+          const { Review } = questionTypeOf(q.type);
           const correctText = r ? describeCorrect(q, r.correctAnswer) : null;
           const givenText = describeGiven(q, given);
           return (
@@ -122,11 +150,20 @@ export const ResultView = forwardRef<
                 <Txt variant="bodyStrong" style={{ flex: 1 }}>
                   Câu {i + 1}. {q.prompt}
                 </Txt>
-                <Badge label={isCorrect ? 'Đúng' : 'Sai'} icon={isCorrect ? 'check' : 'x'} tone={isCorrect ? 'neutral' : 'strong'} />
+                <Badge
+                  label={isCorrect ? 'Đúng' : 'Sai'}
+                  icon={isCorrect ? 'check' : 'x'}
+                  tone={isCorrect ? 'neutral' : 'strong'}
+                />
               </View>
 
               {Review ? (
-                <Review question={q} given={given} correct={r?.correctAnswer} isCorrect={isCorrect} />
+                <Review
+                  question={q}
+                  given={given}
+                  correct={r?.correctAnswer}
+                  isCorrect={isCorrect}
+                />
               ) : (
                 <View style={{ gap: 4 }}>
                   {givenText && (
@@ -170,7 +207,12 @@ export const ResultView = forwardRef<
           style={result.passed && (nextExercise || nextLesson) ? undefined : { flex: 1 }}
         />
         {result.passed && nextExercise && (
-          <Button label="Bài tập tiếp" iconRight="arrow-right" style={{ flex: 1 }} onPress={() => onOpenExercise(nextExercise.id)} />
+          <Button
+            label="Bài tập tiếp"
+            iconRight="arrow-right"
+            style={{ flex: 1 }}
+            onPress={() => onOpenExercise(nextExercise.id)}
+          />
         )}
         {result.passed && !nextExercise && result.lessonCompleted && nextLesson && (
           <Button

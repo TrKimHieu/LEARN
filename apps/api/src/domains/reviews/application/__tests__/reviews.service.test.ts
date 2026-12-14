@@ -193,6 +193,24 @@ describe('ReviewsService.due', () => {
 });
 
 describe('answerTextOf', () => {
+  it('MATCHING và ORDERING có mặt sau thẻ (G3)', () => {
+    expect(
+      answerTextOf({
+        type: 'MATCHING',
+        correctAnswer: {
+          pairs: [
+            { left: 'A', right: '1' },
+            { left: 'B', right: '2' },
+          ],
+        },
+        options: [],
+      }),
+    ).toBe('A → 1 · B → 2');
+    expect(
+      answerTextOf({ type: 'ORDERING', correctAnswer: { order: ['x', 'y', 'z'] }, options: [] }),
+    ).toBe('1. x · 2. y · 3. z');
+  });
+
   it('maps each question type to a public answer', () => {
     expect(
       answerTextOf({

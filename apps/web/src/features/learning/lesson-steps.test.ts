@@ -56,7 +56,13 @@ describe('buildSequence', () => {
 
   it('quiz after every two steps, never after the last', () => {
     expect(buildSequence(5, ['q1', 'q2', 'q3'])).toEqual([
-      s(0), s(1), q('q1'), s(2), s(3), q('q2'), s(4),
+      s(0),
+      s(1),
+      q('q1'),
+      s(2),
+      s(3),
+      q('q2'),
+      s(4),
     ]);
   });
 
@@ -101,7 +107,9 @@ describe('clampStep', () => {
 
 describe('stripTitleHeading', () => {
   it('bỏ tiêu đề đầu trùng tên bài', () => {
-    expect(stripTitleHeading('\n# Biên soạn: ThS. A\n\nNội dung', 'Biên soạn: ThS. A')).toBe('\nNội dung');
+    expect(stripTitleHeading('\n# Biên soạn: ThS. A\n\nNội dung', 'Biên soạn: ThS. A')).toBe(
+      '\nNội dung',
+    );
   });
   it('giữ tiêu đề khác tên bài', () => {
     expect(stripTitleHeading('## Phần 1\nx', 'Bài 1')).toBe('## Phần 1\nx');

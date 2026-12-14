@@ -8,7 +8,11 @@ import type { QuestionInputProps, QuestionReviewProps, QuestionTypeModule } from
 
 function Input({ index, question, value, onChange }: QuestionInputProps) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={`Câu ${index}`} style={{ gap: space.sm }}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={`Câu ${index}`}
+      style={{ gap: space.sm }}
+    >
       {question.options.map((opt) => {
         const selected = value?.type === 'MULTIPLE_CHOICE' && value.optionId === opt.id;
         return (
@@ -16,7 +20,9 @@ function Input({ index, question, value, onChange }: QuestionInputProps) {
             key={opt.id}
             selected={selected}
             label={`${opt.label}. ${opt.content}`}
-            onPress={() => onChange({ type: 'MULTIPLE_CHOICE', questionId: question.id, optionId: opt.id })}
+            onPress={() =>
+              onChange({ type: 'MULTIPLE_CHOICE', questionId: question.id, optionId: opt.id })
+            }
           >
             <LetterChip selected={selected}>{opt.label}</LetterChip>
             <Txt variant="body" style={{ flex: 1 }}>
