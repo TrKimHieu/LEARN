@@ -122,6 +122,8 @@ model Course {
   decks      Deck[]
   members    CourseMember[]
   shareLinks CourseShareLink[]
+  units      Unit[]
+  concepts   Concept[]
 
   @@index([ownerId, deletedAt, updatedAt])
 }
@@ -267,11 +269,65 @@ model Lesson {
   updatedAt        DateTime         @updatedAt
   deletedAt        DateTime?
 
+  /// Chương chứa bài (G1). Null chỉ với bài tạo trước khi có chương; API gom vào chương đầu.
+  unitId      String?
+  orderInUnit Int     @default(0)
+
   course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  unit      Unit?      @relation(fields: [unitId], references: [id], onDelete: SetNull)
   exercises Exercise[]
 
   @@unique([courseId, orderIndex])
+  @@index([unitId])
   @@index([courseId, status])
+}
+
+/// Chương của khoá học: lộ trình kiểu Duolingo (không khoá, được nhảy tự do).
+model Unit {
+  id             String     @id @default(uuid())
+  courseId       String
+  documentId     String?
+  orderIndex     Int
+  title          String
+  /// Bí kíp đầu chương (Markdown có trích dẫn [n]); G2 sinh.
+  guidebookMd    String?    @db.Text
+  status         UnitStatus @default(PENDING)
+  sourceChunkIds String[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons  Lesson[]
+  concepts Concept[]
+
+  @@unique([courseId, orderIndex])
+  @@index([courseId])
+}
+
+enum UnitStatus {
+  PENDING
+  GENERATING
+  READY
+  FAILED
+}
+
+/// Khái niệm/thuật ngữ trích từ tài liệu; `termKey` là term chuẩn hoá để chống trùng.
+model Concept {
+  id            String   @id @default(uuid())
+  courseId      String
+  unitId        String?
+  term          String
+  termKey       String
+  definition    String   @db.Text
+  sourceChunkId String?
+  aliases       String[]
+  createdAt     DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  unit   Unit?  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+
+  @@unique([courseId, termKey])
+  @@index([unitId])
 }
 
 enum LessonConfidence {

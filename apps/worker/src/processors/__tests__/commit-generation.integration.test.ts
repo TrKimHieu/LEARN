@@ -78,4 +78,54 @@ describe('atomic generation persistence on real PostgreSQL', () => {
       'SUCCEEDED',
     );
   });
+  it('gắn mọi bài vào đúng một chương mặc định, kể cả job thứ hai cùng khoá', async () => {
+    const { job, rows } = await fixture('RUNNING');
+    expect(await commitGeneration(job.id, rows)).toBe(true);
+    const courseId = rows.lessons[0]!.courseId;
+    const job2 = await prisma.aIJob.create({
+      data: {
+        courseId,
+        requestedById: job.requestedById,
+        type: 'GENERATE_LESSONS',
+        idempotencyKey: newId(),
+        inputParams: {},
+        status: 'RUNNING',
+      },
+    });
+    const lesson2 = { ...rows.lessons[0]!, id: newId(), aiJobId: job2.id, orderIndex: 1 };
+    expect(await commitGeneration(job2.id, { ...rows, lessons: [lesson2] })).toBe(true);
+    const units = await prisma.unit.findMany({ where: { courseId } });
+    expect(units).toHaveLength(1);
+    expect(units[0]).toMatchObject({ orderIndex: 0, status: 'READY', title: 'Chương 1' });
+    const lessons = await prisma.lesson.findMany({
+      where: { courseId },
+      orderBy: { orderIndex: 'asc' },
+    });
+    expect(lessons.map((l) => [l.unitId, l.orderInUnit])).toEqual([
+      [units[0]!.id, 0],
+      [units[0]!.id, 1],
+    ]);
+  });
+  it('hai job cùng khoá commit song song vẫn chỉ tạo một chương', async () => {
+    const { job, rows } = await fixture('RUNNING');
+    const courseId = rows.lessons[0]!.courseId;
+    const job2 = await prisma.aIJob.create({
+      data: {
+        courseId,
+        requestedById: job.requestedById,
+        type: 'GENERATE_LESSONS',
+        idempotencyKey: newId(),
+        inputParams: {},
+        status: 'RUNNING',
+      },
+    });
+    const lesson2 = { ...rows.lessons[0]!, id: newId(), aiJobId: job2.id, orderIndex: 1 };
+    const outcomes = await Promise.all([
+      commitGeneration(job.id, rows),
+      commitGeneration(job2.id, { ...rows, lessons: [lesson2] }),
+    ]);
+    expect(outcomes).toEqual([true, true]);
+    expect(await prisma.unit.count({ where: { courseId } })).toBe(1);
+    expect(await prisma.lesson.count({ where: { courseId, unitId: null } })).toBe(0);
+  });
 });

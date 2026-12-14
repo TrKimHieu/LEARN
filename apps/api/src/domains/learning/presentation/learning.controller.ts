@@ -54,6 +54,15 @@ export class LearningController {
     return this.lessons.listSummaries(user.userId, courseId);
   }
 
+  @Get('courses/:courseId/path')
+  @Auth()
+  async coursePath(
+    @CurrentUser() user: UserContext,
+    @Param('courseId', zodParam(idSchema)) courseId: string,
+  ) {
+    return this.lessons.coursePath(user.userId, courseId);
+  }
+
   @Get('courses/:courseId/lessons/:lessonId')
   @Auth()
   async lessonRead(

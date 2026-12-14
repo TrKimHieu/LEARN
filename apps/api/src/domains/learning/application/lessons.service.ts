@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  CoursePath,
   LessonSource,
   LessonSummary,
   LessonRead,
@@ -12,6 +13,7 @@ import { CourseRepository } from '../../courses/infrastructure/repositories/cour
 import { LessonRepository } from '../infrastructure/repositories/lesson.repository';
 import { LearningProgressRepository } from '../infrastructure/repositories/learning-progress.repository';
 import { ExerciseRepository } from '../infrastructure/repositories/exercise.repository';
+import { buildCoursePath, type PathLessonRow } from './course-path';
 
 /** Đủ để đối chiếu một ý trong bài; chunk đầy đủ ~1200 token (~4800 ký tự). */
 const SOURCE_EXCERPT_MAX = 1500;
@@ -28,27 +30,41 @@ export class LessonsService {
 
   async listSummaries(userId: string, courseId: string): Promise<{ lessons: LessonSummary[] }> {
     const course = await this.readableCourse(courseId, userId);
-    const lessons = await this.lessons.listForCourse(course.id);
-    const progress = await this.progress.findManyForUser(userId, course.id);
-    const progressMap = new Map(progress.map((p) => [p.lessonId, p]));
-    const exerciseCounts = await this.exercises.countByLesson(course.id);
-    const countMap = new Map(exerciseCounts.map((c) => [c.lessonId, c._count]));
+    const rows = await this.lessonRows(userId, course.id);
+    return { lessons: rows.map(({ unitId: _u, orderInUnit: _o, ...summary }) => summary) };
+  }
 
-    return {
-      lessons: lessons.map((l) => {
-        const p = progressMap.get(l.id);
-        return {
-          id: l.id,
-          title: l.title,
-          orderIndex: l.orderIndex,
-          status: l.status as LessonSummary['status'],
-          exerciseCount: countMap.get(l.id) ?? 0,
-          confidence: l.confidence,
-          progressStatus: p?.status ?? 'NOT_STARTED',
-          bestScore: p?.bestScore ?? null,
-        };
-      }),
-    };
+  /** Lộ trình chương → bài (không khoá bài nào: được nhảy tự do). */
+  async coursePath(userId: string, courseId: string): Promise<CoursePath> {
+    const course = await this.readableCourse(courseId, userId);
+    const [units, rows] = await Promise.all([
+      this.lessons.listUnitsForCourse(course.id),
+      this.lessonRows(userId, course.id),
+    ]);
+    return buildCoursePath(course.id, units, rows);
+  }
+
+  private async lessonRows(userId: string, courseId: string): Promise<PathLessonRow[]> {
+    const lessons = await this.lessons.listForCourse(courseId);
+    const progress = await this.progress.findManyForUser(userId, courseId);
+    const progressMap = new Map(progress.map((p) => [p.lessonId, p]));
+    const exerciseCounts = await this.exercises.countByLesson(courseId);
+    const countMap = new Map(exerciseCounts.map((c) => [c.lessonId, c._count]));
+    return lessons.map((l) => {
+      const p = progressMap.get(l.id);
+      return {
+        id: l.id,
+        title: l.title,
+        orderIndex: l.orderIndex,
+        status: l.status as LessonSummary['status'],
+        exerciseCount: countMap.get(l.id) ?? 0,
+        confidence: l.confidence,
+        progressStatus: p?.status ?? 'NOT_STARTED',
+        bestScore: p?.bestScore ?? null,
+        unitId: l.unitId,
+        orderInUnit: l.orderInUnit,
+      };
+    });
   }
 
   async getLessonRead(userId: string, courseId: string, lessonId: string): Promise<LessonRead> {

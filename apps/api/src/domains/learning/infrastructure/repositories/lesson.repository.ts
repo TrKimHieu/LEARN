@@ -14,6 +14,15 @@ export class LessonRepository {
     });
   }
 
+  /** Chương của khoá cho lộ trình (G1). */
+  listUnitsForCourse(courseId: string, db: Db = this.prisma.client) {
+    return db.unit.findMany({
+      where: { courseId },
+      orderBy: { orderIndex: 'asc' },
+      select: { id: true, title: true, orderIndex: true, status: true, guidebookMd: true },
+    });
+  }
+
   /** Chỉ id/title/orderIndex — đủ cho màn tiến độ, không kéo nội dung bài. */
   listLightForCourse(courseId: string, db: Db = this.prisma.client) {
     return db.lesson.findMany({
