@@ -1,0 +1,41 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CoursePath, UpdateUserPrefsInput, UserPrefs } from '@/contracts';
+import { apiFetch } from '@/lib/api-client';
+import { anyGenerating } from './path-logic';
+
+const GENERATING_POLL_MS = 4000;
+
+/** Lộ trình chương → bài kèm strength (G1/G4). Hỏi lại khi còn chương đang sinh. */
+export function useCoursePath(courseId: string | null) {
+  return useQuery({
+    queryKey: ['courses', courseId, 'path'],
+    queryFn: () => apiFetch<CoursePath>(`/api/v1/courses/${courseId}/path`),
+    enabled: Boolean(courseId),
+    refetchInterval: (q) => (q.state.data && anyGenerating(q.state.data) ? GENERATING_POLL_MS : false),
+  });
+}
+
+export function usePrefs() {
+  return useQuery({
+    queryKey: ['me', 'prefs'],
+    queryFn: () => apiFetch<UserPrefs>('/api/v1/auth/me/prefs'),
+  });
+}
+
+export function usePatchPrefs() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateUserPrefsInput) =>
+      apiFetch<UserPrefs>('/api/v1/auth/me/prefs', { method: 'PATCH', body: JSON.stringify(body) }),
+    onSuccess: (prefs) => qc.setQueryData(['me', 'prefs'], prefs),
+  });
+}
+
+/** Sinh bài cho một chương (G2). Lộ trình chuyển sang GENERATING rồi tự hỏi lại. */
+export function useGenerateUnit(courseId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (unitId: string) => apiFetch(`/api/v1/units/${unitId}/generate`, { method: 'POST' }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['courses', courseId, 'path'] }),
+  });
+}
