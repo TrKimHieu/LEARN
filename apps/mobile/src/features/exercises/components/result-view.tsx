@@ -19,7 +19,7 @@ import {
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { type AnswerState, describeCorrect, describeGiven, nextUnpassedExercise } from '../answers';
-import { questionTypes } from '../question-types/registry';
+import { questionTypeOf } from '../question-types/registry';
 import { ActionBar } from './action-bar';
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import type { FeedbackItem } from '@/features/feedback/feedback-policy';
@@ -141,7 +141,7 @@ export const ResultView = forwardRef<
           const r = byQuestion.get(q.id);
           const isCorrect = r?.isCorrect ?? false;
           const given = answers[q.id];
-          const { Review } = questionTypes[q.type];
+          const { Review } = questionTypeOf(q.type);
           const correctText = r ? describeCorrect(q, r.correctAnswer) : null;
           const givenText = describeGiven(q, given);
           return (

@@ -126,3 +126,13 @@ describe('isCheckpoint', () => {
     expect(isCheckpoint(s)).toBe(false);
   });
 });
+
+describe('canCheck dạng mới', () => {
+  it('MATCHING rỗng hoặc ORDERING rỗng thì chưa kiểm được', () => {
+    expect(canCheck({ type: 'MATCHING', questionId: 'q', pairs: [] })).toBe(false);
+    expect(canCheck({ type: 'ORDERING', questionId: 'q', order: [] })).toBe(false);
+    expect(
+      canCheck({ type: 'MATCHING', questionId: 'q', pairs: [{ left: 'a', right: 'b' }] }),
+    ).toBe(true);
+  });
+});

@@ -24,7 +24,20 @@ const FORBIDDEN_OPTIONS = [
   'all of the above',
   'tất cả phương án',
 ];
-const normalize = (s: string): string => s.toLowerCase().replace(/\s+/g, ' ').trim();
+/**
+ * Chuẩn hoá giống bộ chấm của API (`exercises.service.ts#normalize`): bỏ dấu, đ→d, thường, gộp
+ * khoảng trắng. Cùng một quy tắc thì câu qua kiểm trùng ở đây mới chấm đúng được ở API, và văn bản
+ * NFD (PDF) vẫn khớp đáp án NFC của model.
+ */
+const normalize = (s: string): string =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const VIETNAMESE_TOKEN_PATTERN = /\p{L}{6,}/gu;
 
@@ -46,7 +59,7 @@ export function businessRuleViolations(lesson: LessonOutputT): string[] {
           errors.push(`Câu "${q.prompt.slice(0, 40)}..." có hai lựa chọn trùng nội dung.`);
         }
         for (const o of q.options) {
-          if (FORBIDDEN_OPTIONS.some((f) => normalize(o.content).includes(f))) {
+          if (FORBIDDEN_OPTIONS.some((f) => normalize(o.content).includes(normalize(f)))) {
             errors.push(`Câu "${q.prompt.slice(0, 40)}..." có lựa chọn kiểu "Tất cả đáp án trên".`);
           }
         }

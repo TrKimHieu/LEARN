@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import type { ExerciseRead, SubmitExerciseInput } from '@learn/contracts';
 import { UserText } from '@/components/ui/user-text';
 import { Card, Icon, cn } from '@/components/ui';
@@ -131,6 +132,13 @@ export function QuestionCard({
   marks?: Record<string, OptionMark>;
 }) {
   const promptId = `prompt-${question.id}`;
+  // ORDERING: thứ tự đang hiện chính là câu trả lời — ghi ngay để kiểm/nộp "như đang thấy" được.
+  useEffect(() => {
+    const steps = stepsOf(question);
+    if (question.type === 'ORDERING' && !value && steps)
+      onChange({ type: 'ORDERING', questionId: question.id, order: steps });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ một lần khi câu hiện ra
+  }, [question.id]);
   return (
     <Card
       id={`question-${question.id}`}

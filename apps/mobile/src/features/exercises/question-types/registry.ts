@@ -5,6 +5,7 @@ import { ordering } from './ordering';
 import { fillBlank, shortAnswer } from './text-answer';
 import { trueFalse } from './true-false';
 import type { QuestionTypeModule } from './types';
+import { unknownType } from './unknown';
 
 /**
  * Dạng câu hỏi → component. Thêm dạng mới: tạo một file trong thư mục này rồi đăng ký ở đây.
@@ -19,3 +20,8 @@ export const questionTypes: Record<QuestionType, QuestionTypeModule> = {
   MATCHING: matching,
   ORDERING: ordering,
 };
+
+/** Dạng câu mà bản app này chưa biết (server mới hơn app): hiện lời nhắc thay vì crash. */
+export function questionTypeOf(type: string): QuestionTypeModule {
+  return (questionTypes as Record<string, QuestionTypeModule | undefined>)[type] ?? unknownType;
+}

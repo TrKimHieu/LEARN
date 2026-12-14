@@ -154,3 +154,17 @@ describe('prompt và mock lesson@4', () => {
     }
   });
 });
+
+describe('chuẩn hoá khớp với bộ chấm API (review G3)', () => {
+  it('vế chỉ khác dấu thanh bị coi là trùng (bộ chấm bỏ dấu)', () => {
+    const bad = {
+      ...matching,
+      pairs: [...matching.pairs.slice(0, 2), { left: 'Lục lap', right: 'khác hẳn' }],
+    };
+    expect(businessRuleViolations(lesson([bad])).join(' ')).toMatch(/trùng vế/);
+  });
+  it('chunk dạng NFD vẫn khớp đáp án NFC', () => {
+    const nfd = new Map([['c1', chunk.normalize('NFD')]]);
+    expect(groundingErrors(lesson([matching, fill]), nfd)).toEqual([]);
+  });
+});
