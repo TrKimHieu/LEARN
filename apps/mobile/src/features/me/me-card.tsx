@@ -2,7 +2,7 @@ import type { UserPrefs } from '@learn/contracts';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Card, Icon, Sheet, StatChip, Txt, type IconName } from '@/components/ui';
+import { Card, Icon, InlineError, Sheet, StatChip, Txt, type IconName } from '@/components/ui';
 import { useProgressOverview } from '@/features/learning/learning-api';
 import { usePatchPrefs, usePrefs } from '@/features/learning/path/path-api';
 import { routes } from '@/lib/routes';
@@ -48,7 +48,7 @@ export function MeCard() {
       <Card>
         <View style={{ gap: space.sm }}>
           <Txt variant="heading">Mục tiêu mỗi ngày</Txt>
-          <View style={styles.row}>
+          <View style={styles.row} accessibilityRole="radiogroup">
             {GOALS.map((m) => {
               const on = m === goal;
               return (
@@ -56,8 +56,8 @@ export function MeCard() {
                   key={m}
                   onPress={() => patch.mutate({ dailyGoalMinutes: m })}
                   disabled={!prefs.data}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
                   accessibilityLabel={`${m} phút mỗi ngày`}
                   style={[
                     styles.goal,
@@ -77,6 +77,7 @@ export function MeCard() {
               );
             })}
           </View>
+          {patch.isError && <InlineError>Không lưu được mục tiêu, vui lòng thử lại.</InlineError>}
         </View>
       </Card>
 

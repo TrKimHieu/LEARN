@@ -24,7 +24,7 @@ jest.mock('@/features/courses/courses-api', () => ({ useCourses: () => mockCours
 jest.mock('@/features/learning/path/path-api', () => ({
   usePrefs: () => ({ data: { activeCourseId: null, dailyGoalMinutes: 10 } }),
   useCoursePath: () => mockPath,
-  usePatchPrefs: () => ({ mutate: mockMutate }),
+  usePatchPrefs: () => ({ mutate: mockMutate, isError: false }),
   useGenerateUnit: () => ({ mutate: jest.fn() }),
 }));
 const mockMascot = jest.fn((_: { state: string }) => null);

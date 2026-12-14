@@ -8,7 +8,6 @@ import {
   EmptyState,
   ErrorState,
   Field,
-  InlineError,
   LoadingState,
   PageHeader,
   Screen,
@@ -143,9 +142,6 @@ export default function DecksScreen() {
             </Card>
           </Pressable>
         ))
-      )}
-      {create.isError && !formError && (
-        <InlineError>{errorText(create.error, 'Không tạo được bộ thẻ.')}</InlineError>
       )}
     </Screen>
   );

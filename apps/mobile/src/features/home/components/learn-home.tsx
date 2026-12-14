@@ -6,6 +6,7 @@ import { Markdown, useMarkdown } from '@/components/markdown';
 import { Mascot } from '@/components/mascot';
 import {
   ErrorState,
+  InlineError,
   Icon,
   IconButton,
   LessonNode,
@@ -86,6 +87,9 @@ export function LearnHome() {
     >
       {header}
       <UpdateNotice />
+      {patchPrefs.isError && (
+        <InlineError>Không đổi được khóa đang học, vui lòng thử lại.</InlineError>
+      )}
       {path.error ? (
         <ErrorState
           title="Không tải được lộ trình"

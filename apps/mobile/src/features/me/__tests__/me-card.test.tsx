@@ -9,7 +9,11 @@ jest.mock('@/features/learning/learning-api', () => ({
 }));
 jest.mock('@/features/learning/path/path-api', () => ({
   usePrefs: () => ({ data: { activeCourseId: null, dailyGoalMinutes: 10 } }),
-  usePatchPrefs: () => ({ mutate: (...a: unknown[]) => mockPatch(...a), isPending: false }),
+  usePatchPrefs: () => ({
+    mutate: (...a: unknown[]) => mockPatch(...a),
+    isPending: false,
+    isError: false,
+  }),
 }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/theme/theme', () => ({
@@ -28,7 +32,7 @@ it('chọn mục tiêu mỗi ngày: PATCH prefs; mục đang chọn có selected
   act(() => {
     r = create(<MeCard />);
   });
-  expect(byLabel(r, '10 phút mỗi ngày').props.accessibilityState).toEqual({ selected: true });
+  expect(byLabel(r, '10 phút mỗi ngày').props.accessibilityState).toEqual({ checked: true });
   act(() => byLabel(r, '15 phút mỗi ngày').props.onPress());
   expect(mockPatch).toHaveBeenCalledWith({ dailyGoalMinutes: 15 });
 });
