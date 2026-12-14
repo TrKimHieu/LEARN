@@ -42,7 +42,7 @@ export default function NotificationsPage() {
       {list.data && items.length === 0 && (
         <EmptyState
           title="Chưa có thông báo"
-          description="Khi bạn được chia sẻ khoá học, thông báo sẽ hiện ở đây."
+          description="Khi có khoá học được chia sẻ, AI tạo xong hay đến giờ ôn thẻ, thông báo sẽ hiện ở đây."
         />
       )}
       <ul className="max-w-2xl divide-y divide-line">

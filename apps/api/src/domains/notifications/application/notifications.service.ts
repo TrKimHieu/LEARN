@@ -70,11 +70,16 @@ export class NotificationsService {
 
   /** Token thuộc thiết bị: đăng nhập tài khoản khác trên cùng máy thì token chuyển sang người mới. */
   async registerPushToken(userId: string, input: RegisterPushTokenInput): Promise<{ ok: true }> {
-    await this.prisma.client.pushToken.upsert({
+    const db = this.prisma.client;
+    await db.pushToken.upsert({
       where: { token: input.token },
       create: { id: newId(), userId, token: input.token, platform: input.platform },
       update: { userId, platform: input.platform, lastSeenAt: new Date() },
     });
+    // Múi giờ thiết bị mới nhất quyết định giờ nhắc ôn 19h địa phương.
+    if (input.timezone) {
+      await db.user.update({ where: { id: userId }, data: { timezone: input.timezone } });
+    }
     return { ok: true };
   }
 

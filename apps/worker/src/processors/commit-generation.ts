@@ -1,5 +1,6 @@
 import { prisma } from '@learn/db';
 import type { Prisma } from '@learn/db';
+import { notifyAiJobFinished } from '../common/notify';
 
 interface GenerationRows {
   lessons: Prisma.LessonCreateManyInput[];
@@ -14,7 +15,7 @@ export async function commitGeneration(
   rows: GenerationRows,
   error?: Prisma.InputJsonValue,
 ): Promise<boolean> {
-  return prisma.$transaction(
+  const committed = await prisma.$transaction(
     async (tx) => {
       const claimed = await tx.aIJob.updateMany({
         where: { id: jobId, status: 'RUNNING' },
@@ -35,4 +36,7 @@ export async function commitGeneration(
     },
     { timeout: 30000, maxWait: 10000 },
   );
+  // Báo sau khi commit: job bị huỷ giữa chừng thì không có thông báo.
+  if (committed) await notifyAiJobFinished(jobId, 'SUCCEEDED');
+  return committed;
 }

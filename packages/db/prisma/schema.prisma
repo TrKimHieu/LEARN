@@ -31,6 +31,10 @@ model User {
   friendCode        String?   @unique
   /// Ẩn mình khỏi bảng xếp hạng của bạn bè (vẫn kết bạn được).
   leaderboardHidden Boolean   @default(false)
+  /// Múi giờ IANA của thiết bị (gửi khi đăng ký push), dùng để nhắc ôn đúng 19h địa phương.
+  timezone          String?
+  /// Nhận push nhắc ôn khi có thẻ đến hạn.
+  reviewReminder    Boolean   @default(true)
 
   subscriptions       Subscription[]
   courses             Course[]
@@ -625,6 +629,8 @@ enum NotificationType {
   COURSE_SHARED
   COURSE_DELETED
   COURSE_ACCESS_REMOVED
+  AI_JOB_FINISHED
+  REVIEW_DUE
 }
 
 /// Expo push token của một thiết bị.

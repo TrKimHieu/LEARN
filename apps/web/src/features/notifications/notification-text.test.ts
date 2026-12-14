@@ -17,4 +17,19 @@ describe('notificationText', () => {
     });
     expect(notificationText('COURSE_ACCESS_REMOVED', payload).href).toBeNull();
   });
+  it('AI xong: thẻ mở màn duyệt nháp, khoá học mở khoá học', () => {
+    const base = { courseId: 'c1', deckId: null };
+    expect(
+      notificationText('AI_JOB_FINISHED', { ...base, kind: 'FLASHCARDS', status: 'SUCCEEDED' }).href,
+    ).toBe('/decks/drafts');
+    expect(
+      notificationText('AI_JOB_FINISHED', { ...base, kind: 'COURSE', status: 'FAILED' }),
+    ).toEqual({ text: 'Tạo khoá học bằng AI không thành công.', href: '/courses/c1' });
+  });
+  it('nhắc ôn: mở màn ôn', () => {
+    expect(notificationText('REVIEW_DUE', { day: '2026-12-14', dueCount: 5 })).toEqual({
+      text: 'Có 5 thẻ đến hạn ôn hôm nay.',
+      href: '/review',
+    });
+  });
 });

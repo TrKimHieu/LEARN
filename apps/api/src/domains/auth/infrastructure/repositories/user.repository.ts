@@ -28,7 +28,7 @@ export class UserRepository {
 
   async update(
     id: string,
-    data: { displayName?: string; locale?: 'vi' | 'en' },
+    data: { displayName?: string; locale?: 'vi' | 'en'; reviewReminder?: boolean },
     db: Db = this.prisma.client,
   ) {
     return db.user.update({ where: { id }, data });
