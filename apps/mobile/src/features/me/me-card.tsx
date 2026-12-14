@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, Icon, InlineError, Sheet, StatChip, Txt, type IconName } from '@/components/ui';
+import { useAuth } from '@/features/auth/auth-context';
 import { useProgressOverview } from '@/features/learning/learning-api';
 import { usePatchPrefs, usePrefs } from '@/features/learning/path/path-api';
 import { routes } from '@/lib/routes';
@@ -22,6 +23,8 @@ const LINKS: { label: string; icon: IconName; href: Href }[] = [
   { label: 'Cài đặt và tài khoản', icon: 'settings', href: routes.settings },
 ];
 
+const ADMIN_LINK = { label: 'Quản trị', icon: 'shield' as IconName, href: routes.admin };
+
 /** Đầu tab Tôi (spec G6): chuỗi + sheet giải thích, mục tiêu mỗi ngày, lối vào cài đặt/thông báo. */
 export function MeCard() {
   const p = usePalette();
@@ -29,6 +32,8 @@ export function MeCard() {
   const prefs = usePrefs();
   const patch = usePatchPrefs();
   const [streakOpen, setStreakOpen] = useState(false);
+  // Server vẫn chặn thật bằng RolesGuard; đây chỉ ẩn lối vào.
+  const links = useAuth().user?.role === 'ADMIN' ? [...LINKS, ADMIN_LINK] : LINKS;
   const streak = overview.data?.activeStreak ?? 0;
   const freezes = overview.data?.streakFreezes ?? 0;
   const goal = prefs.data?.dailyGoalMinutes;
@@ -83,7 +88,7 @@ export function MeCard() {
 
       <Card>
         <View style={{ gap: space.xs }}>
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <Pressable
               key={l.label}
               onPress={() => router.push(l.href)}

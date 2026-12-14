@@ -15,6 +15,10 @@ jest.mock('@/features/learning/path/path-api', () => ({
     isError: false,
   }),
 }));
+let mockRole = 'USER';
+jest.mock('@/features/auth/auth-context', () => ({
+  useAuth: () => ({ user: { role: mockRole } }),
+}));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/theme/theme', () => ({
   usePalette: () => jest.requireActual('@/theme/tokens').light,
@@ -46,4 +50,17 @@ it('bấm chip chuỗi mở sheet giải thích chuỗi và giữ chuỗi', () =
   const text = JSON.stringify(r.toJSON());
   expect(text).toContain('Học mỗi ngày để giữ chuỗi');
   expect(text).toContain('Còn 2 lượt giữ chuỗi');
+});
+
+it('Quản trị chỉ hiện với ADMIN', () => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<MeCard />);
+  });
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Quản trị')).toHaveLength(0);
+  mockRole = 'ADMIN';
+  act(() => r.update(<MeCard />));
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Quản trị').length).toBeGreaterThan(
+    0,
+  );
 });
