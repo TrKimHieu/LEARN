@@ -28,7 +28,18 @@ export async function commitGeneration(
         },
       });
       if (claimed.count === 0) return false;
-      await tx.lesson.createMany({ data: rows.lessons });
+      const courseId = rows.lessons[0]?.courseId;
+      // shortcut: G1 gom mọi bài vào chương 0; G2 thay bằng GENERATE_UNIT theo chương.
+      const unit = courseId
+        ? await tx.unit.upsert({
+            where: { courseId_orderIndex: { courseId, orderIndex: 0 } },
+            create: { courseId, orderIndex: 0, title: 'Chương 1', status: 'READY' },
+            update: {},
+          })
+        : null;
+      await tx.lesson.createMany({
+        data: rows.lessons.map((l) => ({ ...l, unitId: unit?.id, orderInUnit: l.orderIndex })),
+      });
       if (rows.exercises.length) await tx.exercise.createMany({ data: rows.exercises });
       if (rows.questions.length) await tx.question.createMany({ data: rows.questions });
       if (rows.options.length) await tx.answerOption.createMany({ data: rows.options });
