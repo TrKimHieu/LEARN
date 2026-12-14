@@ -24,6 +24,7 @@ export const patchMeSchema = z
   .object({
     displayName: z.string().min(2).max(100).optional(),
     locale: z.enum(['vi', 'en']).optional(),
+    reviewReminder: z.boolean().optional(),
   })
   .strict();
 
@@ -82,6 +83,8 @@ export const userPublicSchema = z.object({
   locale: z.enum(['vi', 'en']),
   emailVerifiedAt: z.string().nullable(),
   createdAt: z.string(),
+  /** Nhận push nhắc ôn (Cài đặt). Tuỳ chọn để client cũ/fixture không có trường vẫn hợp lệ. */
+  reviewReminder: z.boolean().optional(),
 });
 
 export const authResponseSchema = z.object({

@@ -1,6 +1,7 @@
 import { Lexer, type Token, type Tokens } from 'marked';
-import { Fragment, useMemo } from 'react';
+import { createContext, Fragment, useContext, useMemo } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { citeParts } from '@/lib/citations';
 import { usePalette } from '@/theme/theme';
 import { font, radius, space, type Palette } from '@/theme/tokens';
 
@@ -51,24 +52,52 @@ export function useMarkdown(source: string) {
   }, [source]);
 }
 
+const CiteContext = createContext<((n: number) => void) | undefined>(undefined);
+
+function CitedText({ text, s }: { text: string; s: S }): React.ReactNode {
+  const onCite = useContext(CiteContext);
+  if (!onCite) return text;
+  return citeParts(text).map((part, i) =>
+    typeof part === 'string' ? (
+      <Fragment key={i}>{part}</Fragment>
+    ) : (
+      <Text
+        key={i}
+        style={s.cite}
+        accessibilityRole="button"
+        accessibilityLabel={`Nguồn ${part}`}
+        onPress={() => onCite(part)}
+        suppressHighlighting
+      >
+        {` ${part} `}
+      </Text>
+    ),
+  );
+}
+
 export function Markdown({
   tokens,
   onBlockLayout,
+  onCite,
 }: {
   tokens: Token[];
+  /** Có thì `[n]` thành chip bấm được (mở nguồn n); không thì để nguyên chữ. */
+  onCite?: (n: number) => void;
   /** Vị trí y của từng khối cấp cao nhất — để mục lục cuộn tới heading. */
   onBlockLayout?: (index: number, y: number) => void;
 }) {
   const p = usePalette();
   const s = useMemo(() => makeStyles(p), [p]);
   return (
-    <View style={{ gap: space.md }}>
-      {tokens.map((t, i) => (
-        <View key={i} onLayout={onBlockLayout ? (e) => onBlockLayout(i, e.nativeEvent.layout.y) : undefined}>
-          <Block token={t} s={s} p={p} />
-        </View>
-      ))}
-    </View>
+    <CiteContext.Provider value={onCite}>
+      <View style={{ gap: space.md }}>
+        {tokens.map((t, i) => (
+          <View key={i} onLayout={onBlockLayout ? (e) => onBlockLayout(i, e.nativeEvent.layout.y) : undefined}>
+            <Block token={t} s={s} p={p} />
+          </View>
+        ))}
+      </View>
+    </CiteContext.Provider>
   );
 }
 
@@ -229,7 +258,9 @@ function Inline({ tokens, s, style }: { tokens: Token[] | undefined; s: S; style
             <Inline tokens={tt.tokens} s={s} />
           </Fragment>
         ) : (
-          <Fragment key={i}>{decode(tt.text)}</Fragment>
+          <Fragment key={i}>
+            <CitedText text={decode(tt.text)} s={s} />
+          </Fragment>
         );
       }
       default:
@@ -249,6 +280,7 @@ function makeStyles(p: Palette) {
     em: { fontStyle: 'italic' },
     del: { textDecorationLine: 'line-through' },
     link: { textDecorationLine: 'underline', fontFamily: font.semibold },
+    cite: { fontFamily: font.semibold, fontSize: 13, color: p.primary, backgroundColor: p.muted },
     codespan: { fontFamily: MONO, fontSize: 15, backgroundColor: p.muted, color: p.fg },
     codeBlock: { backgroundColor: p.muted, borderRadius: radius.control },
     codeText: { fontFamily: MONO, fontSize: 14, lineHeight: 21, color: p.fg },

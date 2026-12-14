@@ -27,6 +27,42 @@ describe('buildPushMessages', () => {
       data: { url: '/notifications' },
     });
   });
+
+  it('AI xong và nhắc ôn: mở đúng màn', () => {
+    const job = { courseId: 'c1', deckId: null };
+    const [course, cards, failed, due] = buildPushMessages([
+      {
+        token: 't',
+        type: 'AI_JOB_FINISHED',
+        payload: { ...job, kind: 'COURSE', status: 'SUCCEEDED' },
+      },
+      {
+        token: 't',
+        type: 'AI_JOB_FINISHED',
+        payload: { ...job, kind: 'FLASHCARDS', status: 'SUCCEEDED' },
+      },
+      {
+        token: 't',
+        type: 'AI_JOB_FINISHED',
+        payload: { ...job, kind: 'FLASHCARDS', status: 'FAILED' },
+      },
+      { token: 't', type: 'REVIEW_DUE', payload: { day: '2026-12-14', dueCount: 4 } },
+    ]);
+    expect(course).toMatchObject({ title: 'Khoá học đã sẵn sàng', data: { url: '/course/c1' } });
+    expect(cards).toMatchObject({
+      title: 'Thẻ ghi nhớ đã sẵn sàng',
+      data: { url: '/flashcards-drafts' },
+    });
+    expect(failed).toMatchObject({
+      title: 'Tạo thẻ không thành công',
+      data: { url: '/notifications' },
+    });
+    expect(due).toMatchObject({
+      title: 'Đến giờ ôn thẻ',
+      body: '4 thẻ đang chờ bạn ôn hôm nay.',
+      data: { url: '/deck-review' },
+    });
+  });
 });
 
 describe('sendPush', () => {

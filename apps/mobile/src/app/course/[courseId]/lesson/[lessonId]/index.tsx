@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Markdown, useMarkdown } from "@/components/markdown";
+import { useSpeak } from "@/lib/speech";
 import {
   Badge,
   Button,
@@ -28,6 +29,7 @@ import { tocModeFor } from "@/features/navigation/screen-modes";
 import { useOffline } from "@/features/offline/offline-provider";
 import { ReviewEntry } from "@/features/reviews/components/review-entry";
 import {
+  CitationDetail,
   LessonSources,
   LowConfidenceNotice,
 } from "@/features/learning/components/lesson-sources";
@@ -86,6 +88,8 @@ export default function LessonScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [tocOpen, setTocOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [cite, setCite] = useState<number | null>(null);
+  const speech = useSpeak();
   const [deleteError, setDeleteError] = useState<unknown>(null);
   const [index, setIndex] = useState(0);
   const [restored, setRestored] = useState(false);
@@ -117,6 +121,9 @@ export default function LessonScreen() {
   const item = sequence[current];
   const last = isLastItem(current, sequence.length);
   const stepIndex = item?.kind === "step" ? item.step : null;
+  const stopSpeech = speech.stop;
+  // Sang bước khác thì thôi đọc bước cũ.
+  useEffect(() => stopSpeech(), [stepIndex, stopSpeech]);
   const { tokens } = useMarkdown(stepIndex !== null ? (steps[stepIndex]?.markdown ?? "") : "");
 
   // Nhớ bước đang đọc theo bài: mở lại bài là về đúng chỗ.
@@ -174,6 +181,13 @@ export default function LessonScreen() {
     <View style={styles.headerActions}>
       {titled.length > 1 && !tocSide && (
         <IconButton icon="list" label="Các bước" onPress={() => setTocOpen(true)} />
+      )}
+      {stepIndex !== null && (
+        <IconButton
+          icon={speech.speaking ? "stop" : "speaker"}
+          label={speech.speaking ? "Dừng đọc" : "Đọc to bước này"}
+          onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? "")}
+        />
       )}
       {lesson.data && (
         <IconButton
@@ -308,7 +322,7 @@ export default function LessonScreen() {
             <InlineError>{errorText(deleteError, "Không xoá được, vui lòng thử lại.")}</InlineError>
           )}
 
-          {item?.kind === "step" && <Markdown tokens={tokens} />}
+          {item?.kind === "step" && <Markdown tokens={tokens} onCite={setCite} />}
           {item?.kind === "quiz" && quizQuestion && exercise.data && (
             <QuickQuestion
               key={quizQuestion.id}
@@ -325,6 +339,7 @@ export default function LessonScreen() {
                 <LessonSources
                   courseId={courseId}
                   lessonId={lessonId}
+                  sourceChunkIds={data.sourceChunkIds}
                   open={sourcesOpen}
                   onToggle={() => setSourcesOpen((v) => !v)}
                 />
@@ -382,6 +397,34 @@ export default function LessonScreen() {
         />
       </View>
 
+      <Modal
+        visible={cite !== null}
+        transparent
+        animationType="fade"
+        supportedOrientations={ALL_ORIENTATIONS}
+        onRequestClose={() => setCite(null)}
+      >
+        <Pressable style={[styles.backdrop, { backgroundColor: p.overlay }]} onPress={() => setCite(null)}>
+          <Pressable style={[styles.sheet, { backgroundColor: p.panel, paddingBottom: insets.bottom + space.lg, gap: space.md }]}>
+            <Txt variant="heading">Nguồn [{cite}]</Txt>
+            {cite !== null && data && (
+              <ScrollView style={{ maxHeight: 420 }}>
+              <CitationDetail
+                courseId={courseId}
+                lessonId={lessonId}
+                chunkId={data.sourceChunkIds[cite - 1]}
+                n={cite}
+                onOpen={(chunkId) => {
+                  setCite(null);
+                  router.push(routes.sourceViewer(courseId, lessonId, chunkId));
+                }}
+              />
+              </ScrollView>
+            )}
+            <Button label="Đóng" variant="ghost" onPress={() => setCite(null)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
       <Modal
         visible={tocOpen && !tocSide}
         transparent

@@ -8,6 +8,9 @@ import { CaretUpIcon } from 'phosphor-react-native/src/icons/CaretUp';
 import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
 import { FlagIcon } from 'phosphor-react-native/src/icons/Flag';
 import { ProhibitIcon } from 'phosphor-react-native/src/icons/Prohibit';
+import { SpeakerHighIcon } from 'phosphor-react-native/src/icons/SpeakerHigh';
+import { MicrophoneIcon } from 'phosphor-react-native/src/icons/Microphone';
+import { StopIcon } from 'phosphor-react-native/src/icons/Stop';
 import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
 import { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
@@ -87,6 +90,9 @@ const ICONS = {
   users: UsersIcon,
   flag: FlagIcon,
   prohibit: ProhibitIcon,
+  speaker: SpeakerHighIcon,
+  mic: MicrophoneIcon,
+  stop: StopIcon,
 } as const;
 
 export type IconName = keyof typeof ICONS;

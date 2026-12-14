@@ -21,6 +21,7 @@ import { createLlmProvider, estimateCostUsd } from '../common/llm';
 import { env } from '../environment';
 import { commitGeneration } from './commit-generation';
 import { JobCancelledError, JobError } from './job-errors';
+import { notifyAiJobFinished } from '../common/notify';
 
 export interface LessonGenerateJobData {
   aiJobId: string;
@@ -499,6 +500,7 @@ export class LessonGenerateProcessor {
       code: jobErr.code,
       message: jobErr.message,
     });
+    await notifyAiJobFinished(aiJobId, 'FAILED');
     this.logger.error(`AIJob ${aiJobId} FAILED [${jobErr.code}]: ${jobErr.message}`);
   }
 }

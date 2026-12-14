@@ -1,0 +1,148 @@
+import { File } from 'expo-file-system';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Platform, StyleSheet, View } from 'react-native';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { Button, InlineError, LoadingState, Notice, Screen, Txt } from '@/components/ui';
+import { useLocalSources, useReattachSource } from '@/features/documents/source-files-api';
+import { PDFJS_LIB_SOURCE, PDFJS_WORKER_SOURCE } from '@/features/import/extract/pdfjs-source.generated';
+import { SourceCard } from '@/features/learning/components/lesson-sources';
+import { useLessonSources } from '@/features/learning/learning-api';
+import { buildPdfViewerHtml } from '@/features/learning/pdf-viewer-html';
+import { searchableQuote, viewerMode } from '@/features/learning/source-viewer-logic';
+import { errorText } from '@/lib/api-client';
+import { usePalette } from '@/theme/theme';
+import { space } from '@/theme/tokens';
+
+const CHUNK_CHARS = 512 * 1024;
+
+/**
+ * Tài liệu gốc ở đúng chỗ trích (`[n]` trong bài học). Tệp gốc chỉ nằm trên máy đã nhập: PDF mở bằng
+ * pdf.js, nhảy trang và tô sáng đoạn trích; ảnh hiện nguyên; còn lại (hoặc không có tệp) chỉ hiện đoạn trích.
+ */
+export default function SourceViewerScreen() {
+  const { courseId, lessonId, chunkId } = useLocalSearchParams<{ courseId: string; lessonId: string; chunkId: string }>();
+  const sources = useLessonSources(courseId, lessonId, true);
+  const local = useLocalSources();
+  const reattach = useReattachSource();
+  const source = sources.data?.sources.find((s) => s.chunkId === chunkId);
+  const rec = local.data?.find((r) => r.documentId === source?.documentId) ?? null;
+  const mode = viewerMode(rec && { mime: rec.mime, present: rec.status === 'present' }, Platform.OS);
+
+  if (sources.isLoading || local.isLoading) return <Screen><LoadingState rows={2} height={90} label="Đang mở tài liệu nguồn" /></Screen>;
+  if (sources.isError)
+    return <Screen><InlineError>{errorText(sources.error, 'Không tải được tài liệu nguồn, vui lòng thử lại.')}</InlineError></Screen>;
+  if (!source)
+    return (
+      <Screen>
+        <Txt tone="subtle">Không còn đoạn nguồn này. Tài liệu gốc có thể đã bị xoá khỏi khóa học.</Txt>
+        <Button label="Quay lại bài học" onPress={() => router.back()} />
+      </Screen>
+    );
+
+  if (mode === 'pdf' && rec) return <PdfView uri={rec.uri} page={source.pageFrom} pageTo={source.pageTo} quote={searchableQuote(source.excerpt)} />;
+  if (mode === 'image' && rec)
+    return <Image source={{ uri: rec.uri }} style={{ flex: 1 }} resizeMode="contain" accessibilityLabel={source.filename} />;
+
+  return (
+    <Screen width="reading">
+      <SourceCard source={source} />
+      {rec?.status === 'missing' && (
+        <>
+          <Notice icon="info">Tệp gốc không còn trên máy này. Chọn lại đúng tệp đã nhập để mở tại chỗ trích.</Notice>
+          {reattach.isError && <InlineError>{errorText(reattach.error, 'Không gắn lại được tệp.')}</InlineError>}
+          <Button label="Gắn lại tệp" variant="secondary" loading={reattach.isPending} onPress={() => reattach.mutate(rec)} />
+        </>
+      )}
+      {!rec && (
+        <Txt variant="small" tone="subtle">
+          Tệp gốc chỉ có trên máy đã nhập tài liệu, nên ở đây chỉ hiện đoạn trích.
+        </Txt>
+      )}
+      <Button label="Quay lại bài học" variant="ghost" onPress={() => router.back()} />
+    </Screen>
+  );
+}
+
+function PdfView({ uri, page, pageTo, quote }: { uri: string; page: number | null; pageTo: number | null; quote: string }) {
+  const p = usePalette();
+  const web = useRef<React.ComponentRef<typeof WebView>>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'notFound' | 'error'>('loading');
+  const html = useMemo(
+    () =>
+      buildPdfViewerHtml({
+        libSource: PDFJS_LIB_SOURCE,
+        workerSource: PDFJS_WORKER_SOURCE,
+        page,
+        pageTo,
+        quote,
+        highlight: 'rgba(255, 213, 0, 0.45)',
+        background: p.app,
+      }),
+    [page, pageTo, quote, p.app],
+  );
+  const chunks = useRef<string[] | null>(null);
+  const loaded = useRef(false);
+  const send = useCallback(() => {
+    if (!loaded.current || !chunks.current || !web.current) return;
+    for (const c of chunks.current) web.current.injectJavaScript(`window.__chunk(${JSON.stringify(c)});true;`);
+    chunks.current = [];
+    web.current.injectJavaScript('window.__run();true;');
+  }, []);
+  useEffect(() => {
+    new File(uri)
+      .base64()
+      .then((b64) => {
+        const out: string[] = [];
+        for (let i = 0; i < b64.length; i += CHUNK_CHARS) out.push(b64.slice(i, i + CHUNK_CHARS));
+        chunks.current = out;
+        send();
+      })
+      .catch(() => setStatus('error'));
+  }, [uri, send]);
+  const onMessage = useCallback((ev: WebViewMessageEvent) => {
+    try {
+      const msg = JSON.parse(ev.nativeEvent.data) as { type: string; found?: boolean };
+      if (msg.type === 'ready') setStatus(msg.found || !quote ? 'ready' : 'notFound');
+      if (msg.type === 'error') setStatus('error');
+    } catch {
+      // Tin nhắn lạ từ WebView: bỏ qua.
+    }
+  }, [quote]);
+
+  if (status === 'error')
+    return (
+      <Screen>
+        <InlineError>Không mở được tệp PDF trên máy.</InlineError>
+        <Button label="Quay lại bài học" onPress={() => router.back()} />
+      </Screen>
+    );
+  return (
+    <View style={{ flex: 1, backgroundColor: p.app }}>
+      {status === 'loading' && <Txt variant="small" tone="subtle" style={styles.banner}>Đang mở tới trang {page ?? 1}…</Txt>}
+      {status === 'notFound' && (
+        <Txt variant="small" tone="subtle" style={styles.banner}>
+          Đã mở trang {page ?? 1}; không tìm thấy đúng đoạn trích để tô sáng.
+        </Txt>
+      )}
+      <WebView
+        ref={web}
+        originWhitelist={['*']}
+        source={{ html }}
+        onLoadEnd={() => {
+          loaded.current = true;
+          send();
+        }}
+        onMessage={onMessage}
+        style={{ flex: 1, backgroundColor: p.app }}
+      />
+      <View style={{ padding: space.md }}>
+        <Button label="Xong, quay lại bài học" onPress={() => router.back()} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  banner: { paddingHorizontal: space.md, paddingVertical: space.sm },
+});

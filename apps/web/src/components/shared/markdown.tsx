@@ -56,6 +56,10 @@ export function renderMarkdown(content: string): { html: string; toc: TocEntry[]
     if (depth <= 3) toc.push({ id, text, depth });
     return `<h${depth} id="${id}">${renderer.parser.parseInline(tokens)}</h${depth}>\n`;
   };
+  // Trích dẫn `[n]` (validator packages/ai) → link tới nguồn thứ n ở cuối bài; link `[n](url)` không đụng.
+  const plainText = renderer.text.bind(renderer);
+  renderer.text = (token) =>
+    plainText(token).replace(/\[(\d{1,3})\](?!\()/g, '<a href="#nguon-$1">[$1]</a>');
   const rawHtml = marked.parse(content, { async: false, gfm: true, renderer });
   const safeHtml = DOMPurify.sanitize(rawHtml, {
     ALLOWED_TAGS,

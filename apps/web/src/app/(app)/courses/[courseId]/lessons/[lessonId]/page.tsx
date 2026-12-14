@@ -409,6 +409,7 @@ export default function LessonReadPage({
                   key={lessonId}
                   courseId={courseId}
                   lessonId={lessonId}
+                  sourceChunkIds={data.sourceChunkIds}
                   defaultOpen={data.confidence === 'LOW'}
                 />
               )

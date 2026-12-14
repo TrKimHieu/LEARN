@@ -1,9 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
+import { apiFetch } from '@/lib/api-client';
 import { cancelScheduled, ensureNotificationPermission, scheduleAt } from '@/lib/notifications';
+import { useAuth } from '@/features/auth/auth-context';
+import { NOTIFY_ID, hasServerReviewPush } from './server-push';
+
+export { setServerReviewPush } from './server-push';
 
 const KEY = 'learn.reminder.review';
-const NOTIFY_ID = 'learn.review.due';
 export const REMINDER_HOUR = 19;
 
 /** Lần nhắc kế tiếp: hôm nay lúc `hour` giờ nếu còn kịp, không thì ngày mai (giờ máy, chỉ để báo). */
@@ -14,18 +18,28 @@ export function nextReminderAt(now: Date, hour = REMINDER_HOUR): Date {
   return at;
 }
 
-/** Công tắc nhắc ôn, mặc định tắt. Bật thì xin quyền; từ chối thì giữ tắt. */
+/**
+ * Công tắc nhắc ôn, mặc định bật như máy chủ (`User.reviewReminder`): chưa chọn trên máy thì theo tài khoản.
+ * Bật thì xin quyền; từ chối thì giữ tắt.
+ * Báo lên máy chủ (`reviewReminder`) để bật/tắt push nhắc ôn; lỗi mạng thì vẫn giữ lựa chọn trên máy.
+ */
 export function useReviewReminder() {
-  const [enabled, setEnabled] = useState(false);
+  const account = useAuth().user?.reviewReminder ?? true;
+  const [stored, setStored] = useState<boolean | null>(null);
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then((v) => setEnabled(v === '1')).catch(() => undefined);
+    AsyncStorage.getItem(KEY).then((v) => setStored(v === null ? null : v === '1')).catch(() => undefined);
   }, []);
+  const enabled = stored ?? account;
+  const setEnabled = setStored;
   const set = useCallback(async (on: boolean) => {
     const ok = on ? await ensureNotificationPermission() : true;
     const next = on && ok;
     setEnabled(next);
     await AsyncStorage.setItem(KEY, next ? '1' : '0').catch(() => undefined);
     if (!next) await cancelScheduled(NOTIFY_ID);
+    await apiFetch('/api/v1/auth/me', { method: 'PATCH', body: { reviewReminder: next } }).catch(
+      () => undefined,
+    );
     return next;
   }, []);
   return { enabled, set };
@@ -58,7 +72,7 @@ export function studyReminderText(
 
 /** Gọi khi màn Học biết danh sách việc hôm nay: còn việc (hoặc chuỗi sắp đứt) thì hẹn nhắc 19:00, không thì huỷ. */
 export async function syncStudyReminder(remaining: string[], now = new Date(), streakAtRisk = 0): Promise<void> {
-  const on = (await AsyncStorage.getItem(KEY).catch(() => null)) === '1';
+  const on = !hasServerReviewPush() && (await AsyncStorage.getItem(KEY).catch(() => null)) !== '0'; // mặc định bật
   const at = nextReminderAt(now);
   const text = on ? studyReminderText(remaining, now, at, streakAtRisk) : null;
   if (!text) return cancelScheduled(NOTIFY_ID);

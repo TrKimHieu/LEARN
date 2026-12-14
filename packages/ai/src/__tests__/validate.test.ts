@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { LessonOutputT } from '../schemas/output';
 import {
+  citationErrors,
   businessRuleViolations,
   confidenceScore,
   sanitizeLessonOutput,
@@ -208,5 +209,17 @@ describe('validateLessonOutput (4 tầng)', () => {
     });
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.confidence).toBe('LOW');
+  });
+});
+
+describe('citationErrors', () => {
+  it('nhận [n] trong khoảng nguồn và bỏ qua link [n](url)', () => {
+    expect(citationErrors('A [1]. B [2]. Xem [3](https://x).', 2)).toEqual([]);
+  });
+  it('bài không có trích dẫn vẫn hợp lệ', () => {
+    expect(citationErrors('Không có trích dẫn.', 1)).toEqual([]);
+  });
+  it('báo số vượt danh sách nguồn', () => {
+    expect(citationErrors('A [0]. B [3]. C [3].', 2)[0]).toContain('sai: [0], [3]');
   });
 });

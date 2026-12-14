@@ -90,6 +90,13 @@
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#faf8f5"
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "LEARN dùng micro khi bạn bấm nút micro để trả lời câu hỏi bằng giọng nói.",
+          "speechRecognitionPermission": "LEARN chuyển giọng nói của bạn thành chữ để điền câu trả lời; bạn sửa được trước khi nộp."
+        }
       ]
     ],
     "scheme": "learn",

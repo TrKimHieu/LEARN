@@ -518,6 +518,7 @@ export function toPublic(user: {
   locale: string;
   emailVerifiedAt: Date | null;
   createdAt: Date;
+  reviewReminder?: boolean;
 }): UserPublic {
   return {
     id: user.id,
@@ -527,5 +528,6 @@ export function toPublic(user: {
     locale: user.locale as 'vi' | 'en',
     emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
+    reviewReminder: user.reviewReminder ?? true,
   };
 }

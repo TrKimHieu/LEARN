@@ -142,6 +142,21 @@ export function sanitizeLessonOutput(raw: LessonOutputT): LessonOutputT {
   };
 }
 
+/** Trích dẫn `[n]` trong contentMd: n là thứ tự (từ 1) trong sourceChunkIds. Không phải link `[n](url)`. */
+export const CITATION_RE = /\[(\d{1,3})\](?!\()/g;
+
+/** Bài không có `[n]` vẫn hợp lệ (bài cũ, tài liệu ngắn); chỉ bắt số vượt danh sách nguồn. */
+export function citationErrors(contentMd: string, sourceCount: number): string[] {
+  const bad = [...contentMd.matchAll(CITATION_RE)]
+    .map((m) => Number(m[1]))
+    .filter((n) => n < 1 || n > sourceCount);
+  return bad.length > 0
+    ? [
+        `Trích dẫn [n] phải từ [1] đến [${sourceCount}] theo thứ tự sourceChunkIds; sai: ${[...new Set(bad)].map((n) => `[${n}]`).join(', ')}`,
+      ]
+    : [];
+}
+
 /**
  * Validation 4 tầng — HANDBOOK §8.4. Chạy tuần tự: schema → luật nghiệp vụ → bám nguồn → vệ sinh.
  */
@@ -168,6 +183,8 @@ export function validateLessonOutput(
       errors: [`sourceChunkIds chứa id không tồn tại: ${invalidChunks.join(', ')}`],
     };
   }
+  const citeErrors = citationErrors(parsed.data.contentMd, parsed.data.sourceChunkIds.length);
+  if (citeErrors.length > 0) return { ok: false, errors: citeErrors };
   if (ctx.existingLessonTitles.includes(parsed.data.title.trim().toLowerCase())) {
     return { ok: false, errors: [`Tiêu đề lesson trùng bài đã có: "${parsed.data.title}"`] };
   }

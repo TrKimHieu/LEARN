@@ -36,6 +36,11 @@ export const routes = {
     pathname: '/report',
     params: label ? { type, id, label } : { type, id },
   }),
+  /** Tài liệu gốc ở đúng chỗ trích `[n]` của bài học. */
+  sourceViewer: (courseId: string, lessonId: string, chunkId: string): Href => ({
+    pathname: '/source-viewer',
+    params: { courseId, lessonId, chunkId },
+  }),
   adminReports: '/admin/reports' as Href,
   admin: '/admin' as Href,
   adminAiJobs: '/admin/ai-jobs' as Href,
