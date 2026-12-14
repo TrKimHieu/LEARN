@@ -1,5 +1,12 @@
 import { forwardRef, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance, type ScrollViewProps } from 'react-native';
+import {
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+  type ScrollViewProps,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePalette } from '@/theme/theme';
 import { contentWidth, useLayout } from '@/theme/layout';
@@ -19,7 +26,18 @@ export const Screen = forwardRef<
     bottomSpace?: number;
     width?: keyof typeof contentWidth;
   }
->(function Screen({ children, onRefresh, topInset = false, bottomSpace = space.xxl, width = 'wide', contentContainerStyle, ...rest }, ref) {
+>(function Screen(
+  {
+    children,
+    onRefresh,
+    topInset = false,
+    bottomSpace = space.xxl,
+    width = 'wide',
+    contentContainerStyle,
+    ...rest
+  },
+  ref,
+) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const layout = useLayout();

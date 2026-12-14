@@ -6,7 +6,9 @@ import { Screen } from '../screen';
 import { Txt } from '../text';
 
 let mockLayout = layoutFor(844, 390);
-jest.mock('@/theme/theme', () => ({ usePalette: () => jest.requireActual('@/theme/tokens').light }));
+jest.mock('@/theme/theme', () => ({
+  usePalette: () => jest.requireActual('@/theme/tokens').light,
+}));
 jest.mock('@/theme/layout', () => ({
   ...jest.requireActual('@/theme/layout'),
   useLayout: () => mockLayout,
@@ -29,7 +31,13 @@ function Counter() {
 }
 
 it('pads past the landscape notch and the gutter', () => {
-  act(() => { tree = create(<Screen><Txt>A</Txt></Screen>); });
+  act(() => {
+    tree = create(
+      <Screen>
+        <Txt>A</Txt>
+      </Screen>,
+    );
+  });
   const scroll = tree.root.findByType(ScrollView);
   const style = StyleSheet.flatten(scroll.props.contentContainerStyle);
   expect(style.paddingLeft).toBe(47 + 32);
@@ -38,17 +46,35 @@ it('pads past the landscape notch and the gutter', () => {
 });
 
 it('caps reading width and centres it', () => {
-  act(() => { tree = create(<Screen width="reading"><Txt>A</Txt></Screen>); });
+  act(() => {
+    tree = create(
+      <Screen width="reading">
+        <Txt>A</Txt>
+      </Screen>,
+    );
+  });
   const body = StyleSheet.flatten(tree.root.findByProps({ testID: 'screen-body' }).props.style);
   expect(body).toMatchObject({ maxWidth: 720, alignSelf: 'center', width: '100%' });
 });
 
 it('keeps child state across a rotation', () => {
   mockLayout = layoutFor(390, 844);
-  act(() => { tree = create(<Screen><Counter /></Screen>); });
+  act(() => {
+    tree = create(
+      <Screen>
+        <Counter />
+      </Screen>,
+    );
+  });
   act(() => tree.root.findByProps({ testID: 'counter' }).props.onPress());
   expect(JSON.stringify(tree.toJSON())).toContain('n1');
   mockLayout = layoutFor(844, 390);
-  act(() => tree.update(<Screen><Counter /></Screen>));
+  act(() =>
+    tree.update(
+      <Screen>
+        <Counter />
+      </Screen>,
+    ),
+  );
   expect(JSON.stringify(tree.toJSON())).toContain('n1');
 });

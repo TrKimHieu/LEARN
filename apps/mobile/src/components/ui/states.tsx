@@ -13,7 +13,15 @@ import { Txt } from './text';
  * Partial · Success. Các khối dưới đây là bốn trạng thái đầu, dùng chung cho mọi màn.
  */
 
-export function LoadingState({ rows = 3, height = 72, label }: { rows?: number; height?: number; label: string }) {
+export function LoadingState({
+  rows = 3,
+  height = 72,
+  label,
+}: {
+  rows?: number;
+  height?: number;
+  label: string;
+}) {
   return (
     <View accessible accessibilityLabel={label} aria-busy style={{ gap: space.md }}>
       {Array.from({ length: rows }, (_, i) => (
@@ -53,7 +61,12 @@ export function EmptyState({
         {description}
       </Txt>
       {action && (
-        <Button label={action.label} icon={action.icon} onPress={action.onPress} style={{ marginTop: space.sm }} />
+        <Button
+          label={action.label}
+          icon={action.icon}
+          onPress={action.onPress}
+          style={{ marginTop: space.sm }}
+        />
       )}
     </View>
   );
@@ -72,7 +85,10 @@ export function ErrorState({
 }) {
   const p = usePalette();
   return (
-    <View accessibilityRole="alert" style={[styles.center, { borderColor: p.fgSubtle, paddingVertical: space.xxl }]}>
+    <View
+      accessibilityRole="alert"
+      style={[styles.center, { borderColor: p.fgSubtle, paddingVertical: space.xxl }]}
+    >
       <Mascot state="alerting" size={80} />
       <Txt variant="heading" style={styles.centerText}>
         {title}
@@ -85,7 +101,15 @@ export function ErrorState({
           Mã yêu cầu: {detail}
         </Txt>
       )}
-      {onRetry && <Button label="Thử lại" icon="retry" variant="secondary" onPress={onRetry} style={{ marginTop: space.sm }} />}
+      {onRetry && (
+        <Button
+          label="Thử lại"
+          icon="retry"
+          variant="secondary"
+          onPress={onRetry}
+          style={{ marginTop: space.sm }}
+        />
+      )}
     </View>
   );
 }
@@ -94,7 +118,10 @@ export function ErrorState({
 export function InlineError({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const p = usePalette();
   return (
-    <View accessibilityRole="alert" style={[styles.inline, { borderColor: p.badLine, backgroundColor: p.badSoft }, style]}>
+    <View
+      accessibilityRole="alert"
+      style={[styles.inline, { borderColor: p.badLine, backgroundColor: p.badSoft }, style]}
+    >
       <Icon name="alert" size={18} color={p.bad} />
       <Txt variant="small" style={{ flex: 1, color: p.bad }}>
         {children}
@@ -118,7 +145,9 @@ export function Notice({
     <View style={[styles.inline, { borderColor: p.line, backgroundColor: p.muted }, style]}>
       <Icon name={icon} size={18} color={p.fgMuted} />
       {/* Chữ trần trong View là lỗi trên web; bọc chuỗi bằng Txt. */}
-      <View style={{ flex: 1 }}>{typeof children === 'string' ? <Txt variant="small">{children}</Txt> : children}</View>
+      <View style={{ flex: 1 }}>
+        {typeof children === 'string' ? <Txt variant="small">{children}</Txt> : children}
+      </View>
     </View>
   );
 }

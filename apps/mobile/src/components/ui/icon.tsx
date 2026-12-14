@@ -123,7 +123,11 @@ export function Icon({
   // Icon luôn đi kèm chữ hoặc nhãn riêng — với trình đọc màn hình, hình chỉ là trang trí.
   return (
     <View aria-hidden>
-      <Component size={size} color={color ?? p.fg} weight={weight ?? (filled ? 'fill' : 'regular')} />
+      <Component
+        size={size}
+        color={color ?? p.fg}
+        weight={weight ?? (filled ? 'fill' : 'regular')}
+      />
     </View>
   );
 }

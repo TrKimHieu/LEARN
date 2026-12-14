@@ -3,7 +3,15 @@ import { StyleSheet, View } from 'react-native';
 import { space } from '@/theme/tokens';
 
 /** Lưới đều cột: chia con thành hàng `columns` ô, ô cuối thiếu thì đệm ô trống để mọi ô rộng bằng nhau. */
-export function Grid({ columns, gap = space.md, children }: { columns: number; gap?: number; children: ReactNode }) {
+export function Grid({
+  columns,
+  gap = space.md,
+  children,
+}: {
+  columns: number;
+  gap?: number;
+  children: ReactNode;
+}) {
   const items = Children.toArray(children);
   const cols = Math.max(1, Math.floor(columns));
   const rows: ReactNode[][] = [];
