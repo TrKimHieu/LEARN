@@ -12,7 +12,9 @@ import { LessonRepository } from '../infrastructure/repositories/lesson.reposito
 import { LearningProgressRepository } from '../infrastructure/repositories/learning-progress.repository';
 import { SubmissionRepository } from '../infrastructure/repositories/submission.repository';
 import { XpService } from '../../gamification/application/xp.service';
-import { localDayKey, previousDayKey, utcDayKey } from '../../../core/day-key';
+import { localDayKey, utcDayKey } from '../../../core/day-key';
+import { computeStreak } from '../../../core/srs/streak';
+import { PrismaService } from '../../../infra/services';
 
 /**
  * Chuỗi ngày học liên tiếp chỉ cần nhìn lại tối đa ngần này ngày. Chuỗi dài hơn 1 năm
@@ -30,6 +32,7 @@ export class ProgressService {
     private readonly progress: LearningProgressRepository,
     private readonly submissions: SubmissionRepository,
     private readonly xp: XpService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async overview(userId: string): Promise<ProgressOverview> {
@@ -51,6 +54,7 @@ export class ProgressService {
       completedLessons,
       averageScore: scores._avg.score == null ? null : Math.round(scores._avg.score * 10) / 10,
       activeStreak: study.streak,
+      streakFreezes: study.freezes,
       lastStudyDay: study.lastStudyDay,
       ...xp,
     };
@@ -143,28 +147,46 @@ export class ProgressService {
    */
   private async studyDays(
     userId: string,
-  ): Promise<{ streak: number; lastStudyDay: string | null }> {
+  ): Promise<{ streak: number; lastStudyDay: string | null; freezes: number }> {
     const tz = env.APP_TIMEZONE;
     const since = new Date(Date.now() - STREAK_LOOKBACK_DAYS * DAY_MS);
-    const rows = await this.submissions.distinctStudyDays(userId, since, tz, STREAK_LOOKBACK_DAYS);
-    if (rows.length === 0) return { streak: 0, lastStudyDay: null };
+    const [rows, state] = await Promise.all([
+      this.submissions.distinctStudyDays(userId, since, tz, STREAK_LOOKBACK_DAYS),
+      this.prisma.client.streakState.findUnique({ where: { userId } }),
+    ]);
+    const freezes = state?.freezesAvailable ?? 0;
+    if (rows.length === 0) return { streak: 0, lastStudyDay: null, freezes };
 
     // `date_trunc` trả `timestamp` không múi giờ, mang đúng ngày địa phương; Prisma dựng Date
     // coi nó là UTC, nên đọc lại bằng các getter UTC là ra đúng ngày ấy.
-    const days = new Set(rows.map((r) => utcDayKey(r.day)));
+    const studied = new Set(rows.map((r) => utcDayKey(r.day)));
     const lastStudyDay = utcDayKey(rows[0]!.day);
 
-    let cursor = localDayKey(new Date(), tz);
-    // Chưa học hôm nay thì chuỗi vẫn còn sống nếu hôm qua có học.
-    if (!days.has(cursor)) cursor = previousDayKey(cursor);
-    if (!days.has(cursor)) return { streak: 0, lastStudyDay };
-
-    let streak = 0;
-    while (days.has(cursor)) {
-      streak += 1;
-      cursor = previousDayKey(cursor);
+    // Freeze (spec §4 4.1): tự lấp ngày lỡ, thưởng mỗi mốc 7 ngày. Chỉ ghi khi có thay đổi.
+    const result = computeStreak({
+      studied,
+      frozen: new Set(state?.freezeUsedDays ?? []),
+      freezes,
+      lastAwardDay: state?.lastAwardDay ?? null,
+      today: localDayKey(new Date(), tz),
+    });
+    if (
+      result.newlyFrozen.length > 0 ||
+      result.freezes !== freezes ||
+      result.lastAwardDay !== (state?.lastAwardDay ?? null)
+    ) {
+      const data = {
+        freezesAvailable: result.freezes,
+        lastAwardDay: result.lastAwardDay,
+        freezeUsedDays: [...(state?.freezeUsedDays ?? []), ...result.newlyFrozen],
+      };
+      await this.prisma.client.streakState.upsert({
+        where: { userId },
+        create: { userId, ...data },
+        update: data,
+      });
     }
-    return { streak, lastStudyDay };
+    return { streak: result.streak, lastStudyDay, freezes: result.freezes };
   }
 }
 

@@ -8,6 +8,8 @@ export const progressOverviewSchema = z.object({
   totalLessons: z.number().int(),
   averageScore: z.number().nullable(),
   activeStreak: z.number().int().default(0),
+  /** Số freeze còn (tối đa 2): ngày lỡ học được tự lấp để giữ chuỗi (spec §4 4.1). */
+  streakFreezes: z.number().int().default(0),
   /** Ngày học gần nhất (YYYY-MM-DD, giờ APP_TIMEZONE): có nộp bài hoặc ôn thẻ/câu hỏi. */
   lastStudyDay: z.string().nullable().default(null),
   /** XP do server tính (spec 2026-11-20). Tuần bắt đầu thứ Hai theo APP_TIMEZONE. */
