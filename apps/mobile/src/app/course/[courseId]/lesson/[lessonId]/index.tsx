@@ -28,6 +28,7 @@ import { tocModeFor } from "@/features/navigation/screen-modes";
 import { useOffline } from "@/features/offline/offline-provider";
 import { ReviewEntry } from "@/features/reviews/components/review-entry";
 import {
+  CitationDetail,
   LessonSources,
   LowConfidenceNotice,
 } from "@/features/learning/components/lesson-sources";
@@ -86,6 +87,7 @@ export default function LessonScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [tocOpen, setTocOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [cite, setCite] = useState<number | null>(null);
   const [deleteError, setDeleteError] = useState<unknown>(null);
   const [index, setIndex] = useState(0);
   const [restored, setRestored] = useState(false);
@@ -308,7 +310,7 @@ export default function LessonScreen() {
             <InlineError>{errorText(deleteError, "Không xoá được, vui lòng thử lại.")}</InlineError>
           )}
 
-          {item?.kind === "step" && <Markdown tokens={tokens} />}
+          {item?.kind === "step" && <Markdown tokens={tokens} onCite={setCite} />}
           {item?.kind === "quiz" && quizQuestion && exercise.data && (
             <QuickQuestion
               key={quizQuestion.id}
@@ -325,6 +327,7 @@ export default function LessonScreen() {
                 <LessonSources
                   courseId={courseId}
                   lessonId={lessonId}
+                  sourceChunkIds={data.sourceChunkIds}
                   open={sourcesOpen}
                   onToggle={() => setSourcesOpen((v) => !v)}
                 />
@@ -382,6 +385,30 @@ export default function LessonScreen() {
         />
       </View>
 
+      <Modal
+        visible={cite !== null}
+        transparent
+        animationType="fade"
+        supportedOrientations={ALL_ORIENTATIONS}
+        onRequestClose={() => setCite(null)}
+      >
+        <Pressable style={[styles.backdrop, { backgroundColor: p.overlay }]} onPress={() => setCite(null)}>
+          <Pressable style={[styles.sheet, { backgroundColor: p.panel, paddingBottom: insets.bottom + space.lg, gap: space.md }]}>
+            <Txt variant="heading">Nguồn [{cite}]</Txt>
+            {cite !== null && data && (
+              <ScrollView style={{ maxHeight: 420 }}>
+              <CitationDetail
+                courseId={courseId}
+                lessonId={lessonId}
+                chunkId={data.sourceChunkIds[cite - 1]}
+                n={cite}
+              />
+              </ScrollView>
+            )}
+            <Button label="Đóng" variant="ghost" onPress={() => setCite(null)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
       <Modal
         visible={tocOpen && !tocSide}
         transparent

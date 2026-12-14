@@ -382,6 +382,7 @@ export function ReviewView({ deckId }: { deckId: string | null }) {
             key={card.id}
             courseId={card.courseId}
             lessonId={card.lessonId}
+            sourceChunkIds={[]}
             className="mt-6"
           />
         </div>

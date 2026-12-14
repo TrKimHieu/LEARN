@@ -2,7 +2,7 @@
 
 import { UserText } from '@/components/ui/user-text';
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { LessonSource } from '@learn/contracts';
 import { Button, Icon, InlineError, LoadingState, cn } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
@@ -72,11 +72,14 @@ function pageLabel(s: LessonSource): string | null {
 export function LessonSources({
   courseId,
   lessonId,
+  sourceChunkIds,
   defaultOpen = false,
   className = 'mt-12',
 }: {
   courseId: string;
   lessonId: string;
+  /** Thứ tự nguồn của bài: `[n]` trong nội dung trỏ tới `#nguon-n`. */
+  sourceChunkIds: string[];
   defaultOpen?: boolean;
   className?: string;
 }) {
@@ -84,6 +87,24 @@ export function LessonSources({
   const panelId = useId();
   const sources = useLessonSources(courseId, lessonId, open);
   const list = sources.data?.sources ?? [];
+  const numberOf = (chunkId: string) => sourceChunkIds.indexOf(chunkId) + 1;
+
+  // Bấm `[n]` trong bài: mở khối nguồn rồi cuộn tới đoạn n khi đã tải xong.
+  const [target, setTarget] = useState<string | null>(null);
+  useEffect(() => {
+    const onHash = () => {
+      if (/^#nguon-\d+$/.test(window.location.hash)) {
+        setOpen(true);
+        setTarget(window.location.hash.slice(1));
+      }
+    };
+    onHash();
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  useEffect(() => {
+    if (target && list.length > 0) document.getElementById(target)?.scrollIntoView({ block: 'center' });
+  }, [target, list.length]);
 
   return (
     <section
@@ -129,11 +150,20 @@ export function LessonSources({
         )}
         {list.length > 0 && (
           <ol className="space-y-4">
-            {list.map((s) => {
+            {[...list]
+              .sort((a, b) => numberOf(a.chunkId) - numberOf(b.chunkId))
+              .map((s) => {
               const page = pageLabel(s);
               return (
-                <li key={s.chunkId} className="rounded-card border border-line bg-panel p-4">
+                <li
+                  key={s.chunkId}
+                  id={numberOf(s.chunkId) > 0 ? `nguon-${numberOf(s.chunkId)}` : undefined}
+                  className="scroll-mt-24 rounded-card border border-line bg-panel p-4 target:border-primary"
+                >
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
+                    {numberOf(s.chunkId) > 0 && (
+                      <span className="font-semibold text-fg">[{numberOf(s.chunkId)}]</span>
+                    )}
                     <Icon name="file" size={14} className="shrink-0" />
                     <span className="min-w-0 truncate font-medium text-fg">
                       <UserText>{s.filename}</UserText>

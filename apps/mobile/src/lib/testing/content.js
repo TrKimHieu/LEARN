@@ -123,8 +123,8 @@ function buildLessons(topic, difficulty, chunkIds) {
         topic,
         heading: title,
         points: [
-          `Hiểu ${topic} dùng để làm gì.`,
-          'Biết thuật ngữ chính và cách áp dụng.',
+          `Hiểu ${topic} dùng để làm gì [1].`,
+          'Biết thuật ngữ chính và cách áp dụng [2].',
           'Tự kiểm tra bằng bài tập cuối bài.',
         ],
       }),

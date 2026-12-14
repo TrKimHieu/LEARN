@@ -43,6 +43,7 @@ export function lessonPrompt(ctx: LessonContext): string {
     `- Ngôn ngữ: ${ctx.language === 'vi' ? 'tiếng Việt' : 'tiếng Anh'}.`,
     `- contentMd là Markdown hợp lệ, tối thiểu 200 ký tự.`,
     `- sourceChunkIds phải là id thật của các chunk đã dùng (đừng bịa).`,
+    `- Trích nguồn: sau mỗi câu/ý lấy từ tài liệu, ghi [n] với n là thứ tự (bắt đầu từ 1) của chunk đó trong sourceChunkIds, ví dụ "... quang hợp cần ánh sáng [2].". Không dùng [n] cho việc khác.`,
     `- Bài tập: 1–5 exercise, mỗi exercise 1–10 câu hỏi.`,
     `- MULTIPLE_CHOICE phải đúng 4 options, đúng một đáp án đúng, không có "Tất cả đáp án trên".`,
     `- giải thích (explanation) không được lặp nguyên văn prompt.`,
