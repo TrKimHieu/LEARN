@@ -1,5 +1,6 @@
-﻿import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
+import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import type { ImportTextDocumentInput } from '@/contracts';
@@ -101,7 +102,12 @@ export function useImport(courseId: string) {
     setSkippedPages(0);
     setState({ phase: 'picking' });
     try {
-      const res = await DocumentPicker.getDocumentAsync({ type: PICKER_TYPES, copyToCacheDirectory: true });
+      // Android: để picker trả content:// vì Expo Go chặn đọc bản sao trong cache của DocumentPicker
+      // (expo/expo#54988). iOS vẫn copy vào cache để đọc lại được sau khi picker đóng.
+      const res = await DocumentPicker.getDocumentAsync({
+        type: PICKER_TYPES,
+        copyToCacheDirectory: Platform.OS !== 'android',
+      });
       const asset = res.canceled ? null : res.assets?.[0];
       if (!asset) {
         setState({ phase: 'idle' });

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { useOffline } from '@/features/offline/offline-provider';
 import { apiFetch } from '@/lib/api-client';
@@ -24,7 +25,12 @@ export function useReattachSource() {
   return useMutation({
     mutationFn: async (rec: SourceFile): Promise<SourceFile | null> => {
       if (!sources) throw new Error('Chưa mở được dữ liệu trên máy.');
-      const res = await DocumentPicker.getDocumentAsync({ type: rec.mime, copyToCacheDirectory: true });
+      // Android: để picker trả content:// vì Expo Go chặn đọc bản sao trong cache của
+      // DocumentPicker (expo/expo#54988) — luồng này đọc tệp để tính SHA-256 ngay sau khi chọn.
+      const res = await DocumentPicker.getDocumentAsync({
+        type: rec.mime,
+        copyToCacheDirectory: Platform.OS !== 'android',
+      });
       const asset = res.canceled ? null : res.assets?.[0];
       if (!asset) return null;
       return reattachSource({ store: sources.store, dbName: sources.dbName, rec, pickedUri: asset.uri });

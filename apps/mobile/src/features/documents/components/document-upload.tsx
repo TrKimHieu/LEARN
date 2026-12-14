@@ -1,6 +1,7 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Image, Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { Button, InlineError, Notice, Txt } from '@/components/ui';
+import { ALL_ORIENTATIONS } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { ImportReview } from '@/features/import/components/import-review';
@@ -67,7 +68,13 @@ export function DocumentUpload({ courseId }: { courseId: string }) {
         </>
       )}
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+      <Modal
+        visible={open}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setOpen(false)}
+        supportedOrientations={ALL_ORIENTATIONS}
+      >
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: p.overlay }}>
           <Pressable style={{ flex: 1 }} onPress={() => setOpen(false)} accessibilityLabel="Đóng" />
           <View
