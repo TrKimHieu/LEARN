@@ -32,7 +32,11 @@ export default function EditLessonScreen() {
 
   async function save() {
     try {
-      await patch.mutateAsync({ title: title.trim(), summary: summary.trim() || null, contentMd: content });
+      await patch.mutateAsync({
+        title: title.trim(),
+        summary: summary.trim() || null,
+        contentMd: content,
+      });
       router.back();
     } catch {
       // Lỗi hiện bên dưới qua `patch.error`.
@@ -60,7 +64,10 @@ export default function EditLessonScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <Screen width="reading">
         <Field
           label="Tiêu đề"
@@ -81,7 +88,9 @@ export default function EditLessonScreen() {
           autoCorrect={false}
           style={{ minHeight: 320 }}
         />
-        {patch.isError && <InlineError>{errorText(patch.error, 'Không lưu được, vui lòng thử lại.')}</InlineError>}
+        {patch.isError && (
+          <InlineError>{errorText(patch.error, 'Không lưu được, vui lòng thử lại.')}</InlineError>
+        )}
         <View style={{ gap: space.sm }}>
           <Button
             label={patch.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}
@@ -91,7 +100,13 @@ export default function EditLessonScreen() {
             disabled={titleTooShort}
             onPress={() => void save()}
           />
-          <Button label="Huỷ" variant="ghost" fullWidth disabled={patch.isPending} onPress={() => router.back()} />
+          <Button
+            label="Huỷ"
+            variant="ghost"
+            fullWidth
+            disabled={patch.isPending}
+            onPress={() => router.back()}
+          />
         </View>
       </Screen>
     </KeyboardAvoidingView>

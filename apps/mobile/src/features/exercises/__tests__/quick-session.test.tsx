@@ -140,3 +140,59 @@ it('switches to exam mode on request', async () => {
   await press('Làm kiểu kiểm tra');
   expect(onExamMode).toHaveBeenCalled();
 });
+
+it('phản hồi sau khi kiểm tra: tông sai, đáp án, trích nguồn kèm trang', async () => {
+  mockCheck.mockResolvedValueOnce({
+    questionId: 'q1',
+    isCorrect: false,
+    correctAnswer: { value: true },
+    explanation: 'Vì vậy.',
+    source: { chunkId: 'k', page: 12, quote: 'Lục lạp là nơi quang hợp.' },
+  });
+  act(() => {
+    tree = create(
+      <QuickSession
+        courseId="C"
+        lessonId="L"
+        data={data}
+        onFinished={jest.fn()}
+        onExamMode={jest.fn()}
+      />,
+    );
+  });
+  answer('q1', false);
+  await press('Kiểm tra');
+  const text = JSON.stringify(tree.toJSON());
+  expect(text).toContain('Nguồn · trang 12');
+  expect(text).toContain('Lục lạp là nơi quang hợp.');
+  expect(
+    tree.root.findAll((n) => n.props.accessibilityLabel === 'Chưa đúng').length,
+  ).toBeGreaterThan(0);
+});
+
+it('đúng: tông đúng, không có nguồn thì không hiện khung nguồn', async () => {
+  mockCheck.mockResolvedValueOnce({
+    questionId: 'q1',
+    isCorrect: true,
+    correctAnswer: null,
+    explanation: null,
+    source: null,
+  });
+  act(() => {
+    tree = create(
+      <QuickSession
+        courseId="C"
+        lessonId="L"
+        data={data}
+        onFinished={jest.fn()}
+        onExamMode={jest.fn()}
+      />,
+    );
+  });
+  answer('q1', true);
+  await press('Kiểm tra');
+  expect(JSON.stringify(tree.toJSON())).not.toContain('Nguồn');
+  expect(
+    tree.root.findAll((n) => n.props.accessibilityLabel === 'Chính xác').length,
+  ).toBeGreaterThan(0);
+});

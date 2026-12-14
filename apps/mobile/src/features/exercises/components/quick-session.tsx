@@ -158,7 +158,7 @@ export function QuickSession({
 
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
-      <Screen width="reading" bottomSpace={170 + insets.bottom}>
+      <Screen width="reading" bottomSpace={300 + insets.bottom}>
         <View style={styles.top}>
           <View style={{ flex: 1 }}>
             <ProgressBar value={done} max={total} label={`Đã làm ${done} trên ${total} câu`} />
@@ -207,32 +207,72 @@ export function QuickSession({
         )}
       </Screen>
 
-      <ActionBar>
-        <View style={styles.bar}>
-          <Mascot state={mood} size={44} />
-          <View style={{ flex: 1, gap: 2 }} accessibilityLiveRegion="polite">
-            {verdict?.result.isCorrect && (
-              <View style={styles.inline}>
-                <Icon name="check" size={16} color={p.primary} />
-                <Txt variant="smallStrong">Chính xác!</Txt>
+      <ActionBar tone={verdict ? (verdict.result.isCorrect ? 'ok' : 'bad') : undefined}>
+        <View style={styles.panel}>
+          {verdict && (
+            <View style={styles.bar} accessibilityLiveRegion="polite">
+              <Mascot state={mood} size={44} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <View
+                  style={styles.inline}
+                  accessible
+                  accessibilityLabel={verdict.result.isCorrect ? 'Chính xác' : 'Chưa đúng'}
+                >
+                  <Icon
+                    name={verdict.result.isCorrect ? 'check' : 'x'}
+                    size={18}
+                    color={verdict.result.isCorrect ? p.ok : p.bad}
+                  />
+                  <Txt
+                    variant="bodyStrong"
+                    style={{ color: verdict.result.isCorrect ? p.ok : p.bad }}
+                  >
+                    {verdict.result.isCorrect ? 'Chính xác!' : 'Chưa đúng'}
+                  </Txt>
+                </View>
+                {correctText && (
+                  <Txt variant="smallStrong" numberOfLines={3}>
+                    {`Đáp án: ${correctText}`}
+                  </Txt>
+                )}
+                {verdict.result.explanation && (
+                  <Txt variant="caption" tone="muted" numberOfLines={3}>
+                    {verdict.result.explanation}
+                  </Txt>
+                )}
               </View>
-            )}
-            {verdict && !verdict.result.isCorrect && (
-              <Txt variant="smallStrong" numberOfLines={3}>
-                {correctText ? `Đáp án: ${correctText}` : 'Chưa đúng'}
+            </View>
+          )}
+          {verdict?.result.source && (
+            <View style={[styles.source, { borderColor: p.primary, backgroundColor: p.panel }]}>
+              <Txt variant="caption" tone="subtle">
+                {verdict.result.source.page !== null
+                  ? `Nguồn · trang ${verdict.result.source.page}`
+                  : 'Nguồn'}
               </Txt>
-            )}
-            {verdict?.result.explanation && (
-              <Txt variant="caption" tone="subtle" numberOfLines={3}>
-                {verdict.result.explanation}
+              <Txt variant="small" numberOfLines={3}>
+                {verdict.result.source.quote}
               </Txt>
-            )}
-          </View>
+            </View>
+          )}
+          {!verdict && (
+            <View style={styles.bar}>
+              <Mascot state={mood} size={44} />
+              <View style={{ flex: 1 }} />
+            </View>
+          )}
           {verdict ? (
-            <Button label={verdict.result.isCorrect ? 'Tiếp' : 'Hiểu rồi'} onPress={next} />
+            <Button
+              label={verdict.result.isCorrect ? 'Tiếp' : 'Hiểu rồi'}
+              size="lg"
+              fullWidth
+              onPress={next}
+            />
           ) : (
             <Button
               label="Kiểm tra"
+              size="lg"
+              fullWidth
               loading={check.isPending}
               disabled={!canCheck(answer)}
               onPress={() => void runCheck()}
@@ -260,6 +300,14 @@ export function OfflineNotice({ onExamMode }: { onExamMode: () => void }) {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  bar: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  panel: { flex: 1, gap: space.sm },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  source: {
+    borderLeftWidth: 4,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
+    borderRadius: 8,
+    gap: 2,
+  },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
 });
