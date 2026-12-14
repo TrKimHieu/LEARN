@@ -46,6 +46,8 @@ model User {
   cardReviews         CardReview[]
   mistakeItems        MistakeItem[]
   lessonMasteries     LessonMastery[]
+  streakState         StreakState?
+  prefs               UserPrefs?
   decks               Deck[]
   flashcards          Flashcard[]
   flashcardReviews    FlashcardReview[]
@@ -551,6 +553,30 @@ model LessonMastery {
   lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
   @@unique([userId, lessonId])
+}
+
+/// Đóng băng chuỗi (spec §4 4.1). Chuỗi vẫn tính từ lịch sử; bảng này chỉ giữ freeze.
+model StreakState {
+  userId           String   @id
+  freezesAvailable Int      @default(0)
+  /// Ngày (YYYY-MM-DD) đã lấp bằng freeze — tính như có học.
+  freezeUsedDays   String[] @default([])
+  /// Mốc 7 ngày đã thưởng freeze gần nhất (YYYY-MM-DD).
+  lastAwardDay     String?
+  updatedAt        DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Tuỳ chọn học (spec §5 5.1, 5.2).
+model UserPrefs {
+  userId           String   @id
+  dailyGoalMinutes Int      @default(10)
+  /// Khoá đang học; mất quyền đọc thì API trả null.
+  activeCourseId   String?
+  updatedAt        DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 /// Lịch sử chấm thẻ; `idempotencyKey` cho phép app mobile gửi lại từ hàng chờ offline.

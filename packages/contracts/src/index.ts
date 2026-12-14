@@ -18,6 +18,7 @@ export * from './meta';
 export * from './version';
 export * from './review';
 export * from './mistakes';
+export * from './prefs';
 export * from './flashcard';
 export * from './feedback';
 export * from './friends';

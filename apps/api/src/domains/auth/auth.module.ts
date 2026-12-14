@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthController } from './presentation/auth.controller';
 import { AuthService } from './application/auth.service';
+import { PrefsService } from './application/prefs.service';
 import { UserRepository } from './infrastructure/repositories/user.repository';
 import { RefreshTokenRepository } from './infrastructure/repositories/refresh-token.repository';
 import { PasswordResetRepository } from './infrastructure/repositories/password-reset.repository';
@@ -13,6 +14,7 @@ import { NotificationsModule } from '../../domains/notifications/notifications.m
   controllers: [AuthController],
   providers: [
     AuthService,
+    PrefsService,
     UserRepository,
     RefreshTokenRepository,
     PasswordResetRepository,
