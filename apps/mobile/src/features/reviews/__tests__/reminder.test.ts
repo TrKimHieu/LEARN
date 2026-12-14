@@ -5,6 +5,7 @@ jest.mock('@/lib/notifications', () => ({
   cancelScheduled: jest.fn(), ensureNotificationPermission: jest.fn(), scheduleAt: jest.fn(),
 }));
 jest.mock('@/lib/api-client', () => ({ apiFetch: jest.fn(async () => ({})) }));
+jest.mock('@/features/auth/auth-context', () => ({ useAuth: () => ({ user: null }) }));
 
 describe('nextReminderAt', () => {
   it('is today at 19:00 when still ahead', () => {
@@ -50,6 +51,12 @@ describe('study reminder (T4-4)', () => {
     notify.scheduleAt.mockClear();
     await syncStudyReminder(['Bài: A'], morning);
     expect(notify.scheduleAt).not.toHaveBeenCalled();
+  });
+
+  it('mặc định bật khi người dùng chưa chọn trên máy', async () => {
+    storage.getItem.mockResolvedValue(null);
+    await syncStudyReminder(['Bài: A'], morning);
+    expect(notify.scheduleAt).toHaveBeenCalled();
   });
 });
 
