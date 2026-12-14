@@ -12,7 +12,7 @@ New original-file imports are temporarily locked while the on-device text-only p
 
 EAS channels are development/preview/production. All three profiles point to the staging backend `https://13-211-191-95.sslip.io` (backend `APP_URL`) via `eas.json` env; cloud builds do not read the local `.env`; change it there when the domain changes. Verify the configured Expo project/owner before building. Development client dependencies and signing still need setup. Native dependency changes need a new binary; runtime uses fingerprint policy. APK: `npm run build:apk`; web export does not validate a native binary.
 
-See [roadmap status and outstanding acceptance gates](docs/mobile-roadmap-status.md).
+See [store readiness roadmap](docs/STORE_READINESS_ROADMAP.md).
 
 ## Testing without a backend
 

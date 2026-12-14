@@ -2,7 +2,7 @@
 
 One npm workspace: `apps/api`, `apps/worker`, `apps/compute` (backend), `apps/web` (Next.js), `apps/mobile` (Expo), and `packages/*`. Install once at the root with `npm ci`; there is one `package-lock.json`.
 
-Read `docs/progress/STATE.md`, `docs/progress/CHECKLIST.md`, and `docs/STRUCTURE.md` before backend changes. Each app has its own `AGENTS.md`.
+Read `apps/mobile/docs/STORE_READINESS_ROADMAP.md` (current roadmap) and `docs/STRUCTURE.md` before backend changes. Each app has its own `AGENTS.md`.
 
 - Preserve `/api/v1`, cookie/native refresh, ownership, quotas and grading.
 - Validate external input with Zod; TypeScript strict; no explicit `any`.

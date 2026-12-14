@@ -57,7 +57,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | CI chỉ build APK preview, chưa có job AAB/IPA production | `.github/workflows/mobile-apk.yml` | P1 |
 | Không có crash reporting (Sentry/Crashlytics) | — | P1 |
 | `console.*`/TODO/FIXME: không còn trong `src` (trừ file sinh `pdfjs-source.generated.ts`) | — | OK |
-| Nghiệm thu thiết bị thật (xoay, chữ lớn, dark mode, offline) còn mở | `docs/mobile-roadmap-status.md` | P0 |
+| Nghiệm thu thiết bị thật (xoay, chữ lớn, dark mode, offline) còn mở | `docs/archive/mobile/mobile-roadmap-status.md` | P0 |
 
 ## 2. Store Compliance Gap Analysis
 
@@ -108,7 +108,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Nghiệm thu Home/Progress với dữ liệu thật | `(tabs)/index.tsx`, `(tabs)/progress.tsx` | P1 | Số liệu XP/streak/thẻ đến hạn khớp backend trên staging |
 | Profile edit | `src/features/auth/components/profile-card.tsx`, `src/features/auth/auth-context.tsx` | P1 | Sửa `displayName` qua `PATCH /api/v1/auth/me`, có lỗi/loading |
 | Import PDF/OCR gate | `src/features/import` | P1 | PDF 100 trang/25 MiB < 30 s, RAM tăng ≤150 MiB trên máy tầm trung; vượt gate thì báo lỗi rõ |
-| Checklist offline R2 + responsive | `docs/mobile-roadmap-status.md` | P1 | Tất cả checkbox được tick với bằng chứng thiết bị |
+| Checklist offline R2 + responsive | `docs/archive/mobile/mobile-roadmap-status.md` | P1 | Tất cả checkbox được tick với bằng chứng thiết bị |
 | Crash reporting | `src/app/_layout.tsx` | P1 | Lỗi JS/native gửi về dashboard; sourcemap upload trong EAS build |
 
 ### Milestone 2 — Store Compliance & Security

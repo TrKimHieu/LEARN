@@ -16,7 +16,7 @@ import { writableCourseWhere } from '../infrastructure/repositories/course.repos
 const NO_COURSE = 'Không tìm thấy khóa học.';
 const LINK_INVALID = 'Link chia sẻ không còn hiệu lực.';
 
-/** Chia sẻ khoá học: bạn bè, link, đóng băng, xoá hẳn (docs/superpowers/specs/2026-12-09-course-sharing-design.md). */
+/** Chia sẻ khoá học: bạn bè, link, đóng băng, xoá hẳn (docs/archive/root/superpowers/specs/2026-12-09-course-sharing-design.md). */
 @Injectable()
 export class SharingService {
   constructor(
