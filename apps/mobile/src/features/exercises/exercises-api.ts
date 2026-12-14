@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CheckAnswerInput, CheckResult, ExerciseRead, SubmissionResult, SubmitExerciseInput } from '@/contracts';
+import type {
+  CheckAnswerInput,
+  CheckResult,
+  ExerciseRead,
+  SubmissionResult,
+  SubmitExerciseInput,
+} from '@/contracts';
 import { randomUUID } from 'expo-crypto';
 import { apiFetch } from '@/lib/api-client';
 import { queueOrSend } from '@/lib/offline/outbox';
@@ -34,7 +40,11 @@ export function useSubmitExercise(courseId: string, lessonId: string, sessionKey
       const path = `/api/v1/lessons/${lessonId}/exercise/submit`;
       const key = sessionKey ?? randomUUID();
       return queueOrSend({ method: 'POST', path, body: input, eventId: key }, () =>
-        apiFetch<SubmissionResult>(path, { method: 'POST', body: input, headers: { 'Idempotency-Key': key } }),
+        apiFetch<SubmissionResult>(path, {
+          method: 'POST',
+          body: input,
+          headers: { 'Idempotency-Key': key },
+        }),
       );
     },
     onSuccess: (result) => {
@@ -54,6 +64,9 @@ export function useSubmitExercise(courseId: string, lessonId: string, sessionKey
 export function useCheckAnswer(lessonId: string) {
   return useMutation({
     mutationFn: (input: CheckAnswerInput) =>
-      apiFetch<CheckResult>(`/api/v1/lessons/${encodeURIComponent(lessonId)}/exercise/check`, { method: 'POST', body: input }),
+      apiFetch<CheckResult>(`/api/v1/lessons/${encodeURIComponent(lessonId)}/exercise/check`, {
+        method: 'POST',
+        body: input,
+      }),
   });
 }

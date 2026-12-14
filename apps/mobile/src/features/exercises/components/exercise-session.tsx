@@ -94,7 +94,11 @@ export function ExerciseSession({
         return;
       }
       setResult(res);
-      haptic(res.passed ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
+      haptic(
+        res.passed
+          ? Haptics.NotificationFeedbackType.Success
+          : Haptics.NotificationFeedbackType.Warning,
+      );
       scrollTop();
     } catch (err) {
       setSubmitError(errorText(err, 'Nộp bài thất bại, vui lòng thử lại.'));
@@ -135,7 +139,9 @@ export function ExerciseSession({
 
         <View style={{ gap: space.sm }}>
           <Txt variant="small" tone="subtle">
-            {data.exercises.length > 1 && position >= 0 ? `Bài tập ${position + 1}/${data.exercises.length}` : 'Bài tập'}
+            {data.exercises.length > 1 && position >= 0
+              ? `Bài tập ${position + 1}/${data.exercises.length}`
+              : 'Bài tập'}
             {` · ${total} câu, cần ${data.passScore} điểm để qua`}
           </Txt>
           <Txt variant="display" accessibilityRole="header">
@@ -150,8 +156,8 @@ export function ExerciseSession({
             <View style={styles.inline}>
               <Icon name="trophy" size={14} color={p.fgSubtle} />
               <Txt variant="small" tone="subtle">
-                Điểm cao nhất trước đó: {data.bestSubmission.score}/{data.bestSubmission.maxScore} (lần{' '}
-                {data.bestSubmission.attemptNo})
+                Điểm cao nhất trước đó: {data.bestSubmission.score}/{data.bestSubmission.maxScore}{' '}
+                (lần {data.bestSubmission.attemptNo})
               </Txt>
             </View>
           )}
@@ -182,13 +188,27 @@ export function ExerciseSession({
       <ActionBar>
         <View style={{ flex: 1, gap: 6 }}>
           <Txt variant="caption" tone="subtle">
-            {answered < total ? `Đã trả lời ${answered}/${total}, còn ${total - answered} câu` : 'Đã trả lời hết, sẵn sàng nộp'}
+            {answered < total
+              ? `Đã trả lời ${answered}/${total}, còn ${total - answered} câu`
+              : 'Đã trả lời hết, sẵn sàng nộp'}
           </Txt>
-          <ProgressBar value={answered} max={total} label={`Đã trả lời ${answered} trên ${total} câu`} />
+          <ProgressBar
+            value={answered}
+            max={total}
+            label={`Đã trả lời ${answered} trên ${total} câu`}
+          />
         </View>
         {/* Mất mạng vẫn nộp được: lượt nộp vào hàng chờ với Idempotency-Key (LEARN_backend#7). */}
         <Button
-          label={queued ? 'Đã lưu, chờ mạng' : submit.isPending ? 'Đang nộp…' : online ? 'Nộp bài' : 'Lưu để nộp sau'}
+          label={
+            queued
+              ? 'Đã lưu, chờ mạng'
+              : submit.isPending
+                ? 'Đang nộp…'
+                : online
+                  ? 'Nộp bài'
+                  : 'Lưu để nộp sau'
+          }
           loading={submit.isPending}
           disabled={queued}
           onPress={() => void handleSubmit()}

@@ -1,4 +1,10 @@
-import { correctOptionId, describeCorrect, describeGiven, nextUnpassedExercise, type Question } from '../answers';
+import {
+  correctOptionId,
+  describeCorrect,
+  describeGiven,
+  nextUnpassedExercise,
+  type Question,
+} from '../answers';
 
 function question(over: Partial<Question>): Question {
   return {
@@ -47,9 +53,15 @@ describe('correctOptionId', () => {
 
 describe('describeGiven', () => {
   it('mô tả câu trả lời theo từng dạng', () => {
-    expect(describeGiven(question({}), { type: 'MULTIPLE_CHOICE', questionId: 'q1', optionId: 'a' })).toBe('A. Hà Nội');
-    expect(describeGiven(question({}), { type: 'TRUE_FALSE', questionId: 'q1', value: false })).toBe('Sai');
-    expect(describeGiven(question({}), { type: 'SHORT_ANSWER', questionId: 'q1', text: 'xin chào' })).toBe('xin chào');
+    expect(
+      describeGiven(question({}), { type: 'MULTIPLE_CHOICE', questionId: 'q1', optionId: 'a' }),
+    ).toBe('A. Hà Nội');
+    expect(
+      describeGiven(question({}), { type: 'TRUE_FALSE', questionId: 'q1', value: false }),
+    ).toBe('Sai');
+    expect(
+      describeGiven(question({}), { type: 'SHORT_ANSWER', questionId: 'q1', text: 'xin chào' }),
+    ).toBe('xin chào');
     expect(describeGiven(question({}), undefined)).toBeNull();
   });
 });

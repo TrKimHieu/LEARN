@@ -11,7 +11,15 @@ export type AnswerState = Record<string, Answer>;
  */
 export function describeCorrect(q: Question, correct: unknown): string | null {
   if (correct === null || typeof correct !== 'object') return null;
-  const c = correct as { optionId?: unknown; value?: unknown; acceptable?: unknown };
+  const c = correct as {
+    optionId?: unknown;
+    value?: unknown;
+    acceptable?: unknown;
+    pairs?: unknown;
+    order?: unknown;
+  };
+  if (Array.isArray(c.pairs)) return pairsText(c.pairs as { left: string; right: string }[]);
+  if (Array.isArray(c.order)) return orderText(c.order as string[]);
   if (q.type === 'MULTIPLE_CHOICE' && typeof c.optionId === 'string') {
     const opt = q.options.find((o) => o.id === c.optionId);
     return opt ? `${opt.label}. ${opt.content}` : null;
@@ -37,8 +45,14 @@ export function describeGiven(q: Question, a: Answer | undefined): string | null
     return opt ? `${opt.label}. ${opt.content}` : null;
   }
   if (a.type === 'TRUE_FALSE') return a.value ? 'Đúng' : 'Sai';
+  if (a.type === 'MATCHING') return pairsText(a.pairs);
+  if (a.type === 'ORDERING') return orderText(a.order);
   return a.text;
 }
+
+const pairsText = (pairs: { left: string; right: string }[]) =>
+  pairs.map((p) => `${p.left} → ${p.right}`).join(' · ') || null;
+const orderText = (order: string[]) => order.map((s, i) => `${i + 1}. ${s}`).join(' · ') || null;
 
 /** Bước kế tiếp sau khi nộp: bài tập chưa đạt sau bài hiện tại, rồi quay vòng về đầu. */
 export function nextUnpassedExercise(data: Pick<ExerciseRead, 'id' | 'exercises'>) {

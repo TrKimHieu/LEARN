@@ -1,5 +1,7 @@
 import type { QuestionType } from '../answers';
+import { matching } from './matching';
 import { multipleChoice } from './multiple-choice';
+import { ordering } from './ordering';
 import { fillBlank, shortAnswer } from './text-answer';
 import { trueFalse } from './true-false';
 import type { QuestionTypeModule } from './types';
@@ -14,4 +16,6 @@ export const questionTypes: Record<QuestionType, QuestionTypeModule> = {
   TRUE_FALSE: trueFalse,
   SHORT_ANSWER: shortAnswer,
   FILL_BLANK: fillBlank,
+  MATCHING: matching,
+  ORDERING: ordering,
 };

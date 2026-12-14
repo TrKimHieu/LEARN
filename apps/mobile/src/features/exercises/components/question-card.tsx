@@ -21,7 +21,10 @@ export function QuestionCard({
   const p = usePalette();
   const { Input } = questionTypes[question.type];
   return (
-    <Card emphasis={missing ? 'strong' : 'none'} style={[{ gap: space.md }, missing && { backgroundColor: p.panel2 }]}>
+    <Card
+      emphasis={missing ? 'strong' : 'none'}
+      style={[{ gap: space.md }, missing && { backgroundColor: p.panel2 }]}
+    >
       <View style={styles.inline}>
         <Txt variant="bodyStrong" tone="subtle" style={{ alignSelf: 'flex-start' }}>
           {index}.

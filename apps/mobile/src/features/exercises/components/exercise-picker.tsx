@@ -5,7 +5,13 @@ import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
 /** Chọn bài tập khi bài học có nhiều bài tập; dấu đạt bằng icon + chữ, không chỉ bằng màu. */
-export function ExercisePicker({ data, onOpen }: { data: ExerciseRead; onOpen: (id: string) => void }) {
+export function ExercisePicker({
+  data,
+  onOpen,
+}: {
+  data: ExerciseRead;
+  onOpen: (id: string) => void;
+}) {
   const p = usePalette();
   if (data.exercises.length < 2) return null;
   const passed = data.exercises.filter((e) => e.passed).length;
@@ -14,7 +20,11 @@ export function ExercisePicker({ data, onOpen }: { data: ExerciseRead; onOpen: (
       <Txt variant="caption" tone="subtle">
         Đã đạt {passed}/{data.exercises.length} bài tập. Đạt hết để hoàn thành bài học.
       </Txt>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: space.sm }}
+      >
         {data.exercises.map((e, i) => {
           const current = e.id === data.id;
           return (
@@ -32,7 +42,9 @@ export function ExercisePicker({ data, onOpen }: { data: ExerciseRead; onOpen: (
                 },
               ]}
             >
-              {e.passed && <Icon name="check" size={14} weight="bold" color={current ? p.primaryFg : p.fg} />}
+              {e.passed && (
+                <Icon name="check" size={14} weight="bold" color={current ? p.primaryFg : p.fg} />
+              )}
               <Txt variant="smallStrong" style={{ color: current ? p.primaryFg : p.fg }}>
                 Bài tập {i + 1}
               </Txt>
