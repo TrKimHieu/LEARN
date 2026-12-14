@@ -1,0 +1,45 @@
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { MeCard } from '../me-card';
+
+const mockPatch = jest.fn();
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
+jest.mock('@/features/learning/learning-api', () => ({
+  useProgressOverview: () => ({ data: { activeStreak: 9, streakFreezes: 2 } }),
+}));
+jest.mock('@/features/learning/path/path-api', () => ({
+  usePrefs: () => ({ data: { activeCourseId: null, dailyGoalMinutes: 10 } }),
+  usePatchPrefs: () => ({ mutate: (...a: unknown[]) => mockPatch(...a), isPending: false }),
+}));
+jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
+jest.mock('@/theme/theme', () => ({
+  usePalette: () => jest.requireActual('@/theme/tokens').light,
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }));
+
+const byLabel = (r: ReactTestRenderer, label: string) =>
+  r.root.find((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function');
+
+it('chọn mục tiêu mỗi ngày: PATCH prefs; mục đang chọn có selected', () => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<MeCard />);
+  });
+  expect(byLabel(r, '10 phút mỗi ngày').props.accessibilityState).toEqual({ selected: true });
+  act(() => byLabel(r, '15 phút mỗi ngày').props.onPress());
+  expect(mockPatch).toHaveBeenCalledWith({ dailyGoalMinutes: 15 });
+});
+
+it('bấm chip chuỗi mở sheet giải thích chuỗi và giữ chuỗi', () => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<MeCard />);
+  });
+  act(() => byLabel(r, 'Chuỗi 9 ngày học. Xem chi tiết').props.onPress());
+  const text = JSON.stringify(r.toJSON());
+  expect(text).toContain('Học mỗi ngày để giữ chuỗi');
+  expect(text).toContain('Còn 2 lượt giữ chuỗi');
+});
