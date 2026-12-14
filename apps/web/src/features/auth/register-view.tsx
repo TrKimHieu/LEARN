@@ -126,6 +126,18 @@ function RegisterForm() {
 
         {error && <InlineError>{error}</InlineError>}
 
+        <p className="text-xs text-fg-subtle">
+          Khi tạo tài khoản, bạn đồng ý với{' '}
+          <Link href="/terms" className="underline underline-offset-2 hover:no-underline focus-ring">
+            Điều khoản sử dụng
+          </Link>{' '}
+          và{' '}
+          <Link href="/privacy" className="underline underline-offset-2 hover:no-underline focus-ring">
+            Chính sách quyền riêng tư
+          </Link>
+          .
+        </p>
+
         <Button type="submit" fullWidth size="lg" loading={submitting}>
           {submitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
           {!submitting && <Icon name="arrow-right" size={18} />}

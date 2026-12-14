@@ -42,7 +42,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Quản lý dung lượng | `src/app/storage.tsx` | [DONE] | |
 | Admin | `src/app/admin/**` | [DONE] | Ẩn theo role, server chặn bằng RolesGuard |
 | Offline / mất server | `src/components/offline-pill.tsx`, `server-connection-screen.tsx` | [DONE] | Có "Testing" mode dữ liệu mẫu |
-| Điều khoản sử dụng (ToS) | — | [MISSING] | Không có `apps/web/src/app/terms`, không có link trong app |
+| Điều khoản sử dụng (ToS) | `apps/web/src/app/terms/page.tsx`, `src/app/settings.tsx`, `(auth)/register.tsx` | [DONE] | Bản nháp, cần duyệt nội dung pháp lý (2026-12-14) |
 | Consent / analytics | — | N/A | Không thấy SDK tracking |
 
 ### 1.3 Tech debt & chất lượng
@@ -115,7 +115,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 
 | Hạng mục | File/Thư mục | Ưu tiên | Definition of Done |
 | --- | --- | --- | --- |
-| Terms of Service | `apps/web/src/app/terms/`, `src/app/settings.tsx`, `(auth)/register.tsx` | P0 | Trang `/terms` live; link ở đăng ký + Settings |
+| Terms of Service | `apps/web/src/app/terms/`, `src/app/settings.tsx`, `(auth)/register.tsx` | Đã xong (chờ duyệt nội dung) | Trang `/terms` live; link ở đăng ký + Settings |
 | Privacy Policy URL cố định + link ở đăng ký | `apps/web/src/app/privacy`, `(auth)/register.tsx` | P0 | URL production mở được không cần đăng nhập |
 | Web URL xoá tài khoản (Google Play) | `apps/web`, `apps/api/src/domains/auth` | P0 | Trang web cho phép yêu cầu xoá; URL điền trong Play Console |
 | Xoá/ẩn nội dung của tài khoản đã xoá | `apps/api/src/domains/auth/application/auth.service.ts` | Đã xong | Ngoài soft delete user: khoá học, bộ thẻ, tài liệu, link chia sẻ bị xoá hoặc ẩn; Privacy Policy nêu rõ thời hạn lưu |

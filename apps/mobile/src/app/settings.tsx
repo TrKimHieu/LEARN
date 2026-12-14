@@ -45,6 +45,12 @@ export default function SettingsScreen() {
         onPress={() => void Linking.openURL(`${config.apiUrl}/privacy`)}
       />
       <Button
+        label="Điều khoản sử dụng"
+        variant="secondary"
+        icon="info"
+        onPress={() => void Linking.openURL(`${config.apiUrl}/terms`)}
+      />
+      <Button
         label="Xoá tài khoản"
         variant="secondary"
         icon="trash"

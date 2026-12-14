@@ -1,13 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ButtonLink } from '@/components/ui';
-import { Brand } from '@/features/shell/brand';
+import { LegalPage, type LegalSection } from '../_legal/legal-page';
 
 export const metadata: Metadata = { title: 'Chính sách quyền riêng tư' };
 
 const UPDATED = '06/12/2026';
 
-const SECTIONS: { title: string; items: string[] }[] = [
+const SECTIONS: LegalSection[] = [
   {
     title: 'Dữ liệu chúng tôi thu thập',
     items: [
@@ -47,7 +45,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
     title: 'Quyền của bạn và xóa tài khoản',
     items: [
       'Bạn xem và sửa thông tin tài khoản trong mục Cài đặt.',
-      'Bạn xóa tài khoản ngay trong ứng dụng: Cài đặt → Xóa tài khoản. Tài khoản bị khóa ngay, thông tin cá nhân (email, tên) bị xóa, mọi phiên đăng nhập bị thu hồi; nội dung học tập không còn truy cập được.',
+      'Bạn xóa tài khoản ngay trong ứng dụng: Cài đặt → Xóa tài khoản. Tài khoản bị khóa ngay, thông tin cá nhân (email, tên) bị xóa, mọi phiên đăng nhập và thiết bị nhận thông báo bị gỡ; khóa học, bộ thẻ và link chia sẻ của bạn bị gỡ, người được chia sẻ nhận thông báo.',
     ],
   },
   {
@@ -65,33 +63,11 @@ const SECTIONS: { title: string; items: string[] }[] = [
 /** Chính sách quyền riêng tư — URL công khai bắt buộc khi đăng ứng dụng lên Google Play / App Store. */
 export default function PrivacyPage() {
   return (
-    <main className="min-h-dvh bg-app px-4 py-8 sm:px-6 sm:py-12">
-      <article className="mx-auto max-w-2xl">
-        <header className="flex items-center justify-between gap-4">
-          <Link href="/" className="rounded-md focus-ring">
-            <Brand />
-          </Link>
-          <ButtonLink href="/" variant="ghost" size="sm">
-            Về ứng dụng
-          </ButtonLink>
-        </header>
-        <h1 className="mt-8 font-display text-3xl font-bold text-fg">Chính sách quyền riêng tư</h1>
-        <p className="mt-2 text-sm text-fg-subtle">Cập nhật {UPDATED}</p>
-        <p className="mt-6 leading-relaxed text-fg-muted">
-          LEARN là ứng dụng học tập biến tài liệu của bạn thành bài học và thẻ ghi nhớ. Trang này
-          nói rõ ứng dụng thu thập dữ liệu gì, dùng để làm gì và bạn kiểm soát dữ liệu đó thế nào.
-        </p>
-        {SECTIONS.map((s) => (
-          <section key={s.title} className="mt-8">
-            <h2 className="font-display text-xl font-semibold text-fg">{s.title}</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-fg-muted">
-              {s.items.map((it) => (
-                <li key={it}>{it}</li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </article>
-    </main>
+    <LegalPage
+      title="Chính sách quyền riêng tư"
+      updated={UPDATED}
+      intro="LEARN là ứng dụng học tập biến tài liệu của bạn thành bài học và thẻ ghi nhớ. Trang này nói rõ ứng dụng thu thập dữ liệu gì, dùng để làm gì và bạn kiểm soát dữ liệu đó thế nào."
+      sections={SECTIONS}
+    />
   );
 }

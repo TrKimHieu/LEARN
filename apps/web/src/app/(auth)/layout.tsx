@@ -57,6 +57,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           >
             Chính sách quyền riêng tư
           </Link>
+          <Link
+            href="/terms"
+            className="inline-flex min-h-11 items-center rounded-md underline underline-offset-2 hover:text-fg hover:no-underline focus-ring lg:min-h-0"
+          >
+            Điều khoản sử dụng
+          </Link>
         </footer>
       </div>
 
