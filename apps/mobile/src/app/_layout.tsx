@@ -192,6 +192,7 @@ function RootNavigator() {
             options={{ presentation: 'modal', title: 'Tài liệu gốc' }}
           />
           <Stack.Screen name="notifications" options={{ title: 'Thông báo' }} />
+          <Stack.Screen name="share/nearby" options={{ title: 'Nhận chia sẻ' }} />
           <Stack.Screen name="share/[token]" options={{ title: 'Khoá học được chia sẻ' }} />
           <Stack.Screen name="deck/[deckId]" options={{ title: 'Bộ thẻ' }} />
           <Stack.Screen name="deck-review" options={{ title: 'Ôn thẻ' }} />

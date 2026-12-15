@@ -55,6 +55,13 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "munim-bluetooth",
+        {
+          "androidBluetoothPermissions": ["scan", "advertise", "connect"],
+          "bluetoothAlwaysUsageDescription": "LEARN dùng Bluetooth để chia sẻ và nhận khoá học với máy ở gần."
+        }
+      ],
       "expo-status-bar",
       "expo-font",
       [

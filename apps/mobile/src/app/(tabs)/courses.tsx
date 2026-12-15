@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { Platform, StyleSheet, View } from 'react-native';
 import { CourseCover } from '@/components/course-cover';
 import {
   Badge,
@@ -32,7 +32,19 @@ export default function CoursesScreen() {
     <Screen topInset onRefresh={() => courses.refetch()}>
       <PageHeader
         title="Khoá học"
-        action={<IconButton icon="plus" label="Tạo khoá mới" onPress={create} size={44} />}
+        action={
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            {Platform.OS !== 'web' && (
+              <IconButton
+                icon="users"
+                label="Nhận chia sẻ"
+                onPress={() => router.push('/share/nearby' as Href)}
+                size={44}
+              />
+            )}
+            <IconButton icon="plus" label="Tạo khoá mới" onPress={create} size={44} />
+          </View>
+        }
       />
       {courses.isLoading && <LoadingState rows={3} height={84} label="Đang tải khoá học" />}
       {courses.isError && (
