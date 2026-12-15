@@ -6,23 +6,46 @@ import { markTodayDone } from '@/lib/today-store';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DueFlashcardsResponse } from '@/contracts';
-import { Button, EmptyState, FlipCard, InlineError, ProgressBar, Screen, Txt } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  FlipCard,
+  InlineError,
+  ProgressBar,
+  Screen,
+  Txt,
+} from '@/components/ui';
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { errorText } from '@/lib/api-client';
 import { relativeTime } from '@/lib/format';
+import { finishAction } from '@/features/reviews/review-chain';
 import { useSpeak } from '@/lib/speech';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { useSubmitCardReview } from '../flashcards-api';
 import {
-  choose, confirmPending, currentCard, GRADES, isFinished, progressLabel, reveal, startSession, type Grade,
+  choose,
+  confirmPending,
+  currentCard,
+  GRADES,
+  isFinished,
+  progressLabel,
+  reveal,
+  startSession,
+  type Grade,
 } from '../review-session';
 
 /**
  * Phiên ôn thẻ tự tạo (W1). Chụp danh sách lúc mở. Lượt chấm chờ xác nhận giữ nguyên key và giờ chấm,
  * nên bấm lại sau lỗi mạng chỉ ghi một lần; mất mạng hẳn thì vào outbox và đi tiếp.
  */
-export function CardReviewSession({ data }: { data: DueFlashcardsResponse }) {
+export function CardReviewSession({
+  data,
+  next = null,
+}: {
+  data: DueFlashcardsResponse;
+  next?: Href | null;
+}) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const submit = useSubmitCardReview();
@@ -43,8 +66,15 @@ export function CardReviewSession({ data }: { data: DueFlashcardsResponse }) {
       <Screen width="reading">
         <EmptyState
           title="Chưa có thẻ đến hạn"
-          description={data.nextDueAt ? `Thẻ kế tiếp đến hạn ${relativeTime(data.nextDueAt)}.` : 'Thêm thẻ vào bộ để bắt đầu ôn.'}
-          action={{ label: 'Về Thẻ', onPress: () => router.navigate('/(tabs)/decks' as Href) }}
+          description={
+            data.nextDueAt
+              ? `Thẻ kế tiếp đến hạn ${relativeTime(data.nextDueAt)}.`
+              : 'Thêm thẻ vào bộ để bắt đầu ôn.'
+          }
+          action={finishAction(next, {
+            label: 'Về Thẻ',
+            onPress: () => router.navigate('/(tabs)/decks' as Href),
+          })}
         />
       </Screen>
     );
@@ -55,7 +85,10 @@ export function CardReviewSession({ data }: { data: DueFlashcardsResponse }) {
         <EmptyState
           title="Xong lượt ôn"
           description={`Bạn đã ôn ${s.reviewed} thẻ.`}
-          action={{ label: 'Về Thẻ', onPress: () => router.navigate('/(tabs)/decks' as Href) }}
+          action={finishAction(next, {
+            label: 'Về Thẻ',
+            onPress: () => router.navigate('/(tabs)/decks' as Href),
+          })}
         />
       </Screen>
     );
@@ -71,7 +104,10 @@ export function CardReviewSession({ data }: { data: DueFlashcardsResponse }) {
     setError(null);
     try {
       await submit.mutateAsync({
-        cardId: pending.cardId, grade: pending.grade, reviewedAt: pending.reviewedAt, key: pending.key,
+        cardId: pending.cardId,
+        grade: pending.grade,
+        reviewedAt: pending.reviewedAt,
+        key: pending.key,
       });
       setS((cur) => confirmPending(cur));
     } catch (err) {
@@ -100,8 +136,14 @@ export function CardReviewSession({ data }: { data: DueFlashcardsResponse }) {
       <ActionBar>
         <View style={styles.bar}>
           <View style={{ gap: 6 }}>
-            <Txt variant="caption" tone="subtle">{progressLabel(s)}</Txt>
-            <ProgressBar value={s.index} max={s.cards.length} label={`Đã ôn ${s.index} trên ${s.cards.length} thẻ`} />
+            <Txt variant="caption" tone="subtle">
+              {progressLabel(s)}
+            </Txt>
+            <ProgressBar
+              value={s.index}
+              max={s.cards.length}
+              label={`Đã ôn ${s.index} trên ${s.cards.length} thẻ`}
+            />
           </View>
           {s.revealed && (
             <View style={styles.grades}>

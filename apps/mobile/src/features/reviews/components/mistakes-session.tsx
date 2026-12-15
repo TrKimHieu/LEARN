@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
+import { finishAction } from '../review-chain';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,7 +30,14 @@ import { usePracticeMistake } from '../mistakes-api';
  * Luyện kho lỗi sai (G4, spec G6 "Ôn tập"): từng câu một, chấm ngay. Câu khép khi server báo `resolved`
  * (đúng 2 lần liên tiếp) — app không tự đếm. Danh sách cố định lúc mở phiên.
  */
-export function MistakesSession({ items }: { items: readonly MistakeItem[] }) {
+export function MistakesSession({
+  items,
+  next: nextStep = null,
+}: {
+  items: readonly MistakeItem[];
+  /** Phần kế tiếp của "Ôn ngay" (`?then=`), nếu có. */
+  next?: Href | null;
+}) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const practice = usePracticeMistake();
@@ -47,7 +55,7 @@ export function MistakesSession({ items }: { items: readonly MistakeItem[] }) {
         <EmptyState
           title={items.length === 0 ? 'Không còn lỗi sai nào' : 'Xong phiên luyện lỗi sai'}
           description={mistakeSummary(done)}
-          action={{ label: 'Về Ôn tập', onPress: () => router.back() }}
+          action={finishAction(nextStep, { label: 'Về Ôn tập', onPress: () => router.back() })}
         />
       </Screen>
     );

@@ -1,11 +1,23 @@
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Button, Card, Icon, PageHeader, Screen, Txt, type IconName } from '@/components/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  PageHeader,
+  Screen,
+  SectionTitle,
+  Txt,
+  type IconName,
+} from '@/components/ui';
 import { useCourses } from '@/features/courses/courses-api';
+import { useDueCardCount } from '@/features/flashcards/flashcards-api';
 import { useCoursePath, usePrefs } from '@/features/learning/path/path-api';
 import { pickActiveCourse } from '@/features/learning/path/path-logic';
 import { crackedLessons } from '@/features/reviews/mistake-logic';
 import { useMistakes } from '@/features/reviews/mistakes-api';
+import { reviewChain, stepHref } from '@/features/reviews/review-chain';
 import { useTodayPlan } from '@/features/home/use-today-plan';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
@@ -13,10 +25,14 @@ import { space } from '@/theme/tokens';
 
 const CRACKED_SHOWN = 3;
 
-/** Tab Ôn tập G6: lỗi sai, câu hỏi và thẻ đến hạn, bài đang nứt của khoá đang học. */
+/**
+ * Tab Ôn (G7 §5.4): một nút "Ôn ngay" gộp lỗi sai → câu đến hạn → thẻ đến hạn; bên dưới là từng
+ * phần cho ai muốn chọn riêng, và bài đang nứt của khoá đang học.
+ */
 export default function PracticeTab() {
   const t = useTodayPlan();
   const mistakes = useMistakes();
+  const dueCards = useDueCardCount();
   const courses = useCourses();
   const prefs = usePrefs();
   const activeId = pickActiveCourse(
@@ -26,6 +42,9 @@ export default function PracticeTab() {
   const path = useCoursePath(activeId);
   const mistakeCount = mistakes.data?.items.length ?? 0;
   const cracked = crackedLessons(path.data).slice(0, CRACKED_SHOWN);
+  const cardCount = dueCards.data ?? 0;
+  const chain = reviewChain({ mistakes: mistakeCount, due: t.questionsDue, cards: cardCount });
+  const total = mistakeCount + t.questionsDue + cardCount;
 
   return (
     <Screen
@@ -33,12 +52,36 @@ export default function PracticeTab() {
       onRefresh={async () =>
         void (await Promise.all([
           mistakes.refetch(),
+          dueCards.refetch(),
           activeId ? path.refetch() : null,
           t.overview.refetch(),
         ]))
       }
     >
       <PageHeader title="Ôn tập" />
+      {chain.length > 0 ? (
+        <Card emphasis="strong">
+          <View style={{ gap: space.md }}>
+            <Txt variant="heading">{`Hôm nay cần ôn ${total} mục`}</Txt>
+            <Txt variant="small" tone="subtle">
+              {`${mistakeCount} lỗi sai · ${t.questionsDue} câu đến hạn · ${cardCount} thẻ`}
+            </Txt>
+            <Button
+              label="Ôn ngay"
+              size="lg"
+              fullWidth
+              onPress={() => router.push(stepHref(chain[0]!, chain.slice(1)))}
+            />
+          </View>
+        </Card>
+      ) : (
+        <EmptyState
+          title="Hôm nay bạn ôn xong rồi"
+          description="Câu hỏi và thẻ sẽ quay lại đúng lúc cần ôn. Học thêm bài mới nhé."
+          action={{ label: 'Học bài tiếp', onPress: () => router.push('/') }}
+        />
+      )}
+      <SectionTitle title="Chọn riêng" />
       <View style={{ gap: space.md }}>
         <Entry
           icon="alert"
@@ -65,7 +108,7 @@ export default function PracticeTab() {
         <Entry
           icon="list"
           title="Ôn bộ thẻ"
-          hint="Lật thẻ đến hạn của mọi bộ thẻ"
+          hint={cardCount > 0 ? `${cardCount} thẻ đến hạn` : 'Lật thẻ đến hạn của mọi bộ thẻ'}
           href={routes.deckReview()}
         />
         {cracked.length > 0 && path.data && (

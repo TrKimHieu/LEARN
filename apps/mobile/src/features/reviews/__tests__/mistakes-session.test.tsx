@@ -5,7 +5,10 @@ import { MistakesSession } from '../components/mistakes-session';
 const mockPractice = jest.fn();
 let mockChange: ((a: unknown) => void) | null = null;
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'k' }));
-jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), replace: (...a: unknown[]) => mockReplace(...a) },
+}));
 jest.mock('../mistakes-api', () => ({
   usePracticeMistake: () => ({
     mutateAsync: (...a: unknown[]) => mockPractice(...a),
@@ -89,7 +92,12 @@ it('lỗi mạng rồi đổi đáp án: gửi lại với khoá mới', async (
   let n = 0;
   jest.requireMock('expo-crypto').randomUUID = () => `k${++n}`;
   mockPractice.mockReset().mockRejectedValueOnce(new Error('net')).mockResolvedValueOnce({
-    questionId: 'q1', isCorrect: true, correctAnswer: null, explanation: null, resolved: false, correctStreak: 1,
+    questionId: 'q1',
+    isCorrect: true,
+    correctAnswer: null,
+    explanation: null,
+    resolved: false,
+    correctStreak: 1,
   });
   act(() => {
     tree = create(<MistakesSession items={[item('q1')] as never} />);
@@ -100,4 +108,15 @@ it('lỗi mạng rồi đổi đáp án: gửi lại với khoá mới', async (
   await press('Kiểm tra');
   const keys = mockPractice.mock.calls.map((c) => (c[0] as { key: string }).key);
   expect(keys[0]).not.toBe(keys[1]);
+});
+
+it('Ôn ngay: hết lỗi sai thì nút "Tiếp tục ôn" sang phần kế', () => {
+  act(() => {
+    tree = create(<MistakesSession items={[]} next={{ pathname: '/review', params: {} }} />);
+  });
+  const btn = tree.root.find(
+    (n) => n.props.accessibilityLabel === 'Tiếp tục ôn' && typeof n.props.onPress === 'function',
+  );
+  act(() => btn.props.onPress());
+  expect(mockReplace).toHaveBeenCalledWith({ pathname: '/review', params: {} });
 });

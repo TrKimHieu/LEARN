@@ -3,10 +3,12 @@ import { ErrorState, LoadingState, Screen } from '@/components/ui';
 import { CardReviewSession } from '@/features/flashcards/components/card-review-session';
 import { useDueCards } from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
+import { nextReviewHref } from '@/features/reviews/review-chain';
 
 /** `?deck=<id>` ôn một bộ; không có thì "Ôn hôm nay" gom mọi thẻ đến hạn. */
 export default function DeckReviewScreen() {
-  const { deck } = useLocalSearchParams<{ deck?: string }>();
+  const { deck, then } = useLocalSearchParams<{ deck?: string; then?: string }>();
+  const next = nextReviewHref(then);
   const due = useDueCards(deck ?? null);
   if (due.isLoading) {
     return (
@@ -28,7 +30,7 @@ export default function DeckReviewScreen() {
   }
   return (
     <>
-      <CardReviewSession data={due.data} />
+      <CardReviewSession data={due.data} next={next} />
     </>
   );
 }

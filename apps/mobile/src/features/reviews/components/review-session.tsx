@@ -1,5 +1,6 @@
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
+import { finishAction } from '../review-chain';
 import { useEffect, useState } from 'react';
 import { useOffline } from '@/features/offline/offline-provider';
 import { markTodayDone } from '@/lib/today-store';
@@ -32,7 +33,13 @@ const GRADES: { label: string; grade: ReviewGrade; variant: 'primary' | 'seconda
  * Phiên ôn: chụp danh sách thẻ lúc mở (cache `['reviews','queue']` co lại sau mỗi lượt chấm, phiên
  * không được nhảy theo). Mỗi thẻ: lật → chấm 4 mức → thẻ kế.
  */
-export function ReviewSession({ items: cards }: { items: ReviewQueueItem[] }) {
+export function ReviewSession({
+  items: cards,
+  next = null,
+}: {
+  items: ReviewQueueItem[];
+  next?: Href | null;
+}) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const submit = useSubmitReview();
@@ -52,7 +59,7 @@ export function ReviewSession({ items: cards }: { items: ReviewQueueItem[] }) {
         <EmptyState
           title="Chưa có thẻ cần ôn"
           description="Làm bài tập trong khóa học, các câu đã làm sẽ quay lại đúng lúc cần ôn."
-          action={{ label: 'Về trang Học', onPress: () => router.push('/') }}
+          action={finishAction(next, { label: 'Về trang Học', onPress: () => router.push('/') })}
         />
       </Screen>
     );
@@ -74,7 +81,7 @@ export function ReviewSession({ items: cards }: { items: ReviewQueueItem[] }) {
         <EmptyState
           title="Xong lượt ôn hôm nay"
           description={`Bạn đã ôn ${deck.length} thẻ. Thẻ tiếp theo sẽ tới đúng lúc.`}
-          action={{ label: 'Về Tổng quan', onPress: () => router.navigate('/(tabs)') }}
+          action={finishAction(next, { label: 'Về Ôn tập', onPress: () => router.back() })}
         />
       </Screen>
     );
