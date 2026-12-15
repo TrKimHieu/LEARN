@@ -197,17 +197,20 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: 'idle' | 'sleepi
       )}
       {path.units.map((u, k) => (
         <View key={u.id} style={{ gap: space.lg }}>
-          <UnitHeader
-            title={u.title}
-            done={u.completedCount}
-            total={u.lessonCount}
-            status={u.status}
-            mastered={u.mastered}
-            onGuidebook={
-              u.guidebookMd ? () => setGuide({ title: u.title, md: u.guidebookMd! }) : undefined
-            }
-            onGenerate={u.id === 'default' ? undefined : () => generate.mutate(u.id)}
-          />
+          {/* Banner đã là tiêu đề của chương đang học; chương chưa sẵn sàng vẫn cần nút Tạo chương. */}
+          {!(banner && k === banner.unitIndex - 1 && u.status === 'READY') && (
+            <UnitHeader
+              title={u.title}
+              done={u.completedCount}
+              total={u.lessonCount}
+              status={u.status}
+              mastered={u.mastered}
+              onGuidebook={
+                u.guidebookMd ? () => setGuide({ title: u.title, md: u.guidebookMd! }) : undefined
+              }
+              onGenerate={u.id === 'default' ? undefined : () => generate.mutate(u.id)}
+            />
+          )}
           {u.lessons.map((l, i) => {
             const position = starts[k]! + i + 1;
             const shift = zigzag(i) * SWING;
