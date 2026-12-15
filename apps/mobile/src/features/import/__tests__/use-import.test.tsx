@@ -86,7 +86,8 @@ it('text: idle -> review -> sending -> done with edited text', async () => {
   act(() => api.setFilename('b.txt'));
   await act(async () => { await api.send(); });
   expect(mockSend).toHaveBeenCalledWith({
-    filename: 'b.txt', sourceMimeType: 'text/plain', sourceSizeBytes: 100, method: 'TEXT', pages: [{ page: null, text: 'mới' }],
+    courseId: 'c1',
+    input: { filename: 'b.txt', sourceMimeType: 'text/plain', sourceSizeBytes: 100, method: 'TEXT', pages: [{ page: null, text: 'mới' }] },
   });
   expect(api.state.phase).toBe('done');
 });
@@ -124,7 +125,7 @@ it('pdf: OCRs blank pages and merges in order', async () => {
   expect(api.state.phase).toBe('review');
   expect(api.pages).toEqual([{ page: 1, text: 'chữ quét' }, { page: 2, text: LONG }]);
   await act(async () => { await api.send(); });
-  expect(mockSend.mock.calls[0]![0]).toMatchObject({ method: 'OCR', sourceMimeType: 'application/pdf' });
+  expect(mockSend.mock.calls[0]![0].input).toMatchObject({ method: 'OCR', sourceMimeType: 'application/pdf' });
 });
 
 it('pdf without OCR module keeps text pages and reports skipped', async () => {
@@ -161,4 +162,59 @@ it('send failure returns to review with error, cancel resets', async () => {
   expect(api.error).toBe('409');
   act(() => api.cancel());
   expect(api.state.phase).toBe('idle');
+});
+
+describe('khoá tạo muộn (G7 tạo khoá từ tệp)', () => {
+  let lazy: ReturnType<typeof useImport>;
+  let t2: ReactTestRenderer;
+  const mockCreate = jest.fn();
+  function LazyProbe() {
+    const value = useImport({ create: (title: string) => mockCreate(title) });
+    useEffect(() => {
+      lazy = value;
+    });
+    return null;
+  }
+  beforeEach(() => {
+    act(() => {
+      t2 = create(<LazyProbe />);
+    });
+  });
+  afterEach(() => act(() => t2.unmount()));
+
+  it('tên khoá tự điền bỏ đuôi; gửi lỗi rồi gửi lại chỉ tạo khoá một lần', async () => {
+    pick('sinh-hoc.txt');
+    mockPlain.mockResolvedValue({ method: 'TEXT', pageCount: null, pages: [{ page: null, text: 'x' }] });
+    mockCreate.mockResolvedValue('new1');
+    await act(async () => { await lazy.start(); });
+    expect(lazy.title).toBe('sinh-hoc');
+    mockSend.mockRejectedValueOnce(new Error('mạng'));
+    await act(async () => { await lazy.send(); });
+    expect(lazy.state.phase).toBe('review');
+    await act(async () => { await lazy.send(); });
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(mockCreate).toHaveBeenCalledWith('sinh-hoc');
+    expect(mockSend.mock.calls.map((c) => c[0].courseId)).toEqual(['new1', 'new1']);
+    expect(lazy.courseId).toBe('new1');
+    expect(lazy.state.phase).toBe('done');
+  });
+
+  it('tạo khoá lỗi: quay về review, có lỗi, không gửi tài liệu', async () => {
+    pick('a.txt');
+    mockPlain.mockResolvedValue({ method: 'TEXT', pageCount: null, pages: [{ page: null, text: 'x' }] });
+    mockCreate.mockRejectedValue(new Error('hết lượt'));
+    await act(async () => { await lazy.start(); });
+    await act(async () => { await lazy.send(); });
+    expect(lazy.state.phase).toBe('review');
+    expect(lazy.error).not.toBeNull();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it('tên khoá rỗng thì không cho gửi', async () => {
+    pick('a.txt');
+    mockPlain.mockResolvedValue({ method: 'TEXT', pageCount: null, pages: [{ page: null, text: 'x' }] });
+    await act(async () => { await lazy.start(); });
+    act(() => lazy.setTitle('  '));
+    expect(lazy.canSend).toBe(false);
+  });
 });
