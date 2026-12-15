@@ -31,7 +31,7 @@ import { env } from '../environment';
 import { commitGeneration } from './commit-generation';
 import { JobCancelledError, JobError } from './job-errors';
 import { notifyAiJobFinished } from '../common/notify';
-import { BACKGROUND_UNITS, unitRowsFromOutline } from './unit-plan';
+import { BACKGROUND_UNITS, chunksNotYetCovered, unitRowsFromOutline } from './unit-plan';
 
 export interface LessonGenerateJobData {
   aiJobId: string;
@@ -107,7 +107,7 @@ export class LessonGenerateProcessor {
   private async runCourse(data: LessonGenerateJobData, ctx: RunCtx, deadline: number) {
     const { aiJobId, courseId, params } = data;
     const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId } });
-    const chunks = await prisma.documentChunk.findMany({
+    let chunks = await prisma.documentChunk.findMany({
       where: {
         document: {
           courseId,
@@ -117,6 +117,21 @@ export class LessonGenerateProcessor {
       },
       orderBy: [{ documentId: 'asc' }, { index: 'asc' }],
     });
+    if (!params.documentIds.length && chunks.length) {
+      const existing = await prisma.unit.findMany({
+        where: { courseId },
+        select: { sourceChunkIds: true },
+      });
+      chunks = chunksNotYetCovered(
+        chunks,
+        existing.map((u) => u.sourceChunkIds),
+      );
+      if (chunks.length === 0)
+        throw new JobError(
+          'NO_EXTRACTED_CONTENT',
+          'Mọi tài liệu trong khoá đã có bài học. Thêm tài liệu mới để sinh thêm bài.',
+        );
+    }
     if (chunks.length === 0) {
       throw new JobError(
         'NO_EXTRACTED_CONTENT',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitOutlineOutputT } from '@learn/ai';
-import { unitRowsFromOutline } from '../unit-plan';
+import { chunksNotYetCovered, unitRowsFromOutline } from '../unit-plan';
 
 const outline: UnitOutlineOutputT = {
   courseTitle: 'HTTP',
@@ -51,5 +51,21 @@ describe('unitRowsFromOutline', () => {
       term: 'Quang hợp',
       sourceChunkId: 'a',
     });
+  });
+});
+
+describe('chunksNotYetCovered', () => {
+  const chunks = [
+    { id: 'a1', documentId: 'A' },
+    { id: 'a2', documentId: 'A' },
+    { id: 'b1', documentId: 'B' },
+  ];
+
+  it('bỏ cả tài liệu đã có chương, giữ tài liệu mới', () => {
+    expect(chunksNotYetCovered(chunks, [['a1']]).map((c) => c.id)).toEqual(['b1']);
+  });
+
+  it('khoá chưa có chương thì giữ nguyên', () => {
+    expect(chunksNotYetCovered(chunks, [])).toEqual(chunks);
   });
 });

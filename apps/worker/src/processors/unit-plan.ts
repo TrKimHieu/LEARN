@@ -45,3 +45,13 @@ export function unitRowsFromOutline(
   });
   return { units, concepts };
 }
+
+/** Sinh lại khoá học: bỏ mọi tài liệu đã có chương (chunk nằm trong sourceChunkIds của chương cũ), tránh chương trùng. */
+export function chunksNotYetCovered<T extends { id: string; documentId: string }>(
+  chunks: T[],
+  unitChunkIds: string[][],
+): T[] {
+  const covered = new Set(unitChunkIds.flat());
+  const doneDocs = new Set(chunks.filter((c) => covered.has(c.id)).map((c) => c.documentId));
+  return chunks.filter((c) => !doneDocs.has(c.documentId));
+}

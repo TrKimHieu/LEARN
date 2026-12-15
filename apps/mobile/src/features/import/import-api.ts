@@ -11,7 +11,8 @@ export function useImportText() {
         method: 'POST',
         body: input,
       }),
-    onSuccess: (_d, { courseId }) =>
-      qc.invalidateQueries({ queryKey: ['courses', courseId, 'documents'] }),
+    onSuccess: () =>
+      // Cả danh sách khoá (số tài liệu), chi tiết khoá và danh sách tài liệu.
+      qc.invalidateQueries({ queryKey: ['courses'] }),
   });
 }
