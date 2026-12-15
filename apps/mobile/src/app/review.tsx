@@ -1,9 +1,12 @@
+import { useLocalSearchParams } from 'expo-router';
 import { ErrorState, LoadingState, Screen } from '@/components/ui';
 import { ReviewSession } from '@/features/reviews/components/review-session';
+import { nextReviewHref } from '@/features/reviews/review-chain';
 import { useReviewQueue } from '@/features/reviews/reviews-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 
 export default function ReviewScreen() {
+  const next = nextReviewHref(useLocalSearchParams<{ then?: string }>().then);
   const due = useReviewQueue();
 
   if (due.isLoading) {
@@ -29,7 +32,7 @@ export default function ReviewScreen() {
 
   return (
     <>
-      <ReviewSession items={due.data.items} />
+      <ReviewSession items={due.data.items} next={next} />
     </>
   );
 }
