@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Button, Field, Icon, InlineError, Screen, Txt } from '@/components/ui';
+import { useEffect, useState } from 'react';
+import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Field, Icon, InlineError, Screen, Sheet, Txt } from '@/components/ui';
 import { useCreateCourse } from '@/features/courses/courses-api';
 import { ImportReview } from '@/features/import/components/import-review';
 import { useImport } from '@/features/import/use-import';
@@ -12,8 +12,29 @@ import { radius, space } from '@/theme/tokens';
 /**
  * Tạo khoá bắt đầu từ tài liệu (G7 §5.3): chọn tệp → xem chữ đã trích, tên khoá tự điền → gửi.
  * Khoá chỉ được tạo lúc gửi; gửi lỗi thì giữ khoá, gửi lại không tạo khoá thứ hai.
- * `?courseId=`: thêm tài liệu vào khoá có sẵn (bảng đổi khoá) — mở trình chọn tệp ngay, không đặt tên.
+ * `?courseId=`: thêm tài liệu vào khoá có sẵn — mở sẵn bảng chọn nguồn, không đặt tên.
  */
+const SOURCES = [
+  {
+    key: 'file',
+    label: 'Tệp hoặc Google Drive',
+    hint: 'PDF, Word, PowerPoint, văn bản — trong máy, thẻ nhớ hoặc Drive',
+    icon: require('../../../assets/import/document-icon.png'),
+  },
+  {
+    key: 'library',
+    label: 'Thư viện ảnh',
+    hint: 'Ảnh chụp trang sách, slide — đọc chữ bằng OCR',
+    icon: require('../../../assets/import/gallery.png'),
+  },
+  {
+    key: 'camera',
+    label: 'Chụp ảnh',
+    hint: 'Chụp trang tài liệu ngay — đọc chữ bằng OCR',
+    icon: require('../../../assets/import/camera-icon.png'),
+  },
+] as const;
+
 export default function NewCourseScreen() {
   const p = usePalette();
   const createCourse = useCreateCourse();
@@ -27,11 +48,14 @@ export default function NewCourseScreen() {
   const { state, courseId } = imp;
   const busy = state.phase === 'picking' || state.phase === 'extracting';
 
-  // Thêm vào khoá có sẵn: mở trình chọn tệp ngay khi vào màn.
-  useEffect(() => {
-    if (existing) void imp.start();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Thêm vào khoá có sẵn: mở sẵn bảng chọn nguồn khi vào màn.
+  const [sourceOpen, setSourceOpen] = useState(Boolean(existing));
+  const pick = (key: (typeof SOURCES)[number]['key']) => {
+    setSourceOpen(false);
+    if (key === 'camera') void imp.startCamera();
+    else if (key === 'library') void imp.startLibrary();
+    else void imp.start();
+  };
 
   useEffect(() => {
     if (state.phase !== 'done' || !courseId) return;
@@ -88,7 +112,7 @@ export default function NewCourseScreen() {
           <>
             {state.phase === 'error' && <InlineError>{state.message}</InlineError>}
             <Pressable
-              onPress={imp.start}
+              onPress={() => setSourceOpen(true)}
               disabled={busy}
               accessibilityRole="button"
               accessibilityLabel="Chọn tệp"
@@ -103,30 +127,47 @@ export default function NewCourseScreen() {
                 PDF, Word, PowerPoint, ảnh chụp trang sách hoặc văn bản
               </Txt>
             </Pressable>
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
-              <Button
-                label="Chụp ảnh"
-                variant="secondary"
-                disabled={busy}
-                onPress={() => void imp.startCamera()}
-                style={{ flex: 1 }}
-              />
-              <Button
-                label="Thư viện ảnh"
-                variant="secondary"
-                disabled={busy}
-                onPress={() => void imp.startLibrary()}
-                style={{ flex: 1 }}
-              />
-            </View>
           </>
         )}
       </Screen>
+      <Sheet open={sourceOpen} onClose={() => setSourceOpen(false)} title="Thêm tài liệu">
+        {SOURCES.map((src) => (
+          <Pressable
+            key={src.key}
+            onPress={() => pick(src.key)}
+            accessibilityRole="button"
+            accessibilityLabel={src.label}
+            accessibilityHint={src.hint}
+            style={({ pressed }) => [
+              styles.source,
+              { borderColor: p.line, backgroundColor: pressed ? p.brandSoft : p.panel },
+            ]}
+          >
+            <Image source={src.icon} style={{ width: 36, height: 36 }} resizeMode="contain" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt variant="bodyStrong">{src.label}</Txt>
+              <Txt variant="caption" tone="subtle">
+                {src.hint}
+              </Txt>
+            </View>
+            <Icon name="chevron-right" size={18} color={p.fgSubtle} />
+          </Pressable>
+        ))}
+      </Sheet>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  source: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
+    borderWidth: 1,
+    borderRadius: radius.control,
+  },
   drop: {
     alignItems: 'center',
     gap: space.sm,

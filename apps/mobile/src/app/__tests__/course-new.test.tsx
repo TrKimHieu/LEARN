@@ -47,6 +47,8 @@ const base = {
   canSend: false,
   error: null,
   start: jest.fn(),
+  startCamera: jest.fn(),
+  startLibrary: jest.fn(),
   send: jest.fn(),
   cancel: jest.fn(),
   courseId: null,
@@ -64,12 +66,23 @@ beforeEach(() => {
   mockParams = {};
 });
 
-it('mở màn là nút chọn tệp, không có form tên trước', () => {
+const press = (r: ReactTestRenderer, label: string) =>
+  act(() =>
+    r.root
+      .find((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')
+      .props.onPress(),
+  );
+
+it.each([
+  ['Tệp hoặc Google Drive', 'start'],
+  ['Thư viện ảnh', 'startLibrary'],
+  ['Chụp ảnh', 'startCamera'],
+] as const)('Chọn tệp mở bảng nguồn; %s gọi %s', (label, fn) => {
   mockImp = { ...base, state: { phase: 'idle' } };
   const r = render();
-  const pick = r.root.find((n) => n.props.accessibilityLabel === 'Chọn tệp' && n.props.onPress);
-  act(() => pick.props.onPress());
-  expect(base.start).toHaveBeenCalled();
+  press(r, 'Chọn tệp');
+  press(r, label);
+  expect(base[fn]).toHaveBeenCalledTimes(1);
 });
 
 it('tạo khoá qua useCreateCourse khi gửi', async () => {
@@ -94,11 +107,13 @@ describe('thêm tài liệu vào khoá có sẵn (?courseId=)', () => {
     mockParams = { courseId: 'c1' };
   });
 
-  it('nhập thẳng vào khoá đó và mở trình chọn tệp ngay', () => {
+  it('nhập thẳng vào khoá đó và mở sẵn bảng chọn nguồn', () => {
     mockImp = { ...base, state: { phase: 'idle' } };
-    render();
+    const r = render();
     expect(mockTarget).toBe('c1');
-    expect(base.start).toHaveBeenCalledTimes(1);
+    expect(base.start).not.toHaveBeenCalled();
+    press(r, 'Chụp ảnh');
+    expect(base.startCamera).toHaveBeenCalledTimes(1);
   });
 
   it('không có ô Tên khoá', () => {
