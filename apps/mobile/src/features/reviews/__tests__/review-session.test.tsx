@@ -130,14 +130,14 @@ it('stays on the card when grading fails', async () => {
   expect(json()).toContain('1/2');
 });
 
-it('shows empty state with a way to courses when no cards', () => {
+it('shows empty state with a way to Learn tab when no cards', () => {
   act(() => {
     tree = create(<ReviewSession items={[]} />);
   });
   const empty = tree.root.findByType(EmptyState);
-  expect(empty.props.action.label).toBe('Tới Khóa học');
+  expect(empty.props.action.label).toBe('Về trang Học');
   empty.props.action.onPress();
-  expect(mockPush).toHaveBeenCalledWith('/(tabs)/courses');
+  expect(mockPush).toHaveBeenCalledWith('/');
 });
 
 it('shows a flashcard with its deck title and grades it as a flashcard', async () => {

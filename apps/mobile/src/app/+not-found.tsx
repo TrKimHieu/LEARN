@@ -10,7 +10,7 @@ import { space } from '@/theme/tokens';
 /**
  * Đường dẫn không tồn tại (deep link cũ, bài học đã xoá) — như `apps/web/src/app/not-found.tsx`.
  * Khách thì về đăng nhập: `Stack.Protected` đẩy khách sang nhóm `(auth)`, mà nhóm này không có màn
- * index nên URL `/(auth)` rơi vào đây; "Về Tổng quan" khi đó lại bị chặn và quay vòng.
+ * index nên URL `/(auth)` rơi vào đây; "Về trang Học" khi đó lại bị chặn và quay vòng.
  */
 export default function NotFoundScreen() {
   const p = usePalette();
@@ -35,7 +35,7 @@ export default function NotFoundScreen() {
       <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
         Đường dẫn có thể đã cũ, hoặc nội dung đã bị xoá.
       </Txt>
-      <Button label="Về Tổng quan" icon="home" onPress={() => router.replace('/')} />
+      <Button label="Về trang Học" icon="home" onPress={() => router.replace('/')} />
     </View>
   );
 }

@@ -1,22 +1,18 @@
 import { Tabs } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Txt } from '@/components/ui';
 import { useDueCardCount } from '@/features/flashcards/flashcards-api';
-import { CreateSheet } from '@/features/navigation/create-sheet';
 import { HIDDEN_TABS, TABS } from '@/features/navigation/tabs';
 import { tabBarOptionsFor } from '@/features/navigation/tab-bar-options';
 import { useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 
-/** Thanh tab G6: Học · Ôn tập · ＋ Tạo · Thẻ · Tôi (`features/navigation/tabs.ts`). Cài đặt (kèm Quản trị, Bảng giá) mở từ tab Tôi và nút tài khoản ở màn Học. */
+/** Thanh tab G7: Học · Ôn · Thẻ · Tôi (`features/navigation/tabs.ts`). Cài đặt mở từ tab Tôi. */
 export default function TabsLayout() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
   const dueCards = useDueCardCount().data ?? 0;
-  const [creating, setCreating] = useState(false);
   return (
     <>
       <Tabs
@@ -49,51 +45,21 @@ export default function TabsLayout() {
                   {t.title}
                 </Txt>
               ),
-              tabBarIcon: ({ color, focused }) =>
-                t.name === 'create' ? (
-                  <View style={[styles.create, { backgroundColor: p.primary }]}>
-                    <Icon name="plus" size={22} color={p.primaryFg} />
-                  </View>
-                ) : (
-                  <Icon
-                    name={t.icon}
-                    size={24}
-                    color={String(color)}
-                    weight={focused ? 'fill' : 'regular'}
-                  />
-                ),
-              ...(t.name === 'create'
-                ? { tabBarAccessibilityLabel: 'Tạo khóa học hoặc bộ thẻ' }
-                : {}),
+              tabBarIcon: ({ color, focused }) => (
+                <Icon
+                  name={t.icon}
+                  size={24}
+                  color={String(color)}
+                  weight={focused ? 'fill' : 'regular'}
+                />
+              ),
             }}
-            // "Tạo" không phải một màn: chạm vào mở bảng chọn, không chuyển tab.
-            listeners={
-              t.name === 'create'
-                ? {
-                    tabPress: (e) => {
-                      e.preventDefault();
-                      setCreating(true);
-                    },
-                  }
-                : undefined
-            }
           />
         ))}
         {HIDDEN_TABS.map((name) => (
           <Tabs.Screen key={name} name={name} options={{ href: null }} />
         ))}
       </Tabs>
-      <CreateSheet open={creating} onClose={() => setCreating(false)} />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  create: {
-    width: 40,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

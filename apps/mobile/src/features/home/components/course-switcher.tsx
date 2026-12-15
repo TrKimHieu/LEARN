@@ -63,7 +63,7 @@ export function CourseSwitcher({
         icon="layers"
         variant="secondary"
         fullWidth
-        onPress={() => go('/(tabs)/courses' as Href)}
+        onPress={() => go(routes.newCourse)}
       />
       <Button
         label="Tạo khóa học"

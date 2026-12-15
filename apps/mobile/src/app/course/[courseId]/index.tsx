@@ -23,7 +23,6 @@ import { DocumentUpload } from '@/features/documents/components/document-upload'
 import { CourseLessons } from '@/features/learning/components/course-lessons';
 import { useLessons } from '@/features/learning/learning-api';
 import { resumeLesson } from '@/features/learning/progress';
-import { useFriends } from '@/features/friends/friends-api';
 import { courseRole } from '@/features/sharing/course-permissions';
 import { SharePanel } from '@/features/sharing/share-panel';
 import {
@@ -44,7 +43,6 @@ export default function CourseDetailScreen() {
   // Người được chia sẻ không xem tài liệu gốc (API trả 404) — không hỏi.
   const documents = useCourseDocuments(courseId, role?.canEdit ?? false);
   const members = useCourseMembers(courseId, course.data?.access === 'OWNER');
-  const friends = useFriends();
   const hideCourse = useHideCourse(courseId);
   const unhideCourse = useUnhideCourse(courseId);
   const leaveCourse = useLeaveCourse(courseId);
@@ -243,11 +241,7 @@ export default function CourseDetailScreen() {
             )}
           </View>
 
-          <SharePanel
-            courseId={courseId}
-            courseTitle={course.data.title}
-            friends={friends.data?.friends}
-          />
+          <SharePanel courseId={courseId} courseTitle={course.data.title} />
         </>
       )}
 

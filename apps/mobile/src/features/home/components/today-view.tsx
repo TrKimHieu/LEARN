@@ -168,18 +168,11 @@ export function TodayView() {
 
       <View style={styles.links}>
         <Button
-          label="Pomodoro"
-          variant="ghost"
-          size="sm"
-          icon="clock"
-          onPress={() => router.push(routes.focus())}
-        />
-        <Button
           label={`Khóa học đang học${t.studying > 0 ? ` (${t.studying})` : ''}`}
           variant="ghost"
           size="sm"
           icon="layers"
-          onPress={() => router.navigate('/(tabs)/courses')}
+          onPress={() => router.push(routes.newCourse)}
         />
       </View>
     </Screen>

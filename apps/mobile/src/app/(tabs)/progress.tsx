@@ -17,9 +17,7 @@ import {
   Skeleton,
   Txt,
 } from '@/components/ui';
-import { StudyTimeCard } from '@/features/focus/study-time-card';
 import { MeCard } from '@/features/me/me-card';
-import { FriendsEntry } from '@/features/friends/components/friends-entry';
 import { WeeklyActivityCard } from '@/features/learning/components/weekly-activity-card';
 import { useProgressCourses, useProgressHistoryPages } from '@/features/learning/learning-api';
 import { errorDetail, errorText } from '@/lib/api-client';
@@ -43,8 +41,6 @@ export default function ProgressScreen() {
       <MeCard />
 
       {items.length > 0 && <WeeklyActivityCard items={items} />}
-      <StudyTimeCard />
-      <FriendsEntry />
 
       <View>
         <SectionTitle title="Theo khóa học" />
