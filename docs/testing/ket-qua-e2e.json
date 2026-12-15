@@ -32,9 +32,7 @@
         "name": "desktop-1440",
         "testDir": "D:/Projects/LEARN_workspace/LEARN-fullsuite/tests/e2e",
         "testIgnore": [],
-        "testMatch": [
-          "/desktop(\\.probe)?\\.spec\\.ts/"
-        ],
+        "testMatch": ["/desktop(\\.probe)?\\.spec\\.ts/"],
         "timeout": 60000
       },
       {
@@ -48,9 +46,7 @@
         "name": "mobile-390",
         "testDir": "D:/Projects/LEARN_workspace/LEARN-fullsuite/tests/e2e",
         "testIgnore": [],
-        "testMatch": [
-          "/mobile\\.spec\\.ts/"
-        ],
+        "testMatch": ["/mobile\\.spec\\.ts/"],
         "timeout": 60000
       }
     ],
@@ -122,10 +118,7 @@
     ],
     "quiet": false,
     "reporter": [
-      [
-        "list",
-        null
-      ],
+      ["list", null],
       [
         "json",
         {

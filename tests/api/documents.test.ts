@@ -11,6 +11,7 @@ import {
   uuid,
   ZERO_UUID,
   type TestUser,
+  type Json,
 } from './helpers';
 
 beforeAll(assertLocal);
@@ -32,7 +33,7 @@ async function uploadViaPresign(
 async function waitDoc(token: string, courseId: string, docId: string) {
   for (let i = 0; i < 80; i++) {
     const r = await http('GET', `/courses/${courseId}/documents`, { token });
-    const d = r.body.documents.find((x: any) => x.id === docId);
+    const d = r.body.documents.find((x: Json) => x.id === docId);
     if (d && ['EXTRACTED', 'FAILED'].includes(d.status)) return d;
     await new Promise((res) => setTimeout(res, 250));
   }
@@ -50,7 +51,7 @@ describe('Tài liệu: nhập văn bản', () => {
   it('TC-DOC-01 nhập văn bản trả 201 và trạng thái EXTRACTED', async () => {
     const d = await addTextDoc(user.token, courseId);
     const list = await http('GET', `/courses/${courseId}/documents`, { token: user.token });
-    expect(list.body.documents.find((x: any) => x.id === d.id).status).toBe('EXTRACTED');
+    expect(list.body.documents.find((x: Json) => x.id === d.id).status).toBe('EXTRACTED');
   });
   it('TC-DOC-02 danh sách tài liệu của khóa học', async () => {
     const r = await http('GET', `/courses/${courseId}/documents`, { token: user.token });
@@ -108,7 +109,7 @@ describe('Tài liệu: nhập văn bản', () => {
     const del = await http('DELETE', `/documents/${d.id}`, { token: user.token });
     expect(del.status).toBeLessThan(300);
     const list = await http('GET', `/courses/${courseId}/documents`, { token: user.token });
-    expect(list.body.documents.some((x: any) => x.id === d.id)).toBe(false);
+    expect(list.body.documents.some((x: Json) => x.id === d.id)).toBe(false);
   });
   it('TC-DOC-08 xóa tài liệu không tồn tại trả 404', async () => {
     expect((await http('DELETE', `/documents/${ZERO_UUID}`, { token: user.token })).status).toBe(

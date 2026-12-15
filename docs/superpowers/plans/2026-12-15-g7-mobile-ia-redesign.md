@@ -11,6 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-15-g7-mobile-ia-redesign-design.md` (nền: `2026-12-15-mobile-feature-inventory.md`)
 
 ## Global Constraints
+
 - Chỉ dùng màu `primary`/`primaryEdge`/`brandSoft` và màu trung tính. `ok`/`bad` chỉ dùng cho phản hồi đáp án.
 - Không đổi `packages/contracts` và `apps/api`.
 - Không chép nhận diện Duolingo. Chỉ tham khảo bố cục.
@@ -20,6 +21,7 @@
 - Commit message không có dòng attribution.
 
 ## Review Focus
+
 1. **Import lỗi sau khi đã tạo khoá, rồi người dùng bấm gửi lại.** Kỳ vọng: không tạo khoá thứ hai. Test ở Task 3.
 2. **Ôn ngay khi một phần có 0 mục** (ví dụ không có lỗi sai). Kỳ vọng: bỏ qua phần đó, không mở màn rỗng. Test ở Task 5.
 3. **Bảng đổi khoá khi chưa có khoá đang học** (`activeId` null). Kỳ vọng: ẩn nút "+ Thêm tài liệu", chỉ còn "Tạo khoá mới". Test ở Task 4.
@@ -33,6 +35,7 @@
 ### Task 1: Thanh tab 4 mục, xoá Tạo/Danh sách khoá/Pomodoro/Bạn học
 
 **Files:**
+
 - Modify: `src/app/(tabs)/_layout.tsx`
   - Tabs: `index` (Học), `practice` (Ôn), `decks` (Thẻ), `progress` (Tôi).
   - Bỏ nhánh `create`, bỏ import `CreateSheet`.
@@ -50,6 +53,7 @@
 - Test: `src/app/__tests__/not-found.test.tsx`, `src/features/me/__tests__/me-card.test.tsx`
 
 **Interfaces:**
+
 - Produces: `routes` không còn `focus` và `friends`. `tsc` sẽ báo mọi chỗ còn dùng.
 
 - [ ] **Step 1: Viết test hỏng.**
@@ -68,6 +72,7 @@
 ### Task 2: Tab Học — banner unit, màn trống, bỏ TodayView
 
 **Files:**
+
 - Create: `src/features/home/components/unit-banner.tsx`
 - Modify: `src/features/home/components/learn-home.tsx`
 - Delete: `src/features/home/components/today-view.tsx` và test của nó
@@ -77,6 +82,7 @@
   - `src/features/home/__tests__/learn-home.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `nextLessonId(path)`, `useCoursePath`, `UnitHeader` (G6).
 - Produces:
   - `bannerUnit(path: CoursePath): { unitIndex: number; title: string; lessonIndex: number; lessonCount: number } | null`. Unit chứa `nextLessonId`; nếu không có thì unit đầu.
@@ -102,6 +108,7 @@
 ### Task 3: Tạo khoá từ tệp (`useImport` nhận khoá tạo muộn)
 
 **Files:**
+
 - Modify: `src/features/import/import-api.ts`. `useImportText()` bỏ tham số; biến của mutation thành `{ courseId: string; input: ImportTextDocumentInput }`; invalidate theo `courseId` của biến.
 - Modify: `src/features/import/use-import.ts`.
 - Create: `src/features/import/strip-ext.ts`.
@@ -112,6 +119,7 @@
   - `src/app/__tests__/course-new.test.tsx`
 
 **Interfaces:**
+
 - Produces:
   - `stripExt(filename: string): string`. Bỏ đoạn `.xxx` cuối cùng rồi trim.
   - `type ImportTarget = string | { create: (title: string) => Promise<string> }`.
@@ -119,15 +127,17 @@
   - Mọi chỗ gọi `useImport(courseId)` cũ vẫn chạy được, vì `string` là một `ImportTarget`.
 
 - [ ] **Step 1: Viết test hỏng.**
+
 ```ts
 expect(stripExt('sinh-hoc.pdf')).toBe('sinh-hoc');
 expect(stripExt('a.b.pdf')).toBe('a.b');
 expect(stripExt('notes')).toBe('notes');
 expect(stripExt('.pdf')).toBe('');
 ```
-  - `use-import`: target `{create}`, lần gửi đầu `importText` reject, lần sau resolve → `create` được gọi **đúng 1 lần** với `'sinh-hoc'`; lần gửi thứ hai dùng cùng `courseId`.
-  - `use-import`: `create` reject → `phase` quay về `'review'`, `error` khác null, `importText` không được gọi.
-  - `course-new`: sau khi gửi xong → `patchPrefs.mutate({ activeCourseId: <id mới> })` rồi `router.replace('/(tabs)')`.
+
+- `use-import`: target `{create}`, lần gửi đầu `importText` reject, lần sau resolve → `create` được gọi **đúng 1 lần** với `'sinh-hoc'`; lần gửi thứ hai dùng cùng `courseId`.
+- `use-import`: `create` reject → `phase` quay về `'review'`, `error` khác null, `importText` không được gọi.
+- `course-new`: sau khi gửi xong → `patchPrefs.mutate({ activeCourseId: <id mới> })` rồi `router.replace('/(tabs)')`.
 - [ ] **Step 2:** Chạy `npx jest strip-ext use-import course-new`. Kỳ vọng: FAIL.
 - [ ] **Step 3: Cài đặt.**
   - Trong `send`: `const id = typeof target === 'string' ? target : (createdRef.current ??= await target.create(stripExt(filename)))`, đặt trong try hiện có.
@@ -142,10 +152,12 @@ expect(stripExt('.pdf')).toBe('');
 ### Task 4: Bảng đổi khoá đầy đủ
 
 **Files:**
+
 - Modify: `src/features/home/components/course-switcher.tsx`
 - Test: `src/features/home/__tests__/course-switcher.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useImport(activeId)` (Task 3), `routes.course(id)`, `routes.newCourse`.
 - Produces: `CourseSwitcher({ open, onClose, courses, activeId, onPick })`. Props giữ như G6; bỏ giới hạn 5 khoá.
 
@@ -169,6 +181,7 @@ expect(stripExt('.pdf')).toBe('');
 ### Task 5: Chuỗi Ôn ngay
 
 **Files:**
+
 - Create: `src/features/reviews/review-chain.ts`
 - Modify: `src/app/(tabs)/practice.tsx`, `src/app/mistakes.tsx`, `src/app/review.tsx`, `src/app/deck-review.tsx`
 - Test:
@@ -176,6 +189,7 @@ expect(stripExt('.pdf')).toBe('');
   - `src/app/__tests__/practice.test.tsx`
 
 **Interfaces:**
+
 - Produces:
   - `type ReviewStep = 'mistakes' | 'due' | 'cards'`.
   - `reviewChain(c: { mistakes: number; due: number; cards: number }): ReviewStep[]`. Giữ thứ tự mistakes → due → cards, bỏ bước có số 0.
@@ -183,14 +197,16 @@ expect(stripExt('.pdf')).toBe('');
   - `nextReviewHref(then?: string): Href | null`. Tách `then` và trả `stepHref` của bước đầu, hoặc `null`.
 
 - [ ] **Step 1: Viết test hỏng.**
+
 ```ts
 expect(reviewChain({ mistakes: 0, due: 3, cards: 2 })).toEqual(['due', 'cards']);
 expect(reviewChain({ mistakes: 0, due: 0, cards: 0 })).toEqual([]);
 expect(nextReviewHref('cards')).toEqual({ pathname: '/deck-review', params: {} });
 expect(nextReviewHref(undefined)).toBeNull();
 ```
-  - `practice`: thẻ lớn hiện "Hôm nay cần ôn 11 mục" với (6, 3, 2). Nút "Ôn ngay" → `router.push(stepHref('mistakes', ['due', 'cards']))`.
-  - `practice`: tổng = 0 → "Hôm nay bạn ôn xong rồi" và nút "Học bài tiếp".
+
+- `practice`: thẻ lớn hiện "Hôm nay cần ôn 11 mục" với (6, 3, 2). Nút "Ôn ngay" → `router.push(stepHref('mistakes', ['due', 'cards']))`.
+- `practice`: tổng = 0 → "Hôm nay bạn ôn xong rồi" và nút "Học bài tiếp".
 - [ ] **Step 2:** Chạy `npx jest review-chain practice`. Kỳ vọng: FAIL.
 - [ ] **Step 3: Cài đặt.**
   - Ba màn đích đọc `useLocalSearchParams().then`. Khi phiên kết thúc (màn kết quả, nút xong): có `nextReviewHref(then)` thì `router.replace` tới đó, không có thì `router.back()`.
@@ -209,11 +225,13 @@ expect(nextReviewHref(undefined)).toBeNull();
 ### Task 6: Thẻ không form, nút +, dòng nhắc thẻ nháp
 
 **Files:**
+
 - Modify: `src/app/(tabs)/decks.tsx`
 - Create: `src/features/flashcards/components/new-deck-sheet.tsx`
 - Test: `src/app/__tests__/decks.test.tsx`
 
 **Interfaces:**
+
 - Consumes:
   - `Sheet` (G6);
   - `useCreateDeck`, `useDecks`, `useDueCardCount`;
@@ -238,6 +256,7 @@ expect(nextReviewHref(undefined)).toBeNull();
 ### Task 7: Tab Tôi
 
 **Files:**
+
 - Modify: `src/app/(tabs)/progress.tsx`, `src/features/me/me-card.tsx`
 - Test: `src/features/me/__tests__/me-card.test.tsx`
 
@@ -255,6 +274,7 @@ expect(nextReviewHref(undefined)).toBeNull();
 ### Task 8: Quản lý khoá
 
 **Files:**
+
 - Modify: `src/app/course/[courseId]/index.tsx`
 - Test: `src/app/__tests__/course-manage.test.tsx`
 
@@ -271,5 +291,6 @@ expect(nextReviewHref(undefined)).toBeNull();
 ---
 
 ## Kết thúc
+
 - Review toàn nhánh từ `main` tới `feat/g7-pr5` bằng một reviewer opus mới, dùng mục Review Focus ở trên.
 - Chạy app trên emulator bằng Expo Go, backend thật; người dùng tự đăng nhập. Chụp 4 tab ở giao diện sáng và tối.

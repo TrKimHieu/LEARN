@@ -7,6 +7,7 @@ import {
   registerUser,
   ZERO_UUID,
   type TestUser,
+  type Json,
 } from './helpers';
 
 beforeAll(assertLocal);
@@ -73,7 +74,7 @@ describe('Ôn thẻ theo lịch SM-2', () => {
     expect(b.body.repetitions).toBe(a.body.repetitions);
     expect(b.body.dueAt).toBe(a.body.dueAt);
     const list = await http('GET', `/decks/${deckId}/cards`, { token: user.token });
-    expect(list.body.cards.find((x: any) => x.id === c.id).repetitions).toBe(1);
+    expect(list.body.cards.find((x: Json) => x.id === c.id).repetitions).toBe(1);
   });
   it('TC-SRS-06 dùng lại Idempotency-Key cho lượt chấm khác bị từ chối 409', async () => {
     const c = await addCard(user.token, deckId);

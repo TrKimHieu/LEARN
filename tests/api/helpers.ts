@@ -1,6 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 
+/** JSON trả về từ API thật: test hộp đen không gắn kiểu, chỉ kiểm từng trường. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Json = any;
+
 export const BASE = process.env.TEST_BASE_URL || 'http://localhost:8080';
 export const API = `${BASE}/api/v1`;
 export const PASSWORD = 'Passw0rd!test';
@@ -28,13 +32,13 @@ export function assertLocal(): void {
   }
 }
 
-export interface Res<T = any> {
+export interface Res<T = Json> {
   status: number;
   body: T;
   headers: Headers;
 }
 
-export async function http<T = any>(
+export async function http<T = Json>(
   method: string,
   path: string,
   opts: {
@@ -56,7 +60,7 @@ export async function http<T = any>(
   }
   const r = await fetch(`${API}${path}`, { method, headers, body: payload });
   const text = await r.text();
-  let body: any = text;
+  let body: Json = text;
   try {
     body = text ? JSON.parse(text) : null;
   } catch {

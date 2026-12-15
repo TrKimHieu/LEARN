@@ -3,7 +3,6 @@ import {
   addCard,
   assertLocal,
   courseWithLessons,
-  createCourse,
   createDeck,
   http,
   registerUser,
@@ -11,7 +10,6 @@ import {
   sampleText,
   uniqueEmail,
   uuid,
-  waitJob,
   ZERO_UUID,
   type TestUser,
 } from './helpers';

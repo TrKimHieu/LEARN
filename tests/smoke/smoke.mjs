@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* global process, performance, fetch, URL, console */
 // Smoke test sau triển khai: chỉ dùng GET nên an toàn chạy trên Production.
 // Dùng: node tests/smoke/smoke.mjs [baseUrl]   (mặc định http://localhost:8080)
 const base = (process.argv[2] || process.env.TEST_BASE_URL || 'http://localhost:8080').replace(

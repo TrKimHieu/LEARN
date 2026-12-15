@@ -10,6 +10,7 @@ import {
   waitJob,
   ZERO_UUID,
   type TestUser,
+  type Json,
 } from './helpers';
 
 beforeAll(assertLocal);
@@ -46,7 +47,7 @@ describe('Bộ thẻ và thẻ', () => {
   it('TC-DECK-04 danh sách bộ thẻ chứa bộ vừa tạo', async () => {
     const d = await createDeck(user.token, 'Danh sách');
     const r = await http('GET', '/decks', { token: user.token });
-    expect(r.body.decks.some((x: any) => x.id === d.id)).toBe(true);
+    expect(r.body.decks.some((x: Json) => x.id === d.id)).toBe(true);
   });
   it('TC-DECK-05 đổi tên bộ thẻ', async () => {
     const d = await createDeck(user.token, 'Tên cũ');
@@ -56,7 +57,7 @@ describe('Bộ thẻ và thẻ', () => {
     });
     expect(r.status).toBe(200);
     const list = await http('GET', '/decks', { token: user.token });
-    expect(list.body.decks.find((x: any) => x.id === d.id).title).toBe('Tên mới');
+    expect(list.body.decks.find((x: Json) => x.id === d.id).title).toBe('Tên mới');
   });
   it('TC-DECK-06 xóa bộ thẻ thì thẻ bên trong cũng không còn', async () => {
     const d = await createDeck(user.token, 'Sẽ xóa');
@@ -193,7 +194,7 @@ describe('Bộ thẻ và thẻ', () => {
     await addCard(u.token, b.id, 'qb', 'ab');
     const r = await http('GET', `/decks/${a.id}/due`, { token: u.token });
     expect(r.status).toBe(200);
-    expect(r.body.cards.every((c: any) => c.front === 'qa')).toBe(true);
+    expect(r.body.cards.every((c: Json) => c.front === 'qa')).toBe(true);
   });
 });
 
@@ -251,6 +252,6 @@ describe('Thẻ nháp do AI sinh', () => {
       (await http('DELETE', `/flashcards/drafts/${id}`, { token: user.token })).status,
     ).toBeLessThan(300);
     const list = await http('GET', '/flashcards/drafts', { token: user.token });
-    expect(list.body.drafts.some((x: any) => x.id === id)).toBe(false);
+    expect(list.body.drafts.some((x: Json) => x.id === id)).toBe(false);
   });
 });
