@@ -245,7 +245,7 @@ export class AiService {
 
   async listJobs(userId: string, courseId?: string) {
     const jobs = await this.jobs.listOwned(userId, courseId);
-    return { jobs: jobs.map((j) => this.summary(j)) };
+    return { jobs: await Promise.all(jobs.map((j) => this.summary(j))) };
   }
 
   async summary(job: JobLike) {
