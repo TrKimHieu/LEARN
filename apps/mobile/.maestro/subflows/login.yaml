@@ -1,0 +1,16 @@
+appId: com.learnapp.mobile
+---
+# Đăng nhập nếu đang ở màn đăng nhập; bỏ qua nếu đã đăng nhập sẵn.
+- runFlow:
+    when:
+      visible: "Chào mừng trở lại"
+    commands:
+      - tapOn: "Email"
+      - inputText: ${EMAIL}
+      - tapOn: "Mật khẩu"
+      - inputText: ${PASSWORD}
+      - hideKeyboard
+      - tapOn: "Đăng nhập"
+- extendedWaitUntil:
+    visible: "Học"
+    timeout: 20000

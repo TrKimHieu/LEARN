@@ -1,0 +1,4 @@
+# Chạy: maestro test .maestro -e EMAIL=... -e PASSWORD=...
+# Cần dev build hoặc preview APK đã cài (appId com.learnapp.mobile), tài khoản có ít nhất 1 bộ thẻ.
+flows:
+  - "*.yaml"

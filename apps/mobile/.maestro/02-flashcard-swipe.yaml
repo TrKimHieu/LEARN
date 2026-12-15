@@ -1,0 +1,27 @@
+appId: com.learnapp.mobile
+name: Ôn thẻ bằng vuốt trái/phải
+---
+- launchApp
+- runFlow: subflows/login.yaml
+- tapOn: "Thẻ"
+- tapOn:
+    text: "Mở bộ thẻ .*"
+    index: 0
+- tapOn: "Ôn tập"
+- extendedWaitUntil:
+    visible: "1/.*"
+    timeout: 10000
+# Vuốt phải = Thuộc, chuyển sang thẻ thứ 2.
+- swipe:
+    start: 20%, 40%
+    end: 85%, 40%
+    duration: 400
+- extendedWaitUntil:
+    visible: "2/.*"
+    timeout: 10000
+# Vuốt trái = Chưa thuộc.
+- swipe:
+    start: 80%, 40%
+    end: 15%, 40%
+    duration: 400
+- assertNotVisible: "Chưa lưu được kết quả.*"
