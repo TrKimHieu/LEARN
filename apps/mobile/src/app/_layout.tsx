@@ -199,7 +199,7 @@ function RootNavigator() {
           <Stack.Screen name="flashcards-drafts" options={{ title: 'Thẻ nháp' }} />
           <Stack.Screen name="progress-detail" options={{ title: 'Tiến độ' }} />
           <Stack.Screen name="course/new" options={{ presentation: 'modal', title: 'Tài liệu' }} />
-          <Stack.Screen name="course/[courseId]/index" options={{ title: 'Khóa học' }} />
+          <Stack.Screen name="course/[courseId]/index" options={{ title: 'Quản lý khoá' }} />
           <Stack.Screen
             name="course/[courseId]/lesson/[lessonId]/index"
             options={{ title: 'Bài học' }}
