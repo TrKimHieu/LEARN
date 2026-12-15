@@ -153,18 +153,14 @@ function Header({
           accessibilityLabel={`Khóa đang học: ${title}. Đổi khóa`}
           style={[styles.row, { flex: 1, minHeight: 44 }]}
         >
-          <Txt variant="title" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {/* Tên khoá dài: xuống 2 dòng, cỡ chữ nhỏ hơn title để vẫn đọc được. */}
+          <Txt variant="heading" numberOfLines={2} style={{ flexShrink: 1 }}>
             {title}
           </Txt>
           <Icon name="chevron-down" size={20} color={p.fgMuted} />
         </Pressable>
         <NotificationBell />
-        <IconButton
-          icon="user"
-          label="Cài đặt và tài khoản"
-          onPress={() => router.push(routes.settings)}
-          size={44}
-        />
+        <IconButton icon="user" label="Hồ sơ" onPress={() => router.push(routes.me)} size={44} />
       </View>
       <View style={styles.row}>
         <StatChip icon="flame" value={streak} label={`Chuỗi ${streak} ngày học`} />

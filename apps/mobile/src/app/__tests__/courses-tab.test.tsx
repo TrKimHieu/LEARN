@@ -1,0 +1,94 @@
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import CoursesScreen from '../(tabs)/courses';
+
+const mockPush = jest.fn();
+let mockCourses: unknown[] = [];
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
+jest.mock('@/features/courses/courses-api', () => ({
+  useCourses: () => ({
+    isLoading: false,
+    isError: false,
+    error: null,
+    data: { courses: mockCourses },
+    refetch: jest.fn(),
+  }),
+}));
+jest.mock('@/features/learning/path/path-api', () => ({
+  usePrefs: () => ({ data: { activeCourseId: 'c1' } }),
+}));
+jest.mock('@/components/course-cover', () => ({ CourseCover: () => null }));
+jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
+jest.mock('@/components/mascot', () => ({ Mascot: () => null }));
+jest.mock('@/theme/theme', () => ({
+  usePalette: () => jest.requireActual('@/theme/tokens').light,
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }));
+
+const course = (id: string, title: string, access = 'OWNER') => ({
+  id,
+  title,
+  description: null,
+  language: 'vi',
+  status: 'ACTIVE',
+  progress: { completed: 1, total: 4 },
+  documentCount: 2,
+  lessonCount: 4,
+  updatedAt: '2026-12-01T00:00:00Z',
+  access,
+  ownerName: null,
+});
+const render = () => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<CoursesScreen />);
+  });
+  return r;
+};
+const press = (r: ReactTestRenderer, label: string) =>
+  act(() =>
+    r.root
+      .find((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')
+      .props.onPress(),
+  );
+const texts = (r: ReactTestRenderer) =>
+  r.root
+    .findAll((n) => typeof n.props.children === 'string')
+    .map((n) => n.props.children as string);
+
+beforeEach(() => {
+  mockPush.mockClear();
+  mockCourses = [course('c1', 'Mạng máy tính'), course('c2', 'Sinh học', 'VIEWER')];
+});
+
+it('Tạo khoá mới mở màn tạo khoá từ tài liệu', () => {
+  press(render(), 'Tạo khoá mới');
+  expect(mockPush).toHaveBeenCalledWith('/course/new');
+});
+
+it('chạm khoá mở Quản lý khoá; khoá đang học có nhãn', () => {
+  const r = render();
+  expect(texts(r)).toContain('Đang học');
+  press(r, 'Mạng máy tính, 1/4 bài, 2 tài liệu. Quản lý');
+  expect(mockPush).toHaveBeenCalledWith({
+    pathname: '/course/[courseId]',
+    params: { courseId: 'c1' },
+  });
+});
+
+it('Thêm tài liệu chỉ có ở khoá mình sở hữu', () => {
+  const r = render();
+  press(r, 'Thêm tài liệu vào Mạng máy tính');
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/course/new', params: { courseId: 'c1' } });
+  expect(
+    r.root.findAll((n) => n.props.accessibilityLabel === 'Thêm tài liệu vào Sinh học'),
+  ).toHaveLength(0);
+});
+
+it('chưa có khoá: màn trống có nút tạo khoá', () => {
+  mockCourses = [];
+  const r = render();
+  expect(texts(r)).toContain('Chưa có khoá học nào');
+});

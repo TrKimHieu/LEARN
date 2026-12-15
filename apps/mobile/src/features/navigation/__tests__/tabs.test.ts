@@ -1,11 +1,12 @@
 import { HIDDEN_TABS, TABS } from '../tabs';
 
-it('thanh tab G7: Học · Ôn · Thẻ · Tôi', () => {
+it('thanh 5 tab: Học · Ôn · Khoá học · Thẻ · Tiến độ (hồ sơ lên avatar trên đầu)', () => {
   expect(TABS.map((t) => [t.name, t.title])).toEqual([
     ['index', 'Học'],
     ['practice', 'Ôn'],
+    ['courses', 'Khoá học'],
     ['decks', 'Thẻ'],
-    ['progress', 'Tôi'],
+    ['progress', 'Tiến độ'],
   ]);
 });
 
