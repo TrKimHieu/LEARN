@@ -10,6 +10,7 @@ import {
   useRevokeShareLink,
   useShareLink,
 } from './sharing-api';
+import { NearbySendButton } from './nearby-share';
 
 /** Chủ khoá học: link chia sẻ, người đang học. G7 bỏ bạn học nên không còn chia sẻ trực tiếp cho bạn. */
 export function SharePanel({ courseId, courseTitle }: { courseId: string; courseTitle: string }) {
@@ -66,6 +67,8 @@ export function SharePanel({ courseId, courseTitle }: { courseId: string; course
           style={{ alignSelf: 'flex-start' }}
         />
       )}
+
+      {url && <NearbySendButton url={url} />}
 
       <Txt variant="bodyStrong">{`Người đang học${members.data ? ` (${members.data.members.length})` : ''}`}</Txt>
       {members.data?.members.length === 0 && (
