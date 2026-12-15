@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Field, Icon, InlineError, Screen, Txt } from '@/components/ui';
@@ -12,19 +12,33 @@ import { radius, space } from '@/theme/tokens';
 /**
  * Tạo khoá bắt đầu từ tài liệu (G7 §5.3): chọn tệp → xem chữ đã trích, tên khoá tự điền → gửi.
  * Khoá chỉ được tạo lúc gửi; gửi lỗi thì giữ khoá, gửi lại không tạo khoá thứ hai.
+ * `?courseId=`: thêm tài liệu vào khoá có sẵn (bảng đổi khoá) — mở trình chọn tệp ngay, không đặt tên.
  */
 export default function NewCourseScreen() {
   const p = usePalette();
   const createCourse = useCreateCourse();
   const patchPrefs = usePatchPrefs();
-  const imp = useImport({
-    create: (title) => createCourse.mutateAsync({ title, language: 'vi' }).then((c) => c.id),
-  });
+  const existing = useLocalSearchParams<{ courseId?: string }>().courseId ?? null;
+  const imp = useImport(
+    existing ?? {
+      create: (title) => createCourse.mutateAsync({ title, language: 'vi' }).then((c) => c.id),
+    },
+  );
   const { state, courseId } = imp;
   const busy = state.phase === 'picking' || state.phase === 'extracting';
 
+  // Thêm vào khoá có sẵn: mở trình chọn tệp ngay khi vào màn.
+  useEffect(() => {
+    if (existing) void imp.start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (state.phase !== 'done' || !courseId) return;
+    if (existing) {
+      router.back();
+      return;
+    }
     patchPrefs.mutate({ activeCourseId: courseId });
     router.replace('/');
     // patchPrefs đổi danh tính mỗi lần render; chỉ chạy khi vừa gửi xong.
@@ -40,7 +54,7 @@ export default function NewCourseScreen() {
     >
       <Screen width="reading">
         {imp.element}
-        <Txt variant="title">Bắt đầu từ tài liệu</Txt>
+        <Txt variant="title">{existing ? 'Thêm tài liệu vào khoá' : 'Bắt đầu từ tài liệu'}</Txt>
         <Txt variant="small" tone="subtle">
           AI sẽ chia tài liệu thành bài học ngắn và câu hỏi. Chữ được đọc ngay trên máy, chỉ văn bản
           được gửi đi.
@@ -48,7 +62,14 @@ export default function NewCourseScreen() {
 
         {reviewing ? (
           <View style={{ gap: space.md }}>
-            <Field label="Tên khoá" value={imp.title} onChangeText={imp.setTitle} maxLength={200} />
+            {!existing && (
+              <Field
+                label="Tên khoá"
+                value={imp.title}
+                onChangeText={imp.setTitle}
+                maxLength={200}
+              />
+            )}
             <ImportReview
               filename={imp.filename}
               onFilename={imp.setFilename}

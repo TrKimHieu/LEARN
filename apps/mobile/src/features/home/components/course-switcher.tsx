@@ -1,13 +1,14 @@
 import { router, type Href } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
-import { Button, Icon, Sheet, Txt } from '@/components/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Button, Icon, IconButton, Sheet, Txt } from '@/components/ui';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
-const RECENT = 5;
-
-/** Chuyển nhanh khoá đang học (spec G6 / §5 5.1): các khoá gần đây, tất cả khoá, tạo khoá. */
+/**
+ * Bảng đổi khoá (G7 §5.2): mọi khoá, nút ⋯ mở quản lý khoá, "Thêm tài liệu" vào khoá đang học
+ * (2 chạm từ màn Học) và tạo khoá mới từ tài liệu.
+ */
 export function CourseSwitcher({
   open,
   onClose,
@@ -22,53 +23,61 @@ export function CourseSwitcher({
   onPick: (courseId: string) => void;
 }) {
   const p = usePalette();
-  const recent = [...courses]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, RECENT);
+  const sorted = [...courses].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const active = courses.find((c) => c.id === activeId);
   const go = (href: Href) => {
     onClose();
-    router.navigate(href);
+    router.push(href);
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Khóa đang học">
-      {recent.map((c) => {
-        const active = c.id === activeId;
+    <Sheet open={open} onClose={onClose} title="Khoá của bạn">
+      {sorted.map((c) => {
+        const on = c.id === activeId;
         return (
-          <Pressable
-            key={c.id}
-            onPress={() => {
-              onPick(c.id);
-              onClose();
-            }}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: active }}
-            accessibilityLabel={active ? `${c.title}, đang học` : c.title}
-            style={[
-              styles.row,
-              {
-                borderColor: active ? p.primary : p.line,
-                backgroundColor: active ? p.brandSoft : p.panel,
-              },
-            ]}
-          >
-            <Txt variant="bodyStrong" style={{ flex: 1 }} numberOfLines={2}>
-              {c.title}
-            </Txt>
-            {active && <Icon name="check" size={18} color={p.primary} />}
-          </Pressable>
+          <View key={c.id} style={styles.line}>
+            <Pressable
+              onPress={() => {
+                onPick(c.id);
+                onClose();
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={on ? `${c.title}, đang học` : c.title}
+              style={[
+                styles.row,
+                {
+                  borderColor: on ? p.primary : p.line,
+                  backgroundColor: on ? p.brandSoft : p.panel,
+                },
+              ]}
+            >
+              <Txt variant="bodyStrong" style={{ flex: 1 }} numberOfLines={2}>
+                {c.title}
+              </Txt>
+              {on && <Icon name="check" size={18} color={p.primary} />}
+            </Pressable>
+            <IconButton
+              icon="settings"
+              label={`Quản lý ${c.title}`}
+              onPress={() => go(routes.course(c.id))}
+              size={44}
+            />
+          </View>
         );
       })}
+      {active && (
+        <Button
+          label={`Thêm tài liệu vào ${active.title}`}
+          icon="upload"
+          size="lg"
+          fullWidth
+          onPress={() => go(routes.addDocument(active.id))}
+        />
+      )}
       <Button
-        label="Tất cả khóa học"
-        icon="layers"
-        variant="secondary"
-        fullWidth
-        onPress={() => go(routes.newCourse)}
-      />
-      <Button
-        label="Tạo khóa học"
+        label="Tạo khoá mới từ tài liệu"
         icon="plus"
-        variant="ghost"
+        variant="secondary"
         fullWidth
         onPress={() => go(routes.newCourse)}
       />
@@ -77,7 +86,9 @@ export function CourseSwitcher({
 }
 
 const styles = StyleSheet.create({
+  line: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   row: {
+    flex: 1,
     minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',

@@ -10,6 +10,8 @@ export const routes = {
   mistakes: '/mistakes' as Href,
   settings: '/settings' as Href,
   newCourse: '/course/new' as Href,
+  /** Thêm tài liệu vào khoá có sẵn: dùng lại màn tạo khoá, bỏ bước đặt tên. */
+  addDocument: (courseId: string): Href => ({ pathname: '/course/new', params: { courseId } }),
   course: (courseId: string): Href => ({ pathname: '/course/[courseId]', params: { courseId } }),
   lesson: (courseId: string, lessonId: string): Href => ({
     pathname: '/course/[courseId]/lesson/[lessonId]',

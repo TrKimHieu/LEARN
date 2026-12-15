@@ -6,7 +6,12 @@ const mockPatch = jest.fn();
 const mockCreate = jest.fn();
 let mockImp: Record<string, unknown>;
 let mockTarget: unknown;
-jest.mock('expo-router', () => ({ router: { replace: (...a: unknown[]) => mockReplace(...a) } }));
+const mockBack = jest.fn();
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  router: { replace: (...a: unknown[]) => mockReplace(...a), back: () => mockBack() },
+  useLocalSearchParams: () => mockParams,
+}));
 jest.mock('@/features/import/use-import', () => ({
   useImport: (t: unknown) => {
     mockTarget = t;
@@ -54,7 +59,10 @@ const render = () => {
   return r;
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = {};
+});
 
 it('mở màn là nút chọn tệp, không có form tên trước', () => {
   mockImp = { ...base, state: { phase: 'idle' } };
@@ -79,4 +87,30 @@ it('gửi xong: đặt khoá mới làm khoá đang học và về tab Học', (
   render();
   expect(mockPatch).toHaveBeenCalledWith({ activeCourseId: 'k9' });
   expect(mockReplace).toHaveBeenCalledWith('/');
+});
+
+describe('thêm tài liệu vào khoá có sẵn (?courseId=)', () => {
+  beforeEach(() => {
+    mockParams = { courseId: 'c1' };
+  });
+
+  it('nhập thẳng vào khoá đó và mở trình chọn tệp ngay', () => {
+    mockImp = { ...base, state: { phase: 'idle' } };
+    render();
+    expect(mockTarget).toBe('c1');
+    expect(base.start).toHaveBeenCalledTimes(1);
+  });
+
+  it('không có ô Tên khoá', () => {
+    mockImp = { ...base, state: { phase: 'review' }, filename: 'a.pdf' };
+    const r = render();
+    expect(r.root.findAll((n) => n.props.label === 'Tên khoá')).toHaveLength(0);
+  });
+
+  it('gửi xong thì quay lại, không đổi khoá đang học', () => {
+    mockImp = { ...base, state: { phase: 'done' }, courseId: 'c1' };
+    render();
+    expect(mockBack).toHaveBeenCalled();
+    expect(mockPatch).not.toHaveBeenCalled();
+  });
 });
