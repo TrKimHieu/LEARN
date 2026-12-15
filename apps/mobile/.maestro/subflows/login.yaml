@@ -1,5 +1,21 @@
 appId: com.learnapp.mobile
 ---
+# Chờ màn đầu tiên: trình chọn Metro (dev client), màn đăng nhập, hoặc thanh tab.
+- extendedWaitUntil:
+    visible: "DEVELOPMENT SERVERS|Chào mừng trở lại|Tiến độ"
+    timeout: 30000
+# Dev client: màn chọn máy chủ Metro hiện trước app; chọn máy chủ gần nhất. APK preview bỏ qua bước này.
+- runFlow:
+    when:
+      visible: "DEVELOPMENT SERVERS"
+    commands:
+      - tapOn: "http://127.0.0.1:.*"
+      - extendedWaitUntil:
+          notVisible: "DEVELOPMENT SERVERS"
+          timeout: 60000
+      - tapOn:
+          text: "Continue"
+          optional: true
 # Đăng nhập nếu đang ở màn đăng nhập; bỏ qua nếu đã đăng nhập sẵn.
 - runFlow:
     when:
@@ -13,4 +29,4 @@ appId: com.learnapp.mobile
       - tapOn: "Đăng nhập"
 - extendedWaitUntil:
     visible: "Học"
-    timeout: 20000
+    timeout: 60000

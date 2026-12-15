@@ -3,14 +3,13 @@ name: Ôn thẻ bằng vuốt trái/phải
 ---
 - launchApp
 - runFlow: subflows/login.yaml
-- tapOn: "Thẻ"
-- tapOn:
-    text: "Mở bộ thẻ .*"
-    index: 0
-- tapOn: "Ôn tập"
+# Mở thẳng phiên ôn mọi thẻ đến hạn (tài khoản cần có thẻ đến hạn).
+- openLink: "learn://deck-review"
 - extendedWaitUntil:
     visible: "1/.*"
     timeout: 10000
+# Lật thẻ trước: bản cũ chỉ cho chấm sau khi lật; bản mới vẫn vuốt được sau khi lật.
+- tapOn: "Lật thẻ xem đáp án"
 # Vuốt phải = Thuộc, chuyển sang thẻ thứ 2.
 - swipe:
     start: 20%, 40%

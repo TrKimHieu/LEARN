@@ -1,4 +1,5 @@
-# Chạy: maestro test .maestro -e EMAIL=... -e PASSWORD=...
+# Chạy: maestro test apps/mobile/.maestro -e EMAIL=... -e PASSWORD=...
+# Dev client: chạy Metro và `adb reverse tcp:<port> tcp:<port>` trước; flow tự chọn máy chủ 127.0.0.1.
 # Cần dev build hoặc preview APK đã cài (appId com.learnapp.mobile), tài khoản có ít nhất 1 bộ thẻ.
 flows:
   - "*.yaml"
