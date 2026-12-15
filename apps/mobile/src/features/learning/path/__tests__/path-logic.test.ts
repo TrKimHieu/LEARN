@@ -1,5 +1,12 @@
 import type { CoursePath } from '@learn/contracts';
-import { anyGenerating, nextLessonId, pathMascot, pickActiveCourse, zigzag } from '../path-logic';
+import {
+  anyGenerating,
+  bannerUnit,
+  nextLessonId,
+  pathMascot,
+  pickActiveCourse,
+  zigzag,
+} from '../path-logic';
 
 const C = (id: string, updatedAt: string) => ({ id, updatedAt });
 const L = (
@@ -85,5 +92,27 @@ describe('pathMascot', () => {
     expect(pathMascot({ activeStreak: 3, lastStudyDay: '2026-12-10' }, '2026-12-10')).toBe('idle');
     expect(pathMascot({ activeStreak: 0, lastStudyDay: null }, '2026-12-10')).toBe('idle');
     expect(pathMascot(undefined, '2026-12-10')).toBe('idle');
+  });
+});
+
+describe('bannerUnit', () => {
+  it('unit chứa bài kế tiếp, số đếm từ 1', () => {
+    const path = {
+      courseId: 'c',
+      units: [
+        U('u1', [L('a', 'COMPLETED')]),
+        U('u2', [L('b', 'COMPLETED'), L('c', 'NOT_STARTED'), L('d', 'NOT_STARTED')]),
+      ],
+    } as CoursePath;
+    expect(bannerUnit(path)).toEqual({
+      unitIndex: 2,
+      title: 'u2',
+      lessonIndex: 2,
+      lessonCount: 3,
+      guidebookMd: null,
+    });
+  });
+  it('lộ trình rỗng: null', () => {
+    expect(bannerUnit({ courseId: 'c', units: [] })).toBeNull();
   });
 });

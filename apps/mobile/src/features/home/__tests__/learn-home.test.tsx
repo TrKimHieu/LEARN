@@ -19,8 +19,15 @@ jest.mock('../use-today-plan', () => ({
 }));
 const mockSync = jest.fn();
 jest.mock('../use-reminder-sync', () => ({ useReminderSync: (...a: unknown[]) => mockSync(...a) }));
-jest.mock('../components/today-view', () => ({ TodayView: () => 'TODAY_VIEW' }));
-jest.mock('@/features/courses/courses-api', () => ({ useCourses: () => mockCourses }));
+jest.mock('@/features/courses/courses-api', () => ({
+  useCourses: () => mockCourses,
+  useCourseDocuments: () => ({ data: { documents: [{ status: 'EXTRACTED' }] }, isLoading: false }),
+}));
+const mockGenCard = jest.fn((_: unknown) => null);
+jest.mock('@/features/ai/components/generate-lessons-card', () => ({
+  GenerateLessonsCard: (p: unknown) => mockGenCard(p),
+}));
+jest.mock('@/features/ai/components/ai-job-progress', () => ({ AiJobProgress: () => 'JOB' }));
 jest.mock('@/features/learning/path/path-api', () => ({
   usePrefs: () => ({ data: { activeCourseId: null, dailyGoalMinutes: 10 } }),
   useCoursePath: () => mockPath,
@@ -74,6 +81,11 @@ function render(): ReactTestRenderer {
   });
   return r;
 }
+const text = (r: ReactTestRenderer) =>
+  r.root
+    .findAll((n) => typeof n.props.children === 'string')
+    .map((n) => n.props.children as string)
+    .join('|');
 const labels = (r: ReactTestRenderer) =>
   r.root
     .findAll(
@@ -124,28 +136,48 @@ it('bấm bài mở màn bài học', () => {
   );
 });
 
-it('máy chủ cũ chưa có /path (404): quay về màn Hôm nay', () => {
+it('banner unit: chương và bài đang học', () => {
+  expect(text(render())).toContain('Chương 1 · Bài 2/2');
+});
+
+it('máy chủ cũ chưa có /path (404): báo lỗi có Thử lại, không còn màn Hôm nay', () => {
   const { ApiClientError } = jest.requireActual('@/lib/api-client');
   mockPath = {
     data: undefined,
     error: new ApiClientError(404, 'NOT_FOUND', 'x'),
     refetch: jest.fn(),
   };
-  expect(JSON.stringify(render().toJSON())).toContain('TODAY_VIEW');
+  const r = render();
+  expect(labels(r)).toContain('Thử lại');
 });
 
-it('chưa có khoá nào: màn Hôm nay (có trạng thái rỗng sẵn)', () => {
+it('chưa có khoá nào: màn trống, nút Chọn tài liệu mở tạo khoá', () => {
   mockCourses = { isSuccess: true, data: { courses: [] } };
-  expect(JSON.stringify(render().toJSON())).toContain('TODAY_VIEW');
+  const r = render();
+  expect(text(r)).toContain('Bắt đầu bằng một tài liệu bạn đang cần học');
+  act(() =>
+    r.root
+      .find((n) => n.props.accessibilityLabel === 'Chọn tài liệu' && n.props.onPress)
+      .props.onPress(),
+  );
+  expect(mockPush).toHaveBeenCalledWith('/course/new');
 });
 
-it('quay về màn Hôm nay: không đồng bộ nhắc hai lần (TodayView tự làm)', () => {
+it('luôn đồng bộ nhắc ôn', () => {
   mockCourses = { isSuccess: true, data: { courses: [] } };
   render();
-  expect(mockSync).toHaveBeenLastCalledWith(expect.anything(), false);
+  expect(mockSync).toHaveBeenLastCalledWith(expect.anything(), true);
 });
 
-it('không tải được danh sách khoá: màn Hôm nay thay vì khung tải mãi', () => {
-  mockCourses = { isSuccess: false, error: new Error('x'), data: undefined };
-  expect(JSON.stringify(render().toJSON())).toContain('TODAY_VIEW');
+it('không tải được danh sách khoá: báo lỗi có Thử lại', () => {
+  mockCourses = { isSuccess: false, error: new Error('x'), data: undefined, refetch: jest.fn() };
+  expect(labels(render())).toContain('Thử lại');
+});
+
+it('khoá chưa có bài nào: hiện thẻ sinh bài học thay vì lộ trình trống', () => {
+  mockPath = { data: { courseId: 'c1', units: [] }, error: null, refetch: jest.fn() };
+  render();
+  expect(mockGenCard).toHaveBeenCalledWith(
+    expect.objectContaining({ courseId: 'c1', hasExtractedDoc: true }),
+  );
 });

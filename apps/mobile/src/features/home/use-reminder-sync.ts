@@ -16,7 +16,7 @@ function reminderLabel(task: TodayTask): string {
 }
 
 /** Đồng bộ thông báo nhắc học theo việc hôm nay (T4-4, T4-5). Dùng ở màn Học cũ và mới. */
-/** `enabled` false: màn khác (TodayView) đang tự đồng bộ — tránh hai lịch nhắc chạy đua. */
+/** `enabled` false: tạm tắt đồng bộ lịch nhắc (để test hoặc màn khác tự lo). */
 export function useReminderSync(t: ReturnType<typeof useTodayPlan>, enabled = true) {
   // T4-4: nhắc học 19:00 theo việc hôm nay còn dở; xong hết thì huỷ nhắc.
   const remaining = t.plan

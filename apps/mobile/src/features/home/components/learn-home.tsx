@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Markdown, useMarkdown } from '@/components/markdown';
 import { Mascot } from '@/components/mascot';
 import {
+  EmptyState,
   ErrorState,
   InlineError,
   Icon,
@@ -18,7 +19,9 @@ import {
   UnitHeader,
 } from '@/components/ui';
 import { UpdateNotice } from '@/components/update-notice';
-import { useCourses } from '@/features/courses/courses-api';
+import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
+import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
+import { useCourseDocuments, useCourses } from '@/features/courses/courses-api';
 import { nodeKind } from '@/features/learning/path/node-look';
 import {
   useCoursePath,
@@ -27,28 +30,29 @@ import {
   usePrefs,
 } from '@/features/learning/path/path-api';
 import {
+  bannerUnit,
   nextLessonId,
   pathMascot,
   pickActiveCourse,
   zigzag,
 } from '@/features/learning/path/path-logic';
 import { NotificationBell } from '@/features/notifications/notification-bell';
-import { errorText, isNotFound } from '@/lib/api-client';
+import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { useReminderSync } from '../use-reminder-sync';
 import { useTodayPlan } from '../use-today-plan';
 import { CourseSwitcher } from './course-switcher';
-import { TodayView } from './today-view';
+import { UnitBanner } from './unit-banner';
 
 /** Độ lệch ngang tối đa của lộ trình zig-zag. */
 const SWING = 64;
 const MASCOT = 64;
 
 /**
- * Màn Học G6: lộ trình của khoá đang học (spec G6 "Các màn và dữ liệu"). Máy chủ cũ chưa có `/path`
- * (404) thì quay về màn "Hôm nay" cũ.
+ * Màn Học (G7 §5.1): thanh chỉ số, banner chương đang học, lộ trình. Chưa có khoá thì màn trống mời
+ * chọn tài liệu; lỗi (kể cả máy chủ cũ chưa có `/path`) thì báo lỗi có Thử lại.
  */
 export function LearnHome() {
   const t = useTodayPlan();
@@ -59,13 +63,8 @@ export function LearnHome() {
   const path = useCoursePath(activeId);
   const patchPrefs = usePatchPrefs();
   const [switching, setSwitching] = useState(false);
-  // Không có khoá, không tải được khoá, hoặc máy chủ cũ chưa có /path: màn Hôm nay cũ (tự đồng bộ nhắc).
-  const fallback =
-    (courses.isSuccess && list.length === 0) ||
-    Boolean(courses.error) ||
-    Boolean(path.error && isNotFound(path.error));
-  useReminderSync(t, !fallback);
-  if (fallback) return <TodayView />;
+  useReminderSync(t, true);
+  const empty = courses.isSuccess && list.length === 0;
 
   const overview = t.overview.data;
   const active = list.find((c) => c.id === activeId);
@@ -90,7 +89,23 @@ export function LearnHome() {
       {patchPrefs.isError && (
         <InlineError>Không đổi được khóa đang học, vui lòng thử lại.</InlineError>
       )}
-      {path.error ? (
+      {courses.error ? (
+        <ErrorState
+          title="Không tải được khóa học"
+          description={errorText(courses.error, 'Vui lòng thử lại.')}
+          onRetry={() => void courses.refetch()}
+        />
+      ) : empty ? (
+        <EmptyState
+          title="Bắt đầu bằng một tài liệu bạn đang cần học"
+          description="AI chia tài liệu thành bài ngắn và câu hỏi để bạn học dần mỗi ngày."
+          action={{
+            label: 'Chọn tài liệu',
+            icon: 'upload',
+            onPress: () => router.push(routes.newCourse),
+          }}
+        />
+      ) : path.error ? (
         <ErrorState
           title="Không tải được lộ trình"
           description={errorText(path.error, 'Vui lòng thử lại.')}
@@ -101,6 +116,8 @@ export function LearnHome() {
           <Skeleton height={72} />
           <Skeleton height={260} />
         </View>
+      ) : path.data.units.every((u) => u.lessons.length === 0) ? (
+        <FirstLessons courseId={path.data.courseId} onDone={() => void path.refetch()} />
       ) : (
         <PathView path={path.data} mascot={pathMascot(overview, t.day)} />
       )}
@@ -161,12 +178,23 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: 'idle' | 'sleepi
   const generate = useGenerateUnit(path.courseId);
   const [guide, setGuide] = useState<{ title: string; md: string } | null>(null);
   const next = nextLessonId(path);
+  const banner = bannerUnit(path);
   // Số thứ tự bài đánh liên tục qua các chương.
   const starts = path.units.map((_, k) =>
     path.units.slice(0, k).reduce((n, x) => n + x.lessons.length, 0),
   );
   return (
     <View style={{ gap: space.xl }}>
+      {banner && (
+        <UnitBanner
+          unit={banner}
+          onGuide={
+            banner.guidebookMd
+              ? () => setGuide({ title: banner.title, md: banner.guidebookMd! })
+              : undefined
+          }
+        />
+      )}
       {path.units.map((u, k) => (
         <View key={u.id} style={{ gap: space.lg }}>
           <UnitHeader
@@ -201,6 +229,30 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: 'idle' | 'sleepi
       ))}
       <GuideSheet guide={guide} onClose={() => setGuide(null)} />
     </View>
+  );
+}
+
+/** Khoá mới chưa có bài: sinh bài ngay tại màn Học (G7 — tạo khoá từ tệp xong về đây). */
+function FirstLessons({ courseId, onDone }: { courseId: string; onDone: () => void }) {
+  const docs = useCourseDocuments(courseId);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const hasExtractedDoc = Boolean(docs.data?.documents.some((d) => d.status === 'EXTRACTED'));
+  return jobId ? (
+    <AiJobProgress
+      jobId={jobId}
+      onDone={() => {
+        setJobId(null);
+        onDone();
+      }}
+    />
+  ) : (
+    <GenerateLessonsCard
+      courseId={courseId}
+      hasExtractedDoc={hasExtractedDoc}
+      documentsLoading={docs.isLoading}
+      busy={false}
+      onStarted={setJobId}
+    />
   );
 }
 
