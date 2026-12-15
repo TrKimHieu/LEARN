@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { useImport } from '../use-import';
 
@@ -9,12 +10,25 @@ const mockPlain = jest.fn();
 const mockImage = jest.fn();
 const mockOcrAvailable = jest.fn();
 const mockRecognize = jest.fn();
+const mockLaunchCamera = jest.fn();
+const mockLaunchLibrary = jest.fn();
+const mockCamPerm = jest.fn();
+const mockLibPerm = jest.fn();
+const mockPending = jest.fn();
+const mockRemoveCache = jest.fn();
 
 jest.mock('../import-api', () => ({
   useImportText: () => ({ mutateAsync: (...a: unknown[]) => mockSend(...a) }),
 }));
 jest.mock('expo-document-picker', () => ({
   getDocumentAsync: (...a: unknown[]) => mockPick(...a),
+}));
+jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: (...a: unknown[]) => mockLaunchCamera(...a),
+  launchImageLibraryAsync: (...a: unknown[]) => mockLaunchLibrary(...a),
+  requestCameraPermissionsAsync: (...a: unknown[]) => mockCamPerm(...a),
+  requestMediaLibraryPermissionsAsync: (...a: unknown[]) => mockLibPerm(...a),
+  getPendingResultAsync: (...a: unknown[]) => mockPending(...a),
 }));
 jest.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
@@ -67,6 +81,7 @@ jest.mock(
     isOcrAvailable: () => mockOcrAvailable(),
     recognizeImage: (...a: unknown[]) => mockRecognize(...a),
     dataUrlToCacheFile: async (u: string) => `file:///cache/${u}`,
+    removeCacheFile: (...a: unknown[]) => mockRemoveCache(...a),
   }),
   { virtual: true },
 );
@@ -103,6 +118,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockOcrAvailable.mockReturnValue(true);
   mockSend.mockResolvedValue([]);
+  mockCamPerm.mockResolvedValue({ granted: true });
+  mockLibPerm.mockResolvedValue({ granted: true });
+  mockPending.mockResolvedValue(null);
   act(() => {
     tree = create(<Probe />);
   });
@@ -256,6 +274,394 @@ it('send failure returns to review with error, cancel resets', async () => {
   expect(api.error).toBe('409');
   act(() => api.cancel());
   expect(api.state.phase).toBe('idle');
+});
+
+const img = (name: string, fileSize = 100, mimeType = 'image/jpeg') => ({
+  uri: `file:///${name}`,
+  mimeType,
+  fileSize,
+});
+const MB = 1024 * 1024;
+
+describe('camera', () => {
+  it('permission denied shows error and never opens the camera', async () => {
+    mockCamPerm.mockResolvedValue({ granted: false });
+    await act(async () => {
+      await api.startCamera();
+    });
+    expect(api.state).toMatchObject({ phase: 'error' });
+    expect(String((api.state as any).message)).toMatch(/quyền Camera/i);
+    expect(mockLaunchCamera).not.toHaveBeenCalled();
+  });
+
+  it('photo is OCRed into one page and sent with its own size', async () => {
+    mockLaunchCamera.mockResolvedValue({ canceled: false, assets: [img('p.jpg', 2 * MB)] });
+    mockRecognize.mockResolvedValue('Xin chào');
+    await act(async () => {
+      await api.startCamera();
+    });
+    expect(api.state.phase).toBe('review');
+    expect(api.method).toBe('OCR');
+    expect(api.pages).toEqual([{ page: 1, text: 'Xin chào' }]);
+    expect(api.filename).toMatch(/^Anh-OCR-\d{4}-\d{2}-\d{2}\.jpg$/);
+    await act(async () => {
+      await api.send();
+    });
+    expect(mockSend.mock.calls[0]![0].input).toMatchObject({
+      method: 'OCR',
+      sourceMimeType: 'image/jpeg',
+      sourceSizeBytes: 2 * MB,
+    });
+  });
+
+  it('cancelled camera returns to idle without OCR', async () => {
+    mockLaunchCamera.mockResolvedValue({ canceled: true, assets: null });
+    await act(async () => {
+      await api.startCamera();
+    });
+    expect(api.state.phase).toBe('idle');
+    expect(mockRecognize).not.toHaveBeenCalled();
+  });
+
+  it('photo without text shows an error', async () => {
+    mockLaunchCamera.mockResolvedValue({ canceled: false, assets: [img('p.jpg')] });
+    mockRecognize.mockResolvedValue('   ');
+    await act(async () => {
+      await api.startCamera();
+    });
+    expect(api.state).toMatchObject({
+      phase: 'error',
+      message: 'Không tìm thấy chữ trong ảnh này.',
+    });
+  });
+
+  it('without the OCR module (Expo Go) explains and does not recognize', async () => {
+    mockOcrAvailable.mockReturnValue(false);
+    mockLaunchCamera.mockResolvedValue({ canceled: false, assets: [img('p.jpg')] });
+    await act(async () => {
+      await api.startCamera();
+    });
+    expect(String((api.state as any).message)).toMatch(/bản cài đặt đầy đủ/);
+    expect(mockRecognize).not.toHaveBeenCalled();
+  });
+
+  it('OCR failure surfaces the message and sends nothing', async () => {
+    mockLaunchCamera.mockResolvedValue({ canceled: false, assets: [img('p.jpg')] });
+    mockRecognize.mockRejectedValue(new Error('Không nhận dạng được'));
+    await act(async () => {
+      await api.startCamera();
+    });
+    expect(api.state).toMatchObject({ phase: 'error', message: 'Không nhận dạng được' });
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+});
+
+describe('library', () => {
+  it('permission denied shows error and never opens the library', async () => {
+    mockLibPerm.mockResolvedValue({ granted: false });
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(String((api.state as any).message)).toMatch(/quyền Thư viện ảnh/i);
+    expect(mockLaunchLibrary).not.toHaveBeenCalled();
+  });
+
+  it('cancelled picker returns to idle', async () => {
+    mockLaunchLibrary.mockResolvedValue({ canceled: true, assets: null });
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(api.state.phase).toBe('idle');
+  });
+
+  it('asks the picker for at most MAX_IMAGES, in selection order', async () => {
+    mockLaunchLibrary.mockResolvedValue({ canceled: true, assets: null });
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(mockLaunchLibrary).toHaveBeenCalledWith(
+      expect.objectContaining({
+        allowsMultipleSelection: true,
+        orderedSelection: true,
+        selectionLimit: 100,
+      }),
+    );
+  });
+
+  it('OCR multiple images into pages', async () => {
+    mockLaunchLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [img('a.jpg', 100), img('b.jpg', 120)],
+    });
+    mockRecognize.mockResolvedValueOnce('Trang 1').mockResolvedValueOnce('Trang 2');
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(api.state.phase).toBe('review');
+    expect(api.pages).toEqual([
+      { page: 1, text: 'Trang 1' },
+      { page: 2, text: 'Trang 2' },
+    ]);
+    expect(api.method).toBe('OCR');
+    expect(api.filename).toMatch(/-1\.jpg$/);
+  });
+
+  it('checks each image on its own: several large photos are fine', async () => {
+    const assets = [img('a.jpg', 10 * MB), img('b.jpg', 10 * MB), img('c.jpg', 10 * MB)];
+    mockLaunchLibrary.mockResolvedValue({ canceled: false, assets });
+    mockRecognize.mockResolvedValue('chữ');
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(api.state.phase).toBe('review');
+    expect(mockRecognize).toHaveBeenCalledTimes(3);
+  });
+
+  it('sends the size of the kept (first) image, which fits the server limit', async () => {
+    const assets = [img('a.jpg', 10 * MB), img('b.jpg', 10 * MB), img('c.jpg', 10 * MB)];
+    mockLaunchLibrary.mockResolvedValue({ canceled: false, assets });
+    mockRecognize.mockResolvedValue('chữ');
+    await act(async () => {
+      await api.startLibrary();
+    });
+    await act(async () => {
+      await api.send();
+    });
+    const sent = mockSend.mock.calls[0]![0].input;
+    expect(sent.sourceSizeBytes).toBe(10 * MB);
+    expect(sent.sourceSizeBytes).toBeLessThanOrEqual(26214400);
+    expect(sent.pages).toHaveLength(3);
+  });
+
+  it('an oversize image errors before any OCR', async () => {
+    mockLaunchLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [img('a.jpg', 1 * MB), img('big.jpg', 30 * MB)],
+    });
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(api.state).toMatchObject({ phase: 'error', message: 'Tệp quá lớn' });
+    expect(mockRecognize).not.toHaveBeenCalled();
+  });
+
+  it('too many images errors before any OCR', async () => {
+    const assets = Array.from({ length: 101 }, (_, i) => img(`${i}.jpg`));
+    mockLaunchLibrary.mockResolvedValue({ canceled: false, assets });
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(api.state).toMatchObject({ phase: 'error', message: 'Chọn tối đa 100 ảnh mỗi lần.' });
+    expect(mockRecognize).not.toHaveBeenCalled();
+  });
+
+  it('all images blank shows an error', async () => {
+    mockLaunchLibrary.mockResolvedValue({ canceled: false, assets: [img('a.jpg'), img('b.jpg')] });
+    mockRecognize.mockResolvedValue('');
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(api.state).toMatchObject({
+      phase: 'error',
+      message: 'Không tìm thấy chữ trong các ảnh đã chọn.',
+    });
+  });
+
+  it('keeps pages with text and drops blank ones', async () => {
+    mockLaunchLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [img('a.jpg'), img('b.jpg'), img('c.jpg')],
+    });
+    mockRecognize
+      .mockResolvedValueOnce('một')
+      .mockResolvedValueOnce('  ')
+      .mockResolvedValueOnce('ba');
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(api.pages).toEqual([
+      { page: 1, text: 'một' },
+      { page: 3, text: 'ba' },
+    ]);
+  });
+
+  it('without the OCR module (Expo Go) explains and does not recognize', async () => {
+    mockOcrAvailable.mockReturnValue(false);
+    mockLaunchLibrary.mockResolvedValue({ canceled: false, assets: [img('a.jpg')] });
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(String((api.state as any).message)).toMatch(/bản cài đặt đầy đủ/);
+    expect(mockRecognize).not.toHaveBeenCalled();
+  });
+});
+
+describe('cancel while recognizing', () => {
+  it('stops the batch, ignores the late result and stays idle', async () => {
+    mockLaunchLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [img('a.jpg'), img('b.jpg'), img('c.jpg')],
+    });
+    let release!: (v: string) => void;
+    mockRecognize.mockImplementationOnce(
+      () =>
+        new Promise<string>((r) => {
+          release = r;
+        }),
+    );
+    let running!: Promise<void>;
+    await act(async () => {
+      running = api.startLibrary();
+    });
+    expect(api.state).toMatchObject({ phase: 'extracting', label: 'Đang nhận dạng ảnh 1/3' });
+    act(() => api.cancel());
+    expect(api.state.phase).toBe('idle');
+    await act(async () => {
+      release('trễ');
+      await running;
+    });
+    expect(api.state.phase).toBe('idle');
+    expect(api.pages).toEqual([]);
+    expect(mockRecognize).toHaveBeenCalledTimes(1);
+  });
+
+  it('a new pick after cancel is not affected by the old one', async () => {
+    mockLaunchLibrary.mockResolvedValue({ canceled: false, assets: [img('a.jpg'), img('b.jpg')] });
+    let release!: (v: string) => void;
+    mockRecognize.mockImplementationOnce(
+      () =>
+        new Promise<string>((r) => {
+          release = r;
+        }),
+    );
+    let first!: Promise<void>;
+    await act(async () => {
+      first = api.startLibrary();
+    });
+    act(() => api.cancel());
+    mockRecognize.mockResolvedValue('mới');
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(api.state.phase).toBe('review');
+    await act(async () => {
+      release('cũ');
+      await first;
+    });
+    expect(api.state.phase).toBe('review');
+    expect(api.pages.every((p) => p.text === 'mới')).toBe(true);
+  });
+});
+
+describe('pdf OCR temp files', () => {
+  const scanned = {
+    pageCount: 2,
+    pages: [
+      { page: 1, text: '', imageDataUrl: 'one' },
+      { page: 2, text: '', imageDataUrl: 'two' },
+    ],
+  };
+
+  it('removes every temp image after recognizing', async () => {
+    pick('a.pdf');
+    mockPdfExtract.mockResolvedValue(scanned);
+    mockRecognize.mockResolvedValue('chữ');
+    await act(async () => {
+      await api.start();
+    });
+    expect(mockRemoveCache.mock.calls.map((c) => c[0])).toEqual([
+      'file:///cache/one',
+      'file:///cache/two',
+    ]);
+  });
+
+  it('removes the temp image even when recognition fails', async () => {
+    pick('a.pdf');
+    mockPdfExtract.mockResolvedValue(scanned);
+    mockRecognize.mockRejectedValue(new Error('hỏng'));
+    await act(async () => {
+      await api.start();
+    });
+    expect(api.state).toMatchObject({ phase: 'error', message: 'hỏng' });
+    expect(mockRemoveCache).toHaveBeenCalledWith('file:///cache/one');
+  });
+
+  it('stops OCR of remaining pages after cancel', async () => {
+    pick('a.pdf');
+    mockPdfExtract.mockResolvedValue(scanned);
+    let release!: (v: string) => void;
+    mockRecognize.mockImplementationOnce(
+      () =>
+        new Promise<string>((r) => {
+          release = r;
+        }),
+    );
+    let running!: Promise<void>;
+    await act(async () => {
+      running = api.start();
+    });
+    act(() => api.cancel());
+    await act(async () => {
+      release('x');
+      await running;
+    });
+    expect(mockRecognize).toHaveBeenCalledTimes(1);
+    expect(mockRemoveCache).toHaveBeenCalledTimes(1);
+    expect(api.state.phase).toBe('idle');
+  });
+});
+
+describe('Android pending picker result', () => {
+  let osSpy: { restore(): void } | null = null;
+  afterEach(() => {
+    osSpy?.restore();
+    osSpy = null;
+  });
+
+  const remount = async (os: 'android' | 'ios') => {
+    act(() => tree.unmount());
+    osSpy = jest.replaceProperty(Platform, 'OS', os);
+    await act(async () => {
+      tree = create(<Probe />);
+    });
+  };
+
+  it('recovers photos picked before the activity was killed', async () => {
+    mockPending.mockResolvedValue({ canceled: false, assets: [img('lost.jpg', 5000)] });
+    mockRecognize.mockResolvedValue('khôi phục');
+    await remount('android');
+    expect(api.state.phase).toBe('review');
+    expect(api.pages).toEqual([{ page: 1, text: 'khôi phục' }]);
+  });
+
+  it('does nothing when there is no pending result, it was cancelled, or it is an error', async () => {
+    for (const value of [
+      null,
+      { canceled: true, assets: null },
+      { code: 'ERR', message: 'x', exception: 'y' },
+    ]) {
+      mockPending.mockResolvedValue(value);
+      await remount('android');
+      expect(api.state.phase).toBe('idle');
+      osSpy?.restore();
+    }
+    expect(mockRecognize).not.toHaveBeenCalled();
+  });
+
+  it('is not queried on iOS', async () => {
+    await remount('ios');
+    expect(mockPending).not.toHaveBeenCalled();
+  });
+
+  it('reports a recovery failure instead of staying silent', async () => {
+    mockPending.mockResolvedValue({ canceled: false, assets: [img('lost.jpg')] });
+    mockRecognize.mockResolvedValue(' ');
+    await remount('android');
+    expect(api.state).toMatchObject({
+      phase: 'error',
+      message: 'Không tìm thấy chữ trong ảnh này.',
+    });
+  });
 });
 
 describe('khoá tạo muộn (G7 tạo khoá từ tệp)', () => {
