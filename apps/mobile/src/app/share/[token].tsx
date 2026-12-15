@@ -29,7 +29,7 @@ export default function ShareLinkScreen() {
           description="Chủ khoá học có thể đã tắt link, tạo link mới hoặc xoá khoá học."
           action={{
             label: 'Về khoá học của tôi',
-            onPress: () => router.replace('/courses' as Href),
+            onPress: () => router.replace('/'),
           }}
         />
       ) : join.isError ? (

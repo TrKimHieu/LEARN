@@ -52,7 +52,7 @@ export function ReviewSession({ items: cards }: { items: ReviewQueueItem[] }) {
         <EmptyState
           title="Chưa có thẻ cần ôn"
           description="Làm bài tập trong khóa học, các câu đã làm sẽ quay lại đúng lúc cần ôn."
-          action={{ label: 'Tới Khóa học', onPress: () => router.push('/(tabs)/courses') }}
+          action={{ label: 'Về trang Học', onPress: () => router.push('/') }}
         />
       </Screen>
     );

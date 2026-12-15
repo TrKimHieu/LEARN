@@ -4,7 +4,6 @@ import { Button, Screen, Txt } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
 import { ProfileCard } from '@/features/auth/components/profile-card';
 import { ReminderToggle } from '@/features/reviews/components/review-entry';
-import { LeaderboardToggle } from '@/features/friends/components/leaderboard-toggle';
 import { ThemePicker } from '@/features/settings/components/theme-picker';
 import { useSubscription } from '@/features/settings/subscription-api';
 import { config } from '@/lib/config';
@@ -24,7 +23,6 @@ export default function SettingsScreen() {
       <ProfileCard />
       <ThemePicker />
       <ReminderToggle />
-      <LeaderboardToggle />
       <Button
         label="Quản lý dung lượng"
         variant="secondary"

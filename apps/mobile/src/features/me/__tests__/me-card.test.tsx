@@ -64,3 +64,13 @@ it('Quản trị chỉ hiện với ADMIN', () => {
     0,
   );
 });
+
+it('G7: không còn Pomodoro và Bạn học', () => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<MeCard />);
+  });
+  const text = JSON.stringify(r.toJSON());
+  expect(text).not.toContain('Pomodoro');
+  expect(text).not.toContain('Bạn học');
+});

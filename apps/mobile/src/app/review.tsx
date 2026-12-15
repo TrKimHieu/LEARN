@@ -1,5 +1,4 @@
 import { ErrorState, LoadingState, Screen } from '@/components/ui';
-import { FocusHeaderButton } from '@/features/focus/focus-header-button';
 import { ReviewSession } from '@/features/reviews/components/review-session';
 import { useReviewQueue } from '@/features/reviews/reviews-api';
 import { errorDetail, errorText } from '@/lib/api-client';
@@ -30,7 +29,6 @@ export default function ReviewScreen() {
 
   return (
     <>
-      <FocusHeaderButton />
       <ReviewSession items={due.data.items} />
     </>
   );

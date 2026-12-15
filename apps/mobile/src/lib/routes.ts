@@ -9,7 +9,6 @@ export const routes = {
   review: '/review' as Href,
   mistakes: '/mistakes' as Href,
   settings: '/settings' as Href,
-  friends: '/friends' as Href,
   newCourse: '/course/new' as Href,
   course: (courseId: string): Href => ({ pathname: '/course/[courseId]', params: { courseId } }),
   lesson: (courseId: string, lessonId: string): Href => ({
@@ -28,10 +27,6 @@ export const routes = {
   changePassword: '/settings-password' as Href,
   deleteAccount: '/delete-account' as Href,
   pricing: '/pricing' as Href,
-  focus: (ctx: { courseId?: string; lessonId?: string } = {}): Href => ({
-    pathname: '/focus',
-    params: ctx,
-  }),
   deck: (deckId: string): Href => ({ pathname: '/deck/[deckId]', params: { deckId } }),
   deckReview: (deckId?: string): Href => ({
     pathname: '/deck-review',

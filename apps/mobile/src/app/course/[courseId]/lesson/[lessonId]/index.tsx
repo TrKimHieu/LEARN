@@ -340,12 +340,6 @@ export default function LessonScreen() {
                   onToggle={() => setSourcesOpen((v) => !v)}
                 />
               )}
-              <Button
-                label="Học tập trung (Pomodoro)"
-                variant="secondary"
-                icon="clock"
-                onPress={() => router.push(routes.focus({ courseId, lessonId }))}
-              />
               <ReviewEntry />
             </>
           )}
