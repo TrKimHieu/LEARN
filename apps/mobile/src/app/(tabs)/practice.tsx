@@ -63,9 +63,6 @@ export default function PracticeTab() {
         <Card emphasis="strong">
           <View style={{ gap: space.md }}>
             <Txt variant="heading">{`Hôm nay cần ôn ${total} mục`}</Txt>
-            <Txt variant="small" tone="subtle">
-              {`${mistakeCount} lỗi sai · ${t.questionsDue} câu đến hạn · ${cardCount} thẻ`}
-            </Txt>
             <Button
               label="Ôn ngay"
               size="lg"

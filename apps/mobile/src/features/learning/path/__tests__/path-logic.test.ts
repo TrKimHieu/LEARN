@@ -5,7 +5,7 @@ import {
   nextLessonId,
   pathMascot,
   pickActiveCourse,
-  zigzag,
+  pathCurve,
 } from '../path-logic';
 
 const C = (id: string, updatedAt: string) => ({ id, updatedAt });
@@ -73,8 +73,8 @@ describe('nextLessonId', () => {
   it('không có bài: null', () => expect(nextLessonId({ courseId: 'c', units: [] })).toBeNull());
 });
 
-it('zigzag lệch ngang theo chu kỳ 0, -1, 0, 1', () => {
-  expect([0, 1, 2, 3, 4].map(zigzag)).toEqual([0, -1, 0, 1, 0]);
+it('pathCurve uốn theo hình sin, 8 bài một chu kỳ', () => {
+  expect([0, 1, 2, 3, 4, 6, 8].map(pathCurve)).toEqual([0, -0.71, -1, -0.71, 0, 1, 0]);
 });
 
 it('anyGenerating: có chương đang sinh thì hỏi lại', () => {
@@ -89,7 +89,9 @@ describe('pathMascot', () => {
     );
   });
   it('đã học hôm nay, chưa có chuỗi, hoặc thiếu dữ liệu: idle', () => {
-    expect(pathMascot({ activeStreak: 3, lastStudyDay: '2026-12-10' }, '2026-12-10')).toBe('idle');
+    expect(pathMascot({ activeStreak: 3, lastStudyDay: '2026-12-10' }, '2026-12-10')).toBe('happy');
+    expect(pathMascot({ activeStreak: 7, lastStudyDay: '2026-12-10' }, '2026-12-10')).toBe('proud');
+    expect(pathMascot({ activeStreak: 0, lastStudyDay: '2026-12-01' }, '2026-12-10')).toBe('bored');
     expect(pathMascot({ activeStreak: 0, lastStudyDay: null }, '2026-12-10')).toBe('idle');
     expect(pathMascot(undefined, '2026-12-10')).toBe('idle');
   });

@@ -3,7 +3,12 @@ import { ProgressService } from '../progress.service';
 
 afterEach(() => vi.useRealTimers());
 
-function setup(days: string[], state: unknown, upsertError?: unknown) {
+function setup(
+  days: string[],
+  state: unknown,
+  upsertError?: unknown,
+  subs: { createdAt: Date; durationMs: number }[] = [],
+) {
   const upsert = vi.fn(async (_a?: unknown) => {
     if (upsertError) throw upsertError;
     return {};
@@ -17,7 +22,12 @@ function setup(days: string[], state: unknown, upsertError?: unknown) {
       distinctStudyDays: async () => days.map((d) => ({ day: new Date(`${d}T00:00:00Z`) })),
     } as never,
     { summary: async () => ({}) } as never,
-    { client: { streakState: { findUnique: async () => state, upsert } } } as never,
+    {
+      client: {
+        streakState: { findUnique: async () => state, upsert },
+        submission: { findMany: async () => subs },
+      },
+    } as never,
   );
   return { svc, upsert };
 }
@@ -51,5 +61,18 @@ describe('ProgressService.overview — freeze', () => {
     const { svc, upsert } = setup(week, null, Object.assign(new Error('dup'), { code: 'P2002' }));
     await expect(svc.overview('u')).resolves.toMatchObject({ activeStreak: 7, streakFreezes: 1 });
     expect(upsert).toHaveBeenCalled();
+  });
+});
+
+describe('ProgressService.overview — minutesToday', () => {
+  it('chỉ cộng lượt nộp trong hôm nay theo giờ VN', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T05:00:00Z')); // 12:00 giờ VN ngày 10
+    const { svc } = setup([], null, undefined, [
+      { createdAt: new Date('2026-12-10T01:00:00Z'), durationMs: 4 * 60_000 }, // 08:00 ngày 10
+      { createdAt: new Date('2026-12-10T03:00:00Z'), durationMs: 90_000 },
+      { createdAt: new Date('2026-12-09T16:30:00Z'), durationMs: 10 * 60_000 }, // 23:30 ngày 9
+    ]);
+    expect((await svc.overview('u')).minutesToday).toBe(5);
   });
 });

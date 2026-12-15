@@ -86,14 +86,6 @@ export default function CoursesScreen() {
                 </Txt>
                 {c.id === activeId && <Badge label="Đang học" />}
               </View>
-              {c.access === 'OWNER' && (
-                <IconButton
-                  icon="upload"
-                  label={`Thêm tài liệu vào ${c.title}`}
-                  onPress={() => router.push(routes.addDocument(c.id))}
-                  size={44}
-                />
-              )}
             </Card>
           ))}
           <Button label="Tạo khoá từ tài liệu" icon="plus" variant="secondary" onPress={create} />

@@ -22,9 +22,9 @@ export function nextLessonId(path: CoursePath): string | null {
   return weakest?.id ?? null;
 }
 
-/** Hệ số lệch ngang của bài thứ `i` trên lộ trình zig-zag. */
-export function zigzag(i: number): number {
-  return [0, -1, 0, 1][i % 4]!;
+/** Hệ số lệch ngang của bài thứ `i`: theo hình sin, 8 bài một chu kỳ, để lộ trình uốn cong đều. */
+export function pathCurve(i: number): number {
+  return Math.round(-Math.sin((i * Math.PI) / 4) * 100) / 100 || 0; // `|| 0`: bỏ -0
 }
 
 /** Còn chương đang sinh bài: màn Học hỏi lại định kỳ. */
@@ -32,13 +32,19 @@ export function anyGenerating(path: CoursePath): boolean {
   return path.units.some((u) => u.status === 'GENERATING');
 }
 
-/** Mascot cạnh bài kế tiếp: ngủ để nhắc giữ chuỗi khi có chuỗi mà hôm nay chưa học. */
+/**
+ * Mascot cạnh bài kế tiếp đổi cảm xúc theo việc học: chưa học bao giờ thì chờ, mất chuỗi thì chán,
+ * có chuỗi mà hôm nay chưa học thì ngủ gật (nhắc giữ chuỗi), học rồi thì vui, chuỗi từ 7 ngày thì tự hào.
+ */
 export function pathMascot(
   overview: { activeStreak: number; lastStudyDay: string | null } | undefined,
   today: string,
-): 'idle' | 'sleeping' {
-  if (!overview || overview.activeStreak <= 0) return 'idle';
-  return overview.lastStudyDay !== null && overview.lastStudyDay >= today ? 'idle' : 'sleeping';
+): 'idle' | 'sleeping' | 'bored' | 'happy' | 'proud' {
+  if (!overview || overview.lastStudyDay === null) return 'idle';
+  const studiedToday = overview.lastStudyDay >= today;
+  if (overview.activeStreak <= 0) return 'bored';
+  if (!studiedToday) return 'sleeping';
+  return overview.activeStreak >= 7 ? 'proud' : 'happy';
 }
 
 export type BannerUnit = {

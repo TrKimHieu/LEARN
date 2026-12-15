@@ -32,8 +32,8 @@ export default function TabsLayout() {
             name={t.name}
             options={{
               title: t.title,
-              // Số thẻ tự tạo đến hạn (W1); câu hỏi bài tập đến hạn nằm trong "Việc hôm nay" ở màn Học.
-              ...(t.name === 'decks' && dueCards > 0
+              // Số thẻ đến hạn hiện ở tab Ôn; tab Thẻ chỉ để quản lý bộ thẻ.
+              ...(t.name === 'practice' && dueCards > 0
                 ? {
                     tabBarBadge: dueCards > 99 ? '99+' : dueCards,
                     tabBarBadgeStyle: { backgroundColor: p.primary, color: p.primaryFg },

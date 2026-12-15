@@ -36,17 +36,19 @@ export class ProgressService {
   ) {}
 
   async overview(userId: string): Promise<ProgressOverview> {
-    const [courseCount, totalLessons, completedLessons, scores, study, xp] = await Promise.all([
-      this.courses.countReadable(userId),
-      this.lessons.countForOwner(userId),
-      this.progress.countCompleted(userId),
-      // score trong Submission là điểm % (0-100) đã chia tỷ lệ khi nộp bài (xem exercises.service).
-      // Trung bình tính bằng `aggregate` trong Postgres; bản trước kéo TOÀN BỘ Submission của
-      // người dùng về Node chỉ để cộng lại — không giới hạn, lớn dần mãi theo thời gian dùng.
-      this.submissions.averageForUser(userId),
-      this.studyDays(userId),
-      this.xp.summary(userId),
-    ]);
+    const [courseCount, totalLessons, completedLessons, scores, study, xp, minutesToday] =
+      await Promise.all([
+        this.courses.countReadable(userId),
+        this.lessons.countForOwner(userId),
+        this.progress.countCompleted(userId),
+        // score trong Submission là điểm % (0-100) đã chia tỷ lệ khi nộp bài (xem exercises.service).
+        // Trung bình tính bằng `aggregate` trong Postgres; bản trước kéo TOÀN BỘ Submission của
+        // người dùng về Node chỉ để cộng lại — không giới hạn, lớn dần mãi theo thời gian dùng.
+        this.submissions.averageForUser(userId),
+        this.studyDays(userId),
+        this.xp.summary(userId),
+        this.minutesToday(userId),
+      ]);
 
     return {
       courseCount,
@@ -57,7 +59,25 @@ export class ProgressService {
       streakFreezes: study.freezes,
       lastStudyDay: study.lastStudyDay,
       ...xp,
+      minutesToday,
     };
+  }
+
+  /** Cộng thời lượng các lượt nộp trong ngày hôm nay theo APP_TIMEZONE (lấy 26 giờ gần nhất rồi lọc theo ngày). */
+  private async minutesToday(userId: string, now = new Date()): Promise<number> {
+    const today = localDayKey(now, env.APP_TIMEZONE);
+    const rows = await this.prisma.client.submission.findMany({
+      where: {
+        userId,
+        createdAt: { gte: new Date(now.getTime() - 26 * 3_600_000) },
+        durationMs: { not: null },
+      },
+      select: { createdAt: true, durationMs: true },
+    });
+    const ms = rows
+      .filter((r) => localDayKey(r.createdAt, env.APP_TIMEZONE) === today)
+      .reduce((sum, r) => sum + (r.durationMs ?? 0), 0);
+    return Math.floor(ms / 60_000);
   }
 
   async perCourse(userId: string): Promise<{ courses: ProgressCourse[] }> {

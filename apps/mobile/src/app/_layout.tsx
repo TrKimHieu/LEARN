@@ -147,7 +147,7 @@ function RootNavigator() {
         <StatusBar style={p.scheme === 'dark' ? 'light' : 'dark'} />
         <Mascot state="alerting" size={88} />
         <Txt variant="heading" style={{ textAlign: 'center' }}>
-          Sản phẩm đang không kết nối được với server
+          Không kết nối được máy chủ
         </Txt>
         <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
           Phiên đăng nhập vẫn được giữ trên máy. Kiểm tra kết nối Internet rồi thử lại.

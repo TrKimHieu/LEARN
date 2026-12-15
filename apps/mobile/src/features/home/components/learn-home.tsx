@@ -1,9 +1,9 @@
 import type { CoursePath } from '@learn/contracts';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Markdown, useMarkdown } from '@/components/markdown';
-import { Mascot } from '@/components/mascot';
+import { Mascot, type MascotState } from '@/components/mascot';
 import {
   EmptyState,
   ErrorState,
@@ -34,7 +34,7 @@ import {
   nextLessonId,
   pathMascot,
   pickActiveCourse,
-  zigzag,
+  pathCurve,
 } from '@/features/learning/path/path-logic';
 import { NotificationBell } from '@/features/notifications/notification-bell';
 import { errorText } from '@/lib/api-client';
@@ -46,9 +46,9 @@ import { useTodayPlan } from '../use-today-plan';
 import { CourseSwitcher } from './course-switcher';
 import { UnitBanner } from './unit-banner';
 
-/** Độ lệch ngang tối đa của lộ trình zig-zag. */
-const SWING = 64;
-const MASCOT = 64;
+/** Độ lệch ngang tối đa của lộ trình uốn cong. */
+const SWING = 72;
+const MASCOT = 80;
 
 /**
  * Màn Học (G7 §5.1): thanh chỉ số, banner chương đang học, lộ trình. Chưa có khoá thì màn trống mời
@@ -163,14 +163,24 @@ function Header({
         <IconButton icon="user" label="Hồ sơ" onPress={() => router.push(routes.me)} size={44} />
       </View>
       <View style={styles.row}>
-        <StatChip icon="flame" value={streak} label={`Chuỗi ${streak} ngày học`} />
-        <StatChip icon="snowflake" value={freezes} label={`Còn ${freezes} lượt giữ chuỗi`} />
+        <StatChip
+          icon="flame"
+          value={`${streak} ngày liên tiếp`}
+          label={`Chuỗi ${streak} ngày học`}
+        />
+        {freezes > 0 && (
+          <StatChip
+            icon="snowflake"
+            value={`${freezes} lượt giữ chuỗi`}
+            label={`Còn ${freezes} lượt giữ chuỗi`}
+          />
+        )}
       </View>
     </View>
   );
 }
 
-function PathView({ path, mascot }: { path: CoursePath; mascot: 'idle' | 'sleeping' }) {
+function PathView({ path, mascot }: { path: CoursePath; mascot: MascotState }) {
   const generate = useGenerateUnit(path.courseId);
   const [guide, setGuide] = useState<{ title: string; md: string } | null>(null);
   const next = nextLessonId(path);
@@ -209,18 +219,20 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: 'idle' | 'sleepi
           )}
           {u.lessons.map((l, i) => {
             const position = starts[k]! + i + 1;
-            const shift = zigzag(i) * SWING;
+            const shift = pathCurve(i) * SWING;
             const isNext = l.id === next;
             return (
-              <View key={l.id} style={[styles.nodeRow, { transform: [{ translateX: shift }] }]}>
-                {isNext && shift >= 0 && <Mascot state={mascot} size={MASCOT} />}
-                <LessonNode
-                  kind={nodeKind(l.strength, isNext)}
-                  position={position}
-                  title={l.title}
-                  onPress={() => router.push(routes.lesson(path.courseId, l.id))}
-                />
-                {isNext && shift < 0 && <Mascot state={mascot} size={MASCOT} />}
+              <View key={l.id} style={styles.nodeRow}>
+                <View style={{ transform: [{ translateX: shift }] }}>
+                  <LessonNode
+                    kind={nodeKind(l.strength, isNext)}
+                    position={position}
+                    title={l.title}
+                    onPress={() => router.push(routes.lesson(path.courseId, l.id))}
+                  />
+                </View>
+                {/* Mascot đứng ở phía trống, xa nút bài; chạm vào thì nó hào hứng một lúc. */}
+                {isNext && <PathMascot state={mascot} side={shift > 0 ? 'left' : 'right'} />}
               </View>
             );
           })}
@@ -228,6 +240,25 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: 'idle' | 'sleepi
       ))}
       <GuideSheet guide={guide} onClose={() => setGuide(null)} />
     </View>
+  );
+}
+
+function PathMascot({ state, side }: { state: MascotState; side: 'left' | 'right' }) {
+  const [poked, setPoked] = useState(false);
+  useEffect(() => {
+    if (!poked) return;
+    const id = setTimeout(() => setPoked(false), 2500);
+    return () => clearTimeout(id);
+  }, [poked]);
+  return (
+    <Pressable
+      onPress={() => setPoked(true)}
+      accessibilityRole="button"
+      accessibilityLabel="Linh vật"
+      style={[styles.mascot, side === 'left' ? { left: space.lg } : { right: space.lg }]}
+    >
+      <Mascot state={poked ? 'excited' : state} size={MASCOT} />
+    </Pressable>
   );
 }
 
@@ -272,5 +303,6 @@ function GuideSheet({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  nodeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md },
+  nodeRow: { alignItems: 'center', justifyContent: 'center' },
+  mascot: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
 });
