@@ -6,6 +6,7 @@ import {
   progressLabel,
   reveal,
   startSession,
+  swipeGrade,
 } from '../review-session';
 
 const cards = [
@@ -75,5 +76,14 @@ describe('review session', () => {
     const s = startSession([]);
     expect(isFinished(s)).toBe(true);
     expect(progressLabel(s)).toBe('0/0');
+  });
+});
+
+describe('swipeGrade', () => {
+  it('phải = Nhớ, trái = Quên, vuốt ngắn không tính', () => {
+    expect(swipeGrade(120)).toBe('GOOD');
+    expect(swipeGrade(-120)).toBe('AGAIN');
+    expect(swipeGrade(40)).toBeNull();
+    expect(swipeGrade(-95)).toBeNull();
   });
 });

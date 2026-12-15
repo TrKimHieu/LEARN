@@ -24,10 +24,14 @@ export interface SessionState {
 /** Bốn Mức nhớ theo thứ tự từ quên đến dễ, nhãn tiếng Việt theo GLOSSARY.md. */
 export const GRADES: readonly { grade: Grade; label: string }[] = [
   { grade: 'AGAIN', label: 'Quên' },
-  { grade: 'HARD', label: 'Khó' },
-  { grade: 'GOOD', label: 'Tốt' },
-  { grade: 'EASY', label: 'Dễ' },
+  { grade: 'GOOD', label: 'Nhớ' },
 ];
+
+/** Vuốt đủ xa mới tính: phải = Nhớ, trái = Quên. Lịch ôn (SM-2) vẫn do server tính từ AGAIN/GOOD. */
+export const SWIPE_DISTANCE = 96;
+export function swipeGrade(dx: number): Grade | null {
+  return dx >= SWIPE_DISTANCE ? 'GOOD' : dx <= -SWIPE_DISTANCE ? 'AGAIN' : null;
+}
 
 /** Danh sách thẻ được chụp lúc mở phiên: ôn xong một thẻ không làm đổi hàng đang đi. */
 export function startSession(cards: readonly SessionCard[]): SessionState {

@@ -1,9 +1,9 @@
 import { randomUUID } from 'expo-crypto';
 import { router, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useOffline } from '@/features/offline/offline-provider';
 import { markTodayDone } from '@/lib/today-store';
-import { StyleSheet, View } from 'react-native';
+import { Animated, PanResponder, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DueFlashcardsResponse } from '@/contracts';
 import {
@@ -32,6 +32,7 @@ import {
   progressLabel,
   reveal,
   startSession,
+  swipeGrade,
   type Grade,
 } from '../review-session';
 
@@ -55,6 +56,25 @@ export function CardReviewSession({
   // Lật thẻ hoặc sang thẻ khác thì thôi đọc mặt cũ.
   useEffect(() => stopSpeech(), [s.index, s.revealed, stopSpeech]);
   const [error, setError] = useState<string | null>(null);
+  // Vuốt thẻ (sau khi lật): phải = Nhớ, trái = Quên. Ref giữ hàm chấm mới nhất cho PanResponder tạo một lần.
+  const onSwipe = useRef<(g: Grade) => void>(() => {});
+  const canSwipe = useRef(false);
+  const [dx] = useState(() => new Animated.Value(0));
+  const [pan] = useState(() =>
+    PanResponder.create({
+      // Chỉ bắt vuốt ngang rõ ràng: chạm để lật và cuộn dọc vẫn hoạt động.
+      onMoveShouldSetPanResponder: (_, g) =>
+        canSwipe.current && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+      onPanResponderMove: (_, g) => dx.setValue(g.dx),
+      onPanResponderRelease: (_, g) => {
+        const picked = swipeGrade(g.dx);
+        Animated.spring(dx, { toValue: 0, useNativeDriver: true }).start();
+        if (picked) onSwipe.current(picked);
+      },
+      onPanResponderTerminate: () =>
+        Animated.spring(dx, { toValue: 0, useNativeDriver: true }).start(),
+    }),
+  );
   const { kv } = useOffline();
   const finished = s.cards.length > 0 && isFinished(s);
   useEffect(() => {
@@ -115,15 +135,36 @@ export function CardReviewSession({
     }
   }
 
+  onSwipe.current = (g) => void grade(g);
+  // Đang chờ gửi lại một lượt: chỉ nút đúng mức đó được bấm, nên tắt vuốt.
+  canSwipe.current = s.revealed && !submit.isPending && !s.pending;
+
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
       <Screen width="reading" bottomSpace={130 + insets.bottom}>
-        <FlipCard
-          cardId={card.id}
-          prompt={card.front}
-          answer={card.back}
-          onFlip={(revealed) => revealed && setS((cur) => reveal(cur))}
-        />
+        <Animated.View
+          {...pan.panHandlers}
+          style={{
+            transform: [
+              { translateX: dx },
+              {
+                rotate: dx.interpolate({ inputRange: [-300, 300], outputRange: ['-8deg', '8deg'] }),
+              },
+            ],
+          }}
+        >
+          <FlipCard
+            cardId={card.id}
+            prompt={card.front}
+            answer={card.back}
+            onFlip={(revealed) => revealed && setS((cur) => reveal(cur))}
+          />
+        </Animated.View>
+        {s.revealed && (
+          <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
+            Vuốt phải: Nhớ · Vuốt trái: Quên
+          </Txt>
+        )}
         <Button
           label={speech.speaking ? 'Dừng đọc' : s.revealed ? 'Đọc to mặt sau' : 'Đọc to mặt trước'}
           icon={speech.speaking ? 'stop' : 'speaker'}
