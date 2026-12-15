@@ -31,8 +31,10 @@ import {
  * mắt và chuyển động thân (`MOTION`). Bỏ phần hiệu ứng (sao chổi, pháo giấy quanh mascot) — web
  * cũng tắt (`effects={false}`) vì chúng phá luật đơn sắc.
  *
- * Cùng giới hạn vị trí HANDBOOK §13.1 `[SPEC]`: empty state, tiến độ AI Job, lỗi, `celebrate` khi
- * qua bài. Union hẹp như web — state ngoài phạm vi hỏng typecheck. Màu: thân là màu nút chính,
+ * Vị trí được phép: empty state, tiến độ AI Job, lỗi, `celebrate` khi qua bài (HANDBOOK §13.1), và từ
+ * G6 thêm 3 chỗ (docs/superpowers/specs/2026-12-20-g6-mobile-ui-design.md): cạnh bài kế tiếp trên
+ * lộ trình (`idle` / `sleeping`), phản ứng sau khi kiểm tra (`happy` / `confused`), tổng kết bài
+ * (`proud` / `celebrate`). Union hẹp như web — state ngoài phạm vi hỏng typecheck. Màu: thân là màu nút chính,
  * mặt là màu panel (ADR 001 của app — không cặp đen tuyền/trắng).
  */
 export type MascotState = Extract<

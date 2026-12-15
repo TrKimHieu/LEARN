@@ -1,5 +1,12 @@
 import { forwardRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+} from 'react-native';
 import { usePalette } from '@/theme/theme';
 import { font, radius, space } from '@/theme/tokens';
 import { Icon } from './icon';

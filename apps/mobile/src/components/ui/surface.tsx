@@ -118,7 +118,13 @@ export function ProgressBar({
     <View
       // Không nhãn = thanh phụ hoạ cho con số đã có chữ bên cạnh → ẩn, đừng khai progressbar không tên.
       {...(label
-        ? { role: 'progressbar' as const, 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct }
+        ? {
+            role: 'progressbar' as const,
+            'aria-label': label,
+            'aria-valuemin': 0,
+            'aria-valuemax': 100,
+            'aria-valuenow': pct,
+          }
         : { 'aria-hidden': true })}
       style={{
         height,
@@ -133,7 +139,15 @@ export function ProgressBar({
 }
 
 /** Khối chờ tải — nhấp nháy nhẹ, đứng yên nếu người dùng bật giảm chuyển động. */
-export function Skeleton({ height, width, style }: { height: number; width?: number | `${number}%`; style?: ViewStyle }) {
+export function Skeleton({
+  height,
+  width,
+  style,
+}: {
+  height: number;
+  width?: number | `${number}%`;
+  style?: ViewStyle;
+}) {
   const p = usePalette();
   const reduced = useReducedMotion();
   const opacity = useRef(new Animated.Value(0.6)).current;
@@ -163,7 +177,9 @@ export function Skeleton({ height, width, style }: { height: number; width?: num
 
 export function Divider({ style }: { style?: ViewStyle }) {
   const p = usePalette();
-  return <View style={[{ height: StyleSheet.hairlineWidth * 2, backgroundColor: p.line }, style]} />;
+  return (
+    <View style={[{ height: StyleSheet.hairlineWidth * 2, backgroundColor: p.line }, style]} />
+  );
 }
 
 /** Tiêu đề khối + hành động bên phải. */

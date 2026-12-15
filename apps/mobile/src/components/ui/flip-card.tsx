@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
@@ -27,7 +35,9 @@ type FlipCardProps = {
  */
 export function FlipCard(props: FlipCardProps) {
   // Remount on card or content change so even a one-frame render cannot expose the next answer.
-  return <FlipCardFace key={JSON.stringify([props.cardId, props.prompt, props.answer])} {...props} />;
+  return (
+    <FlipCardFace key={JSON.stringify([props.cardId, props.prompt, props.answer])} {...props} />
+  );
 }
 
 function FlipCardFace({ prompt, answer, onFlip }: FlipCardProps) {
@@ -65,27 +75,50 @@ function FlipCardFace({ prompt, answer, onFlip }: FlipCardProps) {
       {/* Chạm vào thẻ cũng lật; nút bên dưới là lối chính cho trình đọc màn hình. */}
       <Pressable onPress={flip} accessible={false} style={{ height: FLIP_CARD_HEIGHT }}>
         <Animated.View
-          style={[styles.face, face, { transform: [{ perspective: 1000 }, { rotateY: frontRotate }] }]}
+          style={[
+            styles.face,
+            face,
+            { transform: [{ perspective: 1000 }, { rotateY: frontRotate }] },
+          ]}
           {...hiddenWhen(revealed)}
         >
-          <Txt variant="caption" tone="subtle">Câu hỏi</Txt>
-          <Txt variant="bodyStrong" numberOfLines={PROMPT_LINES} aria-live={Platform.OS === 'web' ? 'polite' : undefined}>
+          <Txt variant="caption" tone="subtle">
+            Câu hỏi
+          </Txt>
+          <Txt
+            variant="bodyStrong"
+            numberOfLines={PROMPT_LINES}
+            aria-live={Platform.OS === 'web' ? 'polite' : undefined}
+          >
             {prompt}
           </Txt>
         </Animated.View>
         {backMounted && (
           <Animated.View
-            style={[styles.face, face, { transform: [{ perspective: 1000 }, { rotateY: backRotate }] }]}
+            style={[
+              styles.face,
+              face,
+              { transform: [{ perspective: 1000 }, { rotateY: backRotate }] },
+            ]}
             {...hiddenWhen(!revealed)}
           >
-            <Txt variant="caption" tone="subtle">Đáp án</Txt>
-            <Txt numberOfLines={ANSWER_LINES} aria-live={Platform.OS === 'web' ? 'polite' : undefined}>
+            <Txt variant="caption" tone="subtle">
+              Đáp án
+            </Txt>
+            <Txt
+              numberOfLines={ANSWER_LINES}
+              aria-live={Platform.OS === 'web' ? 'polite' : undefined}
+            >
               {answer}
             </Txt>
           </Animated.View>
         )}
       </Pressable>
-      <Button label={revealed ? 'Xem câu hỏi' : 'Lật thẻ xem đáp án'} variant="secondary" onPress={flip} />
+      <Button
+        label={revealed ? 'Xem câu hỏi' : 'Lật thẻ xem đáp án'}
+        variant="secondary"
+        onPress={flip}
+      />
     </View>
   );
 }

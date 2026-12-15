@@ -67,11 +67,23 @@ export function Button({
           : variant === 'danger'
             ? p.badSoft
             : p.panel2;
-  const fg = variant === 'primary' ? p.primaryFg : variant === 'danger' ? p.bad : variant === 'ghost' ? p.fgMuted : p.fg;
-  const border = variant === 'secondary' ? p.lineStrong : variant === 'danger' ? p.badLine : 'transparent';
+  const fg =
+    variant === 'primary'
+      ? p.primaryFg
+      : variant === 'danger'
+        ? p.bad
+        : variant === 'ghost'
+          ? p.fgMuted
+          : p.fg;
+  const border =
+    variant === 'secondary' ? p.lineStrong : variant === 'danger' ? p.badLine : 'transparent';
   // Nút "nổi" như web (`.tactile`): gờ màu đậm ở đáy; nhấn thì mặt nút lún xuống phủ gờ.
   const edge =
-    variant === 'primary' ? p.primaryEdge : variant === 'secondary' || variant === 'danger' ? border : null;
+    variant === 'primary'
+      ? p.primaryEdge
+      : variant === 'secondary' || variant === 'danger'
+        ? border
+        : null;
   const sink = edge && !reduced && !inactive;
 
   return (
@@ -95,38 +107,38 @@ export function Button({
       ]}
     >
       {({ pressed }) => (
-      <View
-        style={[
-          styles.base,
-          {
-            minHeight: HEIGHT[size],
-            paddingVertical: space.sm,
-            paddingHorizontal: size === 'sm' ? space.md : space.lg,
-            // Mặt nút có gờ phía sau phải đặc, nếu không gờ lộ qua nền trong suốt của `danger`.
-            backgroundColor: pressed ? bgPressed : bg,
-            borderColor: border,
-            borderWidth: variant === 'secondary' || variant === 'danger' ? 1 : 0,
-            transform: [{ translateY: edge ? (pressed && sink ? 0 : -EDGE) : 0 }],
-          },
-        ]}
-      >
-      <View style={styles.row}>
-        {loading ? (
-          <ActivityIndicator size="small" color={fg} />
-        ) : (
-          icon && <Icon name={icon} size={size === 'sm' ? 16 : 18} color={fg} />
-        )}
-        <Txt
-          variant={size === 'sm' ? 'smallStrong' : 'bodyStrong'}
-          style={{ color: fg, flexShrink: 1, textAlign: 'center' }}
+        <View
+          style={[
+            styles.base,
+            {
+              minHeight: HEIGHT[size],
+              paddingVertical: space.sm,
+              paddingHorizontal: size === 'sm' ? space.md : space.lg,
+              // Mặt nút có gờ phía sau phải đặc, nếu không gờ lộ qua nền trong suốt của `danger`.
+              backgroundColor: pressed ? bgPressed : bg,
+              borderColor: border,
+              borderWidth: variant === 'secondary' || variant === 'danger' ? 1 : 0,
+              transform: [{ translateY: edge ? (pressed && sink ? 0 : -EDGE) : 0 }],
+            },
+          ]}
         >
-          {label}
-        </Txt>
-        {iconRight && !loading && (
-          <Icon name={iconRight} size={size === 'sm' ? 16 : 18} color={fg} />
-        )}
-      </View>
-      </View>
+          <View style={styles.row}>
+            {loading ? (
+              <ActivityIndicator size="small" color={fg} />
+            ) : (
+              icon && <Icon name={icon} size={size === 'sm' ? 16 : 18} color={fg} />
+            )}
+            <Txt
+              variant={size === 'sm' ? 'smallStrong' : 'bodyStrong'}
+              style={{ color: fg, flexShrink: 1, textAlign: 'center' }}
+            >
+              {label}
+            </Txt>
+            {iconRight && !loading && (
+              <Icon name={iconRight} size={size === 'sm' ? 16 : 18} color={fg} />
+            )}
+          </View>
+        </View>
       )}
     </Pressable>
   );
@@ -176,6 +188,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, flexShrink: 1, maxWidth: '100%' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    flexShrink: 1,
+    maxWidth: '100%',
+  },
   iconBtn: { borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
 });

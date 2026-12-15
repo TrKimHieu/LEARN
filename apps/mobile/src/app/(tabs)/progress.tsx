@@ -35,7 +35,10 @@ export default function ProgressScreen() {
 
   return (
     <Screen topInset onRefresh={() => Promise.all([courses.refetch(), history.refetch()])}>
-      <PageHeader title="Tiến trình" description="Tiến độ theo từng khóa học và lịch sử các lần làm bài tập." />
+      <PageHeader
+        title="Tôi"
+        description="Tiến độ theo từng khóa học và lịch sử các lần làm bài tập."
+      />
 
       {items.length > 0 && <WeeklyActivityCard items={items} />}
       <StudyTimeCard />
@@ -82,7 +85,11 @@ export default function ProgressScreen() {
                   </Txt>
                   {c.percent === 100 && <Badge label="Hoàn tất" icon="check" />}
                 </View>
-                <ProgressRing value={c.completed} max={Math.max(c.total, 1)} label={`${c.percent}%`}>
+                <ProgressRing
+                  value={c.completed}
+                  max={Math.max(c.total, 1)}
+                  label={`${c.percent}%`}
+                >
                   <Txt variant="caption" style={{ fontVariant: ['tabular-nums'] }}>
                     {Math.round(c.percent)}%
                   </Txt>
@@ -94,7 +101,10 @@ export default function ProgressScreen() {
       </View>
 
       <View>
-        <SectionTitle title="Lịch sử làm bài" description="Chạm vào một lần làm bài để mở lại bài học đó." />
+        <SectionTitle
+          title="Lịch sử làm bài"
+          description="Chạm vào một lần làm bài để mở lại bài học đó."
+        />
         {history.isLoading && <Skeleton height={240} />}
         {history.isError && (
           <ErrorState
@@ -123,18 +133,26 @@ export default function ProgressScreen() {
                     onPress={() => router.push(routes.lesson(item.courseId, item.lessonId))}
                     accessibilityLabel={`${item.lessonTitle}, ${item.score} trên ${item.maxScore} điểm, ${item.passed ? 'đạt' : 'chưa đạt'}`}
                   >
-                    <Icon name={item.passed ? 'circle-check' : 'retry'} size={20} filled={item.passed} />
+                    <Icon
+                      name={item.passed ? 'circle-check' : 'retry'}
+                      size={20}
+                      filled={item.passed}
+                    />
                     <View style={{ flex: 1, gap: 2 }}>
                       <Txt variant="smallStrong" numberOfLines={1}>
                         {item.lessonTitle}
                       </Txt>
                       <Txt variant="caption" tone="subtle" numberOfLines={1}>
                         {item.courseTitle}
-                        {item.exerciseTitle ? ` · ${item.exerciseTitle}` : ''} · {relativeTime(item.createdAt)}
+                        {item.exerciseTitle ? ` · ${item.exerciseTitle}` : ''} ·{' '}
+                        {relativeTime(item.createdAt)}
                       </Txt>
                     </View>
                     {/* Ngưỡng đạt của từng bài tập do server tính — không tự suy từ phần trăm. */}
-                    <Badge label={`${item.score}/${item.maxScore}`} tone={item.passed ? 'neutral' : 'outline'} />
+                    <Badge
+                      label={`${item.score}/${item.maxScore}`}
+                      tone={item.passed ? 'neutral' : 'outline'}
+                    />
                   </Card>
                 </View>
               ))}
