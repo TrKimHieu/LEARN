@@ -59,6 +59,8 @@ export function useImport(target: ImportTarget) {
   const lazy = typeof target !== 'string';
   // Khoá đã tạo giữ lại: gửi lỗi rồi gửi lại không tạo khoá thứ hai.
   const createdRef = useRef<string | null>(null);
+  // Chặn bấm gửi hai lần trước khi `sending` kịp render lại (tạo hai khoá, gửi hai lần).
+  const sendingRef = useRef(false);
   const [courseId, setCourseId] = useState<string | null>(lazy ? null : target);
   const [title, setTitle] = useState('');
   const { sources } = useOffline();
@@ -158,7 +160,8 @@ export function useImport(target: ImportTarget) {
     pages.some((p) => p.text.trim());
 
   const send = useCallback(async () => {
-    if (!canSend || !source) return;
+    if (!canSend || !source || sendingRef.current) return;
+    sendingRef.current = true;
     const input: ImportTextDocumentInput = {
       filename: filename.trim(),
       sourceMimeType: source.mime,
@@ -189,9 +192,11 @@ export function useImport(target: ImportTarget) {
         void qc.invalidateQueries({ queryKey: ['source-files'] });
       }
       setState({ phase: 'done' });
+      sendingRef.current = false;
     } catch (e) {
       setError(errorText(e, 'Không gửi được. Thử lại.'));
       setState({ phase: 'review' });
+      sendingRef.current = false;
     }
   }, [canSend, source, filename, method, pages, importText, sources, target, title, qc]);
 
