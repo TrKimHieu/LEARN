@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import {
+  Icon,
   Button,
   Card,
   EmptyState,
   ErrorState,
   Field,
-  InlineError,
   LoadingState,
   PageHeader,
   Screen,
@@ -20,10 +20,12 @@ import { cardCountLabel, deckStats } from '@/features/flashcards/deck-stats';
 import { useCreateDeck, useDecks, useDueCardCount } from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
-import { space } from '@/theme/tokens';
+import { usePalette } from '@/theme/theme';
+import { radius, space } from '@/theme/tokens';
 
 /** W1: Bộ thẻ tự tạo (ADR 005: tách khỏi ôn câu hỏi bài tập ở Tổng quan). */
 export default function DecksScreen() {
+  const p = usePalette();
   const decks = useDecks();
   const due = useDueCardCount();
   const create = useCreateDeck();
@@ -53,10 +55,20 @@ export default function DecksScreen() {
       <PageHeader title="Thẻ" description="Bộ thẻ bạn tự tạo, ôn theo lịch nhắc lại." />
 
       {(due.data ?? 0) > 0 && (
-        <Card>
+        <Card emphasis="strong">
           <View style={{ gap: space.md }}>
-            <Txt variant="heading">Ôn thẻ hôm nay · {due.data} thẻ đến hạn</Txt>
-            <Button label="Ôn ngay" onPress={() => router.push(routes.deckReview())} />
+            <View style={styles.row}>
+              <Icon name="list" size={24} color={p.primary} />
+              <Txt variant="heading" style={{ flex: 1 }}>
+                Ôn thẻ hôm nay · {due.data} thẻ đến hạn
+              </Txt>
+            </View>
+            <Button
+              label="Ôn ngay"
+              size="lg"
+              fullWidth
+              onPress={() => router.push(routes.deckReview())}
+            />
           </View>
         </Card>
       )}
@@ -110,24 +122,38 @@ export default function DecksScreen() {
             onPress={() => router.push(routes.deck(d.id))}
           >
             <Card>
-              <View style={{ gap: space.xs }}>
-                <Txt variant="bodyStrong" numberOfLines={2}>
-                  {d.title}
-                </Txt>
-                <Txt variant="caption" tone="subtle">
-                  {cardCountLabel(d.cardCount)} ·{' '}
-                  {deckStats(d)
-                    .map((x) => `${x.label} ${x.value}`)
-                    .join(' · ')}
-                </Txt>
+              <View style={styles.row}>
+                <View style={[styles.badge, { backgroundColor: p.brandSoft }]}>
+                  <Icon name="layers" size={22} color={p.primary} />
+                </View>
+                <View style={{ flex: 1, gap: space.xs }}>
+                  <Txt variant="bodyStrong" numberOfLines={2}>
+                    {d.title}
+                  </Txt>
+                  <Txt variant="caption" tone="subtle">
+                    {cardCountLabel(d.cardCount)} ·{' '}
+                    {deckStats(d)
+                      .map((x) => `${x.label} ${x.value}`)
+                      .join(' · ')}
+                  </Txt>
+                </View>
+                <Icon name="chevron-right" size={18} color={p.fgSubtle} />
               </View>
             </Card>
           </Pressable>
         ))
       )}
-      {create.isError && !formError && (
-        <InlineError>{errorText(create.error, 'Không tạo được bộ thẻ.')}</InlineError>
-      )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  badge: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

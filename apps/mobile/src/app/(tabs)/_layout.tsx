@@ -10,7 +10,7 @@ import { tabBarOptionsFor } from '@/features/navigation/tab-bar-options';
 import { useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 
-/** Thanh tab G6: Học · Ôn tập · ＋ Tạo · Thẻ · Tôi (`features/navigation/tabs.ts`). Cài đặt và Quản trị vẫn mở từ nút tài khoản ở màn Học (G6 PR 5 chuyển sang tab Tôi). */
+/** Thanh tab G6: Học · Ôn tập · ＋ Tạo · Thẻ · Tôi (`features/navigation/tabs.ts`). Cài đặt (kèm Quản trị, Bảng giá) mở từ tab Tôi và nút tài khoản ở màn Học. */
 export default function TabsLayout() {
   const p = usePalette();
   const insets = useSafeAreaInsets();

@@ -18,6 +18,7 @@ import {
   Txt,
 } from '@/components/ui';
 import { StudyTimeCard } from '@/features/focus/study-time-card';
+import { MeCard } from '@/features/me/me-card';
 import { FriendsEntry } from '@/features/friends/components/friends-entry';
 import { WeeklyActivityCard } from '@/features/learning/components/weekly-activity-card';
 import { useProgressCourses, useProgressHistoryPages } from '@/features/learning/learning-api';
@@ -39,6 +40,7 @@ export default function ProgressScreen() {
         title="Tôi"
         description="Tiến độ theo từng khóa học và lịch sử các lần làm bài tập."
       />
+      <MeCard />
 
       {items.length > 0 && <WeeklyActivityCard items={items} />}
       <StudyTimeCard />

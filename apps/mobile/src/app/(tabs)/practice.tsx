@@ -28,7 +28,16 @@ export default function PracticeTab() {
   const cracked = crackedLessons(path.data).slice(0, CRACKED_SHOWN);
 
   return (
-    <Screen onRefresh={async () => void (await Promise.all([mistakes.refetch(), path.refetch()]))}>
+    <Screen
+      topInset
+      onRefresh={async () =>
+        void (await Promise.all([
+          mistakes.refetch(),
+          activeId ? path.refetch() : null,
+          t.overview.refetch(),
+        ]))
+      }
+    >
       <PageHeader title="Ôn tập" />
       <View style={{ gap: space.md }}>
         <Entry

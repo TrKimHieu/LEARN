@@ -17,18 +17,22 @@ jest.mock('../use-today-plan', () => ({
     },
   }),
 }));
-jest.mock('../use-reminder-sync', () => ({ useReminderSync: () => {} }));
+const mockSync = jest.fn();
+jest.mock('../use-reminder-sync', () => ({ useReminderSync: (...a: unknown[]) => mockSync(...a) }));
 jest.mock('../components/today-view', () => ({ TodayView: () => 'TODAY_VIEW' }));
 jest.mock('@/features/courses/courses-api', () => ({ useCourses: () => mockCourses }));
 jest.mock('@/features/learning/path/path-api', () => ({
   usePrefs: () => ({ data: { activeCourseId: null, dailyGoalMinutes: 10 } }),
   useCoursePath: () => mockPath,
-  usePatchPrefs: () => ({ mutate: mockMutate }),
+  usePatchPrefs: () => ({ mutate: mockMutate, isError: false }),
   useGenerateUnit: () => ({ mutate: jest.fn() }),
 }));
 const mockMascot = jest.fn((_: { state: string }) => null);
 jest.mock('@/components/mascot', () => ({ Mascot: (p: { state: string }) => mockMascot(p) }));
-jest.mock('@/components/markdown', () => ({ Markdown: () => null, useMarkdown: () => ({ tokens: [] }) }));
+jest.mock('@/components/markdown', () => ({
+  Markdown: () => null,
+  useMarkdown: () => ({ tokens: [] }),
+}));
 jest.mock('@/components/update-notice', () => ({ UpdateNotice: () => null }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/theme/theme', () => ({
@@ -132,5 +136,16 @@ it('máy chủ cũ chưa có /path (404): quay về màn Hôm nay', () => {
 
 it('chưa có khoá nào: màn Hôm nay (có trạng thái rỗng sẵn)', () => {
   mockCourses = { isSuccess: true, data: { courses: [] } };
+  expect(JSON.stringify(render().toJSON())).toContain('TODAY_VIEW');
+});
+
+it('quay về màn Hôm nay: không đồng bộ nhắc hai lần (TodayView tự làm)', () => {
+  mockCourses = { isSuccess: true, data: { courses: [] } };
+  render();
+  expect(mockSync).toHaveBeenLastCalledWith(expect.anything(), false);
+});
+
+it('không tải được danh sách khoá: màn Hôm nay thay vì khung tải mãi', () => {
+  mockCourses = { isSuccess: false, error: new Error('x'), data: undefined };
   expect(JSON.stringify(render().toJSON())).toContain('TODAY_VIEW');
 });

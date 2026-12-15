@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { Button, Icon, Sheet, Txt } from '@/components/ui';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
@@ -40,8 +40,8 @@ export function CourseSwitcher({
               onPick(c.id);
               onClose();
             }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: active }}
             accessibilityLabel={active ? `${c.title}, đang học` : c.title}
             style={[
               styles.row,

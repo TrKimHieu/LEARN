@@ -84,3 +84,20 @@ it('luyện từng câu, báo "Đã khép" khi server khép, cuối phiên tổn
   await press('Hiểu rồi');
   expect(JSON.stringify(tree.toJSON())).toContain('Đã luyện 2 câu · khép 1 câu');
 });
+
+it('lỗi mạng rồi đổi đáp án: gửi lại với khoá mới', async () => {
+  let n = 0;
+  jest.requireMock('expo-crypto').randomUUID = () => `k${++n}`;
+  mockPractice.mockReset().mockRejectedValueOnce(new Error('net')).mockResolvedValueOnce({
+    questionId: 'q1', isCorrect: true, correctAnswer: null, explanation: null, resolved: false, correctStreak: 1,
+  });
+  act(() => {
+    tree = create(<MistakesSession items={[item('q1')] as never} />);
+  });
+  act(() => mockChange!({ type: 'TRUE_FALSE', questionId: 'q1', value: true }));
+  await press('Kiểm tra');
+  act(() => mockChange!({ type: 'TRUE_FALSE', questionId: 'q1', value: false }));
+  await press('Kiểm tra');
+  const keys = mockPractice.mock.calls.map((c) => (c[0] as { key: string }).key);
+  expect(keys[0]).not.toBe(keys[1]);
+});

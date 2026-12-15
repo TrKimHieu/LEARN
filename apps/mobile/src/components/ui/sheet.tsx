@@ -31,7 +31,8 @@ export function Sheet({
       <Pressable
         style={[styles.backdrop, { backgroundColor: p.overlay }]}
         onPress={onClose}
-        accessibilityLabel="Đóng"
+        accessible={false}
+        importantForAccessibility="no"
       />
       <View
         accessibilityViewIsModal
