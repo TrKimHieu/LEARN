@@ -9,6 +9,7 @@ import {
   waitJob,
   ZERO_UUID,
   type TestUser,
+  type Json,
 } from './helpers';
 
 beforeAll(assertLocal);
@@ -85,7 +86,7 @@ describe('AI: sinh bài học và thẻ nháp (LLM mock)', () => {
   it('TC-AI-06 lọc danh sách job theo courseId', async () => {
     const r = await http('GET', `/ai/jobs?courseId=${courseId}`, { token: user.token });
     expect(r.status).toBe(200);
-    expect(r.body.jobs.every((j: any) => j.courseId === courseId)).toBe(true);
+    expect(r.body.jobs.every((j: Json) => j.courseId === courseId)).toBe(true);
   });
   it('TC-AI-07 courseId không phải UUID trả 400', async () => {
     expect((await http('GET', '/ai/jobs?courseId=abc', { token: user.token })).status).toBe(400);

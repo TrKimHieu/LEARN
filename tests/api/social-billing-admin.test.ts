@@ -7,6 +7,7 @@ import {
   registerUser,
   resetThrottle,
   type TestUser,
+  type Json,
 } from './helpers';
 
 beforeAll(assertLocal);
@@ -77,17 +78,17 @@ describe('Bạn bè và bảng xếp hạng', () => {
       (await http('POST', `/friends/requests/${reqId}/accept`, { token: b.token })).status,
     ).toBeLessThan(300);
     expect(
-      (await http('GET', '/friends', { token: a.token })).body.friends.map((f: any) => f.userId),
+      (await http('GET', '/friends', { token: a.token })).body.friends.map((f: Json) => f.userId),
     ).toContain(b.id);
     expect(
-      (await http('GET', '/friends', { token: b.token })).body.friends.map((f: any) => f.userId),
+      (await http('GET', '/friends', { token: b.token })).body.friends.map((f: Json) => f.userId),
     ).toContain(a.id);
   });
   it('TC-SOCIAL-08 bảng xếp hạng tuần gồm bản thân và bạn bè', async () => {
     const r = await http('GET', '/friends/leaderboard', { token: a.token });
     expect(r.status).toBe(200);
-    expect(r.body.entries.find((e: any) => e.me)).toMatchObject({ userId: a.id });
-    expect(r.body.entries.map((e: any) => e.userId)).toContain(b.id);
+    expect(r.body.entries.find((e: Json) => e.me)).toMatchObject({ userId: a.id });
+    expect(r.body.entries.map((e: Json) => e.userId)).toContain(b.id);
   });
   it('TC-SOCIAL-09 đổi mã mời cho mã mới khác mã cũ', async () => {
     resetThrottle();
@@ -106,7 +107,7 @@ describe('Gói và thanh toán (chế độ demo)', () => {
   it('TC-BILL-01 danh sách gói công khai gồm FREE, PRO, TEAM không cần đăng nhập', async () => {
     const r = await http('GET', '/plans');
     expect(r.status).toBe(200);
-    expect(r.body.map((p: any) => p.code)).toEqual(['FREE', 'PRO', 'TEAM']);
+    expect(r.body.map((p: Json) => p.code)).toEqual(['FREE', 'PRO', 'TEAM']);
     expect(r.body[0].priceCents).toBe(0);
   });
   it('TC-BILL-02 người dùng mới ở gói FREE, trạng thái ACTIVE, chế độ demo', async () => {
@@ -239,7 +240,7 @@ describe('Quản trị', () => {
   });
   it('TC-ADMIN-07 chạy lại job chỉ được phép với job đã thất bại (job thành công trả 409)', async () => {
     const jobs = (await http('GET', '/admin/ai-jobs', { token: admin })).body.jobs;
-    const ok = jobs.find((j: any) => j.status === 'SUCCEEDED');
+    const ok = jobs.find((j: Json) => j.status === 'SUCCEEDED');
     const r = await http('POST', `/admin/ai-jobs/${ok.id}/retry`, { token: admin });
     expect(r.status).toBe(409);
   });

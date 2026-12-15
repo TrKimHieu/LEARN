@@ -7,12 +7,14 @@ Chốt từ người dùng: việc chính khi mở app là **học tiếp khoá 
 ## 1. Danh sách tính năng (theo nhóm)
 
 ### A. Tài khoản
+
 - Đăng ký, đăng nhập, xác minh email bằng mã.
 - Quên mật khẩu bằng mã gửi qua thư, hoặc đặt lại qua đường dẫn.
 - Đổi mật khẩu, xoá tài khoản (cần nhập mật khẩu).
 - Gói dịch vụ / bảng giá (xem gói, gói hiện tại).
 
 ### B. Khoá học và tài liệu
+
 - Tạo khoá học: tên, mô tả, ngôn ngữ bài học.
 - Tải tài liệu vào khoá (PDF, ảnh, …). Trích văn bản ngay trên máy. AI sinh unit/bài.
 - Danh sách tài liệu của khoá, trạng thái xử lý.
@@ -21,6 +23,7 @@ Chốt từ người dùng: việc chính khi mở app là **học tiếp khoá 
 - Ẩn/hiện, xoá khoá. Báo cáo vi phạm khoá.
 
 ### C. Học (lộ trình)
+
 - Lộ trình theo unit → bài (zigzag), có mascot. Bí kíp (guidebook) của unit. Sinh unit tiếp.
 - Đổi khoá đang học.
 - Bài học: đọc theo bước, trích dẫn `[n]` → nguồn, đọc to (TTS).
@@ -30,49 +33,54 @@ Chốt từ người dùng: việc chính khi mở app là **học tiếp khoá 
 - Chế độ offline.
 
 ### D. Ôn tập
+
 - Câu hỏi đến hạn (SRS theo câu).
 - Lỗi sai: luyện lại từng câu sai.
 - Bài cần ôn (bài "nứt", độ thành thạo thấp).
 
 ### E. Thẻ ghi nhớ
+
 - Bộ thẻ tự tạo: tạo bộ, thêm/sửa/xoá thẻ, đổi tên, xoá bộ.
 - Ôn thẻ đến hạn (lật thẻ, SRS).
 - Sinh thẻ bằng AI từ tài liệu/bài → thẻ nháp → duyệt → đưa vào bộ.
 
 ### F. Động lực và xã hội
+
 - Streak, băng giữ streak, mục tiêu phút/ngày, nhắc ôn.
 - Bạn học: mã mời, lời mời, chặn, bảng xếp hạng XP tuần.
 - Thông báo (chuông).
 
 ### G. Cài đặt và pháp lý
+
 - Cài đặt: dung lượng, đổi mật khẩu, xoá tài khoản, điều khoản, quyền riêng tư.
 - Báo cáo người dùng/khoá.
 
 ### H. Quản trị (chỉ ADMIN)
+
 - Số liệu và chi phí LLM 7 ngày, AI job (xem, chạy lại), báo cáo vi phạm, danh mục người dùng/khoá/gói.
 
 ## 2. Màn hình hiện có và chỗ vào
 
-| Màn | Vào từ đâu |
-|---|---|
-| Tab Học (`(tabs)/index`) | Mặc định khi mở app |
-| Tab Ôn tập (`practice`) | Thanh tab |
-| Tab Tạo (`create`) | Thanh tab → mở bảng: Khoá từ tài liệu / Bộ thẻ mới / Sinh thẻ AI |
-| Tab Thẻ (`decks`) | Thanh tab |
-| Tab Tôi (`progress`) | Thanh tab |
-| Danh sách khoá (`courses`) | Ẩn khỏi tab. Vào qua bảng đổi khoá → "Tất cả khoá học" |
-| Chi tiết khoá (`course/[id]`) | Danh sách khoá. Tab Tôi → "Theo khoá học" |
-| Tạo khoá (`course/new`) | Tab Tạo. Danh sách khoá |
-| Bài học, luyện tập, sửa bài | Nút trên lộ trình |
-| Nguồn (`source-viewer`) | Chip `[n]` trong bài |
-| Lỗi sai, câu đến hạn, ôn thẻ | Tab Ôn tập |
-| Bộ thẻ, sinh thẻ AI, thẻ nháp | Tab Thẻ, tab Tạo |
-| Pomodoro | Trong bài học. Tab Tôi |
-| Bạn học, bảng giá, thông báo | Tab Tôi. Chuông trên đầu tab Học |
-| Cài đặt, dung lượng, đổi mật khẩu, xoá tài khoản | Tab Tôi → Cài đặt |
-| Quản trị | Tab Tôi, chỉ hiện với ADMIN |
-| Báo cáo | Chi tiết khoá, bạn học |
-| Mở link chia sẻ (`share/[token]`) | Deep link |
+| Màn                                              | Vào từ đâu                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| Tab Học (`(tabs)/index`)                         | Mặc định khi mở app                                              |
+| Tab Ôn tập (`practice`)                          | Thanh tab                                                        |
+| Tab Tạo (`create`)                               | Thanh tab → mở bảng: Khoá từ tài liệu / Bộ thẻ mới / Sinh thẻ AI |
+| Tab Thẻ (`decks`)                                | Thanh tab                                                        |
+| Tab Tôi (`progress`)                             | Thanh tab                                                        |
+| Danh sách khoá (`courses`)                       | Ẩn khỏi tab. Vào qua bảng đổi khoá → "Tất cả khoá học"           |
+| Chi tiết khoá (`course/[id]`)                    | Danh sách khoá. Tab Tôi → "Theo khoá học"                        |
+| Tạo khoá (`course/new`)                          | Tab Tạo. Danh sách khoá                                          |
+| Bài học, luyện tập, sửa bài                      | Nút trên lộ trình                                                |
+| Nguồn (`source-viewer`)                          | Chip `[n]` trong bài                                             |
+| Lỗi sai, câu đến hạn, ôn thẻ                     | Tab Ôn tập                                                       |
+| Bộ thẻ, sinh thẻ AI, thẻ nháp                    | Tab Thẻ, tab Tạo                                                 |
+| Pomodoro                                         | Trong bài học. Tab Tôi                                           |
+| Bạn học, bảng giá, thông báo                     | Tab Tôi. Chuông trên đầu tab Học                                 |
+| Cài đặt, dung lượng, đổi mật khẩu, xoá tài khoản | Tab Tôi → Cài đặt                                                |
+| Quản trị                                         | Tab Tôi, chỉ hiện với ADMIN                                      |
+| Báo cáo                                          | Chi tiết khoá, bạn học                                           |
+| Mở link chia sẻ (`share/[token]`)                | Deep link                                                        |
 
 ## 3. Luồng chính hiện tại và chỗ gãy
 
@@ -99,11 +107,13 @@ Chốt từ người dùng: việc chính khi mở app là **học tiếp khoá 
    - Gãy: người dùng không biết sửa/thêm vào khoá ở đâu.
 
 ## 4. Quyết định
+
 - 2026-12-15: **bỏ Pomodoro và bạn học** (gồm cả bảng xếp hạng) khỏi app mobile.
 - 2026-12-15: tham khảo **bố cục** Duolingo (thanh chỉ số, banner unit, lộ trình, thanh tab). Không dùng nhận diện của họ; giữ màu primary của web và mascot riêng. Không XP/tim/rương.
 - 2026-12-15: thanh tab **4 mục: Học · Ôn · Thẻ · Tôi**. Bỏ tab Tạo và màn danh sách khoá ẩn.
 
 ## 5. Câu hỏi mở trước khi vẽ luồng mới
+
 - Tạo khoá có nên bắt đầu bằng "chọn tài liệu" thay vì form tên?
 - Gộp tab Học và chi tiết khoá thành một màn khoá duy nhất?
 - Tab Tạo có còn cần không, khi "thêm tài liệu" đã nằm trong khoá?

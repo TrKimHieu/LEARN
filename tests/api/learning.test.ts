@@ -7,6 +7,7 @@ import {
   uuid,
   ZERO_UUID,
   type TestUser,
+  type Json,
 } from './helpers';
 
 beforeAll(assertLocal);
@@ -15,7 +16,7 @@ describe('Học tập: bài học, bài tập, tiến độ', () => {
   let user: TestUser;
   let courseId: string;
   let lessonId: string;
-  let exercise: any;
+  let exercise: Json;
   let correctOptionId: string;
   let wrongOptionId: string;
 
@@ -168,7 +169,7 @@ describe('Học tập: bài học, bài tập, tiến độ', () => {
     expect(r.status).toBe(400);
   });
   it('TC-LEARN-15 nộp đúng hết thì đạt, hoàn thành bài và cộng XP', async () => {
-    const answers = exercise.questions.map((q: any) => {
+    const answers = exercise.questions.map((q: Json) => {
       return mc(q.id, correctOptionId);
     });
     const r = await http('POST', `/lessons/${lessonId}/exercise/submit`, {
@@ -237,6 +238,6 @@ describe('Học tập: bài học, bài tập, tiến độ', () => {
     });
     expect(del.status).toBeLessThan(300);
     const list = await http('GET', `/courses/${c.course.id}/lessons`, { token: u.token });
-    expect(list.body.lessons.some((l: any) => l.id === c.lessons[0].id)).toBe(false);
+    expect(list.body.lessons.some((l: Json) => l.id === c.lessons[0].id)).toBe(false);
   });
 });

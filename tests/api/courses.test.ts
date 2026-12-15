@@ -7,6 +7,7 @@ import {
   uuid,
   ZERO_UUID,
   type TestUser,
+  type Json,
 } from './helpers';
 
 beforeAll(assertLocal);
@@ -35,7 +36,7 @@ describe('Khóa học', () => {
     const c = await createCourse(user.token, 'Hệ điều hành');
     const r = await http('GET', '/workspace', { token: user.token });
     expect(r.status).toBe(200);
-    const found = r.body.courses.find((x: any) => x.id === c.id);
+    const found = r.body.courses.find((x: Json) => x.id === c.id);
     expect(found).toMatchObject({ title: 'Hệ điều hành', documentCount: 0, lessonCount: 0 });
   });
   it('TC-COURSE-04 xem chi tiết khóa học của mình', async () => {
@@ -108,7 +109,7 @@ describe('Khóa học', () => {
     const c = await createCourse(user.token, 'Biến mất');
     await http('DELETE', `/courses/${c.id}`, { token: user.token });
     const r = await http('GET', '/workspace', { token: user.token });
-    expect(r.body.courses.some((x: any) => x.id === c.id)).toBe(false);
+    expect(r.body.courses.some((x: Json) => x.id === c.id)).toBe(false);
   });
   it('TC-COURSE-14 thiếu token trả 401 ở mọi endpoint khóa học', async () => {
     for (const [m, p] of [
