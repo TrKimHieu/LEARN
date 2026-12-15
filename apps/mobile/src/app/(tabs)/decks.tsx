@@ -17,7 +17,7 @@ import {
 } from '@/components/ui';
 import { NewDeckSheet } from '@/features/flashcards/components/new-deck-sheet';
 import { cardCountLabel } from '@/features/flashcards/deck-stats';
-import { useDecks, useDrafts, useDueCardCount } from '@/features/flashcards/flashcards-api';
+import { useDecks, useDrafts } from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
@@ -30,7 +30,6 @@ import { radius, space } from '@/theme/tokens';
 export default function DecksScreen() {
   const p = usePalette();
   const decks = useDecks();
-  const due = useDueCardCount();
   const drafts = useDrafts();
   const draftCount = drafts.data?.drafts.length ?? 0;
   const [menu, setMenu] = useState(false);
@@ -45,27 +44,11 @@ export default function DecksScreen() {
   };
 
   return (
-    <Screen
-      width="reading"
-      topInset
-      onRefresh={() => Promise.all([decks.refetch(), due.refetch()])}
-    >
+    <Screen width="reading" topInset onRefresh={() => decks.refetch()}>
       <PageHeader
         title="Thẻ"
         action={<IconButton icon="plus" label="Thêm" onPress={() => setMenu(true)} size={44} />}
       />
-
-      {(due.data ?? 0) > 0 && (
-        <Card emphasis="strong">
-          <View style={styles.row}>
-            <Icon name="list" size={24} color={p.primary} />
-            <Txt variant="heading" style={{ flex: 1 }}>
-              {`${due.data} thẻ đến hạn`}
-            </Txt>
-            <Button label="Ôn" onPress={() => router.push(routes.deckReview())} />
-          </View>
-        </Card>
-      )}
 
       {draftCount > 0 && (
         <Pressable

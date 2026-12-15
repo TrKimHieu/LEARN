@@ -94,6 +94,7 @@ export function StreakGoal() {
   const streak = overview.data?.activeStreak ?? 0;
   const freezes = overview.data?.streakFreezes ?? 0;
   const goal = prefs.data?.dailyGoalMinutes;
+  const minutes = overview.data?.minutesToday ?? 0;
 
   return (
     <View style={{ gap: space.md }}>
@@ -116,6 +117,31 @@ export function StreakGoal() {
       <Card>
         <View style={{ gap: space.sm }}>
           <Txt variant="heading">Mục tiêu mỗi ngày</Txt>
+          {goal != null && (
+            <View style={{ gap: space.xs }}>
+              <Txt variant="small" tone="subtle">
+                {minutes >= goal
+                  ? `Đã đạt mục tiêu hôm nay: ${minutes} phút`
+                  : `Hôm nay ${minutes}/${goal} phút`}
+              </Txt>
+              <View
+                accessible
+                accessibilityRole="progressbar"
+                accessibilityLabel={`Đã học ${minutes} trên ${goal} phút hôm nay`}
+                style={[styles.bar, { backgroundColor: p.line }]}
+              >
+                <View
+                  style={[
+                    styles.bar,
+                    {
+                      width: `${Math.min(100, (minutes / goal) * 100)}%`,
+                      backgroundColor: p.primary,
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+          )}
           <View style={styles.row} accessibilityRole="radiogroup">
             {GOALS.map((m) => {
               const on = m === goal;
@@ -165,6 +191,7 @@ export function StreakGoal() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.sm },
+  bar: { height: 8, borderRadius: radius.pill },
   goal: {
     flex: 1,
     minHeight: 56,

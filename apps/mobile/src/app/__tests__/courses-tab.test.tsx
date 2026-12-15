@@ -78,12 +78,10 @@ it('chạm khoá mở Quản lý khoá; khoá đang học có nhãn', () => {
   });
 });
 
-it('Thêm tài liệu chỉ có ở khoá mình sở hữu', () => {
+it('thẻ khoá không còn nút Thêm tài liệu (đã nằm trong chi tiết khoá)', () => {
   const r = render();
-  press(r, 'Thêm tài liệu vào Mạng máy tính');
-  expect(mockPush).toHaveBeenCalledWith({ pathname: '/course/new', params: { courseId: 'c1' } });
   expect(
-    r.root.findAll((n) => n.props.accessibilityLabel === 'Thêm tài liệu vào Sinh học'),
+    r.root.findAll((n) => String(n.props.accessibilityLabel ?? '').startsWith('Thêm tài liệu vào')),
   ).toHaveLength(0);
 });
 
