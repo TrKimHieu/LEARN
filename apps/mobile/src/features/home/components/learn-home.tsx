@@ -163,8 +163,18 @@ function Header({
         <IconButton icon="user" label="Hồ sơ" onPress={() => router.push(routes.me)} size={44} />
       </View>
       <View style={styles.row}>
-        <StatChip icon="flame" value={streak} label={`Chuỗi ${streak} ngày học`} />
-        <StatChip icon="snowflake" value={freezes} label={`Còn ${freezes} lượt giữ chuỗi`} />
+        <StatChip
+          icon="flame"
+          value={`${streak} ngày liên tiếp`}
+          label={`Chuỗi ${streak} ngày học`}
+        />
+        {freezes > 0 && (
+          <StatChip
+            icon="snowflake"
+            value={`${freezes} lượt giữ chuỗi`}
+            label={`Còn ${freezes} lượt giữ chuỗi`}
+          />
+        )}
       </View>
     </View>
   );

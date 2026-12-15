@@ -40,7 +40,7 @@ export default function ProgressScreen() {
       {items.length > 0 && <WeeklyActivityCard items={items} />}
 
       <View>
-        <SectionTitle title="Theo khóa học" />
+        <SectionTitle title="Theo khoá học" />
         {courses.isLoading && <LoadingState rows={2} height={84} label="Đang tải tiến trình" />}
         {courses.isError && (
           <ErrorState

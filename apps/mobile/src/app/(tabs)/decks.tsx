@@ -16,7 +16,7 @@ import {
   Txt,
 } from '@/components/ui';
 import { NewDeckSheet } from '@/features/flashcards/components/new-deck-sheet';
-import { cardCountLabel, deckStats } from '@/features/flashcards/deck-stats';
+import { cardCountLabel } from '@/features/flashcards/deck-stats';
 import { useDecks, useDrafts, useDueCardCount } from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
@@ -121,10 +121,8 @@ export default function DecksScreen() {
                     {d.title}
                   </Txt>
                   <Txt variant="caption" tone="subtle">
-                    {cardCountLabel(d.cardCount)} ·{' '}
-                    {deckStats(d)
-                      .map((x) => `${x.label} ${x.value}`)
-                      .join(' · ')}
+                    {cardCountLabel(d.cardCount)}
+                    {d.dueCount > 0 ? ` · ${d.dueCount} thẻ đến hạn` : ''}
                   </Txt>
                 </View>
                 <Icon name="chevron-right" size={18} color={p.fgSubtle} />

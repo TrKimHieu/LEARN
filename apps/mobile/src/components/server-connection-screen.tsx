@@ -33,31 +33,68 @@ export function ServerConnectionScreen() {
       if (status === 'offline') retryAuth();
     } catch {
       setServerDisconnected(true);
-      setError(testingAvailable() ? 'Vẫn chưa kết nối được với server. Bạn có thể chọn Testing để dùng thử.' : 'Vẫn chưa kết nối được với server. Vui lòng thử lại sau.');
-    } finally { setBusy(false); }
+      setError(
+        testingAvailable()
+          ? 'Vẫn chưa kết nối được với server. Bạn có thể chọn Testing để dùng thử.'
+          : 'Vẫn chưa kết nối được với server. Vui lòng thử lại sau.',
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   const start = async () => {
     setBusy(true);
     setError('');
-    try { await enterTesting(); }
-    catch { setError('Không mở được Testing. Vui lòng thử lại.'); }
-    finally { setBusy(false); }
+    try {
+      await enterTesting();
+    } catch {
+      setError('Không mở được Testing. Vui lòng thử lại.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <Modal visible={disconnected && !testing} supportedOrientations={['portrait', 'landscape']} animationType="fade" onRequestClose={() => {}}>
-      <ScrollView style={{ flex: 1, backgroundColor: p.app }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.lg }}>
+    <Modal
+      visible={disconnected && !testing}
+      supportedOrientations={['portrait', 'landscape']}
+      animationType="fade"
+      onRequestClose={() => {}}
+    >
+      <ScrollView
+        style={{ flex: 1, backgroundColor: p.app }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: space.xl,
+          gap: space.lg,
+        }}
+      >
         <Mascot state="alerting" size={88} />
-        <Txt variant="heading" style={{ textAlign: 'center' }}>Sản phẩm đang không kết nối được với server</Txt>
+        <Txt variant="heading" style={{ textAlign: 'center' }}>
+          Không kết nối được máy chủ
+        </Txt>
         <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
           {testingAvailable()
             ? 'Kiểm tra kết nối rồi thử lại, hoặc chọn Testing để test các tính năng với dữ liệu mẫu ngay trên thiết bị.'
             : 'Kiểm tra kết nối Internet rồi thử lại.'}
         </Txt>
-        {testingAvailable() && <Button label="Testing" onPress={() => void start()} disabled={busy} />}
-        <Button label="Thử lại" variant={testingAvailable() ? 'secondary' : 'primary'} onPress={() => void retry()} loading={busy} />
-        {error ? <Txt variant="small" style={{ textAlign: 'center' }}>{error}</Txt> : null}
+        {testingAvailable() && (
+          <Button label="Testing" onPress={() => void start()} disabled={busy} />
+        )}
+        <Button
+          label="Thử lại"
+          variant={testingAvailable() ? 'secondary' : 'primary'}
+          onPress={() => void retry()}
+          loading={busy}
+        />
+        {error ? (
+          <Txt variant="small" style={{ textAlign: 'center' }}>
+            {error}
+          </Txt>
+        ) : null}
       </ScrollView>
     </Modal>
   );
@@ -69,9 +106,22 @@ export function TestingBanner() {
   const insets = useSafeAreaInsets();
   if (!testing) return null;
   return (
-    <View style={{ backgroundColor: p.panel, paddingTop: insets.top + space.sm, paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.xs }}>
+    <View
+      style={{
+        backgroundColor: p.panel,
+        paddingTop: insets.top + space.sm,
+        paddingHorizontal: space.lg,
+        paddingBottom: space.sm,
+        gap: space.xs,
+      }}
+    >
       <Txt variant="small">Testing · Dữ liệu mẫu, thay đổi sẽ bị xóa khi thoát.</Txt>
-      <Button label="Thoát Testing" variant="secondary" size="sm" onPress={() => void exitTesting()} />
+      <Button
+        label="Thoát Testing"
+        variant="secondary"
+        size="sm"
+        onPress={() => void exitTesting()}
+      />
     </View>
   );
 }

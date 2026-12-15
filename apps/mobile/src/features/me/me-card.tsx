@@ -100,11 +100,17 @@ export function StreakGoal() {
       <View style={styles.row}>
         <StatChip
           icon="flame"
-          value={streak}
+          value={`${streak} ngày liên tiếp`}
           label={`Chuỗi ${streak} ngày học. Xem chi tiết`}
           onPress={() => setStreakOpen(true)}
         />
-        <StatChip icon="snowflake" value={freezes} label={`Còn ${freezes} lượt giữ chuỗi`} />
+        {freezes > 0 && (
+          <StatChip
+            icon="snowflake"
+            value={`${freezes} lượt giữ chuỗi`}
+            label={`Còn ${freezes} lượt giữ chuỗi`}
+          />
+        )}
       </View>
 
       <Card>
