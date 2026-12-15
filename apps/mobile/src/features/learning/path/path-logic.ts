@@ -40,3 +40,29 @@ export function pathMascot(
   if (!overview || overview.activeStreak <= 0) return 'idle';
   return overview.lastStudyDay !== null && overview.lastStudyDay >= today ? 'idle' : 'sleeping';
 }
+
+export type BannerUnit = {
+  unitIndex: number;
+  title: string;
+  lessonIndex: number;
+  lessonCount: number;
+  guidebookMd: string | null;
+};
+
+/** Banner đầu màn Học: chương chứa bài kế tiếp (không có thì chương đầu). Số đếm từ 1. */
+export function bannerUnit(path: CoursePath): BannerUnit | null {
+  const next = nextLessonId(path);
+  const k = Math.max(
+    0,
+    path.units.findIndex((u) => u.lessons.some((l) => l.id === next)),
+  );
+  const u = path.units[k];
+  if (!u) return null;
+  return {
+    unitIndex: k + 1,
+    title: u.title,
+    lessonIndex: Math.max(1, u.lessons.findIndex((l) => l.id === next) + 1),
+    lessonCount: u.lessons.length,
+    guidebookMd: u.guidebookMd ?? null,
+  };
+}
