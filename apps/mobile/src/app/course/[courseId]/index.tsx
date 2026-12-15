@@ -1,28 +1,25 @@
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import {
   Button,
   EmptyState,
   ErrorState,
-  Icon,
   InlineError,
   Notice,
   Screen,
   SectionTitle,
   Skeleton,
-  Txt,
 } from '@/components/ui';
 import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
 import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
 import { useCourse, useCourseDocuments, useDeleteCourse } from '@/features/courses/courses-api';
 import { CourseHeader } from '@/features/courses/components/course-header';
 import { DocumentList } from '@/features/documents/components/document-list';
-import { DocumentUpload } from '@/features/documents/components/document-upload';
 import { CourseLessons } from '@/features/learning/components/course-lessons';
 import { useLessons } from '@/features/learning/learning-api';
-import { resumeLesson } from '@/features/learning/progress';
+import { usePatchPrefs } from '@/features/learning/path/path-api';
 import { courseRole } from '@/features/sharing/course-permissions';
 import { SharePanel } from '@/features/sharing/share-panel';
 import {
@@ -36,6 +33,10 @@ import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
 import { space } from '@/theme/tokens';
 
+/**
+ * Quản lý khoá (G7 §5.7): học khoá này, tài liệu, sinh bài, bài học (sửa/sắp xếp), chia sẻ, vùng nguy
+ * hiểm. Lộ trình để học nằm ở tab Học.
+ */
 export default function CourseDetailScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const course = useCourse(courseId);
@@ -48,11 +49,10 @@ export default function CourseDetailScreen() {
   const leaveCourse = useLeaveCourse(courseId);
   const lessons = useLessons(courseId);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
-  const [docsOpen, setDocsOpen] = useState<boolean | null>(null);
+  const patchPrefs = usePatchPrefs();
   const [askGeneration, setAskGeneration] = useState(false);
 
   const docList = documents.data?.documents;
-  const docsShown = docsOpen ?? docList?.length === 0;
   const hasExtractedDoc = Boolean(docList?.some((d) => d.status === 'EXTRACTED'));
   const lessonList = lessons.data?.lessons ?? [];
   const completedCount = lessonList.filter((l) => l.progressStatus === 'COMPLETED').length;
@@ -150,8 +150,16 @@ export default function CourseDetailScreen() {
         lessonCount={lessonList.length}
         completedCount={completedCount}
         documentCount={role?.canEdit ? (docList?.length ?? 0) : null}
-        // Đang học dở → chưa bắt đầu đầu tiên → bài đầu (xem lại).
-        resume={resumeLesson(lessonList) ?? lessonList[0]}
+      />
+      <Button
+        label="Học khoá này"
+        icon="play"
+        size="lg"
+        fullWidth
+        onPress={() => {
+          patchPrefs.mutate({ activeCourseId: courseId });
+          router.navigate('/');
+        }}
       />
 
       {role?.isViewer && (
@@ -186,65 +194,50 @@ export default function CourseDetailScreen() {
         ]}
       />
 
-      {/* Học là việc chính (spec web 4.6): danh sách bài trước, việc quản lý sau. */}
-      <View>
-        <SectionTitle
-          title="Lộ trình bài học"
-          description={
-            role?.canEdit
-              ? 'Chạm vào một bài để học. Mũi tên đổi thứ tự.'
-              : 'Chạm vào một bài để học.'
-          }
-        />
-        {activeJobId ? (
-          <AiJobProgress jobId={activeJobId} onDone={handleJobDone} />
-        ) : (
-          <CourseLessons
-            courseId={courseId}
-            hasExtractedDoc={hasExtractedDoc}
-            canEdit={role?.canEdit ?? false}
-          />
-        )}
-      </View>
-
       {role?.canEdit && (
         <>
-          <GenerateLessonsCard
-            courseId={courseId}
-            hasExtractedDoc={hasExtractedDoc}
-            documentsLoading={documents.isLoading}
-            busy={activeJobId !== null}
-            onStarted={setActiveJobId}
-          />
+          <View style={{ gap: space.md }}>
+            <SectionTitle title={`Tài liệu (${docList?.length ?? 0})`} />
+            <Button
+              label="Thêm tài liệu"
+              icon="upload"
+              variant="secondary"
+              fullWidth
+              onPress={() => router.push(routes.addDocument(courseId))}
+            />
+            <DocumentList
+              documents={docList}
+              isLoading={documents.isLoading}
+              error={documents.isError ? documents.error : null}
+              onRetry={() => void documents.refetch()}
+            />
+          </View>
+
+          {activeJobId ? (
+            <AiJobProgress jobId={activeJobId} onDone={handleJobDone} />
+          ) : (
+            <GenerateLessonsCard
+              courseId={courseId}
+              hasExtractedDoc={hasExtractedDoc}
+              documentsLoading={documents.isLoading}
+              busy={false}
+              onStarted={setActiveJobId}
+            />
+          )}
 
           <View>
-            {/* Gập sẵn; khóa chưa có tài liệu nào thì mở sẵn để thêm tài liệu đầu tiên. */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: docsShown }}
-              onPress={() => setDocsOpen(!docsShown)}
-              style={styles.docsHead}
-            >
-              <Txt variant="heading">{`Tài liệu (${docList?.length ?? 0})`}</Txt>
-              <Icon name={docsShown ? 'chevron-up' : 'chevron-down'} size={20} />
-            </Pressable>
-            {docsShown && (
-              <View style={{ gap: space.md }}>
-                <DocumentUpload courseId={courseId} />
-                <DocumentList
-                  documents={docList}
-                  isLoading={documents.isLoading}
-                  error={documents.isError ? documents.error : null}
-                  onRetry={() => void documents.refetch()}
-                />
-              </View>
-            )}
+            <SectionTitle
+              title="Bài học"
+              description="Mũi tên đổi thứ tự. Chạm để mở hoặc sửa bài."
+            />
+            <CourseLessons courseId={courseId} hasExtractedDoc={hasExtractedDoc} canEdit />
           </View>
 
           <SharePanel courseId={courseId} courseTitle={course.data.title} />
         </>
       )}
 
+      <SectionTitle title="Vùng nguy hiểm" />
       {role?.isViewer ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button
@@ -289,13 +282,3 @@ export default function CourseDetailScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  docsHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 44,
-    marginBottom: space.sm,
-  },
-});

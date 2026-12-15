@@ -29,6 +29,7 @@ export const routes = {
   changePassword: '/settings-password' as Href,
   deleteAccount: '/delete-account' as Href,
   pricing: '/pricing' as Href,
+  progressDetail: '/progress-detail' as Href,
   deck: (deckId: string): Href => ({ pathname: '/deck/[deckId]', params: { deckId } }),
   deckReview: (deckId?: string): Href => ({
     pathname: '/deck-review',
