@@ -2,14 +2,33 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { ProgressCourse } from '@/contracts';
-import { useLessons, useProgressCourses, useProgressHistory, useProgressOverview } from '@/features/learning/learning-api';
+import {
+  useLessons,
+  useProgressCourses,
+  useProgressHistory,
+  useProgressOverview,
+} from '@/features/learning/learning-api';
 import { useOffline } from '@/features/offline/offline-provider';
 import { useReviewQueue } from '@/features/reviews/reviews-api';
-import { MOOD_KEY, readToday, setTodayListener, TODAY_KEY, todayKey, writeToday } from '@/lib/today-store';
+import {
+  MOOD_KEY,
+  readToday,
+  setTodayListener,
+  TODAY_KEY,
+  todayKey,
+  writeToday,
+} from '@/lib/today-store';
 import { seenStudyDayToKeep } from './mood';
 import {
-  buildTasks, parsePlan, pickNextLesson, planGate, rankCourse, reconcile, retriedToday,
-  type SavedPlan, type TodayInputs,
+  buildTasks,
+  parsePlan,
+  pickNextLesson,
+  planGate,
+  rankCourse,
+  reconcile,
+  retriedToday,
+  type SavedPlan,
+  type TodayInputs,
 } from './today-plan';
 
 /** Lịch sử đủ dài để thấy bài chưa đạt mới nhất và lần đạt sau đó (nếu có). */
@@ -29,13 +48,21 @@ function useNextLessons(courses: ProgressCourse[]) {
     const next = course && pickNextLesson(list);
     if (!course || !next) return;
     lessons.push({
-      courseId: course.courseId, lessonId: next.lesson.id, title: next.lesson.title,
-      courseTitle: course.courseTitle, index: next.index + 1, total: list.length,
+      courseId: course.courseId,
+      lessonId: next.lesson.id,
+      title: next.lesson.title,
+      courseTitle: course.courseTitle,
+      index: next.index + 1,
+      total: list.length,
     });
   });
   // Query tắt (khóa thiếu) không được tính là đang tải.
   const queries = [first, second].filter((_, i) => open[i]);
-  return { lessons, queries, studying: courses.filter((c) => c.percent > 0 && c.percent < 100).length };
+  return {
+    lessons,
+    queries,
+    studying: courses.filter((c) => c.percent > 0 && c.percent < 100).length,
+  };
 }
 
 /** Ngày theo giờ máy; kiểm lại khi app quay về foreground để danh sách đổi khi qua ngày. */
@@ -97,7 +124,9 @@ export function useTodayPlan() {
       if (current !== saved) await writeToday(kv, TODAY_KEY, JSON.stringify(current));
       if (alive) setPlan(current);
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
     // Chạy khi dữ liệu vừa đủ, khi qua ngày, khi mở DB tài khoản, hoặc khi màn khác đánh dấu xong.
     // Cố ý không theo dõi số liệu: trong ngày danh sách đã chốt, số liệu đổi không được dựng lại.
     // eslint-disable-next-line react-hooks/exhaustive-deps

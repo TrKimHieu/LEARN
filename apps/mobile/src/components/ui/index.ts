@@ -11,3 +11,4 @@ export { Grid } from './grid';
 export { LessonNode } from './lesson-node';
 export { UnitHeader } from './unit-header';
 export { StatChip } from './stat-chip';
+export { Sheet } from './sheet';

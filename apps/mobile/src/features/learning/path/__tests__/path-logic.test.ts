@@ -1,0 +1,89 @@
+import type { CoursePath } from '@learn/contracts';
+import { anyGenerating, nextLessonId, pathMascot, pickActiveCourse, zigzag } from '../path-logic';
+
+const C = (id: string, updatedAt: string) => ({ id, updatedAt });
+const L = (
+  id: string,
+  progressStatus: 'COMPLETED' | 'NOT_STARTED',
+  strength: number | null = null,
+) =>
+  ({
+    id,
+    title: id,
+    orderIndex: 0,
+    status: 'PUBLISHED',
+    exerciseCount: 1,
+    confidence: 'HIGH',
+    progressStatus,
+    bestScore: null,
+    strength,
+  }) as CoursePath['units'][number]['lessons'][number];
+const U = (
+  id: string,
+  lessons: CoursePath['units'][number]['lessons'],
+  status: 'READY' | 'GENERATING' = 'READY',
+) => ({
+  id,
+  title: id,
+  orderIndex: 0,
+  status,
+  guidebookMd: null,
+  lessons,
+  completedCount: 0,
+  lessonCount: lessons.length,
+  mastered: false,
+});
+
+describe('pickActiveCourse', () => {
+  const courses = [C('a', '2026-12-01'), C('b', '2026-12-05')];
+  it('ưu tiên prefs nếu còn trong danh sách', () =>
+    expect(pickActiveCourse('a', courses)).toBe('a'));
+  it('prefs mất quyền/không có: khoá sửa gần nhất', () => {
+    expect(pickActiveCourse('gone', courses)).toBe('b');
+    expect(pickActiveCourse(null, courses)).toBe('b');
+  });
+  it('không có khoá: null', () => expect(pickActiveCourse(null, [])).toBeNull());
+});
+
+describe('nextLessonId', () => {
+  it('bài đầu chưa hoàn thành theo thứ tự chương rồi bài', () => {
+    const path = {
+      courseId: 'c',
+      units: [
+        U('u1', [L('a', 'COMPLETED', 0.9), L('b', 'NOT_STARTED')]),
+        U('u2', [L('c', 'NOT_STARTED')]),
+      ],
+    };
+    expect(nextLessonId(path)).toBe('b');
+  });
+  it('xong hết: bài strength thấp nhất', () => {
+    const path = {
+      courseId: 'c',
+      units: [U('u1', [L('a', 'COMPLETED', 0.9), L('b', 'COMPLETED', 0.3)])],
+    };
+    expect(nextLessonId(path)).toBe('b');
+  });
+  it('không có bài: null', () => expect(nextLessonId({ courseId: 'c', units: [] })).toBeNull());
+});
+
+it('zigzag lệch ngang theo chu kỳ 0, -1, 0, 1', () => {
+  expect([0, 1, 2, 3, 4].map(zigzag)).toEqual([0, -1, 0, 1, 0]);
+});
+
+it('anyGenerating: có chương đang sinh thì hỏi lại', () => {
+  expect(anyGenerating({ courseId: 'c', units: [U('u', [], 'GENERATING')] })).toBe(true);
+  expect(anyGenerating({ courseId: 'c', units: [U('u', [])] })).toBe(false);
+});
+
+describe('pathMascot', () => {
+  it('có chuỗi mà hôm nay chưa học: sleeping', () => {
+    expect(pathMascot({ activeStreak: 3, lastStudyDay: '2026-12-09' }, '2026-12-10')).toBe(
+      'sleeping',
+    );
+  });
+  it('đã học hôm nay, chưa có chuỗi, hoặc thiếu dữ liệu: idle', () => {
+    expect(pathMascot({ activeStreak: 3, lastStudyDay: '2026-12-10' }, '2026-12-10')).toBe('idle');
+    expect(pathMascot({ activeStreak: 0, lastStudyDay: null }, '2026-12-10')).toBe('idle');
+    expect(pathMascot(undefined, '2026-12-10')).toBe('idle');
+  });
+});

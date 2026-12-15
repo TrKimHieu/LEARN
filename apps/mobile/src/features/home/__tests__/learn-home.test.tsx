@@ -1,0 +1,136 @@
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { LearnHome } from '../components/learn-home';
+
+const mockPush = jest.fn();
+const mockMutate = jest.fn();
+let mockPath: Record<string, unknown>;
+let mockCourses: Record<string, unknown>;
+jest.mock('expo-router', () => ({
+  router: { push: (...a: unknown[]) => mockPush(...a), navigate: jest.fn() },
+}));
+jest.mock('../use-today-plan', () => ({
+  useTodayPlan: () => ({
+    day: '2026-12-10',
+    overview: {
+      data: { activeStreak: 3, lastStudyDay: '2026-12-09', streakFreezes: 1 },
+      refetch: jest.fn(),
+    },
+  }),
+}));
+jest.mock('../use-reminder-sync', () => ({ useReminderSync: () => {} }));
+jest.mock('../components/today-view', () => ({ TodayView: () => 'TODAY_VIEW' }));
+jest.mock('@/features/courses/courses-api', () => ({ useCourses: () => mockCourses }));
+jest.mock('@/features/learning/path/path-api', () => ({
+  usePrefs: () => ({ data: { activeCourseId: null, dailyGoalMinutes: 10 } }),
+  useCoursePath: () => mockPath,
+  usePatchPrefs: () => ({ mutate: mockMutate }),
+  useGenerateUnit: () => ({ mutate: jest.fn() }),
+}));
+const mockMascot = jest.fn((_: { state: string }) => null);
+jest.mock('@/components/mascot', () => ({ Mascot: (p: { state: string }) => mockMascot(p) }));
+jest.mock('@/components/markdown', () => ({ Markdown: () => null, useMarkdown: () => ({ tokens: [] }) }));
+jest.mock('@/components/update-notice', () => ({ UpdateNotice: () => null }));
+jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
+jest.mock('@/theme/theme', () => ({
+  usePalette: () => jest.requireActual('@/theme/tokens').light,
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }));
+jest.mock('@/features/notifications/notification-bell', () => ({ NotificationBell: () => null }));
+
+const lesson = (id: string, progressStatus: string, strength: number | null) => ({
+  id,
+  title: id,
+  orderIndex: 0,
+  status: 'PUBLISHED',
+  exerciseCount: 1,
+  confidence: 'HIGH',
+  progressStatus,
+  bestScore: null,
+  strength,
+});
+const unit = (id: string, lessons: unknown[]) => ({
+  id,
+  title: id,
+  orderIndex: 0,
+  status: 'READY',
+  guidebookMd: null,
+  lessons,
+  completedCount: 1,
+  lessonCount: lessons.length,
+  mastered: false,
+});
+
+function render(): ReactTestRenderer {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<LearnHome />);
+  });
+  return r;
+}
+const labels = (r: ReactTestRenderer) =>
+  r.root
+    .findAll(
+      (n) =>
+        typeof n.props.accessibilityLabel === 'string' && typeof n.props.onPress === 'function',
+    )
+    .map((n) => n.props.accessibilityLabel as string);
+
+beforeEach(() => {
+  mockPush.mockClear();
+  mockMascot.mockClear();
+  mockCourses = {
+    isSuccess: true,
+    data: { courses: [{ id: 'c1', title: 'Sinh học', updatedAt: '2026-12-01' }] },
+  };
+  mockPath = {
+    data: {
+      courseId: 'c1',
+      units: [
+        unit('u1', [lesson('a', 'COMPLETED', 0.9), lesson('b', 'NOT_STARTED', null)]),
+        unit('u2', [lesson('c', 'NOT_STARTED', null)]),
+      ],
+    },
+    error: null,
+    refetch: jest.fn(),
+  };
+});
+
+it('vẽ lộ trình: số thứ tự liên tục, bài kế tiếp, mascot ngủ khi chuỗi chưa giữ hôm nay', () => {
+  const r = render();
+  const l = labels(r);
+  expect(l).toEqual(
+    expect.arrayContaining(['Bài 1: a, đã thuộc', 'Bài 2: b, bài tiếp theo', 'Bài 3: c, chưa học']),
+  );
+  expect(l).toContain('Khóa đang học: Sinh học. Đổi khóa');
+  expect(mockMascot).toHaveBeenCalledWith(expect.objectContaining({ state: 'sleeping' }));
+});
+
+it('bấm bài mở màn bài học', () => {
+  const r = render();
+  act(() =>
+    r.root
+      .find((n) => n.props.accessibilityLabel === 'Bài 2: b, bài tiếp theo' && n.props.onPress)
+      .props.onPress(),
+  );
+  expect(mockPush).toHaveBeenCalledWith(
+    expect.objectContaining({ params: { courseId: 'c1', lessonId: 'b' } }),
+  );
+});
+
+it('máy chủ cũ chưa có /path (404): quay về màn Hôm nay', () => {
+  const { ApiClientError } = jest.requireActual('@/lib/api-client');
+  mockPath = {
+    data: undefined,
+    error: new ApiClientError(404, 'NOT_FOUND', 'x'),
+    refetch: jest.fn(),
+  };
+  expect(JSON.stringify(render().toJSON())).toContain('TODAY_VIEW');
+});
+
+it('chưa có khoá nào: màn Hôm nay (có trạng thái rỗng sẵn)', () => {
+  mockCourses = { isSuccess: true, data: { courses: [] } };
+  expect(JSON.stringify(render().toJSON())).toContain('TODAY_VIEW');
+});

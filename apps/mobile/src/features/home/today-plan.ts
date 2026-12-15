@@ -31,7 +31,11 @@ export interface TodayInputs {
   nextLessons: Omit<Extract<TodayTask, { kind: 'lesson' }>, 'id' | 'kind'>[];
   history: HistoryItem[]; // newest first
 }
-export interface SavedPlan { day: string; tasks: TodayTask[]; done: string[] }
+export interface SavedPlan {
+  day: string;
+  tasks: TodayTask[];
+  done: string[];
+}
 
 const MAX_TASKS = 4;
 const KINDS: unknown[] = ['review', 'lesson', 'exercise'];
@@ -150,7 +154,8 @@ export function taskHref(task: TodayTask, questionsDue = 0): Href {
   }
 }
 
-export type ContinueItem = Extract<TodayTask, { kind: 'lesson' | 'exercise' }> | { id: 'generate'; kind: 'generate' };
+export type ContinueItem =
+  Extract<TodayTask, { kind: 'lesson' | 'exercise' }> | { id: 'generate'; kind: 'generate' };
 
 /**
  * Khu "Làm tiếp" khi xong hết việc hôm nay: bài kế tiếp, rồi bài tập chưa đạt khác, rồi tạo thẻ bằng AI.
