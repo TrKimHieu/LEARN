@@ -72,7 +72,7 @@ export default function ProgressScreen() {
                   initialSize={22}
                 />
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Txt variant="smallStrong" numberOfLines={2}>
+                  <Txt variant="smallStrong" numberOfLines={3}>
                     {c.courseTitle}
                   </Txt>
                   <Txt variant="caption" tone="subtle">
