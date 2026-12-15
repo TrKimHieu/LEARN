@@ -1,3 +1,4 @@
+import { UnitHeader } from '@/components/ui/unit-header';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { LearnHome } from '../components/learn-home';
 
@@ -138,6 +139,13 @@ it('bấm bài mở màn bài học', () => {
 
 it('banner unit: chương và bài đang học', () => {
   expect(text(render())).toContain('Chương 1 · Bài 2/2');
+});
+
+it('chương của banner không vẽ thêm tiêu đề chương thứ hai', () => {
+  const headers = render()
+    .root.findAllByType(UnitHeader)
+    .map((n) => n.props.title);
+  expect(headers).toEqual(['u2']);
 });
 
 it('máy chủ cũ chưa có /path (404): báo lỗi có Thử lại, không còn màn Hôm nay', () => {
