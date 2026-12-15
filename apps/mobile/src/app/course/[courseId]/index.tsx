@@ -2,7 +2,18 @@ import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Button, EmptyState, ErrorState, Icon, InlineError, Notice, Screen, SectionTitle, Skeleton, Txt } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Icon,
+  InlineError,
+  Notice,
+  Screen,
+  SectionTitle,
+  Skeleton,
+  Txt,
+} from '@/components/ui';
 import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
 import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
 import { useCourse, useCourseDocuments, useDeleteCourse } from '@/features/courses/courses-api';
@@ -15,7 +26,12 @@ import { resumeLesson } from '@/features/learning/progress';
 import { useFriends } from '@/features/friends/friends-api';
 import { courseRole } from '@/features/sharing/course-permissions';
 import { SharePanel } from '@/features/sharing/share-panel';
-import { useCourseMembers, useHideCourse, useLeaveCourse, useUnhideCourse } from '@/features/sharing/sharing-api';
+import {
+  useCourseMembers,
+  useHideCourse,
+  useLeaveCourse,
+  useUnhideCourse,
+} from '@/features/sharing/sharing-api';
 import { errorDetail, errorText, isNotFound } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
@@ -63,7 +79,9 @@ export default function CourseDetailScreen() {
     const ok = await confirmAction({
       title: 'Xoá hẳn khóa học này?',
       message: `Bài học, bài tập và tài liệu của khóa sẽ bị xoá. Không hoàn tác được.${
-        memberCount > 0 ? ` ${memberCount} người đang học sẽ mất quyền truy cập và nhận thông báo.` : ''
+        memberCount > 0
+          ? ` ${memberCount} người đang học sẽ mất quyền truy cập và nhận thông báo.`
+          : ''
       }`,
       confirmLabel: 'Xoá hẳn',
     });
@@ -72,7 +90,8 @@ export default function CourseDetailScreen() {
   const onHideCourse = async () => {
     const ok = await confirmAction({
       title: 'Gỡ khỏi danh sách của bạn?',
-      message: 'Link chia sẻ bị tắt, người đang học vẫn học được. Mở lại bằng link cũ thì khoá hiện lại.',
+      message:
+        'Link chia sẻ bị tắt, người đang học vẫn học được. Mở lại bằng link cũ thì khoá hiện lại.',
       confirmLabel: 'Gỡ khỏi danh sách',
     });
     if (ok) hideCourse.mutate(undefined, { onSuccess: () => router.back() });
@@ -142,7 +161,10 @@ export default function CourseDetailScreen() {
       )}
       {role?.hidden && (
         <View style={{ gap: space.sm }}>
-          <Notice icon="eye-off">Bạn đã gỡ khoá này khỏi danh sách. Người được chia sẻ vẫn học được; muốn sửa thì hiện lại.</Notice>
+          <Notice icon="eye-off">
+            Bạn đã gỡ khoá này khỏi danh sách. Người được chia sẻ vẫn học được; muốn sửa thì hiện
+            lại.
+          </Notice>
           <Button
             label="Hiện lại"
             size="sm"
@@ -156,57 +178,76 @@ export default function CourseDetailScreen() {
       <FeedbackPrompt
         when={askGeneration}
         title="Bài học AI vừa sinh thế nào?"
-        items={[{ topic: 'LESSON_GENERATION', subjectId: courseId, question: 'USEFULNESS', label: 'Bài học vừa sinh có hữu ích không?' }]}
+        items={[
+          {
+            topic: 'LESSON_GENERATION',
+            subjectId: courseId,
+            question: 'USEFULNESS',
+            label: 'Bài học vừa sinh có hữu ích không?',
+          },
+        ]}
       />
 
       {/* Học là việc chính (spec web 4.6): danh sách bài trước, việc quản lý sau. */}
       <View>
         <SectionTitle
           title="Lộ trình bài học"
-          description={role?.canEdit ? 'Chạm vào một bài để học. Mũi tên đổi thứ tự.' : 'Chạm vào một bài để học.'}
+          description={
+            role?.canEdit
+              ? 'Chạm vào một bài để học. Mũi tên đổi thứ tự.'
+              : 'Chạm vào một bài để học.'
+          }
         />
         {activeJobId ? (
           <AiJobProgress jobId={activeJobId} onDone={handleJobDone} />
         ) : (
-          <CourseLessons courseId={courseId} hasExtractedDoc={hasExtractedDoc} canEdit={role?.canEdit ?? false} />
+          <CourseLessons
+            courseId={courseId}
+            hasExtractedDoc={hasExtractedDoc}
+            canEdit={role?.canEdit ?? false}
+          />
         )}
       </View>
 
       {role?.canEdit && (
         <>
-      <GenerateLessonsCard
-        courseId={courseId}
-        hasExtractedDoc={hasExtractedDoc}
-        documentsLoading={documents.isLoading}
-        busy={activeJobId !== null}
-        onStarted={setActiveJobId}
-      />
+          <GenerateLessonsCard
+            courseId={courseId}
+            hasExtractedDoc={hasExtractedDoc}
+            documentsLoading={documents.isLoading}
+            busy={activeJobId !== null}
+            onStarted={setActiveJobId}
+          />
 
-      <View>
-        {/* Gập sẵn; khóa chưa có tài liệu nào thì mở sẵn để thêm tài liệu đầu tiên. */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: docsShown }}
-          onPress={() => setDocsOpen(!docsShown)}
-          style={styles.docsHead}
-        >
-          <Txt variant="heading">{`Tài liệu (${docList?.length ?? 0})`}</Txt>
-          <Icon name={docsShown ? 'chevron-up' : 'chevron-down'} size={20} />
-        </Pressable>
-        {docsShown && (
-          <View style={{ gap: space.md }}>
-            <DocumentUpload courseId={courseId} />
-            <DocumentList
-              documents={docList}
-              isLoading={documents.isLoading}
-              error={documents.isError ? documents.error : null}
-              onRetry={() => void documents.refetch()}
-            />
+          <View>
+            {/* Gập sẵn; khóa chưa có tài liệu nào thì mở sẵn để thêm tài liệu đầu tiên. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: docsShown }}
+              onPress={() => setDocsOpen(!docsShown)}
+              style={styles.docsHead}
+            >
+              <Txt variant="heading">{`Tài liệu (${docList?.length ?? 0})`}</Txt>
+              <Icon name={docsShown ? 'chevron-up' : 'chevron-down'} size={20} />
+            </Pressable>
+            {docsShown && (
+              <View style={{ gap: space.md }}>
+                <DocumentUpload courseId={courseId} />
+                <DocumentList
+                  documents={docList}
+                  isLoading={documents.isLoading}
+                  error={documents.isError ? documents.error : null}
+                  onRetry={() => void documents.refetch()}
+                />
+              </View>
+            )}
           </View>
-        )}
-      </View>
 
-          <SharePanel courseId={courseId} courseTitle={course.data.title} friends={friends.data?.friends} />
+          <SharePanel
+            courseId={courseId}
+            courseTitle={course.data.title}
+            friends={friends.data?.friends}
+          />
         </>
       )}
 
@@ -229,16 +270,38 @@ export default function CourseDetailScreen() {
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {!role?.hidden && (
-            <Button label="Gỡ khỏi danh sách" variant="secondary" icon="eye-off" loading={hideCourse.isPending} onPress={() => void onHideCourse()} />
+            <Button
+              label="Gỡ khỏi danh sách"
+              variant="secondary"
+              icon="eye-off"
+              loading={hideCourse.isPending}
+              onPress={() => void onHideCourse()}
+            />
           )}
-          <Button label="Xoá hẳn" variant="danger" icon="trash" loading={deleteCourse.isPending} onPress={() => void onDeleteCourse()} />
+          <Button
+            label="Xoá hẳn"
+            variant="danger"
+            icon="trash"
+            loading={deleteCourse.isPending}
+            onPress={() => void onDeleteCourse()}
+          />
         </View>
       )}
-      {removeError && <InlineError>{errorText(removeError, 'Không thực hiện được, vui lòng thử lại.')}</InlineError>}
+      {removeError && (
+        <InlineError>
+          {errorText(removeError, 'Không thực hiện được, vui lòng thử lại.')}
+        </InlineError>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  docsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginBottom: space.sm },
+  docsHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    marginBottom: space.sm,
+  },
 });

@@ -4,8 +4,11 @@ import { contentWidth, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
-/** Thanh hành động ghim đáy màn bài tập. Màn đặt `bottomSpace` đủ để nội dung không bị che. */
-export function ActionBar({ children }: { children: React.ReactNode }) {
+/**
+ * Thanh hành động ghim đáy màn bài tập. Màn đặt `bottomSpace` đủ để nội dung không bị che.
+ * `tone`: tô nền đúng/sai sau khi kiểm tra — chỗ duy nhất dùng màu ok/bad (spec G6).
+ */
+export function ActionBar({ children, tone }: { children: React.ReactNode; tone?: 'ok' | 'bad' }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
@@ -14,8 +17,8 @@ export function ActionBar({ children }: { children: React.ReactNode }) {
       style={[
         styles.bar,
         {
-          backgroundColor: p.panel,
-          borderColor: p.line,
+          backgroundColor: tone === 'ok' ? p.okSoft : tone === 'bad' ? p.badSoft : p.panel,
+          borderColor: tone === 'ok' ? p.okLine : tone === 'bad' ? p.badLine : p.line,
           paddingBottom: insets.bottom + space.sm,
           paddingLeft: insets.left + layout.gutter,
           paddingRight: insets.right + layout.gutter,

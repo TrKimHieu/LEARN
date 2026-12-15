@@ -1,5 +1,5 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -7,10 +7,10 @@ import {
   StyleSheet,
   View,
   type ScrollViewInstance,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Markdown, useMarkdown } from "@/components/markdown";
-import { useSpeak } from "@/lib/speech";
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Markdown, useMarkdown } from '@/components/markdown';
+import { useSpeak } from '@/lib/speech';
 import {
   Badge,
   Button,
@@ -22,43 +22,43 @@ import {
   Screen,
   Skeleton,
   Txt,
-} from "@/components/ui";
-import { useExercise } from "@/features/exercises/exercises-api";
-import { QuickQuestion } from "@/features/learning/components/quick-question";
-import { tocModeFor } from "@/features/navigation/screen-modes";
-import { useOffline } from "@/features/offline/offline-provider";
-import { ReviewEntry } from "@/features/reviews/components/review-entry";
+} from '@/components/ui';
+import { useExercise } from '@/features/exercises/exercises-api';
+import { QuickQuestion } from '@/features/learning/components/quick-question';
+import { tocModeFor } from '@/features/navigation/screen-modes';
+import { useOffline } from '@/features/offline/offline-provider';
+import { ReviewEntry } from '@/features/reviews/components/review-entry';
 import {
   CitationDetail,
   LessonSources,
   LowConfidenceNotice,
-} from "@/features/learning/components/lesson-sources";
+} from '@/features/learning/components/lesson-sources';
 import {
   useDeleteLesson,
   useLesson,
   useLessons,
   useStartLesson,
-} from "@/features/learning/learning-api";
+} from '@/features/learning/learning-api';
 import {
   buildSequence,
   clampStep,
   eligibleQuizIds,
   isLastItem,
   splitSteps,
-} from "@/features/learning/lesson-steps";
-import { errorDetail, errorText } from "@/lib/api-client";
-import { confirmAction } from "@/lib/dialog";
-import { humanizeCode, relativeTime } from "@/lib/format";
-import { routes } from "@/lib/routes";
-import { markTodayDone, readToday, writeToday } from "@/lib/today-store";
-import { ALL_ORIENTATIONS, useLayout } from "@/theme/layout";
-import { usePalette } from "@/theme/theme";
-import { radius, space } from "@/theme/tokens";
+} from '@/features/learning/lesson-steps';
+import { errorDetail, errorText } from '@/lib/api-client';
+import { confirmAction } from '@/lib/dialog';
+import { humanizeCode, relativeTime } from '@/lib/format';
+import { routes } from '@/lib/routes';
+import { markTodayDone, readToday, writeToday } from '@/lib/today-store';
+import { ALL_ORIENTATIONS, useLayout } from '@/theme/layout';
+import { usePalette } from '@/theme/theme';
+import { radius, space } from '@/theme/tokens';
 
 const STATUS_LABEL: Record<string, string> = {
-  NOT_STARTED: "Chưa bắt đầu",
-  IN_PROGRESS: "Đang học",
-  COMPLETED: "Đã hoàn thành",
+  NOT_STARTED: 'Chưa bắt đầu',
+  IN_PROGRESS: 'Đang học',
+  COMPLETED: 'Đã hoàn thành',
 };
 
 const stepKey = (lessonId: string) => `lesson-step:${lessonId}`;
@@ -73,7 +73,7 @@ export default function LessonScreen() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
-  const tocSide = tocModeFor(layout) === "side";
+  const tocSide = tocModeFor(layout) === 'side';
   const { courseId, lessonId } = useLocalSearchParams<{
     courseId: string;
     lessonId: string;
@@ -96,23 +96,16 @@ export default function LessonScreen() {
 
   // Mở bài lần đầu → đánh dấu IN_PROGRESS (như web).
   useEffect(() => {
-    if (lesson.data && lesson.data.progress.status === "NOT_STARTED")
-      startMutate();
+    if (lesson.data && lesson.data.progress.status === 'NOT_STARTED') startMutate();
   }, [lesson.data?.id, lesson.data?.progress.status, startMutate]);
 
   // Bài LOW mở sẵn khối Nguồn.
   useEffect(() => {
-    setSourcesOpen(lesson.data?.confidence === "LOW");
+    setSourcesOpen(lesson.data?.confidence === 'LOW');
   }, [lesson.data?.id, lesson.data?.confidence]);
 
-  const steps = useMemo(
-    () => splitSteps(lesson.data?.contentMd ?? ""),
-    [lesson.data?.contentMd],
-  );
-  const quizQuestions = useMemo(
-    () => exercise.data?.questions ?? [],
-    [exercise.data?.questions],
-  );
+  const steps = useMemo(() => splitSteps(lesson.data?.contentMd ?? ''), [lesson.data?.contentMd]);
+  const quizQuestions = useMemo(() => exercise.data?.questions ?? [], [exercise.data?.questions]);
   const sequence = useMemo(
     () => buildSequence(steps.length, eligibleQuizIds(quizQuestions)),
     [steps.length, quizQuestions],
@@ -120,11 +113,11 @@ export default function LessonScreen() {
   const current = Math.min(index, Math.max(0, sequence.length - 1));
   const item = sequence[current];
   const last = isLastItem(current, sequence.length);
-  const stepIndex = item?.kind === "step" ? item.step : null;
+  const stepIndex = item?.kind === 'step' ? item.step : null;
   const stopSpeech = speech.stop;
   // Sang bước khác thì thôi đọc bước cũ.
   useEffect(() => stopSpeech(), [stepIndex, stopSpeech]);
-  const { tokens } = useMarkdown(stepIndex !== null ? (steps[stepIndex]?.markdown ?? "") : "");
+  const { tokens } = useMarkdown(stepIndex !== null ? (steps[stepIndex]?.markdown ?? '') : '');
 
   // Nhớ bước đang đọc theo bài: mở lại bài là về đúng chỗ.
   useEffect(() => {
@@ -161,9 +154,9 @@ export default function LessonScreen() {
   /** Hành động phá huỷ luôn có bước xác nhận (NN/g — Consequential Options). */
   async function confirmDelete() {
     const ok = await confirmAction({
-      title: "Xoá bài học này?",
-      message: "Bài học và bài tập của nó sẽ bị xoá.",
-      confirmLabel: "Xoá",
+      title: 'Xoá bài học này?',
+      message: 'Bài học và bài tập của nó sẽ bị xoá.',
+      confirmLabel: 'Xoá',
     });
     if (!ok) return;
     setDeleteError(null);
@@ -176,7 +169,7 @@ export default function LessonScreen() {
   }
 
   const titled = steps.filter((s) => s.title);
-  const title = position ? `Bài ${position.index + 1}/${position.total}` : "Bài học";
+  const title = position ? `Bài ${position.index + 1}/${position.total}` : 'Bài học';
   const headerRight = () => (
     <View style={styles.headerActions}>
       {titled.length > 1 && !tocSide && (
@@ -184,9 +177,9 @@ export default function LessonScreen() {
       )}
       {stepIndex !== null && (
         <IconButton
-          icon={speech.speaking ? "stop" : "speaker"}
-          label={speech.speaking ? "Dừng đọc" : "Đọc to bước này"}
-          onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? "")}
+          icon={speech.speaking ? 'stop' : 'speaker'}
+          label={speech.speaking ? 'Dừng đọc' : 'Đọc to bước này'}
+          onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? '')}
         />
       )}
       {lesson.data && (
@@ -226,7 +219,7 @@ export default function LessonScreen() {
         <Stack.Screen options={{ title }} />
         <ErrorState
           title="Không tải được bài học"
-          description={errorText(lesson.error, "Vui lòng thử lại.")}
+          description={errorText(lesson.error, 'Vui lòng thử lại.')}
           detail={errorDetail(lesson.error)}
           onRetry={() => void lesson.refetch()}
         />
@@ -237,7 +230,7 @@ export default function LessonScreen() {
   const data = lesson.data;
   const status = data.progress.status;
   const quizQuestion =
-    item?.kind === "quiz" ? quizQuestions.find((q) => q.id === item.questionId) : undefined;
+    item?.kind === 'quiz' ? quizQuestions.find((q) => q.id === item.questionId) : undefined;
 
   const stepList = (close: boolean) =>
     steps.map((s, i) =>
@@ -245,10 +238,10 @@ export default function LessonScreen() {
         <Pressable
           key={i}
           accessibilityRole="button"
-          aria-current={stepIndex === i ? "step" : undefined}
+          aria-current={stepIndex === i ? 'step' : undefined}
           onPress={() => {
             if (close) setTocOpen(false);
-            go(sequence.findIndex((x) => x.kind === "step" && x.step === i));
+            go(sequence.findIndex((x) => x.kind === 'step' && x.step === i));
           }}
           style={({ pressed }) => [
             styles.tocItem,
@@ -256,7 +249,10 @@ export default function LessonScreen() {
             pressed && { backgroundColor: p.muted },
           ]}
         >
-          <Txt variant={stepIndex === i ? "smallStrong" : "small"} tone={stepIndex === i ? "fg" : "muted"}>
+          <Txt
+            variant={stepIndex === i ? 'smallStrong' : 'small'}
+            tone={stepIndex === i ? 'fg' : 'muted'}
+          >
             {`${i + 1}. ${s.title}`}
           </Txt>
         </Pressable>
@@ -290,8 +286,8 @@ export default function LessonScreen() {
             <View style={{ gap: space.md }}>
               <Badge
                 label={STATUS_LABEL[status] ?? humanizeCode(status)}
-                tone={status === "COMPLETED" ? "neutral" : "outline"}
-                icon={status === "COMPLETED" ? "check" : undefined}
+                tone={status === 'COMPLETED' ? 'neutral' : 'outline'}
+                icon={status === 'COMPLETED' ? 'check' : undefined}
               />
               <Txt variant="display" accessibilityRole="header" selectable>
                 {data.title}
@@ -312,18 +308,18 @@ export default function LessonScreen() {
                   <Meta icon="edit" text={`Đã chỉnh sửa ${relativeTime(data.editedByUserAt)}`} />
                 )}
               </View>
-              {data.confidence === "LOW" && (
+              {data.confidence === 'LOW' && (
                 <LowConfidenceNotice onShowSources={() => go(sequence.length - 1)} />
               )}
             </View>
           )}
 
           {Boolean(deleteError) && (
-            <InlineError>{errorText(deleteError, "Không xoá được, vui lòng thử lại.")}</InlineError>
+            <InlineError>{errorText(deleteError, 'Không xoá được, vui lòng thử lại.')}</InlineError>
           )}
 
-          {item?.kind === "step" && <Markdown tokens={tokens} onCite={setCite} />}
-          {item?.kind === "quiz" && quizQuestion && exercise.data && (
+          {item?.kind === 'step' && <Markdown tokens={tokens} onCite={setCite} />}
+          {item?.kind === 'quiz' && quizQuestion && exercise.data && (
             <QuickQuestion
               key={quizQuestion.id}
               lessonId={lessonId}
@@ -371,7 +367,11 @@ export default function LessonScreen() {
       <View
         style={[
           styles.bar,
-          { backgroundColor: p.panel, borderColor: p.line, paddingBottom: insets.bottom + space.sm },
+          {
+            backgroundColor: p.panel,
+            borderColor: p.line,
+            paddingBottom: insets.bottom + space.sm,
+          },
         ]}
       >
         <IconButton
@@ -383,16 +383,23 @@ export default function LessonScreen() {
         />
         {last ? (
           <Button label="Luyện tập ngay" icon="target" style={{ flex: 1 }} onPress={practice} />
-        ) : item?.kind === "quiz" ? (
+        ) : item?.kind === 'quiz' ? (
           <View style={{ flex: 1 }} />
         ) : (
-          <Button label="Tiếp" iconRight="arrow-right" style={{ flex: 1 }} onPress={() => go(current + 1)} />
+          <Button
+            label="Tiếp"
+            iconRight="arrow-right"
+            style={{ flex: 1 }}
+            onPress={() => go(current + 1)}
+          />
         )}
         <IconButton
           icon="chevron-right"
-          label={position?.next ? `Bài sau: ${position.next.title}` : "Không có bài sau"}
+          label={position?.next ? `Bài sau: ${position.next.title}` : 'Không có bài sau'}
           disabled={!position?.next}
-          onPress={() => position?.next && router.replace(routes.lesson(courseId, position.next.id))}
+          onPress={() =>
+            position?.next && router.replace(routes.lesson(courseId, position.next.id))
+          }
           size={48}
         />
       </View>
@@ -404,21 +411,29 @@ export default function LessonScreen() {
         supportedOrientations={ALL_ORIENTATIONS}
         onRequestClose={() => setCite(null)}
       >
-        <Pressable style={[styles.backdrop, { backgroundColor: p.overlay }]} onPress={() => setCite(null)}>
-          <Pressable style={[styles.sheet, { backgroundColor: p.panel, paddingBottom: insets.bottom + space.lg, gap: space.md }]}>
+        <Pressable
+          style={[styles.backdrop, { backgroundColor: p.overlay }]}
+          onPress={() => setCite(null)}
+        >
+          <Pressable
+            style={[
+              styles.sheet,
+              { backgroundColor: p.panel, paddingBottom: insets.bottom + space.lg, gap: space.md },
+            ]}
+          >
             <Txt variant="heading">Nguồn [{cite}]</Txt>
             {cite !== null && data && (
               <ScrollView style={{ maxHeight: 420 }}>
-              <CitationDetail
-                courseId={courseId}
-                lessonId={lessonId}
-                chunkId={data.sourceChunkIds[cite - 1]}
-                n={cite}
-                onOpen={(chunkId) => {
-                  setCite(null);
-                  router.push(routes.sourceViewer(courseId, lessonId, chunkId));
-                }}
-              />
+                <CitationDetail
+                  courseId={courseId}
+                  lessonId={lessonId}
+                  chunkId={data.sourceChunkIds[cite - 1]}
+                  n={cite}
+                  onOpen={(chunkId) => {
+                    setCite(null);
+                    router.push(routes.sourceViewer(courseId, lessonId, chunkId));
+                  }}
+                />
               </ScrollView>
             )}
             <Button label="Đóng" variant="ghost" onPress={() => setCite(null)} />
@@ -432,8 +447,16 @@ export default function LessonScreen() {
         supportedOrientations={ALL_ORIENTATIONS}
         onRequestClose={() => setTocOpen(false)}
       >
-        <Pressable style={[styles.backdrop, { backgroundColor: p.overlay }]} onPress={() => setTocOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: p.panel, paddingBottom: insets.bottom + space.lg }]}>
+        <Pressable
+          style={[styles.backdrop, { backgroundColor: p.overlay }]}
+          onPress={() => setTocOpen(false)}
+        >
+          <Pressable
+            style={[
+              styles.sheet,
+              { backgroundColor: p.panel, paddingBottom: insets.bottom + space.lg },
+            ]}
+          >
             <Txt variant="heading" style={{ marginBottom: space.sm }}>
               Các bước
             </Txt>
@@ -445,7 +468,7 @@ export default function LessonScreen() {
   );
 }
 
-function Meta({ icon, text }: { icon: "clock" | "star" | "edit"; text: string }) {
+function Meta({ icon, text }: { icon: 'clock' | 'star' | 'edit'; text: string }) {
   const p = usePalette();
   return (
     <View style={styles.metaItem}>
@@ -458,38 +481,42 @@ function Meta({ icon, text }: { icon: "clock" | "star" | "edit"; text: string })
 }
 
 const styles = StyleSheet.create({
-  body: { flex: 1, flexDirection: "row" },
+  body: { flex: 1, flexDirection: 'row' },
   side: { width: 280, flexGrow: 0, borderLeftWidth: StyleSheet.hairlineWidth * 2 },
-  headerActions: { flexDirection: "row", alignItems: "center" },
+  headerActions: { flexDirection: 'row', alignItems: 'center' },
   meta: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: space.lg,
     rowGap: space.sm,
     borderTopWidth: 1,
     borderBottomWidth: 1,
     paddingVertical: space.md,
   },
-  metaItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bar: {
-    position: "absolute",
+    position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: space.sm,
     paddingHorizontal: space.md,
     paddingTop: space.sm,
     borderTopWidth: StyleSheet.hairlineWidth * 2,
   },
-  backdrop: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, padding: space.lg },
+  backdrop: { flex: 1, justifyContent: 'flex-end' },
+  sheet: {
+    borderTopLeftRadius: radius.panel,
+    borderTopRightRadius: radius.panel,
+    padding: space.lg,
+  },
   tocItem: {
     paddingVertical: space.md,
     paddingHorizontal: space.md,
     borderRadius: radius.control,
     borderLeftWidth: 3,
-    borderLeftColor: "transparent",
+    borderLeftColor: 'transparent',
   },
 });

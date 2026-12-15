@@ -116,6 +116,7 @@ export function ExerciseSession({
   if (result) {
     return (
       <ResultView
+        courseId={courseId}
         ref={scrollRef}
         data={data}
         result={result}

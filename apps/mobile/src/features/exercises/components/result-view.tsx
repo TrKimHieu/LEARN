@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ExerciseRead, SubmissionResult } from '@/contracts';
 import { Confetti } from '@/components/celebrate';
 import { Mascot } from '@/components/mascot';
+import { useCoursePath } from '@/features/learning/path/path-api';
+import { summaryMascot, unitMasteredFor } from '../summary-mascot';
 import {
   Badge,
   Button,
@@ -62,9 +64,11 @@ export const ResultView = forwardRef<
     summary?: string;
     /** Có thì hỏi ý kiến về bài học sau khi nộp. */
     lessonId?: string;
+    /** Có (cùng `lessonId`) thì mascot ăn mừng khi bài này làm cả chương thành thạo. */
+    courseId?: string;
   }
 >(function ResultView(
-  { data, result, answers, nextLesson, onRetry, onOpenExercise, summary, lessonId },
+  { data, result, answers, nextLesson, onRetry, onOpenExercise, summary, lessonId, courseId },
   ref,
 ) {
   const p = usePalette();
@@ -72,6 +76,12 @@ export const ResultView = forwardRef<
   const byQuestion = new Map(result.results.map((r) => [r.questionId, r]));
   const correctCount = result.results.filter((r) => r.isCorrect).length;
   const nextExercise = nextUnpassedExercise(data);
+  // Lộ trình được làm mới sau khi nộp (invalidate ['courses']) — đọc `mastered` của chương chứa bài này.
+  const path = useCoursePath(courseId && lessonId ? courseId : null);
+  const mascot = summaryMascot(
+    result.passed,
+    lessonId ? unitMasteredFor(path.data, lessonId) : false,
+  );
 
   // Chỉ bắn khi qua bài, một lần mỗi lượt nộp (như `celebrateSuccess()` của web).
   const [fire, setFire] = useState(0);
@@ -85,9 +95,9 @@ export const ResultView = forwardRef<
         {lessonId && (
           <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
         )}
-        {/* HANDBOOK §13.2: `celebrate` khi người dùng qua bài. */}
+        {/* Spec G6: `proud` khi qua bài, `celebrate` khi cả chương vừa thành thạo. */}
         <Card emphasis={result.passed ? 'strong' : 'dashed'} style={styles.resultCard}>
-          <Mascot state={result.passed ? 'celebrate' : 'confused'} size={96} />
+          <Mascot state={mascot} size={96} />
           <Badge
             label={`${result.passed ? 'Đạt' : 'Chưa đạt'} · Lần ${result.attemptNo}`}
             icon={result.passed ? 'check' : 'alert'}

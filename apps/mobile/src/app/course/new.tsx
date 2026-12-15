@@ -2,7 +2,17 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { createCourseSchema } from '@/contracts';
-import { Button, Field, Icon, InlineError, QuotaNotice, Screen, Segmented, Txt, type IconName } from '@/components/ui';
+import {
+  Button,
+  Field,
+  Icon,
+  InlineError,
+  QuotaNotice,
+  Screen,
+  Segmented,
+  Txt,
+  type IconName,
+} from '@/components/ui';
 import { useCreateCourse } from '@/features/courses/courses-api';
 import { errorText, isQuotaExceededError } from '@/lib/api-client';
 import { fieldErrorsFrom } from '@/lib/form-errors';
@@ -16,7 +26,11 @@ type FieldName = (typeof FIELDS)[number];
 /** Ba bước thật của luồng — người dùng biết form này chỉ là bước 1 (như web). */
 const STEPS: { icon: IconName; title: string; body: string }[] = [
   { icon: 'edit', title: 'Đặt tên khóa học', body: 'Bạn đang ở bước này.' },
-  { icon: 'upload', title: 'Tải tài liệu lên', body: 'PDF, Word, PowerPoint hoặc văn bản, ở trang khóa học.' },
+  {
+    icon: 'upload',
+    title: 'Tải tài liệu lên',
+    body: 'PDF, Word, PowerPoint hoặc văn bản, ở trang khóa học.',
+  },
   { icon: 'sparkles', title: 'Sinh bài học bằng AI', body: 'Chạy nền, xem tiến độ trực tiếp.' },
 ];
 
@@ -36,7 +50,11 @@ export default function NewCourseScreen() {
 
   async function onSubmit() {
     // Cùng schema với API — message tiếng Việt đã nằm trong contracts.
-    const parsed = createCourseSchema.safeParse({ title: title.trim(), description: description.trim() || null, language });
+    const parsed = createCourseSchema.safeParse({
+      title: title.trim(),
+      description: description.trim() || null,
+      language,
+    });
     if (!parsed.success) {
       setErrors(fieldErrorsFrom(parsed.error, FIELDS));
       return;
@@ -53,7 +71,10 @@ export default function NewCourseScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <Screen width="reading">
         <Txt variant="small" tone="subtle">
           Đặt tên cho khóa học, sau đó tải tài liệu lên để AI sinh bài học.
@@ -79,7 +100,12 @@ export default function NewCourseScreen() {
           />
           <View style={{ gap: 6 }}>
             <Txt variant="smallStrong">Ngôn ngữ</Txt>
-            <Segmented label="Ngôn ngữ bài học" value={language} options={LANGUAGES} onChange={setLanguage} />
+            <Segmented
+              label="Ngôn ngữ bài học"
+              value={language}
+              options={LANGUAGES}
+              onChange={setLanguage}
+            />
             <Txt variant="caption" tone="subtle">
               Ngôn ngữ bài học được sinh ra.
             </Txt>
@@ -93,7 +119,9 @@ export default function NewCourseScreen() {
             />
           )}
           {create.isError && !isQuotaExceededError(create.error) && (
-            <InlineError>{errorText(create.error, 'Không tạo được khóa học, vui lòng thử lại.')}</InlineError>
+            <InlineError>
+              {errorText(create.error, 'Không tạo được khóa học, vui lòng thử lại.')}
+            </InlineError>
           )}
 
           <Button
@@ -106,7 +134,10 @@ export default function NewCourseScreen() {
           />
         </View>
 
-        <View style={[styles.steps, { borderTopColor: p.line }]} accessibilityLabel="Các bước tạo khóa học">
+        <View
+          style={[styles.steps, { borderTopColor: p.line }]}
+          accessibilityLabel="Các bước tạo khóa học"
+        >
           {STEPS.map((s, i) => (
             <View key={s.title} style={styles.step}>
               <Icon name={s.icon} size={20} color={i === 0 ? p.fg : p.fgSubtle} />

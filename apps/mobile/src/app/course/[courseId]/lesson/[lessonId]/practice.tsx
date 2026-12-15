@@ -4,7 +4,11 @@ import type { SubmissionResult } from '@/contracts';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
 import type { AnswerState } from '@/features/exercises/answers';
 import { ExerciseSession } from '@/features/exercises/components/exercise-session';
-import { OfflineNotice, QuickSession, type QuickSummary } from '@/features/exercises/components/quick-session';
+import {
+  OfflineNotice,
+  QuickSession,
+  type QuickSummary,
+} from '@/features/exercises/components/quick-session';
 import { ResultView } from '@/features/exercises/components/result-view';
 import { useExercise } from '@/features/exercises/exercises-api';
 import { useLessons } from '@/features/learning/learning-api';
@@ -13,7 +17,11 @@ import { useIsOnline } from '@/lib/offline/network';
 import { routes } from '@/lib/routes';
 
 export default function PracticeScreen() {
-  const { courseId, lessonId, exercise: exerciseParam } = useLocalSearchParams<{
+  const {
+    courseId,
+    lessonId,
+    exercise: exerciseParam,
+  } = useLocalSearchParams<{
     courseId: string;
     lessonId: string;
     exercise?: string;
@@ -60,7 +68,10 @@ export default function PracticeScreen() {
           <EmptyState
             title="Không tìm thấy bài tập này"
             description="Đường dẫn có thể đã cũ. Mở bài tập đầu tiên của bài học để làm tiếp."
-            action={{ label: 'Mở bài tập đầu tiên', onPress: () => router.setParams({ exercise: '' }) }}
+            action={{
+              label: 'Mở bài tập đầu tiên',
+              onPress: () => router.setParams({ exercise: '' }),
+            }}
           />
         ) : isNotFound(exercise.error) ? (
           <EmptyState
@@ -97,6 +108,7 @@ export default function PracticeScreen() {
     }
     return (
       <ResultView
+        courseId={courseId}
         data={data}
         result={quick.result}
         answers={quick.answers}
@@ -131,7 +143,9 @@ export default function PracticeScreen() {
         lessonId={lessonId}
         data={data}
         onExamMode={examMode}
-        onFinished={(result, answers, summary) => setQuick({ exerciseId: data.id, result, answers, summary })}
+        onFinished={(result, answers, summary) =>
+          setQuick({ exerciseId: data.id, result, answers, summary })
+        }
       />
     );
   }
