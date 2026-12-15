@@ -12,3 +12,4 @@ artifacts/
 
 # Playwright output
 test-results/
+playwright-report/
