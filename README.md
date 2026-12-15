@@ -31,18 +31,138 @@ Tài khoản: đăng ký bằng email, **xác minh bằng mã 6 số gửi qua e
 
 ## Kiến trúc
 
-```
- Mobile (Expo)  ─┐
-                 ├─ HTTPS ─▶ Caddy ─┬─▶ API (NestJS, :4000) ─┬─▶ PostgreSQL (Prisma)
- Web (Next.js) ──┘                  │                        ├─▶ Redis (hàng đợi, rate limit, mã OTP)
-                                    │                        └─▶ MinIO / S3 (tài liệu tải lên)
-                                    └─▶ Web (:3000)
-                         Worker (BullMQ) ◀── Redis ──▶ trích chữ, gọi LLM sinh khoá học / flashcard
+```mermaid
+flowchart LR
+    M["📱 Mobile<br/>Expo / React Native"]
+    W["💻 Web<br/>Next.js"]
+    C{{"Caddy<br/>HTTPS"}}
+    API["API<br/>NestJS :4000"]
+    WEB["Web server<br/>:3000"]
+    WK["Worker<br/>BullMQ"]
+    PG[("PostgreSQL<br/>Prisma")]
+    R[("Redis<br/>hàng đợi · rate limit · OTP")]
+    S3[("MinIO / S3<br/>tài liệu")]
+    LLM(["Nhà cung cấp LLM"])
+    MAIL(["Gmail SMTP"])
+
+    M -->|/api/v1| C
+    W --> C
+    C -->|/api/*| API
+    C -->|/learn-documents/*| S3
+    C -->|còn lại| WEB
+    API --> PG
+    API --> R
+    API --> MAIL
+    R -->|job| WK
+    WK --> PG
+    WK --> S3
+    WK --> LLM
 ```
 
 - **API và worker là hai tiến trình riêng**: việc nặng (trích chữ, gọi AI) chạy nền trong worker, API trả lời nhanh.
 - **Hợp đồng dữ liệu dùng chung**: mọi schema request/response viết bằng Zod trong `packages/contracts`. API, web và mobile cùng import nên không lệch kiểu. App mobile so `CONTRACTS_HASH` với `GET /api/v1/meta` để biết mình có đang dùng schema cũ hơn máy chủ không.
 - **Triển khai**: một máy EC2 (AWS, Sydney) chạy Docker Compose (`infra/onebox`). Merge vào `main` thì GitHub Actions build image, chạy migration và deploy.
+
+### Luồng chính
+
+**Tải tài liệu → AI dựng khoá học** (việc nặng chạy nền, app nhận tiến độ qua SSE):
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Người học
+    participant App as Mobile / Web
+    participant API
+    participant S3 as MinIO / S3
+    participant Q as Redis (BullMQ)
+    participant WK as Worker
+    participant AI as LLM
+
+    U->>App: Chọn PDF / chụp ảnh
+    Note over App: Ảnh: OCR ngay trên máy (ML Kit)
+    App->>API: POST /courses/:id/documents/upload-url
+    API-->>App: URL ký sẵn
+    App->>S3: PUT file
+    App->>API: POST /documents/:id/confirm
+    API->>Q: job trích chữ
+    Q->>WK: xử lý
+    WK->>S3: đọc file
+    WK->>WK: trích chữ, chia đoạn
+    U->>App: Tạo bài học
+    App->>API: POST /courses/:id/generate-lessons
+    API->>Q: job sinh bài học
+    Q->>WK: xử lý
+    WK->>AI: prompt + nội dung tài liệu
+    AI-->>WK: bài học, bài tập
+    WK->>API: lưu kết quả (PostgreSQL)
+    API-->>App: tiến độ job (SSE)
+    App-->>U: Khoá học sẵn sàng
+```
+
+**Đăng ký và xác minh email:**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Người dùng
+    participant App
+    participant API
+    participant R as Redis
+    participant M as Gmail SMTP
+
+    U->>App: Email, mật khẩu, tên
+    App->>API: POST /auth/register
+    API->>R: lưu SHA-256(mã 6 số), hết hạn 15 phút
+    API->>M: gửi thư chứa mã
+    API-->>App: phiên đăng nhập (email chưa xác minh)
+    App-->>U: Màn "Xác minh email"
+    U->>App: Nhập mã
+    App->>API: POST /auth/verify-email
+    alt mã đúng
+        API-->>App: emailVerifiedAt
+        App-->>U: Vào app
+    else sai quá 5 lần
+        API->>R: huỷ mã
+        App-->>U: Xin mã mới
+    end
+```
+
+**Ôn tập lặp lại ngắt quãng (SM-2):**
+
+```mermaid
+flowchart TD
+    A[Thông báo nhắc ôn] --> B[Mở màn Ôn tập]
+    B --> C{Còn thẻ đến hạn?}
+    C -- Không --> Z[Xong hôm nay · cộng chuỗi ngày]
+    C -- Có --> D[Hiện mặt trước]
+    D --> E[Lật thẻ, tự chấm: Quên · Khó · Được · Dễ]
+    E --> F[SM-2 tính khoảng cách + hệ số dễ mới]
+    F --> G[Lưu lịch ôn kế tiếp]
+    G --> C
+    E -. mất mạng .-> H[(Lưu trên máy)] -. có mạng lại .-> F
+```
+
+**Từ commit tới staging:**
+
+```mermaid
+flowchart LR
+    PR[Pull request] --> CI{CI theo app<br/>lint · typecheck · test}
+    CI -- xanh --> MG[Merge vào main]
+    MG --> B[Build image API / worker / web<br/>đẩy lên ECR]
+    B --> MI[Chạy migration]
+    MI --> D[Deploy qua SSM lên EC2<br/>Docker Compose]
+    D --> H[Kiểm tra /health/ready]
+```
+
+## Ảnh màn hình
+
+| Đăng ký & xác minh                        | Trang chủ                                     | Tạo khoá học                               |
+| ----------------------------------------- | --------------------------------------------- | ------------------------------------------ |
+| ![](docs/images/screens/verify-email.png) | ![](docs/images/screens/home.png)             | ![](docs/images/screens/create-course.png) |
+| **Bài học**                               | **Flashcard AI**                              | **Ôn tập**                                 |
+| ![](docs/images/screens/lesson.png)       | ![](docs/images/screens/flashcard-drafts.png) | ![](docs/images/screens/review.png)        |
+| **Tiến độ**                               | **Bạn học**                                   | **Offline**                                |
+| ![](docs/images/screens/progress.png)     | ![](docs/images/screens/friends.png)          | ![](docs/images/screens/offline.png)       |
 
 ## Cấu trúc mã nguồn
 
