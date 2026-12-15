@@ -3,48 +3,46 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import {
   Icon,
+  IconButton,
   Button,
   Card,
   EmptyState,
   ErrorState,
-  Field,
   LoadingState,
   PageHeader,
   Screen,
   SectionTitle,
+  Sheet,
   Txt,
 } from '@/components/ui';
-import { CourseChips } from '@/features/flashcards/components/course-chips';
-import { CARD_LIMITS } from '@/features/flashcards/card-limits';
+import { NewDeckSheet } from '@/features/flashcards/components/new-deck-sheet';
 import { cardCountLabel, deckStats } from '@/features/flashcards/deck-stats';
-import { useCreateDeck, useDecks, useDueCardCount } from '@/features/flashcards/flashcards-api';
+import { useDecks, useDrafts, useDueCardCount } from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
-/** W1: Bộ thẻ tự tạo (ADR 005: tách khỏi ôn câu hỏi bài tập ở Tổng quan). */
+/**
+ * Tab Thẻ (G7 §5.5): thẻ đến hạn, nhắc thẻ nháp, danh sách bộ thẻ. Tạo bộ thẻ và sinh thẻ AI nằm sau
+ * nút "+" — không còn form chiếm chỗ đầu màn.
+ */
 export default function DecksScreen() {
   const p = usePalette();
   const decks = useDecks();
   const due = useDueCardCount();
-  const create = useCreateDeck();
-  const [name, setName] = useState('');
-  const [courseId, setCourseId] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  async function onCreate() {
-    const trimmed = name.trim();
-    if (!trimmed) return setFormError('Vui lòng nhập tên bộ thẻ.');
-    setFormError(null);
-    try {
-      await create.mutateAsync({ title: trimmed, ...(courseId ? { courseId } : {}) });
-      setName('');
-      setCourseId(null);
-    } catch (e) {
-      setFormError(errorText(e, 'Không tạo được bộ thẻ, vui lòng thử lại.'));
-    }
-  }
+  const drafts = useDrafts();
+  const draftCount = drafts.data?.drafts.length ?? 0;
+  const [menu, setMenu] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const goGenerate = () => {
+    setMenu(false);
+    router.push(routes.generateCards);
+  };
+  const newDeck = () => {
+    setMenu(false);
+    setCreating(true);
+  };
 
   return (
     <Screen
@@ -52,55 +50,40 @@ export default function DecksScreen() {
       topInset
       onRefresh={() => Promise.all([decks.refetch(), due.refetch()])}
     >
-      <PageHeader title="Thẻ" description="Bộ thẻ bạn tự tạo, ôn theo lịch nhắc lại." />
+      <PageHeader
+        title="Thẻ"
+        action={<IconButton icon="plus" label="Thêm" onPress={() => setMenu(true)} size={44} />}
+      />
 
       {(due.data ?? 0) > 0 && (
         <Card emphasis="strong">
-          <View style={{ gap: space.md }}>
-            <View style={styles.row}>
-              <Icon name="list" size={24} color={p.primary} />
-              <Txt variant="heading" style={{ flex: 1 }}>
-                Ôn thẻ hôm nay · {due.data} thẻ đến hạn
-              </Txt>
-            </View>
-            <Button
-              label="Ôn ngay"
-              size="lg"
-              fullWidth
-              onPress={() => router.push(routes.deckReview())}
-            />
+          <View style={styles.row}>
+            <Icon name="list" size={24} color={p.primary} />
+            <Txt variant="heading" style={{ flex: 1 }}>
+              {`${due.data} thẻ đến hạn`}
+            </Txt>
+            <Button label="Ôn" onPress={() => router.push(routes.deckReview())} />
           </View>
         </Card>
       )}
 
-      <Card>
-        <View style={{ gap: space.md }}>
-          <Field
-            label="Tên bộ thẻ"
-            value={name}
-            onChangeText={setName}
-            maxLength={CARD_LIMITS.title}
-            error={formError ?? undefined}
-          />
-          <CourseChips value={courseId} onChange={setCourseId} />
-          <Button
-            label="Tạo bộ thẻ"
-            icon="plus"
-            loading={create.isPending}
-            onPress={() => void onCreate()}
-          />
-        </View>
-      </Card>
-
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button
-          label="Sinh thẻ bằng AI"
-          variant="secondary"
-          icon="sparkles"
-          onPress={() => router.push(routes.generateCards)}
-        />
-        <Button label="Thẻ nháp" variant="secondary" onPress={() => router.push(routes.drafts())} />
-      </View>
+      {draftCount > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${draftCount} thẻ AI đang chờ duyệt`}
+          onPress={() => router.push(routes.drafts())}
+        >
+          <Card>
+            <View style={styles.row}>
+              <Icon name="sparkles" size={20} color={p.primary} />
+              <Txt variant="bodyStrong" style={{ flex: 1 }}>
+                {`${draftCount} thẻ AI đang chờ duyệt`}
+              </Txt>
+              <Icon name="chevron-right" size={18} color={p.fgSubtle} />
+            </View>
+          </Card>
+        </Pressable>
+      )}
 
       <SectionTitle title="Bộ thẻ của bạn" />
       {decks.isLoading ? (
@@ -112,7 +95,14 @@ export default function DecksScreen() {
           onRetry={() => decks.refetch()}
         />
       ) : !decks.data?.decks.length ? (
-        <EmptyState title="Chưa có bộ thẻ nào" description="Tạo bộ thẻ đầu tiên ở trên." />
+        <View style={{ gap: space.sm }}>
+          <EmptyState
+            title="Chưa có bộ thẻ nào"
+            description="Thẻ giúp nhớ thuật ngữ. Để AI sinh thẻ từ tài liệu của bạn."
+            action={{ label: 'Sinh thẻ bằng AI', icon: 'sparkles', onPress: goGenerate }}
+          />
+          <Button label="Tự tạo bộ thẻ" variant="ghost" onPress={newDeck} />
+        </View>
       ) : (
         decks.data.decks.map((d) => (
           <Pressable
@@ -143,6 +133,12 @@ export default function DecksScreen() {
           </Pressable>
         ))
       )}
+
+      <Sheet open={menu} onClose={() => setMenu(false)} title="Thêm">
+        <Button label="Bộ thẻ mới" icon="plus" variant="secondary" fullWidth onPress={newDeck} />
+        <Button label="Sinh thẻ bằng AI" icon="sparkles" fullWidth onPress={goGenerate} />
+      </Sheet>
+      <NewDeckSheet open={creating} onClose={() => setCreating(false)} />
     </Screen>
   );
 }
