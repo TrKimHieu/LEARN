@@ -19,7 +19,15 @@ jest.mock('../use-today-plan', () => ({
 }));
 const mockSync = jest.fn();
 jest.mock('../use-reminder-sync', () => ({ useReminderSync: (...a: unknown[]) => mockSync(...a) }));
-jest.mock('@/features/courses/courses-api', () => ({ useCourses: () => mockCourses }));
+jest.mock('@/features/courses/courses-api', () => ({
+  useCourses: () => mockCourses,
+  useCourseDocuments: () => ({ data: { documents: [{ status: 'EXTRACTED' }] }, isLoading: false }),
+}));
+const mockGenCard = jest.fn((_: unknown) => null);
+jest.mock('@/features/ai/components/generate-lessons-card', () => ({
+  GenerateLessonsCard: (p: unknown) => mockGenCard(p),
+}));
+jest.mock('@/features/ai/components/ai-job-progress', () => ({ AiJobProgress: () => 'JOB' }));
 jest.mock('@/features/learning/path/path-api', () => ({
   usePrefs: () => ({ data: { activeCourseId: null, dailyGoalMinutes: 10 } }),
   useCoursePath: () => mockPath,
@@ -164,4 +172,12 @@ it('luôn đồng bộ nhắc ôn', () => {
 it('không tải được danh sách khoá: báo lỗi có Thử lại', () => {
   mockCourses = { isSuccess: false, error: new Error('x'), data: undefined, refetch: jest.fn() };
   expect(labels(render())).toContain('Thử lại');
+});
+
+it('khoá chưa có bài nào: hiện thẻ sinh bài học thay vì lộ trình trống', () => {
+  mockPath = { data: { courseId: 'c1', units: [] }, error: null, refetch: jest.fn() };
+  render();
+  expect(mockGenCard).toHaveBeenCalledWith(
+    expect.objectContaining({ courseId: 'c1', hasExtractedDoc: true }),
+  );
 });

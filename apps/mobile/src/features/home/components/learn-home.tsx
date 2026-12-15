@@ -19,7 +19,9 @@ import {
   UnitHeader,
 } from '@/components/ui';
 import { UpdateNotice } from '@/components/update-notice';
-import { useCourses } from '@/features/courses/courses-api';
+import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
+import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
+import { useCourseDocuments, useCourses } from '@/features/courses/courses-api';
 import { nodeKind } from '@/features/learning/path/node-look';
 import {
   useCoursePath,
@@ -114,6 +116,8 @@ export function LearnHome() {
           <Skeleton height={72} />
           <Skeleton height={260} />
         </View>
+      ) : path.data.units.every((u) => u.lessons.length === 0) ? (
+        <FirstLessons courseId={path.data.courseId} onDone={() => void path.refetch()} />
       ) : (
         <PathView path={path.data} mascot={pathMascot(overview, t.day)} />
       )}
@@ -225,6 +229,30 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: 'idle' | 'sleepi
       ))}
       <GuideSheet guide={guide} onClose={() => setGuide(null)} />
     </View>
+  );
+}
+
+/** Khoá mới chưa có bài: sinh bài ngay tại màn Học (G7 — tạo khoá từ tệp xong về đây). */
+function FirstLessons({ courseId, onDone }: { courseId: string; onDone: () => void }) {
+  const docs = useCourseDocuments(courseId);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const hasExtractedDoc = Boolean(docs.data?.documents.some((d) => d.status === 'EXTRACTED'));
+  return jobId ? (
+    <AiJobProgress
+      jobId={jobId}
+      onDone={() => {
+        setJobId(null);
+        onDone();
+      }}
+    />
+  ) : (
+    <GenerateLessonsCard
+      courseId={courseId}
+      hasExtractedDoc={hasExtractedDoc}
+      documentsLoading={docs.isLoading}
+      busy={false}
+      onStarted={setJobId}
+    />
   );
 }
 
