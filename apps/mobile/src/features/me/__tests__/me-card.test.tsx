@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { MeCard } from '../me-card';
+import { MeCard, StreakGoal } from '../me-card';
 
 const mockPatch = jest.fn();
 const mockPush = jest.fn();
@@ -37,7 +37,7 @@ const byLabel = (r: ReactTestRenderer, label: string) =>
 it('chọn mục tiêu mỗi ngày: PATCH prefs; mục đang chọn có selected', () => {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<MeCard />);
+    r = create(<StreakGoal />);
   });
   expect(byLabel(r, '10 phút mỗi ngày').props.accessibilityState).toEqual({ checked: true });
   act(() => byLabel(r, '15 phút mỗi ngày').props.onPress());
@@ -47,7 +47,7 @@ it('chọn mục tiêu mỗi ngày: PATCH prefs; mục đang chọn có selected
 it('bấm chip chuỗi mở sheet giải thích chuỗi và giữ chuỗi', () => {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<MeCard />);
+    r = create(<StreakGoal />);
   });
   act(() => byLabel(r, 'Chuỗi 9 ngày học. Xem chi tiết').props.onPress());
   const text = JSON.stringify(r.toJSON());
@@ -78,7 +78,7 @@ it('G7: không còn Pomodoro và Bạn học', () => {
   expect(text).not.toContain('Bạn học');
 });
 
-it('G7: hồ sơ (tên, gói, Nâng cấp) đứng đầu; có lối Tiến độ theo khoá', () => {
+it('hồ sơ: tên, gói (Nâng cấp), lối Thông báo/Cài đặt; chuỗi và mục tiêu ở tab Tiến độ', () => {
   let r!: ReactTestRenderer;
   act(() => {
     r = create(<MeCard />);
@@ -86,10 +86,11 @@ it('G7: hồ sơ (tên, gói, Nâng cấp) đứng đầu; có lối Tiến đ�
   const texts = r.root
     .findAll((n) => typeof n.props.children === 'string')
     .map((n) => n.props.children as string);
-  expect(texts.indexOf('Hiếu')).toBeGreaterThanOrEqual(0);
-  expect(texts.indexOf('Hiếu')).toBeLessThan(texts.indexOf('Mục tiêu mỗi ngày'));
+  expect(texts).toContain('Hiếu');
+  expect(texts).not.toContain('Mục tiêu mỗi ngày');
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Tiến độ theo khoá')).toHaveLength(0);
   act(() => byLabel(r, 'Gói Free. Nâng cấp').props.onPress());
   expect(mockPush).toHaveBeenCalledWith('/pricing');
-  act(() => byLabel(r, 'Tiến độ theo khoá').props.onPress());
-  expect(mockPush).toHaveBeenCalledWith('/progress-detail');
+  act(() => byLabel(r, 'Cài đặt và tài khoản').props.onPress());
+  expect(mockPush).toHaveBeenCalledWith('/settings');
 });

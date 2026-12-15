@@ -19,28 +19,20 @@ const FREEZE_EVERY_DAYS = 7;
 const PLAN_NAME: Record<string, string> = { FREE: 'Free', PRO: 'Pro', TEAM: 'Team' };
 
 const LINKS: { label: string; icon: IconName; href: Href }[] = [
-  { label: 'Tiến độ theo khoá', icon: 'trend', href: routes.progressDetail },
   { label: 'Thông báo', icon: 'bell', href: '/notifications' as Href },
   { label: 'Cài đặt và tài khoản', icon: 'settings', href: routes.settings },
 ];
 
 const ADMIN_LINK = { label: 'Quản trị', icon: 'shield' as IconName, href: routes.admin };
 
-/** Tab Tôi (G7 §5.6): hồ sơ + gói, chuỗi (sheet giải thích), mục tiêu mỗi ngày, danh sách lối vào. */
+/** Màn Hồ sơ (avatar đầu tab Học): tên, gói, lối vào thông báo/cài đặt/quản trị. */
 export function MeCard() {
   const p = usePalette();
-  const overview = useProgressOverview();
-  const prefs = usePrefs();
-  const patch = usePatchPrefs();
-  const [streakOpen, setStreakOpen] = useState(false);
   // Server vẫn chặn thật bằng RolesGuard; đây chỉ ẩn lối vào.
   const user = useAuth().user;
   const plan = useSubscription().data?.planCode;
   const planLabel = plan ? (PLAN_NAME[plan] ?? plan) : null;
   const links = user?.role === 'ADMIN' ? [...LINKS, ADMIN_LINK] : LINKS;
-  const streak = overview.data?.activeStreak ?? 0;
-  const freezes = overview.data?.streakFreezes ?? 0;
-  const goal = prefs.data?.dailyGoalMinutes;
 
   return (
     <View style={{ gap: space.md }}>
@@ -69,6 +61,42 @@ export function MeCard() {
         </View>
       </Card>
 
+      <Card>
+        <View style={{ gap: space.xs }}>
+          {links.map((l) => (
+            <Pressable
+              key={l.label}
+              onPress={() => router.push(l.href)}
+              accessibilityRole="button"
+              accessibilityLabel={l.label}
+              style={({ pressed }) => [styles.link, { opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Icon name={l.icon} size={22} color={p.primary} />
+              <Txt variant="bodyStrong" style={{ flex: 1 }}>
+                {l.label}
+              </Txt>
+              <Icon name="chevron-right" size={18} color={p.fgSubtle} />
+            </Pressable>
+          ))}
+        </View>
+      </Card>
+    </View>
+  );
+}
+
+/** Đầu tab Tiến độ: chuỗi (chạm mở giải thích), lượt giữ chuỗi, mục tiêu mỗi ngày. */
+export function StreakGoal() {
+  const p = usePalette();
+  const overview = useProgressOverview();
+  const prefs = usePrefs();
+  const patch = usePatchPrefs();
+  const [streakOpen, setStreakOpen] = useState(false);
+  const streak = overview.data?.activeStreak ?? 0;
+  const freezes = overview.data?.streakFreezes ?? 0;
+  const goal = prefs.data?.dailyGoalMinutes;
+
+  return (
+    <View style={{ gap: space.md }}>
       <View style={styles.row}>
         <StatChip
           icon="flame"
@@ -112,26 +140,6 @@ export function MeCard() {
             })}
           </View>
           {patch.isError && <InlineError>Không lưu được mục tiêu, vui lòng thử lại.</InlineError>}
-        </View>
-      </Card>
-
-      <Card>
-        <View style={{ gap: space.xs }}>
-          {links.map((l) => (
-            <Pressable
-              key={l.label}
-              onPress={() => router.push(l.href)}
-              accessibilityRole="button"
-              accessibilityLabel={l.label}
-              style={({ pressed }) => [styles.link, { opacity: pressed ? 0.7 : 1 }]}
-            >
-              <Icon name={l.icon} size={22} color={p.primary} />
-              <Txt variant="bodyStrong" style={{ flex: 1 }}>
-                {l.label}
-              </Txt>
-              <Icon name="chevron-right" size={18} color={p.fgSubtle} />
-            </Pressable>
-          ))}
         </View>
       </Card>
 
