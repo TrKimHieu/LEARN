@@ -45,6 +45,30 @@ describe('ocr có module', () => {
     mockRecognize.mockRejectedValue(new Error('boom'));
     await expect(ocr.recognizeImage('file:///a.png')).rejects.toMatchObject({ code: 'UNREADABLE' });
   });
+  it('ML Kit treo quá 30 giây thì TIMEOUT, không phải UNREADABLE', async () => {
+    jest.useFakeTimers();
+    try {
+      const ocr = load(true);
+      mockRecognize.mockReturnValue(new Promise(() => undefined));
+      const result = ocr.recognizeImage('file:///a.png');
+      const assertion = expect(result).rejects.toMatchObject({ code: 'TIMEOUT' });
+      await jest.advanceTimersByTimeAsync(30_000);
+      await assertion;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+  it('trả kết quả trước hạn thì không còn timer treo', async () => {
+    jest.useFakeTimers();
+    try {
+      const ocr = load(true);
+      mockRecognize.mockResolvedValue({ text: '', blocks: [{ text: 'ok' }] });
+      await expect(ocr.recognizeImage('file:///a.png')).resolves.toBe('ok');
+      expect(jest.getTimerCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
   it('extractImage trả method OCR, pageCount 1', async () => {
     const ocr = load(true);
     mockRecognize.mockResolvedValue({ text: '', blocks: [{ text: 'Xin chào' }] });

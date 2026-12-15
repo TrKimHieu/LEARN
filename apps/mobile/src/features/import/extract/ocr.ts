@@ -1,6 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import { NativeModules } from 'react-native';
 
+import { withTimeout } from './limits';
 import { ImportError, type Extracted } from './types';
 
 type Recognizer = {
@@ -27,12 +28,14 @@ export async function recognizeImage(uri: string): Promise<string> {
   const rec = loadRecognizer();
   if (!rec) throw new ImportError('OCR_UNAVAILABLE');
   try {
-    const result = await rec.recognize(uri);
+    // Mỗi ảnh/trang có hạn 30 giây như PDF; ML Kit treo thì báo TIMEOUT thay vì chờ mãi.
+    const result = await withTimeout(rec.recognize(uri));
     return result.blocks
       .map((b) => b.text.trim())
       .filter((t) => t.length > 0)
       .join('\n\n');
-  } catch {
+  } catch (e) {
+    if (e instanceof ImportError) throw e;
     throw new ImportError('UNREADABLE', 'Không nhận dạng được chữ trong ảnh. Thử ảnh rõ hơn.');
   }
 }

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Field, Icon, InlineError, Screen, Txt } from '@/components/ui';
+import { Button, Field, Icon, InlineError, Screen, Txt } from '@/components/ui';
 import { useCreateCourse } from '@/features/courses/courses-api';
 import { ImportReview } from '@/features/import/components/import-review';
 import { useImport } from '@/features/import/use-import';
@@ -103,6 +103,22 @@ export default function NewCourseScreen() {
                 PDF, Word, PowerPoint, ảnh chụp trang sách hoặc văn bản
               </Txt>
             </Pressable>
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
+              <Button
+                label="Chụp ảnh"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void imp.startCamera()}
+                style={{ flex: 1 }}
+              />
+              <Button
+                label="Thư viện ảnh"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void imp.startLibrary()}
+                style={{ flex: 1 }}
+              />
+            </View>
           </>
         )}
       </Screen>
