@@ -6,6 +6,7 @@ import { Card, Icon, InlineError, Sheet, StatChip, Txt, type IconName } from '@/
 import { useAuth } from '@/features/auth/auth-context';
 import { useProgressOverview } from '@/features/learning/learning-api';
 import { usePatchPrefs, usePrefs } from '@/features/learning/path/path-api';
+import { useSubscription } from '@/features/settings/subscription-api';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
@@ -15,15 +16,17 @@ const GOALS: UserPrefs['dailyGoalMinutes'][] = [5, 10, 15, 20];
 const MAX_FREEZES = 2;
 const FREEZE_EVERY_DAYS = 7;
 
+const PLAN_NAME: Record<string, string> = { FREE: 'Free', PRO: 'Pro', TEAM: 'Team' };
+
 const LINKS: { label: string; icon: IconName; href: Href }[] = [
+  { label: 'Tiến độ theo khoá', icon: 'trend', href: routes.progressDetail },
   { label: 'Thông báo', icon: 'bell', href: '/notifications' as Href },
-  { label: 'Bảng giá', icon: 'star', href: routes.pricing },
   { label: 'Cài đặt và tài khoản', icon: 'settings', href: routes.settings },
 ];
 
 const ADMIN_LINK = { label: 'Quản trị', icon: 'shield' as IconName, href: routes.admin };
 
-/** Đầu tab Tôi (spec G6): chuỗi + sheet giải thích, mục tiêu mỗi ngày, lối vào cài đặt/thông báo. */
+/** Tab Tôi (G7 §5.6): hồ sơ + gói, chuỗi (sheet giải thích), mục tiêu mỗi ngày, danh sách lối vào. */
 export function MeCard() {
   const p = usePalette();
   const overview = useProgressOverview();
@@ -31,13 +34,41 @@ export function MeCard() {
   const patch = usePatchPrefs();
   const [streakOpen, setStreakOpen] = useState(false);
   // Server vẫn chặn thật bằng RolesGuard; đây chỉ ẩn lối vào.
-  const links = useAuth().user?.role === 'ADMIN' ? [...LINKS, ADMIN_LINK] : LINKS;
+  const user = useAuth().user;
+  const plan = useSubscription().data?.planCode;
+  const planLabel = plan ? (PLAN_NAME[plan] ?? plan) : null;
+  const links = user?.role === 'ADMIN' ? [...LINKS, ADMIN_LINK] : LINKS;
   const streak = overview.data?.activeStreak ?? 0;
   const freezes = overview.data?.streakFreezes ?? 0;
   const goal = prefs.data?.dailyGoalMinutes;
 
   return (
     <View style={{ gap: space.md }}>
+      <Card>
+        <View style={[styles.row, { alignItems: 'center' }]}>
+          <View style={[styles.avatar, { backgroundColor: p.brandSoft }]}>
+            <Icon name="user" size={24} color={p.primary} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt variant="heading" numberOfLines={1}>
+              {user?.displayName ?? ''}
+            </Txt>
+            {planLabel && (
+              <Pressable
+                onPress={() => router.push(routes.pricing)}
+                accessibilityRole="button"
+                accessibilityLabel={`Gói ${planLabel}. Nâng cấp`}
+                hitSlop={8}
+              >
+                <Txt variant="small" style={{ color: p.primary }}>
+                  {`Gói ${planLabel} · Nâng cấp ›`}
+                </Txt>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      </Card>
+
       <View style={styles.row}>
         <StatChip
           icon="flame"
@@ -127,6 +158,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 2,
     borderRadius: radius.control,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

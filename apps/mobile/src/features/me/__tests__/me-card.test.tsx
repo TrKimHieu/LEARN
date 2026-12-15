@@ -17,7 +17,10 @@ jest.mock('@/features/learning/path/path-api', () => ({
 }));
 let mockRole = 'USER';
 jest.mock('@/features/auth/auth-context', () => ({
-  useAuth: () => ({ user: { role: mockRole } }),
+  useAuth: () => ({ user: { role: mockRole, displayName: 'Hiếu' } }),
+}));
+jest.mock('@/features/settings/subscription-api', () => ({
+  useSubscription: () => ({ data: { planCode: 'FREE' } }),
 }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/theme/theme', () => ({
@@ -73,4 +76,20 @@ it('G7: không còn Pomodoro và Bạn học', () => {
   const text = JSON.stringify(r.toJSON());
   expect(text).not.toContain('Pomodoro');
   expect(text).not.toContain('Bạn học');
+});
+
+it('G7: hồ sơ (tên, gói, Nâng cấp) đứng đầu; có lối Tiến độ theo khoá', () => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<MeCard />);
+  });
+  const texts = r.root
+    .findAll((n) => typeof n.props.children === 'string')
+    .map((n) => n.props.children as string);
+  expect(texts.indexOf('Hiếu')).toBeGreaterThanOrEqual(0);
+  expect(texts.indexOf('Hiếu')).toBeLessThan(texts.indexOf('Mục tiêu mỗi ngày'));
+  act(() => byLabel(r, 'Gói Free. Nâng cấp').props.onPress());
+  expect(mockPush).toHaveBeenCalledWith('/pricing');
+  act(() => byLabel(r, 'Tiến độ theo khoá').props.onPress());
+  expect(mockPush).toHaveBeenCalledWith('/progress-detail');
 });
