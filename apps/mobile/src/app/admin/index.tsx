@@ -93,7 +93,11 @@ export default function AdminScreen() {
       <View>
         <SectionTitle title="Chi phí LLM 7 ngày" />
         {week.length === 0 ? (
-          <EmptyState compact title="Chưa có lượt gọi LLM nào" description="Chi phí theo ngày sẽ hiện ở đây." />
+          <EmptyState
+            compact
+            title="Chưa có lượt gọi LLM nào"
+            description="Chi phí theo ngày sẽ hiện ở đây."
+          />
         ) : (
           <Card style={{ gap: space.md }}>
             {week.map((d) => (
@@ -116,7 +120,10 @@ export default function AdminScreen() {
                     }}
                   />
                 </View>
-                <Txt variant="caption" style={{ width: 76, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
+                <Txt
+                  variant="caption"
+                  style={{ width: 76, textAlign: 'right', fontVariant: ['tabular-nums'] }}
+                >
                   {usd(d.totalCostUsd)}
                 </Txt>
               </View>
@@ -125,9 +132,27 @@ export default function AdminScreen() {
         )}
       </View>
 
-      <Button label="Báo cáo vi phạm" iconRight="arrow-right" variant="secondary" fullWidth onPress={() => router.push(routes.adminReports)} />
-      <Button label="AI Job" iconRight="arrow-right" variant="secondary" fullWidth onPress={() => router.push(routes.adminAiJobs)} />
-      <Button label="Người dùng, khóa học, gói" iconRight="arrow-right" variant="secondary" fullWidth onPress={() => router.push(routes.adminDirectory)} />
+      <Button
+        label="Báo cáo vi phạm"
+        iconRight="arrow-right"
+        variant="secondary"
+        fullWidth
+        onPress={() => router.push(routes.adminReports)}
+      />
+      <Button
+        label="AI Job"
+        iconRight="arrow-right"
+        variant="secondary"
+        fullWidth
+        onPress={() => router.push(routes.adminAiJobs)}
+      />
+      <Button
+        label="Người dùng, khóa học, gói"
+        iconRight="arrow-right"
+        variant="secondary"
+        fullWidth
+        onPress={() => router.push(routes.adminDirectory)}
+      />
     </Screen>
   );
 }

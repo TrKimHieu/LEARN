@@ -6,7 +6,15 @@ import { markTodayDone } from '@/lib/today-store';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ReviewGrade, ReviewQueueItem } from '@/contracts';
-import { Button, EmptyState, FlipCard, InlineError, ProgressBar, Screen, Txt } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  FlipCard,
+  InlineError,
+  ProgressBar,
+  Screen,
+  Txt,
+} from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
@@ -55,7 +63,13 @@ export function ReviewSession({ items: cards }: { items: ReviewQueueItem[] }) {
       <Screen width="reading">
         <FeedbackPrompt
           title="Ôn thẻ thế nào?"
-          items={[{ topic: 'FLASHCARD_REVIEW', question: 'USEFULNESS', label: 'Ôn thẻ kiểu này có giúp bạn nhớ không?' }]}
+          items={[
+            {
+              topic: 'FLASHCARD_REVIEW',
+              question: 'USEFULNESS',
+              label: 'Ôn thẻ kiểu này có giúp bạn nhớ không?',
+            },
+          ]}
         />
         <EmptyState
           title="Xong lượt ôn hôm nay"
@@ -103,7 +117,11 @@ export function ReviewSession({ items: cards }: { items: ReviewQueueItem[] }) {
             <Txt variant="caption" tone="subtle">
               {`${index + 1}/${deck.length}`}
             </Txt>
-            <ProgressBar value={index} max={deck.length} label={`Đã ôn ${index} trên ${deck.length} thẻ`} />
+            <ProgressBar
+              value={index}
+              max={deck.length}
+              label={`Đã ôn ${index} trên ${deck.length} thẻ`}
+            />
           </View>
           {flipped && (
             <View style={styles.grades}>

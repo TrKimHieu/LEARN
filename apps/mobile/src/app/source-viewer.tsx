@@ -5,7 +5,10 @@ import { Image, Platform, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { Button, InlineError, LoadingState, Notice, Screen, Txt } from '@/components/ui';
 import { useLocalSources, useReattachSource } from '@/features/documents/source-files-api';
-import { PDFJS_LIB_SOURCE, PDFJS_WORKER_SOURCE } from '@/features/import/extract/pdfjs-source.generated';
+import {
+  PDFJS_LIB_SOURCE,
+  PDFJS_WORKER_SOURCE,
+} from '@/features/import/extract/pdfjs-source.generated';
 import { SourceCard } from '@/features/learning/components/lesson-sources';
 import { useLessonSources } from '@/features/learning/learning-api';
 import { buildPdfViewerHtml } from '@/features/learning/pdf-viewer-html';
@@ -21,37 +24,81 @@ const CHUNK_CHARS = 512 * 1024;
  * pdf.js, nhảy trang và tô sáng đoạn trích; ảnh hiện nguyên; còn lại (hoặc không có tệp) chỉ hiện đoạn trích.
  */
 export default function SourceViewerScreen() {
-  const { courseId, lessonId, chunkId } = useLocalSearchParams<{ courseId: string; lessonId: string; chunkId: string }>();
+  const { courseId, lessonId, chunkId } = useLocalSearchParams<{
+    courseId: string;
+    lessonId: string;
+    chunkId: string;
+  }>();
   const sources = useLessonSources(courseId, lessonId, true);
   const local = useLocalSources();
   const reattach = useReattachSource();
   const source = sources.data?.sources.find((s) => s.chunkId === chunkId);
   const rec = local.data?.find((r) => r.documentId === source?.documentId) ?? null;
-  const mode = viewerMode(rec && { mime: rec.mime, present: rec.status === 'present' }, Platform.OS);
+  const mode = viewerMode(
+    rec && { mime: rec.mime, present: rec.status === 'present' },
+    Platform.OS,
+  );
 
-  if (sources.isLoading || local.isLoading) return <Screen><LoadingState rows={2} height={90} label="Đang mở tài liệu nguồn" /></Screen>;
+  if (sources.isLoading || local.isLoading)
+    return (
+      <Screen>
+        <LoadingState rows={2} height={90} label="Đang mở tài liệu nguồn" />
+      </Screen>
+    );
   if (sources.isError)
-    return <Screen><InlineError>{errorText(sources.error, 'Không tải được tài liệu nguồn, vui lòng thử lại.')}</InlineError></Screen>;
+    return (
+      <Screen>
+        <InlineError>
+          {errorText(sources.error, 'Không tải được tài liệu nguồn, vui lòng thử lại.')}
+        </InlineError>
+      </Screen>
+    );
   if (!source)
     return (
       <Screen>
-        <Txt tone="subtle">Không còn đoạn nguồn này. Tài liệu gốc có thể đã bị xoá khỏi khóa học.</Txt>
+        <Txt tone="subtle">
+          Không còn đoạn nguồn này. Tài liệu gốc có thể đã bị xoá khỏi khóa học.
+        </Txt>
         <Button label="Quay lại bài học" onPress={() => router.back()} />
       </Screen>
     );
 
-  if (mode === 'pdf' && rec) return <PdfView uri={rec.uri} page={source.pageFrom} pageTo={source.pageTo} quote={searchableQuote(source.excerpt)} />;
+  if (mode === 'pdf' && rec)
+    return (
+      <PdfView
+        uri={rec.uri}
+        page={source.pageFrom}
+        pageTo={source.pageTo}
+        quote={searchableQuote(source.excerpt)}
+      />
+    );
   if (mode === 'image' && rec)
-    return <Image source={{ uri: rec.uri }} style={{ flex: 1 }} resizeMode="contain" accessibilityLabel={source.filename} />;
+    return (
+      <Image
+        source={{ uri: rec.uri }}
+        style={{ flex: 1 }}
+        resizeMode="contain"
+        accessibilityLabel={source.filename}
+      />
+    );
 
   return (
     <Screen width="reading">
       <SourceCard source={source} />
       {rec?.status === 'missing' && (
         <>
-          <Notice icon="info">Tệp gốc không còn trên máy này. Chọn lại đúng tệp đã nhập để mở tại chỗ trích.</Notice>
-          {reattach.isError && <InlineError>{errorText(reattach.error, 'Không gắn lại được tệp.')}</InlineError>}
-          <Button label="Gắn lại tệp" variant="secondary" loading={reattach.isPending} onPress={() => reattach.mutate(rec)} />
+          <Notice icon="info">
+            Tệp gốc không còn trên máy này. Chọn lại đúng tệp đã nhập để mở tại chỗ trích.
+          </Notice>
+          {reattach.isError && (
+            <InlineError>{errorText(reattach.error, 'Không gắn lại được tệp.')}</InlineError>
+          )}
+          <Button
+            label="Gắn lại tệp"
+            variant="secondary"
+            loading={reattach.isPending}
+            onPress={() => reattach.mutate(rec)}
+          />
         </>
       )}
       {!rec && (
@@ -64,7 +111,17 @@ export default function SourceViewerScreen() {
   );
 }
 
-function PdfView({ uri, page, pageTo, quote }: { uri: string; page: number | null; pageTo: number | null; quote: string }) {
+function PdfView({
+  uri,
+  page,
+  pageTo,
+  quote,
+}: {
+  uri: string;
+  page: number | null;
+  pageTo: number | null;
+  quote: string;
+}) {
   const p = usePalette();
   const web = useRef<React.ComponentRef<typeof WebView>>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'notFound' | 'error'>('loading');
@@ -85,7 +142,8 @@ function PdfView({ uri, page, pageTo, quote }: { uri: string; page: number | nul
   const loaded = useRef(false);
   const send = useCallback(() => {
     if (!loaded.current || !chunks.current || !web.current) return;
-    for (const c of chunks.current) web.current.injectJavaScript(`window.__chunk(${JSON.stringify(c)});true;`);
+    for (const c of chunks.current)
+      web.current.injectJavaScript(`window.__chunk(${JSON.stringify(c)});true;`);
     chunks.current = [];
     web.current.injectJavaScript('window.__run();true;');
   }, []);
@@ -100,15 +158,18 @@ function PdfView({ uri, page, pageTo, quote }: { uri: string; page: number | nul
       })
       .catch(() => setStatus('error'));
   }, [uri, send]);
-  const onMessage = useCallback((ev: WebViewMessageEvent) => {
-    try {
-      const msg = JSON.parse(ev.nativeEvent.data) as { type: string; found?: boolean };
-      if (msg.type === 'ready') setStatus(msg.found || !quote ? 'ready' : 'notFound');
-      if (msg.type === 'error') setStatus('error');
-    } catch {
-      // Tin nhắn lạ từ WebView: bỏ qua.
-    }
-  }, [quote]);
+  const onMessage = useCallback(
+    (ev: WebViewMessageEvent) => {
+      try {
+        const msg = JSON.parse(ev.nativeEvent.data) as { type: string; found?: boolean };
+        if (msg.type === 'ready') setStatus(msg.found || !quote ? 'ready' : 'notFound');
+        if (msg.type === 'error') setStatus('error');
+      } catch {
+        // Tin nhắn lạ từ WebView: bỏ qua.
+      }
+    },
+    [quote],
+  );
 
   if (status === 'error')
     return (
@@ -119,7 +180,11 @@ function PdfView({ uri, page, pageTo, quote }: { uri: string; page: number | nul
     );
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
-      {status === 'loading' && <Txt variant="small" tone="subtle" style={styles.banner}>Đang mở tới trang {page ?? 1}…</Txt>}
+      {status === 'loading' && (
+        <Txt variant="small" tone="subtle" style={styles.banner}>
+          Đang mở tới trang {page ?? 1}…
+        </Txt>
+      )}
       {status === 'notFound' && (
         <Txt variant="small" tone="subtle" style={styles.banner}>
           Đã mở trang {page ?? 1}; không tìm thấy đúng đoạn trích để tô sáng.

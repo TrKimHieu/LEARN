@@ -7,6 +7,7 @@ import type { Href } from 'expo-router';
 export const routes = {
   login: '/login' as Href,
   review: '/review' as Href,
+  mistakes: '/mistakes' as Href,
   settings: '/settings' as Href,
   friends: '/friends' as Href,
   newCourse: '/course/new' as Href,
@@ -27,11 +28,20 @@ export const routes = {
   changePassword: '/settings-password' as Href,
   deleteAccount: '/delete-account' as Href,
   pricing: '/pricing' as Href,
-  focus: (ctx: { courseId?: string; lessonId?: string } = {}): Href => ({ pathname: '/focus', params: ctx }),
+  focus: (ctx: { courseId?: string; lessonId?: string } = {}): Href => ({
+    pathname: '/focus',
+    params: ctx,
+  }),
   deck: (deckId: string): Href => ({ pathname: '/deck/[deckId]', params: { deckId } }),
-  deckReview: (deckId?: string): Href => ({ pathname: '/deck-review', params: deckId ? { deck: deckId } : {} }),
+  deckReview: (deckId?: string): Href => ({
+    pathname: '/deck-review',
+    params: deckId ? { deck: deckId } : {},
+  }),
   generateCards: '/flashcards-generate' as Href,
-  drafts: (jobId?: string): Href => ({ pathname: '/flashcards-drafts', params: jobId ? { job: jobId } : {} }),
+  drafts: (jobId?: string): Href => ({
+    pathname: '/flashcards-drafts',
+    params: jobId ? { job: jobId } : {},
+  }),
   report: (type: 'COURSE' | 'USER', id: string, label?: string): Href => ({
     pathname: '/report',
     params: label ? { type, id, label } : { type, id },

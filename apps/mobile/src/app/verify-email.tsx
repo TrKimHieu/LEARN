@@ -75,7 +75,13 @@ export default function VerifyEmailScreen() {
             Đã gửi mã mới. Xem cả thư mục Spam.
           </Txt>
         )}
-        <Button label="Xác minh" size="lg" fullWidth loading={pending} onPress={() => void onVerify()} />
+        <Button
+          label="Xác minh"
+          size="lg"
+          fullWidth
+          loading={pending}
+          onPress={() => void onVerify()}
+        />
         <AuthLink lead="Không nhận được thư?" label="Gửi lại mã" onPress={() => void onResend()} />
         <AuthLink lead="Sai email?" label="Đăng xuất" onPress={() => void logout()} />
       </View>

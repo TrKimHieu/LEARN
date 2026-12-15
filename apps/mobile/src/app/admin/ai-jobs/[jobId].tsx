@@ -140,7 +140,11 @@ export default function AdminAiJobScreen() {
       <View>
         <SectionTitle title={`Lượt gọi LLM (${j.runs.length})`} />
         {j.runs.length === 0 ? (
-          <EmptyState compact title="Chưa có lượt gọi nào" description="Job chưa gọi mô hình lần nào." />
+          <EmptyState
+            compact
+            title="Chưa có lượt gọi nào"
+            description="Job chưa gọi mô hình lần nào."
+          />
         ) : (
           <Card padded={false}>
             {j.runs.map((r, i) => (
@@ -149,7 +153,8 @@ export default function AdminAiJobScreen() {
                 <View style={{ padding: space.md, gap: 2 }}>
                   <Txt variant="smallStrong">{r.step}</Txt>
                   <Txt variant="caption" tone="subtle" style={{ fontVariant: ['tabular-nums'] }}>
-                    {r.model} · {r.inputTokens}/{r.outputTokens} token · {r.latencyMs}ms · {absoluteTime(r.createdAt)}
+                    {r.model} · {r.inputTokens}/{r.outputTokens} token · {r.latencyMs}ms ·{' '}
+                    {absoluteTime(r.createdAt)}
                   </Txt>
                 </View>
               </View>
@@ -170,7 +175,11 @@ export default function AdminAiJobScreen() {
           />
         )}
         {audit.data && audit.data.entries.length === 0 && (
-          <EmptyState compact title="Chưa có thao tác admin nào" description="Chạy lại job sẽ được ghi ở đây." />
+          <EmptyState
+            compact
+            title="Chưa có thao tác admin nào"
+            description="Chạy lại job sẽ được ghi ở đây."
+          />
         )}
         {audit.data && audit.data.entries.length > 0 && (
           <Card padded={false}>
@@ -196,7 +205,14 @@ export default function AdminAiJobScreen() {
 function Code({ text }: { text: string }) {
   const p = usePalette();
   return (
-    <ScrollView horizontal focusable tabIndex={0} aria-label="Dữ liệu JSON" style={[styles.code, { backgroundColor: p.muted }]} contentContainerStyle={{ padding: space.md }}>
+    <ScrollView
+      horizontal
+      focusable
+      tabIndex={0}
+      aria-label="Dữ liệu JSON"
+      style={[styles.code, { backgroundColor: p.muted }]}
+      contentContainerStyle={{ padding: space.md }}
+    >
       <Txt variant="caption" tone="muted" style={{ fontFamily: MONO }} selectable>
         {text}
       </Txt>

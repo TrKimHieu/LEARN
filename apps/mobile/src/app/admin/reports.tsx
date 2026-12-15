@@ -1,6 +1,17 @@
 import { View } from 'react-native';
 import { REPORT_REASON_LABEL, type AdminReport } from '@/contracts';
-import { Badge, Button, Card, EmptyState, ErrorState, InlineError, LoadingState, Screen, SectionTitle, Txt } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  InlineError,
+  LoadingState,
+  Screen,
+  SectionTitle,
+  Txt,
+} from '@/components/ui';
 import { useAdminReports, useResolveReport } from '@/features/moderation/moderation-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
@@ -38,7 +49,11 @@ export default function AdminReportsScreen() {
     <Screen width="reading" onRefresh={reports.refetch}>
       <SectionTitle title={`Chờ xử lý (${open.length})`} />
       {open.length === 0 ? (
-        <EmptyState compact title="Không có báo cáo chờ xử lý" description="Báo cáo mới từ người dùng sẽ hiện ở đây." />
+        <EmptyState
+          compact
+          title="Không có báo cáo chờ xử lý"
+          description="Báo cáo mới từ người dùng sẽ hiện ở đây."
+        />
       ) : (
         open.map((r) => <ReportCard key={r.id} report={r} />)
       )}
@@ -73,20 +88,35 @@ function ReportCard({ report: r }: { report: AdminReport }) {
         </Txt>
       </View>
       <Txt variant="small">{REPORT_REASON_LABEL[r.reason]}</Txt>
-      {r.detail && <Txt variant="small" tone="subtle">{r.detail}</Txt>}
+      {r.detail && (
+        <Txt variant="small" tone="subtle">
+          {r.detail}
+        </Txt>
+      )}
       <Txt variant="caption" tone="subtle">
         {`${r.reporterName} · ${relativeTime(r.createdAt)} · ${STATUS_LABEL[r.status]}`}
       </Txt>
       {r.status === 'OPEN' && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <Button label={r.targetType === 'COURSE' ? 'Gỡ khoá học' : 'Khoá tài khoản'} variant="danger" size="sm"
-            loading={resolve.isPending && resolve.variables?.action === 'REMOVE'} onPress={() => void remove()} />
-          <Button label="Bỏ qua" variant="secondary" size="sm"
+          <Button
+            label={r.targetType === 'COURSE' ? 'Gỡ khoá học' : 'Khoá tài khoản'}
+            variant="danger"
+            size="sm"
+            loading={resolve.isPending && resolve.variables?.action === 'REMOVE'}
+            onPress={() => void remove()}
+          />
+          <Button
+            label="Bỏ qua"
+            variant="secondary"
+            size="sm"
             loading={resolve.isPending && resolve.variables?.action === 'DISMISS'}
-            onPress={() => resolve.mutate({ id: r.id, action: 'DISMISS' })} />
+            onPress={() => resolve.mutate({ id: r.id, action: 'DISMISS' })}
+          />
         </View>
       )}
-      {resolve.isError && <InlineError>{errorText(resolve.error, 'Không xử lý được.')}</InlineError>}
+      {resolve.isError && (
+        <InlineError>{errorText(resolve.error, 'Không xử lý được.')}</InlineError>
+      )}
     </Card>
   );
 }

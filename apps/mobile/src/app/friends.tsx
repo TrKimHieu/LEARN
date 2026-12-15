@@ -27,7 +27,11 @@ import {
   useRemoveFriend,
   useRotateCode,
 } from '@/features/friends/friends-api';
-import { useBlockUser, useBlockedUsers, useUnblockUser } from '@/features/moderation/moderation-api';
+import {
+  useBlockUser,
+  useBlockedUsers,
+  useUnblockUser,
+} from '@/features/moderation/moderation-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
@@ -43,7 +47,10 @@ export default function FriendsScreen() {
   if (isFriendsUnavailable(friends.error)) {
     return (
       <Screen width="reading">
-        <EmptyState title="Chưa dùng được bạn học" description="Máy chủ hiện tại chưa bật tính năng này." />
+        <EmptyState
+          title="Chưa dùng được bạn học"
+          description="Máy chủ hiện tại chưa bật tính năng này."
+        />
       </Screen>
     );
   }
@@ -80,7 +87,10 @@ export default function FriendsScreen() {
       )}
 
       <View>
-        <SectionTitle title="Xếp hạng tuần này" description="XP từ thứ Hai. Trần 100 XP mỗi ngày." />
+        <SectionTitle
+          title="Xếp hạng tuần này"
+          description="XP từ thứ Hai. Trần 100 XP mỗi ngày."
+        />
         {data.leaderboardHidden && (
           <Notice icon="eye-off">Bạn đang ẩn khỏi bảng của bạn bè. Đổi trong Cài đặt.</Notice>
         )}
@@ -149,7 +159,9 @@ function InviteCard({ myCode }: { myCode: string }) {
 
   const send = () => {
     const text = value.trim();
-    const parsed = inviteFriendSchema.safeParse(text.includes('@') ? { email: text } : { code: text });
+    const parsed = inviteFriendSchema.safeParse(
+      text.includes('@') ? { email: text } : { code: text },
+    );
     if (!parsed.success) {
       setError(text.includes('@') ? 'Email chưa đúng.' : 'Mã mời gồm 8 ký tự chữ và số.');
       return;
@@ -172,7 +184,12 @@ function InviteCard({ myCode }: { myCode: string }) {
         <Txt variant="caption" tone="subtle">
           Mã mời của bạn
         </Txt>
-        <Txt variant="title" selectable style={styles.code} accessibilityLabel={`Mã mời ${myCode.split('').join(' ')}`}>
+        <Txt
+          variant="title"
+          selectable
+          style={styles.code}
+          accessibilityLabel={`Mã mời ${myCode.split('').join(' ')}`}
+        >
           {myCode}
         </Txt>
       </View>
@@ -181,9 +198,17 @@ function InviteCard({ myCode }: { myCode: string }) {
           label="Chia sẻ"
           size="sm"
           variant="secondary"
-          onPress={() => void Share.share({ message: `Kết bạn với mình trên LEARN bằng mã ${myCode}` })}
+          onPress={() =>
+            void Share.share({ message: `Kết bạn với mình trên LEARN bằng mã ${myCode}` })
+          }
         />
-        <Button label="Đổi mã" size="sm" variant="ghost" loading={rotate.isPending} onPress={() => void changeCode()} />
+        <Button
+          label="Đổi mã"
+          size="sm"
+          variant="ghost"
+          loading={rotate.isPending}
+          onPress={() => void changeCode()}
+        />
       </View>
       <Divider />
       <Field
@@ -199,10 +224,17 @@ function InviteCard({ myCode }: { myCode: string }) {
         autoCorrect={false}
         returnKeyType="send"
         onSubmitEditing={send}
-        error={error ?? (invite.isError ? errorText(invite.error, 'Không gửi được lời mời.') : undefined)}
+        error={
+          error ?? (invite.isError ? errorText(invite.error, 'Không gửi được lời mời.') : undefined)
+        }
       />
       {invite.data && <Notice icon="check">{invite.data.message}</Notice>}
-      <Button label="Gửi lời mời" loading={invite.isPending} disabled={!value.trim()} onPress={send} />
+      <Button
+        label="Gửi lời mời"
+        loading={invite.isPending}
+        disabled={!value.trim()}
+        onPress={send}
+      />
     </Card>
   );
 }
@@ -245,7 +277,11 @@ function RequestList({ requests, incoming }: { requests: FriendRequest[]; incomi
   );
 }
 
-function FriendList({ friends }: { friends: { userId: string; displayName: string; xpThisWeek: number | null }[] }) {
+function FriendList({
+  friends,
+}: {
+  friends: { userId: string; displayName: string; xpThisWeek: number | null }[];
+}) {
   const remove = useRemoveFriend();
   const p = usePalette();
   const confirmRemove = async (userId: string, name: string) => {
@@ -290,7 +326,8 @@ function BlockButton({ userId, name }: { userId: string; name: string }) {
   const confirmBlock = async () => {
     const ok = await confirmAction({
       title: `Chặn ${name}?`,
-      message: 'Hai bạn sẽ không còn là bạn học, không xem được khoá học của nhau và người này không mời bạn được nữa.',
+      message:
+        'Hai bạn sẽ không còn là bạn học, không xem được khoá học của nhau và người này không mời bạn được nữa.',
       confirmLabel: 'Chặn',
     });
     if (ok) block.mutate(userId);
@@ -338,7 +375,13 @@ function BlockedList() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, minHeight: 56 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingHorizontal: space.md,
+    minHeight: 56,
+  },
   rank: { width: 24, textAlign: 'center', fontVariant: ['tabular-nums'] },
   xp: { fontVariant: ['tabular-nums'] },
   code: { letterSpacing: 4, fontVariant: ['tabular-nums'] },

@@ -19,7 +19,10 @@ export default function LoginScreen() {
   const [fieldError, setFieldError] = useState<Partial<Record<FieldName, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const refs = { email: useRef<TextInputInstance>(null), password: useRef<TextInputInstance>(null) };
+  const refs = {
+    email: useRef<TextInputInstance>(null),
+    password: useRef<TextInputInstance>(null),
+  };
 
   async function onSubmit() {
     setError(null);
@@ -44,7 +47,10 @@ export default function LoginScreen() {
   }
 
   return (
-    <AuthShell title="Chào mừng trở lại" description="Đăng nhập để tiếp tục các khóa học và bài tập của bạn.">
+    <AuthShell
+      title="Chào mừng trở lại"
+      description="Đăng nhập để tiếp tục các khóa học và bài tập của bạn."
+    >
       <View style={{ gap: space.lg }}>
         <Field
           ref={refs.email}
@@ -89,7 +95,11 @@ export default function LoginScreen() {
           loading={submitting}
           onPress={() => void onSubmit()}
         />
-        <AuthLink lead="Chưa có tài khoản?" label="Đăng ký miễn phí" onPress={() => router.replace('/register')} />
+        <AuthLink
+          lead="Chưa có tài khoản?"
+          label="Đăng ký miễn phí"
+          onPress={() => router.replace('/register')}
+        />
       </View>
     </AuthShell>
   );

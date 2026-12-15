@@ -21,15 +21,31 @@ export default function SettingsScreen() {
 
   return (
     <Screen width="reading" onRefresh={() => subscription.refetch()}>
-
       <ProfileCard />
       <ThemePicker />
       <ReminderToggle />
       <LeaderboardToggle />
-      <Button label="Quản lý dung lượng" variant="secondary" icon="file" onPress={() => router.push(routes.storage)} />
-      <Button label="Đổi mật khẩu" variant="secondary" icon="user" onPress={() => router.push(routes.changePassword)} />
+      <Button
+        label="Quản lý dung lượng"
+        variant="secondary"
+        icon="file"
+        onPress={() => router.push(routes.storage)}
+      />
+      <Button
+        label="Đổi mật khẩu"
+        variant="secondary"
+        icon="user"
+        onPress={() => router.push(routes.changePassword)}
+      />
       {/* Quản trị không còn là tab riêng (2026-11-19); server vẫn chặn thật bằng RolesGuard. */}
-      {isAdmin && <Button label="Quản trị" variant="secondary" icon="shield" onPress={() => router.push(routes.admin)} />}
+      {isAdmin && (
+        <Button
+          label="Quản trị"
+          variant="secondary"
+          icon="shield"
+          onPress={() => router.push(routes.admin)}
+        />
+      )}
 
       <Button
         label={`Gói ${subscription.data ? planName(subscription.data.planCode) : '…'} · Xem các gói`}
@@ -60,7 +76,9 @@ export default function SettingsScreen() {
       <View style={{ gap: 2 }}>
         <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
           {/* Người dùng production không cần biết địa chỉ máy chủ; dev/preview cần để biết đang trỏ đâu. */}
-          {config.environment === 'production' ? `Ứng dụng ${APP_VERSION}` : `Ứng dụng ${APP_VERSION} · Máy chủ ${config.apiUrl}`}
+          {config.environment === 'production'
+            ? `Ứng dụng ${APP_VERSION}`
+            : `Ứng dụng ${APP_VERSION} · Máy chủ ${config.apiUrl}`}
         </Txt>
         {/* Chỉ người phát triển cần biết schema lệch — app và máy chủ build từ hai commit khác nhau của `packages/contracts`. */}
         {__DEV__ && contractsDiffer && meta && (

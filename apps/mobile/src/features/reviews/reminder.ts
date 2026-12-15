@@ -27,7 +27,9 @@ export function useReviewReminder() {
   const account = useAuth().user?.reviewReminder ?? true;
   const [stored, setStored] = useState<boolean | null>(null);
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then((v) => setStored(v === null ? null : v === '1')).catch(() => undefined);
+    AsyncStorage.getItem(KEY)
+      .then((v) => setStored(v === null ? null : v === '1'))
+      .catch(() => undefined);
   }, []);
   const enabled = stored ?? account;
   const setEnabled = setStored;
@@ -57,13 +59,18 @@ export function studyReminderText(
   streakAtRisk = 0,
 ): { title: string; body: string } | null {
   if (at.getDate() !== now.getDate()) {
-    return remaining.length > 0 || streakAtRisk > 0 ? { title: 'Đến giờ học', body: 'Mở LEARN để xem việc hôm nay.' } : null;
+    return remaining.length > 0 || streakAtRisk > 0
+      ? { title: 'Đến giờ học', body: 'Mở LEARN để xem việc hôm nay.' }
+      : null;
   }
   // Không trách móc (phản mục tiêu của spec): chỉ nói chuỗi còn giữ được.
   if (streakAtRisk > 0) {
     return {
       title: `Giữ chuỗi ${streakAtRisk} ngày`,
-      body: remaining.length > 0 ? remaining.join(' · ') : 'Ôn vài thẻ hoặc làm một bài luyện tập để giữ chuỗi.',
+      body:
+        remaining.length > 0
+          ? remaining.join(' · ')
+          : 'Ôn vài thẻ hoặc làm một bài luyện tập để giữ chuỗi.',
     };
   }
   if (remaining.length === 0) return null;
@@ -71,7 +78,11 @@ export function studyReminderText(
 }
 
 /** Gọi khi màn Học biết danh sách việc hôm nay: còn việc (hoặc chuỗi sắp đứt) thì hẹn nhắc 19:00, không thì huỷ. */
-export async function syncStudyReminder(remaining: string[], now = new Date(), streakAtRisk = 0): Promise<void> {
+export async function syncStudyReminder(
+  remaining: string[],
+  now = new Date(),
+  streakAtRisk = 0,
+): Promise<void> {
   const on = !hasServerReviewPush() && (await AsyncStorage.getItem(KEY).catch(() => null)) !== '0'; // mặc định bật
   const at = nextReminderAt(now);
   const text = on ? studyReminderText(remaining, now, at, streakAtRisk) : null;

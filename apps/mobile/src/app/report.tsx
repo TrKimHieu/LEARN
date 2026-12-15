@@ -2,14 +2,28 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { REPORT_REASON_LABEL, reportReasonSchema, type ReportReason } from '@/contracts';
-import { Button, Card, Divider, Field, Icon, InlineError, Notice, Screen, Txt } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Divider,
+  Field,
+  Icon,
+  InlineError,
+  Notice,
+  Screen,
+  Txt,
+} from '@/components/ui';
 import { useReport } from '@/features/moderation/moderation-api';
 import { errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
 
 /** Báo cáo khoá học hoặc người dùng vi phạm Điều khoản (Apple 1.2). Mở với `type`, `id`, `label`. */
 export default function ReportScreen() {
-  const { type, id, label } = useLocalSearchParams<{ type: 'COURSE' | 'USER'; id: string; label?: string }>();
+  const { type, id, label } = useLocalSearchParams<{
+    type: 'COURSE' | 'USER';
+    id: string;
+    label?: string;
+  }>();
   const report = useReport();
   const [reason, setReason] = useState<ReportReason>();
   const [detail, setDetail] = useState('');
@@ -30,24 +44,24 @@ export default function ReportScreen() {
         {label ? ` “${label}”` : ''}. Người bị báo cáo không biết ai đã báo cáo.
       </Txt>
       <View role="radiogroup" aria-label="Lý do báo cáo">
-      <Card padded={false}>
-        {reportReasonSchema.options.map((r, i) => (
-          <View key={r}>
-            {i > 0 && <Divider />}
-            <Pressable
-              role="radio"
-              aria-checked={reason === r}
-              onPress={() => setReason(r)}
-              style={styles.row}
-            >
-              <Txt variant={reason === r ? 'smallStrong' : 'small'} style={{ flex: 1 }}>
-                {REPORT_REASON_LABEL[r]}
-              </Txt>
-              {reason === r && <Icon name="check" size={18} />}
-            </Pressable>
-          </View>
-        ))}
-      </Card>
+        <Card padded={false}>
+          {reportReasonSchema.options.map((r, i) => (
+            <View key={r}>
+              {i > 0 && <Divider />}
+              <Pressable
+                role="radio"
+                aria-checked={reason === r}
+                onPress={() => setReason(r)}
+                style={styles.row}
+              >
+                <Txt variant={reason === r ? 'smallStrong' : 'small'} style={{ flex: 1 }}>
+                  {REPORT_REASON_LABEL[r]}
+                </Txt>
+                {reason === r && <Icon name="check" size={18} />}
+              </Pressable>
+            </View>
+          ))}
+        </Card>
       </View>
       <Field
         label="Mô tả thêm (không bắt buộc)"
@@ -56,13 +70,21 @@ export default function ReportScreen() {
         multiline
         maxLength={1000}
       />
-      {report.isError && <InlineError>{errorText(report.error, 'Không gửi được báo cáo.')}</InlineError>}
+      {report.isError && (
+        <InlineError>{errorText(report.error, 'Không gửi được báo cáo.')}</InlineError>
+      )}
       <Button
         label="Gửi báo cáo"
         disabled={!reason || !id || !type}
         loading={report.isPending}
         onPress={() =>
-          reason && report.mutate({ targetType: type, targetId: id, reason, detail: detail.trim() || undefined })
+          reason &&
+          report.mutate({
+            targetType: type,
+            targetId: id,
+            reason,
+            detail: detail.trim() || undefined,
+          })
         }
       />
     </Screen>
@@ -70,5 +92,11 @@ export default function ReportScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, minHeight: 52 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingHorizontal: space.md,
+    minHeight: 52,
+  },
 });

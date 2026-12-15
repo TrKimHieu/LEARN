@@ -21,7 +21,8 @@ export default function ChangePasswordScreen() {
   const [done, setDone] = useState(false);
   const nextRef = useRef<TextInputInstance>(null);
   const confirmRef = useRef<TextInputInstance>(null);
-  const set = (k: keyof ChangePasswordFields) => (v: string) => setFields((f) => ({ ...f, [k]: v }));
+  const set = (k: keyof ChangePasswordFields) => (v: string) =>
+    setFields((f) => ({ ...f, [k]: v }));
 
   async function onSubmit() {
     setDone(false);
@@ -83,14 +84,22 @@ export default function ChangePasswordScreen() {
           onSubmitEditing={() => void onSubmit()}
         />
         {Boolean(failure) && (
-          <InlineError>{errorText(failure, 'Chưa đổi được mật khẩu, vui lòng thử lại.')}</InlineError>
+          <InlineError>
+            {errorText(failure, 'Chưa đổi được mật khẩu, vui lòng thử lại.')}
+          </InlineError>
         )}
         {done && (
           <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
             Đã đổi. Các thiết bị khác đã đăng xuất.
           </Txt>
         )}
-        <Button label="Đổi mật khẩu" size="lg" fullWidth loading={pending} onPress={() => void onSubmit()} />
+        <Button
+          label="Đổi mật khẩu"
+          size="lg"
+          fullWidth
+          loading={pending}
+          onPress={() => void onSubmit()}
+        />
       </View>
     </Screen>
   );

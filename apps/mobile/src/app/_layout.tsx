@@ -61,14 +61,21 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   const p = scheme === 'dark' ? dark : light;
   return (
     <View style={[styles.center, { backgroundColor: p.app, padding: space.xl }]}>
-      <Text style={{ fontSize: 22, fontWeight: '700', color: p.fg, textAlign: 'center' }}>Đã có lỗi xảy ra</Text>
+      <Text style={{ fontSize: 22, fontWeight: '700', color: p.fg, textAlign: 'center' }}>
+        Đã có lỗi xảy ra
+      </Text>
       <Text style={{ fontSize: 15, lineHeight: 22, color: p.fgSubtle, textAlign: 'center' }}>
         Ứng dụng gặp lỗi không lường trước. Thử lại, nếu vẫn lỗi hãy đóng hẳn ứng dụng rồi mở lại.
       </Text>
       <Pressable
         onPress={() => void retry()}
         accessibilityRole="button"
-        style={{ backgroundColor: p.primary, borderRadius: 8, paddingHorizontal: space.xl, paddingVertical: space.md }}
+        style={{
+          backgroundColor: p.primary,
+          borderRadius: 8,
+          paddingHorizontal: space.xl,
+          paddingVertical: space.md,
+        }}
       >
         <Text style={{ color: p.primaryFg, fontSize: 16, fontWeight: '600' }}>Thử lại</Text>
       </Pressable>
@@ -88,7 +95,10 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 function OfflineBadge() {
   const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + space.xs, right: insets.right + space.lg }}>
+    <View
+      pointerEvents="none"
+      style={{ position: 'absolute', top: insets.top + space.xs, right: insets.right + space.lg }}
+    >
       <OfflinePill />
     </View>
   );
@@ -143,7 +153,9 @@ function RootNavigator() {
           Phiên đăng nhập vẫn được giữ trên máy. Kiểm tra kết nối Internet rồi thử lại.
         </Txt>
         <Button label="Thử lại" icon="retry" onPress={retry} />
-        {testingAvailable() && <Button label="Testing" variant="secondary" onPress={() => void enterTesting()} />}
+        {testingAvailable() && (
+          <Button label="Testing" variant="secondary" onPress={() => void enterTesting()} />
+        )}
       </View>
     );
   }
@@ -165,14 +177,21 @@ function RootNavigator() {
           {/* `title` không hiện (header ẩn) nhưng là nhãn nút quay lại của màn con; thiếu thì trình đọc màn hình đọc "(tabs)". */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Trang chính' }} />
           <Stack.Screen name="review" options={{ title: 'Ôn tập' }} />
+          <Stack.Screen name="mistakes" options={{ title: 'Luyện lỗi sai' }} />
           <Stack.Screen name="storage" options={{ title: 'Quản lý dung lượng' }} />
           <Stack.Screen name="pricing" options={{ title: 'Bảng giá' }} />
           <Stack.Screen name="settings" options={{ title: 'Cài đặt' }} />
           <Stack.Screen name="settings-password" options={{ title: 'Đổi mật khẩu' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Xoá tài khoản' }} />
           <Stack.Screen name="friends" options={{ title: 'Bạn học' }} />
-          <Stack.Screen name="report" options={{ presentation: 'modal', title: 'Báo cáo vi phạm' }} />
-          <Stack.Screen name="source-viewer" options={{ presentation: 'modal', title: 'Tài liệu gốc' }} />
+          <Stack.Screen
+            name="report"
+            options={{ presentation: 'modal', title: 'Báo cáo vi phạm' }}
+          />
+          <Stack.Screen
+            name="source-viewer"
+            options={{ presentation: 'modal', title: 'Tài liệu gốc' }}
+          />
           <Stack.Screen name="notifications" options={{ title: 'Thông báo' }} />
           <Stack.Screen name="share/[token]" options={{ title: 'Khoá học được chia sẻ' }} />
           <Stack.Screen name="focus" options={{ title: 'Pomodoro' }} />
@@ -180,10 +199,19 @@ function RootNavigator() {
           <Stack.Screen name="deck-review" options={{ title: 'Ôn thẻ' }} />
           <Stack.Screen name="flashcards-generate" options={{ title: 'Sinh thẻ bằng AI' }} />
           <Stack.Screen name="flashcards-drafts" options={{ title: 'Thẻ nháp' }} />
-          <Stack.Screen name="course/new"options={{ presentation: 'modal', title: 'Tạo khóa học' }} />
+          <Stack.Screen
+            name="course/new"
+            options={{ presentation: 'modal', title: 'Tạo khóa học' }}
+          />
           <Stack.Screen name="course/[courseId]/index" options={{ title: 'Khóa học' }} />
-          <Stack.Screen name="course/[courseId]/lesson/[lessonId]/index" options={{ title: 'Bài học' }} />
-          <Stack.Screen name="course/[courseId]/lesson/[lessonId]/practice" options={{ title: 'Bài tập' }} />
+          <Stack.Screen
+            name="course/[courseId]/lesson/[lessonId]/index"
+            options={{ title: 'Bài học' }}
+          />
+          <Stack.Screen
+            name="course/[courseId]/lesson/[lessonId]/practice"
+            options={{ title: 'Bài tập' }}
+          />
           <Stack.Screen
             name="course/[courseId]/lesson/[lessonId]/edit"
             options={{ presentation: 'modal', title: 'Sửa bài học' }}

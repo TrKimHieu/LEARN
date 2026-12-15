@@ -35,26 +35,54 @@ export default function FocusScreen() {
   return (
     <Screen width="reading">
       {f.finished && (
-        <Notice>{f.finished === 'focus' ? 'Hết giờ học, nghỉ một chút.' : 'Hết giờ nghỉ, học tiếp nhé.'}</Notice>
+        <Notice>
+          {f.finished === 'focus' ? 'Hết giờ học, nghỉ một chút.' : 'Hết giờ nghỉ, học tiếp nhé.'}
+        </Notice>
       )}
       <FeedbackPrompt
         when={f.finished === 'focus'}
         title="Pomodoro thế nào?"
-        items={[{ topic: 'POMODORO', question: 'USEFULNESS', label: 'Pomodoro có giúp bạn tập trung không?' }]}
+        items={[
+          {
+            topic: 'POMODORO',
+            question: 'USEFULNESS',
+            label: 'Pomodoro có giúp bạn tập trung không?',
+          },
+        ]}
       />
       <Card>
         <View style={{ alignItems: 'center', gap: space.lg }}>
-          <ProgressRing value={totalMs - f.remainingMs} max={totalMs} size={200} stroke={10} label={`Thời gian ${PHASE_LABEL[f.phase]}`}>
-            <Txt variant="display" accessibilityLiveRegion="polite">{formatClock(f.remainingMs)}</Txt>
-            <Txt variant="small" tone="subtle">{PHASE_LABEL[f.phase]}</Txt>
+          <ProgressRing
+            value={totalMs - f.remainingMs}
+            max={totalMs}
+            size={200}
+            stroke={10}
+            label={`Thời gian ${PHASE_LABEL[f.phase]}`}
+          >
+            <Txt variant="display" accessibilityLiveRegion="polite">
+              {formatClock(f.remainingMs)}
+            </Txt>
+            <Txt variant="small" tone="subtle">
+              {PHASE_LABEL[f.phase]}
+            </Txt>
           </ProgressRing>
           <View style={{ flexDirection: 'row', gap: space.md }}>
             {f.running ? (
               <Button label="Tạm dừng" variant="secondary" onPress={f.pause} />
             ) : (
-              <Button label={f.inProgress ? 'Tiếp tục' : 'Bắt đầu'} onPress={f.start} disabled={!f.ready} />
+              <Button
+                label={f.inProgress ? 'Tiếp tục' : 'Bắt đầu'}
+                onPress={f.start}
+                disabled={!f.ready}
+              />
             )}
-            <Button label="Đặt lại" variant="ghost" icon="retry" onPress={f.reset} disabled={!f.inProgress} />
+            <Button
+              label="Đặt lại"
+              variant="ghost"
+              icon="retry"
+              onPress={f.reset}
+              disabled={!f.inProgress}
+            />
           </View>
         </View>
       </Card>

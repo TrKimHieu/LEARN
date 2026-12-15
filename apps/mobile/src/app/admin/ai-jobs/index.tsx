@@ -34,7 +34,12 @@ export default function AdminAiJobsScreen() {
 
   return (
     <Screen onRefresh={jobs.refetch}>
-      <Segmented label="Lọc theo trạng thái" value={filter} options={FILTERS} onChange={setFilter} />
+      <Segmented
+        label="Lọc theo trạng thái"
+        value={filter}
+        options={FILTERS}
+        onChange={setFilter}
+      />
 
       {jobs.isLoading && <LoadingState rows={4} height={64} label="Đang tải AI Job" />}
       {jobs.isError && (
@@ -74,7 +79,9 @@ export default function AdminAiJobsScreen() {
                 <Badge
                   label={statusLabel(j.status)}
                   tone={j.status === 'FAILED' ? 'strong' : 'neutral'}
-                  icon={j.status === 'FAILED' ? 'alert' : j.status === 'SUCCEEDED' ? 'check' : undefined}
+                  icon={
+                    j.status === 'FAILED' ? 'alert' : j.status === 'SUCCEEDED' ? 'check' : undefined
+                  }
                 />
               </Card>
             </View>

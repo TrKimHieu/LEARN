@@ -21,13 +21,19 @@ export const FRESH_SM2: Sm2State = { easeFactor: 2.5, intervalDays: 0, repetitio
 export function sm2(state: Sm2State, grade: ReviewGrade): Sm2State {
   const q = QUALITY[grade];
   const miss = 5 - q;
-  const easeFactor = round4(Math.max(MIN_EASE, state.easeFactor + (0.1 - miss * (0.08 + miss * 0.02))));
+  const easeFactor = round4(
+    Math.max(MIN_EASE, state.easeFactor + (0.1 - miss * (0.08 + miss * 0.02))),
+  );
 
   if (q < 3) return { easeFactor, intervalDays: 1, repetitions: 0, lapses: state.lapses + 1 };
 
   const repetitions = state.repetitions + 1;
   let intervalDays =
-    repetitions === 1 ? 1 : repetitions === 2 ? 6 : Math.round(Math.max(1, state.intervalDays) * state.easeFactor);
+    repetitions === 1
+      ? 1
+      : repetitions === 2
+        ? 6
+        : Math.round(Math.max(1, state.intervalDays) * state.easeFactor);
   if (grade === 'EASY') intervalDays = Math.max(1, Math.round(intervalDays * EASY_BONUS));
 
   return { easeFactor, intervalDays, repetitions, lapses: state.lapses };
