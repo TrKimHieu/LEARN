@@ -6,7 +6,7 @@ test.describe('xác thực người dùng', () => {
 
     await expect(page.getByRole('heading', { name: 'Chào mừng trở lại' })).toBeVisible();
     await expect(page.getByLabel('Email')).toBeVisible();
-    await expect(page.getByLabel('Mật khẩu')).toBeVisible();
+    await expect(page.getByLabel('Mật khẩu', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Đăng ký miễn phí' })).toBeVisible();
   });
@@ -22,7 +22,7 @@ test.describe('xác thực người dùng', () => {
 
   test('nút ẩn/hiện mật khẩu hoạt động trên trình duyệt thật', async ({ page }) => {
     await page.goto('/login');
-    const password = page.getByLabel('Mật khẩu');
+    const password = page.getByLabel('Mật khẩu', { exact: true });
 
     await expect(password).toHaveAttribute('type', 'password');
     await page.getByRole('button', { name: 'Hiện mật khẩu' }).click();
