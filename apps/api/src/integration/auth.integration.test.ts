@@ -1,4 +1,4 @@
-import { requireSandbox } from './safety';
+import { requireSandbox, registerVerified } from './safety';
 import { describe, it, expect, afterAll } from 'vitest';
 import { prisma } from '@learn/db';
 
@@ -55,8 +55,8 @@ describe('Auth (integration thật, server + DB/Redis thật)', () => {
     await prisma.user.deleteMany({ where: { email: testEmail } });
   });
 
-  it('đăng ký thành công, tạo user + gói FREE mặc định', async () => {
-    const res = await fetch(`${API_URL}/api/v1/auth/register`, {
+  it('đăng ký + xác minh OTP thành công, tạo user + gói FREE mặc định', async () => {
+    const res = await registerVerified(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -67,7 +67,8 @@ describe('Auth (integration thật, server + DB/Redis thật)', () => {
     });
     const body = (await res.json()) as AuthResponseBody;
 
-    expect(res.status).toBe(201);
+    // Phiên chỉ có sau khi nhập đúng mã OTP: register → verify-email (200).
+    expect(res.status).toBe(200);
     expect(body.user.email).toBe(testEmail);
     expect(body.accessToken).toBeTruthy();
     expect(res.headers.get('set-cookie')).toMatch(/^refresh_token=/);

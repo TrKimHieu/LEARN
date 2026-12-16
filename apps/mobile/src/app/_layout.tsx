@@ -105,12 +105,14 @@ function OfflineBadge() {
 }
 
 function RootNavigator() {
-  const { status, retry, user, enterTesting, testing } = useAuth();
+  const { status, retry, user, enterTesting, testing, pendingEmail } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const p = usePalette();
   const signedIn = status === 'authed';
   // Email chưa xác minh: chỉ vào được màn nhập mã. Chế độ Testing dùng dữ liệu giả, bỏ qua.
-  const needsVerify = signedIn && !testing && !user?.emailVerifiedAt;
+  // `pendingEmail`: vừa đăng ký (hoặc đăng nhập tài khoản chưa xác minh) — chưa có phiên.
+  const needsVerify =
+    (signedIn && !testing && !user?.emailVerifiedAt) || (!signedIn && pendingEmail != null);
   const authed = signedIn && !needsVerify;
 
   // Link mở lúc chưa vào được app (F4-1): đi tới đó ngay khi vào được.
@@ -225,7 +227,7 @@ function RootNavigator() {
         <Stack.Protected guard={needsVerify}>
           <Stack.Screen name="verify-email" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
+        <Stack.Protected guard={!signedIn && !needsVerify}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>

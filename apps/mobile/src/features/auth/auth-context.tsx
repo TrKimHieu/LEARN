@@ -1,8 +1,16 @@
 import { unregisterPushToken } from '@/features/notifications/push-registration';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { LoginInput, NativeAuthResponse, PatchMeInput, RegisterInput, UserPublic } from '@/contracts';
+import type {
+  LoginInput,
+  NativeAuthResponse,
+  PatchMeInput,
+  RegisterInput,
+  RegisterResponse,
+  UserPublic,
+} from '@/contracts';
 import {
+  ApiClientError,
   apiFetch,
   clearSession,
   readRefreshToken,
@@ -24,7 +32,14 @@ export interface AuthContextValue {
   status: AuthStatus;
   user: UserPublic | null;
   login: (input: LoginInput) => Promise<void>;
+  /** Tạo tài khoản, chưa có phiên: chuyển sang màn nhập mã OTP (`pendingEmail`). */
   register: (input: RegisterInput) => Promise<void>;
+  /** Email đã đăng ký nhưng chưa nhập mã OTP; khác null thì app chỉ mở màn xác minh. */
+  pendingEmail: string | null;
+  /** Nhập đúng mã → máy chủ cấp phiên, vào app. */
+  verifyEmail: (code: string) => Promise<void>;
+  /** Bỏ email đang chờ xác minh, quay về màn đăng nhập/đăng ký. */
+  cancelVerify: () => void;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
   /** Cập nhật người dùng sau khi xác minh email. */
@@ -46,6 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<UserPublic | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const testing = useSyncExternalStore(subscribeTesting, isTesting, () => false);
 
   const toGuest = useCallback(() => {
@@ -121,27 +137,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await writeLastUser(data.user as UserPublic);
     // A real login response can arrive after the user has entered Testing.
     if (isTesting()) return;
+    setPendingEmail(null);
     setUser(data.user as UserPublic);
     setStatus('authed');
   }, []);
 
   const login = useCallback(
     async (input: LoginInput) => {
-      await start(
-        await apiFetch<NativeAuthResponse>('/api/v1/auth/login', { method: 'POST', body: input }),
-      );
+      try {
+        await start(
+          await apiFetch<NativeAuthResponse>('/api/v1/auth/login', { method: 'POST', body: input }),
+        );
+      } catch (err) {
+        // Mật khẩu đúng nhưng email chưa xác minh: máy chủ đã gửi mã, mở màn nhập mã.
+        if (err instanceof ApiClientError && err.code === 'EMAIL_NOT_VERIFIED') {
+          setPendingEmail(input.email);
+          return;
+        }
+        throw err;
+      }
     },
     [start],
   );
 
-  const register = useCallback(
-    async (input: RegisterInput) => {
+  const register = useCallback(async (input: RegisterInput) => {
+    const res = await apiFetch<RegisterResponse>('/api/v1/auth/register', {
+      method: 'POST',
+      body: input,
+    });
+    setPendingEmail(res.user.email);
+  }, []);
+
+  const verifyEmail = useCallback(
+    async (code: string) => {
+      // Phiên cũ còn lưu nhưng chưa xác minh (trước khi bắt buộc OTP) thì dùng email của nó.
+      const email = pendingEmail ?? user?.email;
+      if (!email) throw new Error('Không có email cần xác minh.');
       await start(
-        await apiFetch<NativeAuthResponse>('/api/v1/auth/register', { method: 'POST', body: input }),
+        await apiFetch<NativeAuthResponse>('/api/v1/auth/verify-email', {
+          method: 'POST',
+          body: { email, code },
+        }),
       );
     },
-    [start],
+    [pendingEmail, user, start],
   );
+
+  const cancelVerify = useCallback(() => setPendingEmail(null), []);
 
   const endSession = useCallback(
     async (path: '/api/v1/auth/logout' | '/api/v1/auth/logout-all') => {
@@ -189,6 +231,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       login,
       register,
+      pendingEmail,
+      verifyEmail,
+      cancelVerify,
       logout: () => endSession('/api/v1/auth/logout'),
       logoutAll: () => endSession('/api/v1/auth/logout-all'),
       setVerifiedUser,
@@ -199,7 +244,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       enterTesting,
       exitTesting,
     }),
-    [status, user, login, register, endSession, setVerifiedUser, updateProfile, deleteAccount, testing, enterTesting, exitTesting],
+    [status, user, login, register, pendingEmail, verifyEmail, cancelVerify, endSession, setVerifiedUser, updateProfile, deleteAccount, testing, enterTesting, exitTesting],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

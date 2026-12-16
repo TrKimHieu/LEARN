@@ -31,6 +31,8 @@ import {
   resetPasswordSchema,
   nativeRefreshSchema,
   verifyEmailSchema,
+  sendVerifyEmailSchema,
+  type SendVerifyEmailInput,
   resetPasswordWithCodeSchema,
   deleteAccountSchema,
   type VerifyEmailInput,
@@ -61,13 +63,9 @@ export class AuthController {
   @Post('register')
   @UseGuards(RateLimitGuard)
   @Throttle(10, 60)
-  async register(
-    @Body(zodBody(registerSchema)) body: RegisterInput,
-    @Req() req: Request,
-    @Res() res: Response,
-  ) {
-    const result = await this.auth.register(body, req.ip);
-    return sendSession(req, res.status(HttpStatus.CREATED), result);
+  async register(@Body(zodBody(registerSchema)) body: RegisterInput) {
+    // Không cấp phiên: client chuyển sang màn nhập mã OTP (`POST verify-email`).
+    return this.auth.register(body);
   }
 
   @Post('login')
@@ -123,26 +121,33 @@ export class AuthController {
     return { ok: true };
   }
 
+  /** Công khai: người chưa xác minh chưa có phiên. Cùng một câu trả lời cho mọi email. */
   @Post('verify-email/send')
   @HttpCode(HttpStatus.OK)
-  @Auth()
   @UseGuards(RateLimitGuard)
   @Throttle(5, 900)
-  async sendVerifyEmail(@CurrentUser() user: UserContext) {
-    await this.auth.sendVerificationCode(user.userId);
+  async sendVerifyEmail(@Body(zodBody(sendVerifyEmailSchema)) body: SendVerifyEmailInput) {
+    await this.auth.sendVerificationCodeTo(body.email);
     return { ok: true };
   }
 
+  /** Công khai: đúng mã thì trả phiên đăng nhập như `login`. */
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
-  @Auth()
   @UseGuards(RateLimitGuard)
   @Throttle(10, 900)
   async verifyEmail(
-    @CurrentUser() user: UserContext,
     @Body(zodBody(verifyEmailSchema)) body: VerifyEmailInput,
+    @Req() req: Request,
+    @Res() res: Response,
   ) {
-    return this.auth.verifyEmail(user.userId, body.code);
+    const result = await this.auth.verifyEmail(
+      body.email,
+      body.code,
+      req.headers['user-agent'] ?? undefined,
+      req.ip,
+    );
+    return sendSession(req, res, result);
   }
 
   /** Xoá tài khoản — App Store / Google Play bắt buộc có trong app. */

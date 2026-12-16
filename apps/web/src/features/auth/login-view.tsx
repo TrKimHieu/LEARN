@@ -5,9 +5,9 @@ import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { loginSchema } from '@learn/contracts';
-import { useAuth } from '@/features/auth/auth-context';
+import { rememberPendingEmail, useAuth } from '@/features/auth/auth-context';
 import { Button, Field, Icon, InlineError, Input, PasswordInput } from '@/components/ui';
-import { errorText } from '@/lib/api-client';
+import { ApiClientError, errorText } from '@/lib/api-client';
 import { AuthHeading } from './auth-heading';
 import { fieldErrorsFrom, focusFirstError } from '@/lib/form-errors';
 
@@ -60,6 +60,11 @@ function LoginForm() {
       router.replace(next || '/dashboard');
       router.refresh();
     } catch (err) {
+      if (err instanceof ApiClientError && err.code === 'EMAIL_NOT_VERIFIED') {
+        rememberPendingEmail(parsed.data.email);
+        router.push(next ? `/verify-email?next=${encodeURIComponent(next)}` : '/verify-email');
+        return;
+      }
       setError(errorText(err, 'Không kết nối được máy chủ, vui lòng thử lại.'));
     } finally {
       setSubmitting(false);

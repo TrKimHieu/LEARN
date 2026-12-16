@@ -1,4 +1,4 @@
-import { requireSandbox, deleteFixtureCourses } from './safety';
+import { requireSandbox, deleteFixtureCourses, registerVerified } from './safety';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { prisma } from '@learn/db';
 
@@ -36,12 +36,12 @@ describe('Hạn mức khoá học dưới tải đồng thời', () => {
   let userId: string;
 
   beforeAll(async () => {
-    const res = await fetch(`${API_URL}/api/v1/auth/register`, {
+    const res = await registerVerified(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password, displayName: 'Quota Test' }),
     });
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(200);
     token = ((await res.json()) as AuthBody).accessToken;
 
     const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });

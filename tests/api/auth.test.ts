@@ -4,6 +4,7 @@ import {
   assertLocal,
   http,
   loginAs,
+  plantVerifyOtp,
   registerUser,
   resetThrottle,
   uniqueEmail,
@@ -13,14 +14,16 @@ import {
 beforeAll(assertLocal);
 
 describe('Xác thực: đăng ký', () => {
-  it('TC-AUTH-01 đăng ký đúng dữ liệu trả 201, có token, role LEARNER, chưa xác thực email', async () => {
+  it('TC-AUTH-01 đăng ký đúng dữ liệu trả 201, chưa cấp phiên, role LEARNER, chưa xác thực email', async () => {
     resetThrottle();
     const email = uniqueEmail('reg');
     const r = await http('POST', '/auth/register', {
       body: { email, password: PASSWORD, displayName: 'Nguyễn Văn A' },
     });
     expect(r.status).toBe(201);
-    expect(r.body.accessToken).toMatch(/^eyJ/);
+    expect(r.body.verificationRequired).toBe(true);
+    expect(r.body.accessToken).toBeUndefined();
+    expect(r.headers.get('set-cookie')).toBeNull();
     expect(r.body.user).toMatchObject({
       email,
       role: 'LEARNER',
@@ -265,23 +268,46 @@ describe('Xác thực: quên mật khẩu, xác minh email, xóa tài khoản', 
     expect(r.status).toBe(400);
   });
   it('TC-AUTH-31 mã xác minh email không đúng 6 chữ số trả 400', async () => {
-    const u = await registerUser('verify');
     resetThrottle();
-    const r = await http('POST', '/auth/verify-email', { token: u.token, body: { code: '12ab' } });
+    const r = await http('POST', '/auth/verify-email', {
+      body: { email: uniqueEmail('verify'), code: '12ab' },
+    });
     expect(r.status).toBe(400);
   });
-  it('TC-AUTH-32 mã xác minh sai trả lỗi, email vẫn chưa xác minh', async () => {
-    const u = await registerUser('verify2');
+  it('TC-AUTH-32 chưa xác minh: đăng nhập bị chặn 403, mã sai không mở khoá, mã đúng cấp phiên', async () => {
     resetThrottle();
-    await http('POST', '/auth/verify-email/send', { token: u.token });
-    const r = await http('POST', '/auth/verify-email', {
-      token: u.token,
-      body: { code: '000000' },
+    const email = uniqueEmail('verify2');
+    const reg = await http('POST', '/auth/register', {
+      body: { email, password: PASSWORD, displayName: 'Chưa Xác Minh' },
     });
-    expect(r.status).toBeGreaterThanOrEqual(400);
-    expect(
-      (await http('GET', '/auth/me', { token: u.token })).body.user.emailVerifiedAt,
-    ).toBeNull();
+    expect(reg.status).toBe(201);
+
+    const blocked = await http('POST', '/auth/login', { body: { email, password: PASSWORD } });
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.code).toBe('EMAIL_NOT_VERIFIED');
+    expect(blocked.body.accessToken).toBeUndefined();
+
+    plantVerifyOtp(reg.body.user.id, '135790');
+    resetThrottle();
+    const wrong = await http('POST', '/auth/verify-email', { body: { email, code: '000000' } });
+    expect(wrong.status).toBe(400);
+
+    const ok = await http('POST', '/auth/verify-email', { body: { email, code: '135790' } });
+    expect(ok.status).toBe(200);
+    expect(ok.body.user.emailVerifiedAt).not.toBeNull();
+    expect((await http('GET', '/auth/me', { token: ok.body.accessToken })).status).toBe(200);
+
+    // Mã đã dùng không dùng lại được; đăng nhập giờ thông.
+    const reuse = await http('POST', '/auth/verify-email', { body: { email, code: '135790' } });
+    expect(reuse.status).toBe(400);
+    expect(await loginAs(email, PASSWORD)).toMatch(/^eyJ/);
+  });
+  it('TC-AUTH-32b xin lại mã với email lạ vẫn trả 200 (không lộ email)', async () => {
+    resetThrottle();
+    const r = await http('POST', '/auth/verify-email/send', {
+      body: { email: uniqueEmail('ghost') },
+    });
+    expect(r.status).toBe(200);
   });
   it('TC-AUTH-33 xóa tài khoản với mật khẩu sai bị từ chối', async () => {
     const u = await registerUser('del1');

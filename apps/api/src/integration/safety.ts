@@ -1,3 +1,5 @@
+import { createHash } from 'crypto';
+import Redis from 'ioredis';
 /** Integration suites create/delete users; never run them on an existing application DB. */
 export function requireSandbox(): string {
   const database = process.env.DATABASE_URL;
@@ -18,4 +20,32 @@ export async function deleteFixtureCourses(
 ): Promise<void> {
   if (!ownerId) return;
   await remove(ownerId);
+}
+
+/**
+ * Đăng ký rồi xác minh email bằng một mã OTP cấy thẳng vào Redis (máy chủ chỉ lưu SHA-256
+ * của mã) — đăng ký một mình không còn cấp phiên. Nhận đúng `init` của lời gọi register cũ và
+ * trả về Response của `POST /auth/verify-email` (200, mang phiên như login).
+ */
+export async function registerVerified(apiUrl: string, init: RequestInit): Promise<Response> {
+  const reg = await fetch(`${apiUrl}/api/v1/auth/register`, init);
+  if (reg.status !== 201) throw new Error(`register ${reg.status}: ${await reg.text()}`);
+  const { user } = (await reg.json()) as { user: { id: string; email: string } };
+  const code = '424242';
+  const redis = new Redis(process.env.REDIS_URL!, { maxRetriesPerRequest: null });
+  try {
+    await redis.set(
+      `otp:verify:${user.id}`,
+      createHash('sha256').update(code).digest('hex'),
+      'EX',
+      900,
+    );
+  } finally {
+    redis.disconnect();
+  }
+  return fetch(`${apiUrl}/api/v1/auth/verify-email`, {
+    method: 'POST',
+    headers: init.headers,
+    body: JSON.stringify({ email: user.email, code }),
+  });
 }

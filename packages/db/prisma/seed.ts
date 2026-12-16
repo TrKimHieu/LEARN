@@ -99,6 +99,8 @@ async function main() {
       displayName: 'Admin LEARN',
       role: 'ADMIN',
       locale: 'vi',
+      // Email seed không có hộp thư thật: đánh dấu đã xác minh để đăng nhập không đòi OTP.
+      emailVerifiedAt: new Date(),
     },
   });
 
@@ -120,6 +122,7 @@ async function main() {
         displayName: 'Người học Demo',
         role: 'LEARNER',
         locale: 'vi',
+        emailVerifiedAt: new Date(),
       },
     });
   }
