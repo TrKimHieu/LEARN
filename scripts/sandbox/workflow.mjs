@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import Redis from 'ioredis';
 
 const base = 'http://127.0.0.1:4400/api/v1';
 if (
@@ -43,13 +44,28 @@ async function request(
     headers: response.headers,
   };
 }
+/** Đăng ký không cấp phiên: cấy mã OTP đã biết vào Redis rồi xác minh để lấy phiên web. */
+async function registerVerified(body) {
+  const reg = await request('/auth/register', { method: 'POST', body, expected: 201 });
+  assert.equal(reg.value.accessToken, undefined);
+  const code = '424242';
+  const redis = new Redis(process.env.REDIS_URL);
+  try {
+    const hash = createHash('sha256').update(code).digest('hex');
+    await redis.set(`otp:verify:${reg.value.user.id}`, hash, 'EX', 900);
+  } finally {
+    redis.disconnect();
+  }
+  return request('/auth/verify-email', {
+    method: 'POST',
+    body: { email: body.email, code },
+    expected: 200,
+  });
+}
+
 const id = randomUUID();
 const credentials = { email: `m1-${id}@example.invalid`, password: 'M1-only-test-password' };
-const web = await request('/auth/register', {
-  method: 'POST',
-  body: { ...credentials, displayName: 'M1 Learner' },
-  expected: 201,
-});
+const web = await registerVerified({ ...credentials, displayName: 'M1 Learner' });
 assert.ok(web.headers.getSetCookie().some((c) => /httponly/i.test(c)));
 assert.equal(web.value.refreshToken, undefined);
 const native = await request('/auth/login', { method: 'POST', body: credentials, native: true });
@@ -72,14 +88,10 @@ const course = (
 ).value;
 const workspace = (await request('/workspace', { token: web.value.accessToken })).value;
 assert.ok(workspace.courses.some((c) => c.id === course.id));
-const other = await request('/auth/register', {
-  method: 'POST',
-  body: {
-    email: `m1-other-${id}@example.invalid`,
-    password: credentials.password,
-    displayName: 'M1 Other',
-  },
-  expected: 201,
+const other = await registerVerified({
+  email: `m1-other-${id}@example.invalid`,
+  password: credentials.password,
+  displayName: 'M1 Other',
 });
 await request(`/courses/${course.id}`, { token: other.value.accessToken, expected: 404 });
 const document = readFileSync(

@@ -62,7 +62,7 @@ export class AuthService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  async register(input: RegisterInput, ip?: string) {
+  async register(input: RegisterInput) {
     const passwordHash = await hashPassword(input.password);
 
     // `findByEmail` rồi `create` là kiểm-tra-rồi-ghi: hai lượt đăng ký cùng email trong cùng
@@ -82,17 +82,14 @@ export class AuthService {
 
     // Gắn gói mặc định FREE cho người dùng mới (HANDBOOK §11).
     await this.ensureSubscription(user.id);
-    void this.sendVerificationCode(user.id).catch(() => undefined);
+    // Chưa cấp phiên: phiên chỉ có sau khi nhập đúng mã OTP (`verifyEmail`). Chờ mã được lưu
+    // xong mới trả về, để màn nhập mã không chạy trước mã. Gửi thư lỗi thì người dùng bấm
+    // "Gửi lại mã" — không làm hỏng lượt đăng ký.
+    await this.sendVerificationCode(user.id).catch((e: unknown) =>
+      this.logger.warn(`Không gửi được mã xác minh cho ${user.id}: ${String(e)}`),
+    );
 
-    const accessToken = await this.security.signAccessToken({
-      sub: user.id,
-      role: user.role,
-      email: user.email,
-    });
-    const { token, hashed } = this.issueRefreshToken(user.id, ip);
-    await this.refreshTokens.create(hashed);
-
-    return { user: toPublic(user), accessToken, refreshToken: token };
+    return { user: toPublic(user), verificationRequired: true as const };
   }
 
   async login(input: LoginInput, userAgent?: string, ip?: string) {
@@ -101,6 +98,19 @@ export class AuthService {
     // email nào đã đăng ký. Xem `dummyHashPromise`.
     const valid = await safeVerify(user?.passwordHash ?? (await dummyHashPromise), input.password);
     if (!user || !valid) throw ApiError.unauthenticated('Email hoặc mật khẩu không đúng.');
+    // Chỉ báo sau khi mật khẩu đúng, nên không lộ thêm gì về email. Còn mã sống thì giữ mã đó
+    // (gửi mã mới sẽ làm mã trong thư trước mất hiệu lực).
+    if (!user.emailVerifiedAt) {
+      if (!(await this.redis.client.exists(`otp:verify:${user.id}`))) {
+        await this.sendVerificationCode(user.id).catch(() => undefined);
+      }
+      throw new ApiError(
+        403,
+        'EMAIL_NOT_VERIFIED',
+        'Email chưa được xác minh. Nhập mã 6 số đã gửi tới hộp thư của bạn.',
+        { email: user.email },
+      );
+    }
 
     const accessToken = await this.security.signAccessToken({
       sub: user.id,
@@ -129,7 +139,8 @@ export class AuthService {
     }
 
     const user = await this.users.findById(stored.userId);
-    if (!user) throw ApiError.unauthenticated();
+    // Phiên cũ của tài khoản chưa xác minh (từ trước khi bắt buộc OTP) cũng phải dừng ở đây.
+    if (!user || !user.emailVerifiedAt) throw ApiError.unauthenticated();
 
     // Xoay vòng: tạo token mới cùng family, thu hồi token cũ.
     const next = this.issueRefreshToken(user.id, ip, userAgent, stored.familyId);
@@ -362,12 +373,30 @@ export class AuthService {
     });
   }
 
-  async verifyEmail(userId: string, code: string) {
-    const key = `otp:verify:${userId}`;
-    await this.checkOtp(key, code, () => ApiError.badRequest('Mã không đúng hoặc đã hết hạn.'));
-    const user = await this.users.markEmailVerified(userId);
+  /** Xin lại mã theo email (công khai). Email lạ hoặc đã xác minh: im lặng, không lộ gì. */
+  async sendVerificationCodeTo(email: string): Promise<void> {
+    const user = await this.users.findByEmail(email);
+    if (user) await this.sendVerificationCode(user.id);
+  }
+
+  /** Đúng mã → đánh dấu đã xác minh và cấp phiên đầu tiên (thay cho phiên lúc đăng ký). */
+  async verifyEmail(email: string, code: string, userAgent?: string, ip?: string) {
+    const invalid = () => ApiError.badRequest('Mã không đúng hoặc đã hết hạn.');
+    const found = await this.users.findByEmail(email);
+    if (!found || found.emailVerifiedAt) throw invalid();
+    const key = `otp:verify:${found.id}`;
+    await this.checkOtp(key, code, invalid);
+    const user = await this.users.markEmailVerified(found.id);
     await this.redis.client.del(key);
-    return { user: toPublic(user) };
+
+    const accessToken = await this.security.signAccessToken({
+      sub: user.id,
+      role: user.role,
+      email: user.email,
+    });
+    const { token, hashed } = this.issueRefreshToken(user.id, ip, userAgent);
+    await this.refreshTokens.create(hashed);
+    return { user: toPublic(user), accessToken, refreshToken: token };
   }
 
   /** Xoá tài khoản (yêu cầu của App Store / Google Play): xác nhận mật khẩu, xoá mềm + ẩn danh. */

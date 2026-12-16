@@ -62,6 +62,8 @@ function createMockApi(options = {}) {
 
   // ── Hình dữ liệu ─────────────────────────────────────────────────────────
   const publicUser = ({ password: _p, ...rest }) => rest;
+  /** Mã OTP xác minh email của server giả (server thật gửi qua thư). */
+  const MOCK_OTP = '123456';
   const ownCourse = (user, id) => {
     const c = state.courses.find((x) => x.id === id && (x.userId === user.id || user.role === 'ADMIN'));
     if (!c) throw notFound('Không tìm thấy khóa học.');
@@ -214,14 +216,24 @@ function createMockApi(options = {}) {
     const user = { id: randomUUID(), email: lower, displayName: displayName.trim(), role: 'LEARNER', locale: 'vi', emailVerifiedAt: null, createdAt: iso(Date.now()), password };
     state.users.set(user.id, user);
     state.subscriptions.set(user.id, { planCode: 'FREE', status: 'ACTIVE', currentPeriodEnd: null, cancelAtPeriodEnd: false });
-    return [201, issueSession(user)];
+    // Như máy chủ thật: chưa cấp phiên, phải nhập mã OTP. Mã giả luôn là MOCK_OTP.
+    return [201, { user: publicUser(user), verificationRequired: true }];
   }, { auth: false });
   route('POST', '/api/v1/auth/login', (ctx) => {
     const { email, password } = body(ctx);
     const user = [...state.users.values()].find((u) => u.email === String(email ?? '').toLowerCase());
     if (!user || user.password !== password) throw unauth('Email hoặc mật khẩu không đúng.');
+    if (!user.emailVerifiedAt) throw new HttpError(403, 'EMAIL_NOT_VERIFIED', `Email chưa được xác minh. Mã giả: ${MOCK_OTP}.`);
     return issueSession(user);
   }, { auth: false });
+  route('POST', '/api/v1/auth/verify-email', (ctx) => {
+    const { email, code } = body(ctx);
+    const user = [...state.users.values()].find((u) => u.email === String(email ?? '').toLowerCase());
+    if (!user || user.emailVerifiedAt || code !== MOCK_OTP) throw bad('Mã không đúng hoặc đã hết hạn.');
+    user.emailVerifiedAt = iso(Date.now());
+    return issueSession(user);
+  }, { auth: false });
+  route('POST', '/api/v1/auth/verify-email/send', () => ({ ok: true }), { auth: false });
   route('POST', '/api/v1/auth/refresh', (ctx) => {
     const { refreshToken } = body(ctx);
     const rec = state.refreshTokens.get(refreshToken);

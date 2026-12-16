@@ -1,19 +1,24 @@
 import { expect, test } from '@playwright/test';
-import { PASSWORD, uniqueEmail } from '../api/helpers';
+import { PASSWORD, plantVerifyOtp, uniqueEmail, userIdOf } from '../api/helpers';
 import { SHOTS, assertLocal, resetThrottle, seed, uiLogin } from './fixtures';
 
 test.beforeAll(assertLocal);
 
 test.describe('Xác thực', () => {
-  test('TC-E2E-AUTH-01 đăng ký tài khoản mới qua giao diện rồi vào trang tổng quan', async ({
+  test('TC-E2E-AUTH-01 đăng ký tài khoản mới, nhập mã OTP rồi vào trang tổng quan', async ({
     page,
   }) => {
     resetThrottle();
     await page.goto('/register');
     await page.getByPlaceholder('Nguyễn Văn A').fill('Người Dùng Mới');
-    await page.getByPlaceholder('ban@vidu.com').fill(uniqueEmail('reg-ui'));
+    const email = uniqueEmail('reg-ui');
+    await page.getByPlaceholder('ban@vidu.com').fill(email);
     await page.locator('input[type=password]').fill(PASSWORD);
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
+    await expect(page).toHaveURL(/\/verify-email/);
+    plantVerifyOtp(await userIdOf(email), '246810');
+    await page.getByLabel('Mã xác minh').fill('246810');
+    await page.getByRole('button', { name: 'Xác minh' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(page.getByRole('button', { name: 'Tài khoản của Người Dùng Mới' })).toBeVisible();
   });

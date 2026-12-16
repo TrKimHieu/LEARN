@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { prisma } from '@learn/db';
 import Redis from 'ioredis';
-import { requireSandbox, deleteFixtureCourses } from './safety';
+import { requireSandbox, deleteFixtureCourses, registerVerified } from './safety';
 
 /**
  * Chia sẻ khoá học (docs/archive/root/superpowers/specs/2026-12-09-course-sharing-design.md).
@@ -19,12 +19,12 @@ interface Session {
 
 async function register(prefix: string, name: string): Promise<Session> {
   const email = `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@learn.ai`;
-  const res = await fetch(`${API_URL}/api/v1/auth/register`, {
+  const res = await registerVerified(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password: 'ShareTest@12345', displayName: name }),
   });
-  expect(res.status).toBe(201);
+  expect(res.status).toBe(200);
   const token = ((await res.json()) as { accessToken: string }).accessToken;
   const userId = (await prisma.user.findUniqueOrThrow({ where: { email } })).id;
   return { email, token, userId, name };

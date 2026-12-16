@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const ERROR_CODES = [
   'VALIDATION_FAILED',
   'UNAUTHENTICATED',
+  'EMAIL_NOT_VERIFIED',
   'FORBIDDEN',
   'NOT_FOUND',
   'CONFLICT',

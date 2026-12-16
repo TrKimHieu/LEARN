@@ -1,4 +1,4 @@
-import { requireSandbox } from './safety';
+import { requireSandbox, registerVerified } from './safety';
 import { describe, it, expect, afterAll } from 'vitest';
 import { prisma } from '@learn/db';
 
@@ -37,14 +37,14 @@ describe('Auth — client native (integration thật)', () => {
   });
 
   it('đăng ký native → refresh token nằm trong body, không set cookie', async () => {
-    const res = await fetch(`${API_URL}/api/v1/auth/register`, {
+    const res = await registerVerified(API_URL, {
       method: 'POST',
       headers: { ...NATIVE, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password: 'NativeTest@123', displayName: 'Native Test' }),
     });
     session = (await res.json()) as NativeSession;
 
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(200);
     expect(session.user.email).toBe(email);
     expect(session.accessToken).toBeTruthy();
     expect(session.refreshToken.length).toBeGreaterThanOrEqual(20);
@@ -83,7 +83,7 @@ describe('Auth — client native (integration thật)', () => {
   it('đăng xuất native thu hồi đúng token gửi trong body', async () => {
     // Family cũ đã bị thu hồi ở test trên — đăng ký phiên mới bằng tài khoản khác.
     const email2 = `it-native-2-${Date.now()}@learn.ai`;
-    const reg = await fetch(`${API_URL}/api/v1/auth/register`, {
+    const reg = await registerVerified(API_URL, {
       method: 'POST',
       headers: { ...NATIVE, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email2, password: 'NativeTest@123', displayName: 'Native 2' }),

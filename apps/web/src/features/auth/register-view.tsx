@@ -60,8 +60,7 @@ function RegisterForm() {
     setSubmitting(true);
     try {
       await register(parsed.data);
-      router.replace(next || '/dashboard');
-      router.refresh();
+      router.push(next ? `/verify-email?next=${encodeURIComponent(next)}` : '/verify-email');
     } catch (err) {
       setError(errorText(err, 'Không kết nối được máy chủ, vui lòng thử lại.'));
     } finally {

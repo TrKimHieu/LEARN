@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { RegisterInput, LoginInput, UserPublic } from '@learn/contracts';
+import type { RegisterInput, LoginInput, RegisterResponse, UserPublic } from '@learn/contracts';
 import { apiFetch, refreshAccessToken, setAccessToken } from '@/lib/api-client';
 import { track } from '@/lib/analytics';
 
@@ -11,12 +11,23 @@ export interface AuthContextValue {
   status: AuthStatus;
   user: UserPublic | null;
   login: (input: LoginInput) => Promise<void>;
+  /** Tạo tài khoản, chưa đăng nhập: bước tiếp theo là `verifyEmail` với mã OTP trong thư. */
   register: (input: RegisterInput) => Promise<void>;
+  verifyEmail: (email: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+/**
+ * Email đang chờ xác minh, giữ trong sessionStorage thay vì query string để email không lọt vào
+ * URL (lịch sử trình duyệt, analytics, log máy chủ).
+ */
+const PENDING_EMAIL_KEY = 'learn.pendingVerifyEmail';
+export const rememberPendingEmail = (email: string) =>
+  sessionStorage.setItem(PENDING_EMAIL_KEY, email);
+export const pendingEmail = () => sessionStorage.getItem(PENDING_EMAIL_KEY);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
@@ -60,10 +71,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const register = useCallback(async (input: RegisterInput) => {
+    const data = await apiFetch<RegisterResponse>('/api/v1/auth/register', {
+      method: 'POST',
+      body: input,
+    });
+    rememberPendingEmail(data.user.email);
+  }, []);
+
+  const verifyEmail = useCallback(async (email: string, code: string) => {
     const data = await apiFetch<{ user: UserPublic; accessToken: string }>(
-      '/api/v1/auth/register',
-      { method: 'POST', body: input },
+      '/api/v1/auth/verify-email',
+      { method: 'POST', body: { email, code } },
     );
+    sessionStorage.removeItem(PENDING_EMAIL_KEY);
     setAccessToken(data.accessToken);
     setUser(data.user);
     setStatus('authed');
@@ -95,8 +115,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, login, register, logout, logoutAll }),
-    [status, user, login, register, logout, logoutAll],
+    () => ({ status, user, login, register, verifyEmail, logout, logoutAll }),
+    [status, user, login, register, verifyEmail, logout, logoutAll],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

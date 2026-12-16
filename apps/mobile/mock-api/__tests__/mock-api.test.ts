@@ -28,6 +28,7 @@ import {
   lessonSummarySchema,
   metaResponseSchema,
   nativeAuthResponseSchema,
+  registerResponseSchema,
   planListSchema,
   progressCourseSchema,
   progressOverviewSchema,
@@ -142,10 +143,17 @@ describe('hệ thống và xác thực', () => {
 
   it('đăng ký tài khoản mới có workspace trống; trùng email → 409', async () => {
     const body = { email: 'dkmoi@learn.ai', password: 'Matkhau123', displayName: 'Người Mới' };
+    ok(registerResponseSchema, await call('POST', '/api/v1/auth/register', { body }), 201);
+    // Chưa xác minh: đăng nhập bị chặn, nhập mã sai không được, mã đúng cấp phiên.
+    const login = await call('POST', '/api/v1/auth/login', { body: { email: body.email, password: body.password } });
+    expect(login.status).toBe(403);
+    expect(login.json.code).toBe('EMAIL_NOT_VERIFIED');
+    expect(
+      (await call('POST', '/api/v1/auth/verify-email', { body: { email: body.email, code: '000000' } })).status,
+    ).toBeGreaterThanOrEqual(400);
     const session = ok(
       nativeAuthResponseSchema,
-      await call('POST', '/api/v1/auth/register', { body }),
-      201,
+      await call('POST', '/api/v1/auth/verify-email', { body: { email: body.email, code: '123456' } }),
     );
     const ws = await call('GET', '/api/v1/workspace', { token: session.accessToken });
     expect(ws.json.courses).toEqual([]);
@@ -274,7 +282,11 @@ describe('luồng người học với dữ liệu seed', () => {
 describe('tạo khóa học → tải tài liệu → sinh bài học bằng AI giả', () => {
   async function newUser(email: string) {
     const body = { email, password: 'Matkhau123', displayName: 'Người Thử' };
-    return ok(nativeAuthResponseSchema, await call('POST', '/api/v1/auth/register', { body }), 201);
+    ok(registerResponseSchema, await call('POST', '/api/v1/auth/register', { body }), 201);
+    return ok(
+      nativeAuthResponseSchema,
+      await call('POST', '/api/v1/auth/verify-email', { body: { email, code: '123456' } }),
+    );
   }
 
   async function uploadDoc(token: string, courseId: string, filename: string) {

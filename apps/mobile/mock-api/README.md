@@ -21,7 +21,7 @@ gọi được. Sau đó chạy app như bình thường (`npm start`) — khôn
 | Người học | `demo@learn.ai` | `Demo@12345` |
 | Quản trị | `admin@learn.ai` | `Admin@12345` |
 
-Đăng ký tài khoản mới cũng được: tài khoản mới có workspace **trống** (để thử màn trống).
+Đăng ký tài khoản mới cũng được: nhập mã xác minh email **`123456`** (server giả không gửi thư). Tài khoản mới có workspace **trống** (để thử màn trống).
 
 ## Dữ liệu seed
 

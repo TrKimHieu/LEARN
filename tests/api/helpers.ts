@@ -89,6 +89,21 @@ let seq = 0;
 export const uniqueEmail = (tag = 'u') =>
   `${tag}.${Date.now().toString(36)}${(seq++).toString(36)}@apitest.local`;
 
+/**
+ * Đặt sẵn mã OTP xác minh email trong Redis (máy chủ chỉ lưu SHA-256 của mã) — test không đọc
+ * được hộp thư, nên tự cấy mã đã biết rồi nhập mã đó.
+ */
+export function plantVerifyOtp(userId: string, code: string): void {
+  assertLocal();
+  const hash = createHash('sha256').update(code).digest('hex');
+  execFileSync(
+    'docker',
+    ['exec', redisContainer(), 'redis-cli', 'set', `otp:verify:${userId}`, hash, 'EX', '900'],
+    { stdio: 'ignore' },
+  );
+}
+
+/** Đăng ký + xác minh email bằng OTP — đăng ký một mình không còn cấp phiên. */
 export async function registerUser(tag = 'u', displayName = 'Người dùng thử'): Promise<TestUser> {
   resetThrottle();
   const email = uniqueEmail(tag);
@@ -96,7 +111,11 @@ export async function registerUser(tag = 'u', displayName = 'Người dùng th�
     body: { email, password: PASSWORD, displayName },
   });
   if (r.status !== 201) throw new Error(`register ${r.status} ${JSON.stringify(r.body)}`);
-  return { id: r.body.user.id, email, password: PASSWORD, token: r.body.accessToken };
+  const id: string = r.body.user.id;
+  plantVerifyOtp(id, '424242');
+  const v = await http('POST', '/auth/verify-email', { body: { email, code: '424242' } });
+  if (v.status !== 200) throw new Error(`verify-email ${v.status} ${JSON.stringify(v.body)}`);
+  return { id, email, password: PASSWORD, token: v.body.accessToken };
 }
 
 export async function loginAs(email: string, password: string): Promise<string> {
@@ -180,3 +199,13 @@ export async function addCard(token: string, deckId: string, front = 'Câu hỏi
 export const sha256 = (buf: Buffer | string) => createHash('sha256').update(buf).digest('hex');
 export const uuid = () => randomUUID();
 export const ZERO_UUID = '00000000-0000-4000-8000-000000000000';
+
+/** Id người dùng theo email, qua API admin — cho test giao diện (trang không hiện id). */
+export async function userIdOf(email: string): Promise<string> {
+  const r = await http('GET', `/admin/users?q=${encodeURIComponent(email)}`, {
+    token: await adminToken(),
+  });
+  const id = r.body.users?.find((u: Json) => u.email === email)?.id;
+  if (!id) throw new Error(`không thấy user ${email}`);
+  return id;
+}
