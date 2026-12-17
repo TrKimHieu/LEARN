@@ -31,6 +31,8 @@ const VERIFY_MAIL_PER_HOUR = 5;
 /** Mã OTP sống 15 phút; nhập sai quá 5 lần thì mã bị huỷ, phải xin mã mới. */
 const OTP_TTL_SEC = 900;
 const OTP_MAX_TRIES = 5;
+/** Token vừa bị thay khi xoay vòng vẫn đổi được trong khoảng này (client mất phản hồi refresh). */
+const REFRESH_REUSE_GRACE_MS = 60_000;
 
 /**
  * Hash argon2id của một mật khẩu không ai dùng, tính một lần lúc khởi động.
@@ -128,7 +130,14 @@ export class AuthService {
     const stored = await this.refreshTokens.findByHash(tokenHash);
     if (!stored) throw ApiError.unauthenticated();
 
-    if (stored.revokedAt) {
+    // Ân hạn: token vừa bị thay khi xoay vòng nhưng client mất phản hồi (rớt mạng, timeout) và gửi
+    // lại. Chỉ khi family còn token sống — đã đăng xuất thì vẫn từ chối.
+    const inGrace =
+      stored.revokedAt &&
+      stored.replacedAt &&
+      Date.now() - stored.replacedAt.getTime() <= REFRESH_REUSE_GRACE_MS &&
+      (await this.refreshTokens.familyActive(stored.familyId));
+    if (stored.revokedAt && !inGrace) {
       // Tái sử dụng token đã thu hồi → thu hồi cả family (HANDBOOK §10.1)
       await this.refreshTokens.revokeFamily(stored.familyId);
       throw ApiError.unauthenticated('Phiên đã hết hạn, vui lòng đăng nhập lại.');
@@ -145,7 +154,7 @@ export class AuthService {
     // Xoay vòng: tạo token mới cùng family, thu hồi token cũ.
     const next = this.issueRefreshToken(user.id, ip, userAgent, stored.familyId);
     await this.prisma.client.$transaction(async (tx) => {
-      await this.refreshTokens.revokeById(stored.id, tx);
+      if (!stored.revokedAt) await this.refreshTokens.markReplaced(stored.id, tx);
       await this.refreshTokens.create(next.hashed, tx);
     });
 

@@ -80,6 +80,8 @@ model RefreshToken {
   familyId  String
   expiresAt DateTime
   revokedAt DateTime?
+  /// Lúc bị thay bằng token mới khi xoay vòng; null nếu thu hồi vì lý do khác (đăng xuất…).
+  replacedAt DateTime?
   userAgent String?
   ipAddress String?
   createdAt DateTime  @default(now())

@@ -73,6 +73,11 @@ describe('Auth — client native (integration thật)', () => {
     expect(next.refreshToken).not.toBe(session.refreshToken);
     expect(res.headers.get('set-cookie')).toBeNull();
 
+    // Quá 60s ân hạn (token vừa thay khi xoay vòng được đổi lại nếu client mất phản hồi).
+    await prisma.refreshToken.updateMany({
+      where: { user: { email: email }, replacedAt: { not: null } },
+      data: { replacedAt: new Date(Date.now() - 61_000) },
+    });
     // Token cũ đã bị thu hồi khi xoay vòng: replay → 401 và thu hồi cả family.
     const replay = await refresh({ refreshToken: session.refreshToken });
     expect(replay.status).toBe(401);
