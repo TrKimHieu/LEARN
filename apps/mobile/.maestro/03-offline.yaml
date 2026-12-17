@@ -1,0 +1,16 @@
+appId: com.learnapp.mobile
+name: Mất mạng vẫn mở được app, hiện nhãn Offline
+---
+- launchApp
+- runFlow: subflows/login.yaml
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible: "Offline"
+    timeout: 15000
+# Dữ liệu đã lưu trên máy vẫn hiện khi đổi tab.
+- tapOn: "Thẻ"
+- assertVisible: "Bộ thẻ của bạn"
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible: "Offline"
+    timeout: 20000
