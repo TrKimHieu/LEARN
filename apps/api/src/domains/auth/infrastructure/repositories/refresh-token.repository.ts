@@ -32,6 +32,17 @@ export class RefreshTokenRepository {
     });
   }
 
+  /** Thu hồi vì đã có token mới thay thế (xoay vòng) — được ân hạn ngắn nếu client mất phản hồi. */
+  markReplaced(id: string, db: Db = this.prisma.client) {
+    const now = new Date();
+    return db.refreshToken.update({ where: { id }, data: { revokedAt: now, replacedAt: now } });
+  }
+
+  /** Family còn token chưa thu hồi không (đăng xuất/đổi mật khẩu thì không còn). */
+  async familyActive(familyId: string, db: Db = this.prisma.client) {
+    return (await db.refreshToken.count({ where: { familyId, revokedAt: null } })) > 0;
+  }
+
   revokeById(id: string, db: Db = this.prisma.client) {
     return db.refreshToken.update({
       where: { id },
