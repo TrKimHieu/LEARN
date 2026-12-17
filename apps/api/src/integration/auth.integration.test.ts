@@ -147,6 +147,11 @@ describe('Auth (integration thật, server + DB/Redis thật)', () => {
     expect(token2).toBeTruthy();
     expect(token2).not.toBe(refreshToken1);
 
+    // Quá 60s ân hạn (token vừa thay khi xoay vòng được đổi lại nếu client mất phản hồi).
+    await prisma.refreshToken.updateMany({
+      where: { user: { email: testEmail }, replacedAt: { not: null } },
+      data: { replacedAt: new Date(Date.now() - 61_000) },
+    });
     // Reuse detection: replay token1 đã bị thu hồi bởi lượt rotate ở trên — mô phỏng kẻ tấn công
     // dùng lại token cũ bị lộ.
     const replay = await fetch(`${API_URL}/api/v1/auth/refresh`, {
