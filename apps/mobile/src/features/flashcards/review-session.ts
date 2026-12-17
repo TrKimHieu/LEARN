@@ -23,11 +23,11 @@ export interface SessionState {
 
 /** Bốn Mức nhớ theo thứ tự từ quên đến dễ, nhãn tiếng Việt theo GLOSSARY.md. */
 export const GRADES: readonly { grade: Grade; label: string }[] = [
-  { grade: 'AGAIN', label: 'Quên' },
-  { grade: 'GOOD', label: 'Nhớ' },
+  { grade: 'AGAIN', label: 'Chưa thuộc' },
+  { grade: 'GOOD', label: 'Thuộc' },
 ];
 
-/** Vuốt đủ xa mới tính: phải = Nhớ, trái = Quên. Lịch ôn (SM-2) vẫn do server tính từ AGAIN/GOOD. */
+/** Vuốt đủ xa mới tính: phải = Thuộc, trái = Chưa thuộc. Lịch ôn (SM-2) vẫn do server tính từ AGAIN/GOOD. */
 export const SWIPE_DISTANCE = 96;
 export function swipeGrade(dx: number): Grade | null {
   return dx >= SWIPE_DISTANCE ? 'GOOD' : dx <= -SWIPE_DISTANCE ? 'AGAIN' : null;
@@ -56,7 +56,7 @@ export function reveal(state: SessionState): SessionState {
 }
 
 /**
- * Chọn Mức nhớ. Chỉ sau khi lật thẻ; khi đã có lượt chờ xác nhận thì giữ nguyên lượt đó
+ * Chấm Thuộc / Chưa thuộc, lật hay chưa đều được; khi đã có lượt chờ xác nhận thì giữ nguyên lượt đó
  * (cùng mức, giờ và key) để gửi lại sau lỗi mạng cho ra đúng một lần chấm.
  */
 export function choose(
@@ -66,7 +66,7 @@ export function choose(
   newKey: () => string,
 ): SessionState {
   const card = currentCard(state);
-  if (!card || !state.revealed || state.pending) return state;
+  if (!card || state.pending) return state;
   return {
     ...state,
     pending: { cardId: card.id, grade, reviewedAt: now.toISOString(), key: newKey() },

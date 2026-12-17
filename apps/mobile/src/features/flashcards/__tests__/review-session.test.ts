@@ -25,9 +25,9 @@ describe('review session', () => {
     expect(progressLabel(s)).toBe('1/2');
   });
 
-  it('refuses a grade before the card is flipped', () => {
-    const s = startSession(cards);
-    expect(choose(s, 'GOOD', at, key)).toBe(s);
+  it('chấm được ngay cả khi chưa lật thẻ', () => {
+    const s = choose(startSession(cards), 'GOOD', at, key);
+    expect(s.pending?.grade).toBe('GOOD');
   });
 
   it('records the grade with the time and a key once flipped', () => {
@@ -80,7 +80,7 @@ describe('review session', () => {
 });
 
 describe('swipeGrade', () => {
-  it('phải = Nhớ, trái = Quên, vuốt ngắn không tính', () => {
+  it('phải = Thuộc, trái = Chưa thuộc, vuốt ngắn không tính', () => {
     expect(swipeGrade(120)).toBe('GOOD');
     expect(swipeGrade(-120)).toBe('AGAIN');
     expect(swipeGrade(40)).toBeNull();
