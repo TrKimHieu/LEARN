@@ -24,6 +24,9 @@ const STREAK_LOOKBACK_DAYS = 366;
 
 const DAY_MS = 86_400_000;
 
+/** shortcut: lượt ôn thẻ không lưu thời lượng nên ước 8 giây mỗi lượt; đo thật khi API nhận durationMs. */
+const REVIEW_ESTIMATE_MS = 8_000;
+
 @Injectable()
 export class ProgressService {
   constructor(
@@ -63,21 +66,33 @@ export class ProgressService {
     };
   }
 
-  /** Cộng thời lượng các lượt nộp trong ngày hôm nay theo APP_TIMEZONE (lấy 26 giờ gần nhất rồi lọc theo ngày). */
+  /**
+   * Phút học hôm nay theo APP_TIMEZONE: thời lượng các lượt nộp bài cộng ước lượng cho lượt ôn thẻ,
+   * làm tròn lên để có học là thấy ít nhất 1 phút. Lấy 26 giờ gần nhất rồi lọc theo ngày.
+   */
   private async minutesToday(userId: string, now = new Date()): Promise<number> {
     const today = localDayKey(now, env.APP_TIMEZONE);
-    const rows = await this.prisma.client.submission.findMany({
-      where: {
-        userId,
-        createdAt: { gte: new Date(now.getTime() - 26 * 3_600_000) },
-        durationMs: { not: null },
-      },
-      select: { createdAt: true, durationMs: true },
-    });
-    const ms = rows
-      .filter((r) => localDayKey(r.createdAt, env.APP_TIMEZONE) === today)
-      .reduce((sum, r) => sum + (r.durationMs ?? 0), 0);
-    return Math.floor(ms / 60_000);
+    const since = new Date(now.getTime() - 26 * 3_600_000);
+    const isToday = (d: Date) => localDayKey(d, env.APP_TIMEZONE) === today;
+    const reviewWhere = {
+      where: { userId, reviewedAt: { gte: since } },
+      select: { reviewedAt: true },
+    };
+    const [subs, cardReviews, flashcardReviews] = await Promise.all([
+      this.prisma.client.submission.findMany({
+        where: { userId, createdAt: { gte: since }, durationMs: { not: null } },
+        select: { createdAt: true, durationMs: true },
+      }),
+      this.prisma.client.cardReview.findMany(reviewWhere),
+      this.prisma.client.flashcardReview.findMany(reviewWhere),
+    ]);
+    const reviews = [...cardReviews, ...flashcardReviews].filter((r) =>
+      isToday(r.reviewedAt),
+    ).length;
+    const ms =
+      subs.filter((r) => isToday(r.createdAt)).reduce((sum, r) => sum + (r.durationMs ?? 0), 0) +
+      reviews * REVIEW_ESTIMATE_MS;
+    return Math.ceil(ms / 60_000);
   }
 
   async perCourse(userId: string): Promise<{ courses: ProgressCourse[] }> {
