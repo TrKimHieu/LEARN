@@ -18,7 +18,7 @@ export const progressOverviewSchema = z.object({
   xpTotal: z.number().int().default(0),
   /** Trần XP mỗi ngày; vượt trần thì tiến độ vẫn lưu, không cộng XP. */
   dailyXpCap: z.number().int().default(100),
-  /** Phút đã làm bài hôm nay (APP_TIMEZONE), cộng từ `durationMs` các lượt nộp; ôn thẻ chưa tính. */
+  /** Phút đã làm bài hôm nay (APP_TIMEZONE), cộng từ `durationMs` các lượt nộp và ước 8 giây mỗi lượt ôn thẻ, làm tròn lên. */
   minutesToday: z.number().int().default(0),
 });
 

@@ -8,6 +8,7 @@ function setup(
   state: unknown,
   upsertError?: unknown,
   subs: { createdAt: Date; durationMs: number }[] = [],
+  reviews: { reviewedAt: Date }[] = [],
 ) {
   const upsert = vi.fn(async (_a?: unknown) => {
     if (upsertError) throw upsertError;
@@ -26,6 +27,8 @@ function setup(
       client: {
         streakState: { findUnique: async () => state, upsert },
         submission: { findMany: async () => subs },
+        cardReview: { findMany: async () => reviews },
+        flashcardReview: { findMany: async () => reviews },
       },
     } as never,
   );
@@ -73,6 +76,30 @@ describe('ProgressService.overview — minutesToday', () => {
       { createdAt: new Date('2026-12-10T03:00:00Z'), durationMs: 90_000 },
       { createdAt: new Date('2026-12-09T16:30:00Z'), durationMs: 10 * 60_000 }, // 23:30 ngày 9
     ]);
-    expect((await svc.overview('u')).minutesToday).toBe(5);
+    expect((await svc.overview('u')).minutesToday).toBe(6); // 5,5 phút làm tròn lên
+  });
+  it('phiên ngắn dưới 1 phút vẫn hiện 1 phút', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T05:00:00Z'));
+    const { svc } = setup([], null, undefined, [
+      { createdAt: new Date('2026-12-10T04:00:00Z'), durationMs: 40_000 },
+    ]);
+    expect((await svc.overview('u')).minutesToday).toBe(1);
+  });
+  it('tính cả lượt ôn thẻ hôm nay (8 giây mỗi lượt), bỏ lượt hôm qua', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T05:00:00Z'));
+    const today = Array.from({ length: 10 }, () => ({
+      reviewedAt: new Date('2026-12-10T02:00:00Z'),
+    }));
+    const { svc } = setup(
+      [],
+      null,
+      undefined,
+      [],
+      [...today, { reviewedAt: new Date('2026-12-09T16:30:00Z') }],
+    );
+    // 2 bảng × 10 lượt × 8 giây = 160 giây → 3 phút
+    expect((await svc.overview('u')).minutesToday).toBe(3);
   });
 });
