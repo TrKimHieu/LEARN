@@ -85,6 +85,9 @@ const envSchema = z.object({
   LLM_MODEL_GENERATION: z.string().default('claude-sonnet-5'),
   LLM_MODEL_FAST: z.string().default('claude-haiku-4-5-20251001'),
   LLM_MODE: z.enum(['live', 'mock', 'record']).default('mock'),
+  /** Khoá Gemini cho vector câu khi so đáp án. Trống: dùng LLM_API_KEY nếu LLM_PROVIDER=google và không mock. */
+  EMBEDDING_API_KEY: z.string().default(''),
+  EMBEDDING_MODEL: z.string().default('gemini-embedding-001'),
   AI_JOB_MAX_COST_USD: z.coerce.number().default(0.5),
   AI_JOB_TIMEOUT_MS: z.coerce.number().int().default(900000),
   AI_MAX_CONCURRENT_CALLS: z.coerce.number().int().default(3),

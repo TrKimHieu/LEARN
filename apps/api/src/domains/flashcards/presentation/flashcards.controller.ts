@@ -10,6 +10,7 @@ import {
   patchFlashcardDraftSchema,
   patchFlashcardSchema,
   submitFlashcardReviewSchema,
+  checkFlashcardAnswerSchema,
   type AcceptFlashcardDraftsInput,
   type CreateDeckInput,
   type CreateFlashcardInput,
@@ -19,6 +20,7 @@ import {
   type PatchFlashcardDraftInput,
   type PatchFlashcardInput,
   type SubmitFlashcardReviewInput,
+  type CheckFlashcardAnswerInput,
 } from '@learn/contracts';
 import { zodBody, zodParam } from '../../../core/exceptions/errors';
 import { Auth, CurrentUser, type UserContext } from '../../../core/security';
@@ -132,6 +134,16 @@ export class FlashcardsController {
     @Headers('idempotency-key') idempotencyKey?: string,
   ) {
     return this.flashcards.review(user.userId, cardId, body, parseIdempotencyKey(idempotencyKey));
+  }
+
+  @Post('cards/:cardId/check')
+  @Auth()
+  checkAnswer(
+    @CurrentUser() user: UserContext,
+    @Param('cardId', zodParam(idSchema)) cardId: string,
+    @Body(zodBody(checkFlashcardAnswerSchema)) body: CheckFlashcardAnswerInput,
+  ) {
+    return this.flashcards.checkAnswer(user.userId, cardId, body);
   }
 
   @Get('flashcards/drafts')

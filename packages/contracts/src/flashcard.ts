@@ -138,7 +138,18 @@ export const flashcardReviewResultSchema = z.object({
 export type DueFlashcardsQuery = z.infer<typeof dueFlashcardsQuerySchema>;
 export type DueFlashcard = z.infer<typeof dueFlashcardSchema>;
 export type DueFlashcardsResponse = z.infer<typeof dueFlashcardsResponseSchema>;
+/** Đáp án người học nói hoặc gõ khi ôn, để so với mặt sau. Chỉ là gợi ý, không thay việc tự chấm. */
+export const checkFlashcardAnswerSchema = z.object({ text: z.string().max(500) }).strict();
+
+/** match: khớp; close: gần đúng, người học tự quyết; miss: khác. similarity null = không so được vector. */
+export const flashcardAnswerCheckSchema = z.object({
+  verdict: z.enum(['match', 'close', 'miss']),
+  similarity: z.number().nullable(),
+});
+
 export type SubmitFlashcardReviewInput = z.infer<typeof submitFlashcardReviewSchema>;
+export type CheckFlashcardAnswerInput = z.infer<typeof checkFlashcardAnswerSchema>;
+export type FlashcardAnswerCheck = z.infer<typeof flashcardAnswerCheckSchema>;
 export type FlashcardReviewResult = z.infer<typeof flashcardReviewResultSchema>;
 
 // Sinh Thẻ nháp bằng AI (job GENERATE_FLASHCARDS) và duyệt nháp.

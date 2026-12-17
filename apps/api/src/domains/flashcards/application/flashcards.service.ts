@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { matchAnswer } from '../../../core/answer-match';
+import { EmbeddingService } from '../../../infra/embedding/embedding.service';
 import { Injectable } from '@nestjs/common';
 import { newId } from '@learn/db';
 import type { Deck, Flashcard, FlashcardDraft, Prisma } from '@learn/db';
@@ -19,6 +21,8 @@ import type {
   PatchFlashcardDraftInput,
   PatchFlashcardInput,
   SubmitFlashcardReviewInput,
+  CheckFlashcardAnswerInput,
+  FlashcardAnswerCheck,
 } from '@learn/contracts';
 import { ApiError } from '../../../core/exceptions/errors';
 import { idempotencyKeyReused, isIdempotencyKeyViolation } from '../../../core/srs/idempotency';
@@ -75,7 +79,19 @@ export class FlashcardsService {
     private readonly repo: FlashcardRepository,
     private readonly prisma: PrismaService,
     private readonly xp: XpService,
+    private readonly embedding: EmbeddingService,
   ) {}
+
+  /** So đáp án người học (nói/gõ) với mặt sau: so chuỗi gần đúng rồi vector câu. Không ghi gì. */
+  async checkAnswer(
+    userId: string,
+    cardId: string,
+    input: CheckFlashcardAnswerInput,
+  ): Promise<FlashcardAnswerCheck> {
+    const card = await this.repo.findCard(userId, cardId);
+    if (!card) throw ApiError.notFound(NO_CARD);
+    return matchAnswer(input.text, card.back, this.embedding.embed);
+  }
 
   async createDeck(userId: string, input: CreateDeckInput): Promise<DeckSummary> {
     if (input.courseId) await this.assertCourse(userId, input.courseId);

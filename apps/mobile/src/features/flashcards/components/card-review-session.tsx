@@ -25,6 +25,7 @@ import { useSpeak } from '@/lib/speech';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { useSubmitCardReview } from '../flashcards-api';
+import { SpokenAnswer } from './spoken-answer';
 import {
   choose,
   confirmPending,
@@ -226,6 +227,7 @@ export function CardReviewSession({
             </Txt>
           </Animated.View>
         </Animated.View>
+        <SpokenAnswer key={card.id} cardId={card.id} back={card.back} />
         {error && <InlineError>{error}</InlineError>}
       </Screen>
       <ActionBar>

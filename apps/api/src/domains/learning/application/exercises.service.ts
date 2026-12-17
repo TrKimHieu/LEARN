@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { fuzzyMatch, normalize } from '../../../core/answer-match';
 import type { Prisma } from '@learn/db';
 import type {
   CheckAnswerInput,
@@ -430,17 +431,7 @@ export function publicCorrectAnswer(q: GradableQuestion): unknown {
   return q.correctAnswer;
 }
 
-export function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[.,;:!?)]+$/g, '');
-}
+export { normalize };
 
 /** Chấm điểm 1 câu hỏi dựa trên type — logic thuần để unit-test. `[SPEC]` HANDBOOK §7.4. */
 export function gradeAnswer(
@@ -465,7 +456,10 @@ export function gradeAnswer(
       if (answer.type !== 'SHORT_ANSWER' && answer.type !== 'FILL_BLANK')
         return { isCorrect: false };
       return {
-        isCorrect: (correct.acceptable ?? []).map(normalize).includes(normalize(answer.text)),
+        isCorrect:
+          q.type === 'FILL_BLANK'
+            ? (correct.acceptable ?? []).map(normalize).includes(normalize(answer.text))
+            : fuzzyMatch(answer.text, correct.acceptable ?? []),
       };
     case 'MATCHING': {
       if (answer.type !== 'MATCHING') return { isCorrect: false };
