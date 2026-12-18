@@ -1,15 +1,14 @@
 import { HIDDEN_TABS, TABS } from '../tabs';
 
-it('thanh 5 tab: Học · Ôn · Khoá học · Thẻ · Tiến độ (hồ sơ lên avatar trên đầu)', () => {
+it('thanh 4 tab: Học · Ôn · Thẻ · Tiến độ (danh sách khoá ở bảng đổi khoá)', () => {
   expect(TABS.map((t) => [t.name, t.title])).toEqual([
     ['index', 'Học'],
     ['practice', 'Ôn'],
-    ['courses', 'Khoá học'],
     ['decks', 'Thẻ'],
     ['progress', 'Tiến độ'],
   ]);
 });
 
-it('không còn tab ẩn', () => {
-  expect(HIDDEN_TABS).toEqual([]);
+it('màn Khoá học vẫn còn route nhưng ẩn khỏi thanh tab', () => {
+  expect(HIDDEN_TABS).toEqual(['courses']);
 });

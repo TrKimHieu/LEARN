@@ -7,7 +7,7 @@ import { tabBarOptionsFor } from '@/features/navigation/tab-bar-options';
 import { useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 
-/** Thanh tab G7: Học · Ôn · Thẻ · Tôi (`features/navigation/tabs.ts`). Cài đặt mở từ tab Tôi. */
+/** Thanh tab: Học · Ôn · Thẻ · Tiến độ (`features/navigation/tabs.ts`). Hồ sơ, cài đặt mở từ avatar ở tab Học. */
 export default function TabsLayout() {
   const p = usePalette();
   const insets = useSafeAreaInsets();

@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Button, Icon, IconButton, Sheet, Txt } from '@/components/ui';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
@@ -81,6 +81,15 @@ export function CourseSwitcher({
         fullWidth
         onPress={() => go(routes.newCourse)}
       />
+      {Platform.OS !== 'web' && (
+        <Button
+          label="Nhận khoá chia sẻ"
+          icon="users"
+          variant="ghost"
+          fullWidth
+          onPress={() => go('/share/nearby' as Href)}
+        />
+      )}
     </Sheet>
   );
 }

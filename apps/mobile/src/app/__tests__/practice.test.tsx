@@ -76,3 +76,16 @@ it('không còn gì cần ôn: báo xong, nút Học bài tiếp về tab Học'
   press(r, 'Học bài tiếp');
   expect(mockPush).toHaveBeenCalledWith('/');
 });
+
+it('Chọn riêng chỉ hiện phần đang có việc', () => {
+  mockCounts = { mistakes: 0, due: 3, cards: 0 };
+  const t = text(render());
+  expect(t).toContain('Câu hỏi đến hạn');
+  expect(t).not.toContain('Lỗi sai');
+  expect(t).not.toContain('Ôn bộ thẻ');
+});
+
+it('ôn xong hết: không còn mục Chọn riêng', () => {
+  mockCounts = { mistakes: 0, due: 0, cards: 0 };
+  expect(text(render())).not.toContain('Chọn riêng');
+});
