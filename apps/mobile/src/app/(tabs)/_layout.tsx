@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+/** Thanh tab: Học · Ôn · Thẻ · Tiến độ (`features/navigation/tabs.ts`). Hồ sơ, cài đặt mở từ avatar ở tab Học. */
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Txt } from '@/components/ui';
 import { useDueCardCount } from '@/features/flashcards/flashcards-api';

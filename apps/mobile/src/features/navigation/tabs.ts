@@ -7,10 +7,10 @@ import type { IconName } from '@/components/ui/icon';
 export const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Học', icon: 'home' },
   { name: 'practice', title: 'Ôn', icon: 'target' },
-  { name: 'courses', title: 'Khoá học', icon: 'layers' },
   { name: 'decks', title: 'Thẻ', icon: 'list' },
   { name: 'progress', title: 'Tiến độ', icon: 'trend' },
 ];
 
 /** Route trong nhóm (tabs) nhưng ẩn khỏi thanh tab. */
-export const HIDDEN_TABS: readonly string[] = [];
+// Danh sách khoá nằm ở bảng đổi khoá của tab Học; route giữ lại cho link cũ.
+export const HIDDEN_TABS: readonly string[] = ['courses'];

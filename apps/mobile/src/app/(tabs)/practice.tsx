@@ -78,36 +78,35 @@ export default function PracticeTab() {
           action={{ label: 'Học bài tiếp', onPress: () => router.push('/') }}
         />
       )}
-      <SectionTitle title="Chọn riêng" />
+      {/* Chỉ hiện phần đang có việc: mục 0 câu chỉ dẫn tới màn trống. */}
+      {(mistakeCount > 0 || t.questionsDue > 0 || cardCount > 0) && (
+        <SectionTitle title="Chọn riêng" />
+      )}
       <View style={{ gap: space.md }}>
-        <Entry
-          icon="alert"
-          title="Lỗi sai"
-          hint={
-            mistakes.isError
-              ? 'Chưa tải được'
-              : mistakeCount > 0
-                ? `${mistakeCount} câu chưa khép — đúng 2 lần liên tiếp để khép`
-                : 'Không còn lỗi sai nào'
-          }
-          href={mistakeCount > 0 ? routes.mistakes : null}
-        />
-        <Entry
-          icon="target"
-          title="Câu hỏi đến hạn"
-          hint={
-            t.questionsDue > 0
-              ? `${t.questionsDue} câu đến hạn ôn`
-              : 'Ôn lại câu hỏi bài tập theo lịch'
-          }
-          href={routes.review}
-        />
-        <Entry
-          icon="list"
-          title="Ôn bộ thẻ"
-          hint={cardCount > 0 ? `${cardCount} thẻ đến hạn` : 'Lật thẻ đến hạn của mọi bộ thẻ'}
-          href={routes.deckReview()}
-        />
+        {mistakeCount > 0 && (
+          <Entry
+            icon="alert"
+            title="Lỗi sai"
+            hint={`${mistakeCount} câu chưa khép — đúng 2 lần liên tiếp để khép`}
+            href={routes.mistakes}
+          />
+        )}
+        {t.questionsDue > 0 && (
+          <Entry
+            icon="target"
+            title="Câu hỏi đến hạn"
+            hint={`${t.questionsDue} câu đến hạn ôn`}
+            href={routes.review}
+          />
+        )}
+        {cardCount > 0 && (
+          <Entry
+            icon="list"
+            title="Ôn bộ thẻ"
+            hint={`${cardCount} thẻ đến hạn`}
+            href={routes.deckReview()}
+          />
+        )}
         {cracked.length > 0 && path.data && (
           <Card>
             <View style={{ gap: space.sm }}>
@@ -139,15 +138,13 @@ function Entry({
   icon: IconName;
   title: string;
   hint: string;
-  href: Href | null;
+  href: Href;
 }) {
   const p = usePalette();
   return (
     <Pressable
-      onPress={href ? () => router.push(href) : undefined}
-      disabled={!href}
+      onPress={() => router.push(href)}
       accessibilityRole="button"
-      accessibilityState={{ disabled: !href }}
       accessibilityLabel={`${title}. ${hint}`}
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
     >
@@ -160,7 +157,7 @@ function Entry({
               {hint}
             </Txt>
           </View>
-          {href && <Icon name="chevron-right" size={18} color={p.fgSubtle} />}
+          <Icon name="chevron-right" size={18} color={p.fgSubtle} />
         </View>
       </Card>
     </Pressable>
