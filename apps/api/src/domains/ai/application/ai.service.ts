@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { AIJob, Prisma } from '@learn/db';
 import type { GenerateFlashcardsInput, GenerateLessonsInput } from '@learn/contracts';
 import { env } from '../../../environment';
 import { ApiError } from '../../../core/exceptions/errors';
@@ -28,6 +29,13 @@ interface JobLike {
   queuedAt: Date;
   startedAt: Date | null;
   finishedAt: Date | null;
+}
+
+/** Thoát transaction (rollback, không trừ hạn mức) khi đã có job cùng tham số đang chạy. */
+class PendingJob extends Error {
+  constructor(readonly job: AIJob) {
+    super('PENDING_JOB');
+  }
 }
 
 @Injectable()
@@ -75,24 +83,30 @@ export class AiService {
     // Tạo job và trừ hạn mức trong cùng một transaction. Đẩy vào BullMQ **sau** khi commit:
     // một job trong queue trỏ tới AIJob vừa bị rollback sẽ chạy rồi tự bỏ qua, nhưng vẫn tốn
     // một vòng worker và một dòng log khó hiểu.
-    const job = await this.usage.consume(userId, 'AI_JOBS_RUN', (tx) =>
-      this.jobs.create(
-        {
-          courseId,
-          requestedById: userId,
-          type: 'GENERATE_LESSONS',
-          // Không dùng key cố định theo course+params mãi mãi — job cũ SUCCEEDED/FAILED/CANCELLED
-          // thì đây là lượt sinh MỚI, hợp lệ, phải tạo được job mới. Việc chống nộp trùng thật sự
-          // nằm ở truy vấn `existing` phía trên (chỉ chặn khi có job QUEUED/RUNNING);
-          // `idempotencyKey` chỉ cần duy nhất trong cùng một khoảnh khắc.
-          idempotencyKey: `gen:${courseId}:${JSON.stringify(params)}:${Date.now()}`,
-          params,
-          queuedAt: new Date(),
-        },
-        tx,
-      ),
+    const { job, fresh } = await this.createOnce(
+      userId,
+      courseId,
+      params,
+      'GENERATE_LESSONS',
+      (tx) =>
+        this.jobs.create(
+          {
+            courseId,
+            requestedById: userId,
+            type: 'GENERATE_LESSONS',
+            // Không dùng key cố định theo course+params mãi mãi — job cũ SUCCEEDED/FAILED/CANCELLED
+            // thì đây là lượt sinh MỚI, hợp lệ, phải tạo được job mới. Việc chống nộp trùng thật sự
+            // nằm ở truy vấn `existing` phía trên (chỉ chặn khi có job QUEUED/RUNNING);
+            // `idempotencyKey` chỉ cần duy nhất trong cùng một khoảnh khắc.
+            idempotencyKey: `gen:${courseId}:${JSON.stringify(params)}:${Date.now()}`,
+            params,
+            queuedAt: new Date(),
+          },
+          tx,
+        ),
     );
 
+    if (!fresh) return this.summary(job);
     await this.queue.lessonGenerate.add(
       'GENERATE_LESSONS',
       { aiJobId: job.id, courseId, userId, params },
@@ -185,27 +199,59 @@ export class AiService {
     );
     if (existing) return this.summary(existing);
 
-    const job = await this.usage.consume(userId, 'AI_JOBS_RUN', (tx) =>
-      this.jobs.create(
-        {
-          courseId,
-          requestedById: userId,
-          type: 'GENERATE_FLASHCARDS',
-          documentId: input.documentId ?? null,
-          idempotencyKey: `flash:${courseId}:${JSON.stringify(params)}:${Date.now()}`,
-          params,
-          queuedAt: new Date(),
-        },
-        tx,
-      ),
+    const { job, fresh } = await this.createOnce(
+      userId,
+      courseId,
+      params,
+      'GENERATE_FLASHCARDS',
+      (tx) =>
+        this.jobs.create(
+          {
+            courseId,
+            requestedById: userId,
+            type: 'GENERATE_FLASHCARDS',
+            documentId: input.documentId ?? null,
+            idempotencyKey: `flash:${courseId}:${JSON.stringify(params)}:${Date.now()}`,
+            params,
+            queuedAt: new Date(),
+          },
+          tx,
+        ),
     );
 
+    if (!fresh) return this.summary(job);
     await this.queue.flashcardGenerate.add(
       'GENERATE_FLASHCARDS',
       { aiJobId: job.id, courseId, userId, params },
       { jobId: `flash-${job.id}`, attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
     );
     return this.summary(job);
+  }
+
+  /**
+   * Tạo job và trừ hạn mức trong một transaction, khoá theo (loại, khoá, người dùng) rồi kiểm lại job
+   * đang chạy cùng tham số. Bước kiểm ngoài transaction không chặn được hai POST đồng thời: lượt sau
+   * trả job của lượt trước, rollback nên không trừ hạn mức hai lần.
+   */
+  private async createOnce(
+    userId: string,
+    courseId: string,
+    params: Record<string, unknown>,
+    type: 'GENERATE_LESSONS' | 'GENERATE_FLASHCARDS',
+    create: (tx: Prisma.TransactionClient) => Promise<AIJob>,
+  ): Promise<{ job: AIJob; fresh: boolean }> {
+    try {
+      const job = await this.usage.consume(userId, 'AI_JOBS_RUN', async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ai:${type}:${courseId}:${userId}`}))`;
+        const dup = await this.jobs.findPendingGenerate(courseId, userId, params, tx, type);
+        if (dup) throw new PendingJob(dup);
+        return create(tx);
+      });
+      return { job, fresh: true };
+    } catch (e) {
+      if (e instanceof PendingJob) return { job: e.job, fresh: false };
+      throw e;
+    }
   }
 
   async getJob(userId: string, jobId: string) {
