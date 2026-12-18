@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import type { EmbedFn } from '../../core/answer-match';
 import { env } from '../../environment';
 
@@ -27,7 +27,8 @@ export class EmbeddingService {
   private readonly log = new Logger(EmbeddingService.name);
   private readonly opts: EmbeddingOptions;
 
-  constructor(opts?: EmbeddingOptions) {
+  // @Optional: Nest không có provider cho interface, để trống thì dùng env.
+  constructor(@Optional() opts?: EmbeddingOptions) {
     this.opts = opts ?? defaultOptions();
   }
 
