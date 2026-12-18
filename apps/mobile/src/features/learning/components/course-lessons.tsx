@@ -5,7 +5,7 @@ import { space } from '@/theme/tokens';
 import { useLessons, useReorderLessons } from '../learning-api';
 import { LessonPath } from './lesson-path';
 
-/** Lộ trình bài học của khóa, kèm đổi thứ tự bằng mũi tên. */
+/** Lộ trình bài học của khoá, kèm đổi thứ tự bằng mũi tên. */
 export function CourseLessons({
   courseId,
   hasExtractedDoc,

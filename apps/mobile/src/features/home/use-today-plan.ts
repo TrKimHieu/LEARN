@@ -34,7 +34,7 @@ import {
 /** Lịch sử đủ dài để thấy bài chưa đạt mới nhất và lần đạt sau đó (nếu có). */
 const HISTORY_LIMIT = 20;
 
-/** Bài kế tiếp của hai khóa chưa xong, khóa gần xong nhất trước. Luôn gọi `useLessons` hai lần. */
+/** Bài kế tiếp của hai khoá chưa xong, khoá gần xong nhất trước. Luôn gọi `useLessons` hai lần. */
 function useNextLessons(courses: ProgressCourse[]) {
   const open = courses
     .filter((c) => c.percent < 100)
@@ -56,7 +56,7 @@ function useNextLessons(courses: ProgressCourse[]) {
       total: list.length,
     });
   });
-  // Query tắt (khóa thiếu) không được tính là đang tải.
+  // Query tắt (khoá thiếu) không được tính là đang tải.
   const queries = [first, second].filter((_, i) => open[i]);
   return {
     lessons,

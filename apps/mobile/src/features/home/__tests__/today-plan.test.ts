@@ -19,7 +19,7 @@ const lesson = (n: number) => ({
   courseId: 'C',
   lessonId: `L${n}`,
   title: `Bài ${n}`,
-  courseTitle: 'Khóa',
+  courseTitle: 'Khoá',
   index: n,
   total: 5,
 });
@@ -35,7 +35,7 @@ const item = (
     exerciseId,
     passed,
     lessonTitle: 'Bài 1',
-    courseTitle: 'Khóa',
+    courseTitle: 'Khoá',
     exerciseTitle: 'Bài tập',
     score: 3,
     maxScore: 10,

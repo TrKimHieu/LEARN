@@ -73,7 +73,7 @@ export function jobTypeLabel(type: string) {
   return JOB_TYPE_LABELS[type] ?? humanizeCode(type);
 }
 
-// ── W6: danh bạ quản trị (cùng endpoint và khóa cache với web) ──
+// ── W6: danh bạ quản trị (cùng endpoint và khoá cache với web) ──
 export function useAdminUsers(q?: string) {
   return useQuery({
     queryKey: ['admin', 'users', q ?? ''],

@@ -27,7 +27,7 @@ import { queueOrSend } from '@/lib/offline/outbox';
 
 /**
  * Bộ thẻ tự tạo (W1, ADR 005): tách khỏi ôn câu hỏi bài tập (`features/reviews`).
- * Cùng endpoint và khóa cache với web. Một khóa gốc `['decks']` phủ danh sách và chi tiết.
+ * Cùng endpoint và khoá cache với web. Một khoá gốc `['decks']` phủ danh sách và chi tiết.
  */
 const DECKS = ['decks'] as const;
 
@@ -102,7 +102,7 @@ export function useDeleteCard() {
   });
 }
 
-/** Khóa học để gắn bộ thẻ; khóa cache riêng vì feature này không import feature courses. */
+/** Khoá học để gắn bộ thẻ; khoá cache riêng vì feature này không import feature courses. */
 export function useCourseOptions() {
   return useQuery({
     queryKey: ['course-options'],

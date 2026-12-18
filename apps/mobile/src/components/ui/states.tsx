@@ -153,7 +153,7 @@ export function Notice({
 }
 
 const METRIC_LABEL: Record<string, string> = {
-  COURSES_CREATED: 'khóa học',
+  COURSES_CREATED: 'khoá học',
   DOCUMENTS_UPLOADED: 'tài liệu trong tháng',
   PAGES_PROCESSED: 'trang xử lý',
   AI_JOBS_RUN: 'lượt sinh AI trong tháng',

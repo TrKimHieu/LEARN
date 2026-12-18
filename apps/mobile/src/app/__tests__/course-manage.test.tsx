@@ -104,8 +104,8 @@ it('Học khoá này: đặt làm khoá đang học rồi sang tab Học', () =>
   expect(mockNavigate).toHaveBeenCalledWith('/');
 });
 
-it('Xoá hẳn nằm sau tiêu đề Vùng nguy hiểm', () => {
+it('Xoá khoá học nằm sau tiêu đề Vùng nguy hiểm', () => {
   const t = texts(render());
   expect(t.indexOf('Vùng nguy hiểm')).toBeGreaterThanOrEqual(0);
-  expect(t.indexOf('Vùng nguy hiểm')).toBeLessThan(t.indexOf('Xoá hẳn'));
+  expect(t.indexOf('Vùng nguy hiểm')).toBeLessThan(t.indexOf('Xoá khoá học'));
 });

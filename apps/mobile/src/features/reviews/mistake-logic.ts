@@ -11,5 +11,5 @@ export function crackedLessons<T extends { id: string; title: string; strength: 
 /** Một dòng tổng kết phiên luyện lỗi sai. */
 export function mistakeSummary(done: readonly { resolved: boolean }[]): string {
   if (done.length === 0) return 'Chưa luyện câu nào';
-  return `Đã luyện ${done.length} câu · khép ${done.filter((d) => d.resolved).length} câu`;
+  return `Đã luyện ${done.length} câu · xong ${done.filter((d) => d.resolved).length} câu`;
 }

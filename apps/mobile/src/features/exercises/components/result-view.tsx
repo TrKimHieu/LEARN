@@ -56,7 +56,7 @@ export const ResultView = forwardRef<
     data: ExerciseRead;
     result: SubmissionResult;
     answers: AnswerState;
-    /** Bài học kế tiếp trong khóa — màn quyết định cách điều hướng. */
+    /** Bài học kế tiếp trong khoá — màn quyết định cách điều hướng. */
     nextLesson?: NextLesson;
     onRetry: () => void;
     onOpenExercise: (id: string) => void;

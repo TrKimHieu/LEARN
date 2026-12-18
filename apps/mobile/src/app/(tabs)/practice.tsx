@@ -87,7 +87,7 @@ export default function PracticeTab() {
           <Entry
             icon="alert"
             title="Lỗi sai"
-            hint={`${mistakeCount} câu chưa khép — đúng 2 lần liên tiếp để khép`}
+            hint={`${mistakeCount} câu làm sai — trả lời đúng 2 lần liên tiếp là xong`}
             href={routes.mistakes}
           />
         )}

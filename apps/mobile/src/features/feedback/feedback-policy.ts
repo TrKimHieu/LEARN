@@ -1,6 +1,6 @@
 import type { FeedbackQuestion, FeedbackTopic } from '@/contracts';
 
-/** Một câu hỏi trong thẻ feedback. `subjectId` gắn câu hỏi với một bài học hoặc khóa học cụ thể. */
+/** Một câu hỏi trong thẻ feedback. `subjectId` gắn câu hỏi với một bài học hoặc khoá học cụ thể. */
 export interface FeedbackItem {
   topic: FeedbackTopic;
   question: FeedbackQuestion;

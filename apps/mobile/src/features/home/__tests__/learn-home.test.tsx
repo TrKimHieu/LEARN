@@ -9,11 +9,12 @@ let mockCourses: Record<string, unknown>;
 jest.mock('expo-router', () => ({
   router: { push: (...a: unknown[]) => mockPush(...a), navigate: jest.fn() },
 }));
+let mockStreak = 3;
 jest.mock('../use-today-plan', () => ({
   useTodayPlan: () => ({
     day: '2026-12-10',
     overview: {
-      data: { activeStreak: 3, lastStudyDay: '2026-12-09', streakFreezes: 1 },
+      data: { activeStreak: mockStreak, lastStudyDay: '2026-12-09', streakFreezes: 1 },
       refetch: jest.fn(),
     },
   }),
@@ -121,7 +122,7 @@ it('vẽ lộ trình: số thứ tự liên tục, bài kế tiếp, mascot ng�
   expect(l).toEqual(
     expect.arrayContaining(['Bài 1: a, đã thuộc', 'Bài 2: b, bài tiếp theo', 'Bài 3: c, chưa học']),
   );
-  expect(l).toContain('Khóa đang học: Sinh học. Đổi khóa');
+  expect(l).toContain('Khoá đang học: Sinh học. Đổi khoá');
   expect(mockMascot).toHaveBeenCalledWith(expect.objectContaining({ state: 'sleeping' }));
 });
 
@@ -188,4 +189,17 @@ it('khoá chưa có bài nào: hiện thẻ sinh bài học thay vì lộ trình
   expect(mockGenCard).toHaveBeenCalledWith(
     expect.objectContaining({ courseId: 'c1', hasExtractedDoc: true }),
   );
+});
+
+it('người mới chuỗi 0 ngày: không hiện chip chuỗi', () => {
+  const json = () =>
+    render()
+      .root.findAll((n) => typeof n.props.children === 'string')
+      .map((n) => n.props.children as string)
+      .join('|');
+  mockStreak = 0;
+  const zero = json();
+  mockStreak = 3;
+  expect(zero).not.toContain('ngày liên tiếp');
+  expect(json()).toContain('3 ngày liên tiếp');
 });

@@ -14,7 +14,7 @@ afterEach(() => { if (tree) act(() => tree.unmount()); });
 it('limits the title to two lines', () => {
   const course = {
     id: 'c1',
-    title: 'Một tiêu đề khóa học tiếng Việt rất dài '.repeat(5),
+    title: 'Một tiêu đề khoá học tiếng Việt rất dài '.repeat(5),
     description: null,
     status: 'READY',
     progress: { completed: 1, total: 4 },

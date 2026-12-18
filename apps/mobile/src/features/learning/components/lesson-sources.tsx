@@ -77,7 +77,7 @@ export function LessonSources({
       )}
       {open && sources.data && list.length === 0 && (
         <Txt variant="small" tone="subtle">
-          Không còn đoạn nguồn nào. Tài liệu gốc có thể đã bị xoá khỏi khóa học.
+          Không còn đoạn nguồn nào. Tài liệu gốc có thể đã bị xoá khỏi khoá học.
         </Txt>
       )}
       {open && ordered(list, sourceChunkIds).map(({ source, n }) => (
@@ -145,7 +145,7 @@ export function CitationDetail({
   if (!source)
     return (
       <Txt variant="small" tone="subtle">
-        Không còn đoạn nguồn [{n}]. Tài liệu gốc có thể đã bị xoá khỏi khóa học.
+        Không còn đoạn nguồn [{n}]. Tài liệu gốc có thể đã bị xoá khỏi khoá học.
       </Txt>
     );
   return <SourceCard source={source} n={n} onOpen={() => onOpen(source.chunkId)} />;

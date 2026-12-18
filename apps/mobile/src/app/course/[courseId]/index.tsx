@@ -75,28 +75,28 @@ export default function CourseDetailScreen() {
   const memberCount = members.data?.members.length ?? 0;
   const onDeleteCourse = async () => {
     const ok = await confirmAction({
-      title: 'Xoá hẳn khóa học này?',
-      message: `Bài học, bài tập và tài liệu của khóa sẽ bị xoá. Không hoàn tác được.${
+      title: 'Xoá khoá học này?',
+      message: `Bài học, bài tập và tài liệu của khoá sẽ bị xoá. Không hoàn tác được.${
         memberCount > 0
           ? ` ${memberCount} người đang học sẽ mất quyền truy cập và nhận thông báo.`
           : ''
       }`,
-      confirmLabel: 'Xoá hẳn',
+      confirmLabel: 'Xoá khoá học',
     });
     if (ok) deleteCourse.mutate(undefined, { onSuccess: () => router.back() });
   };
   const onHideCourse = async () => {
     const ok = await confirmAction({
-      title: 'Gỡ khỏi danh sách của bạn?',
+      title: 'Ẩn khoá này?',
       message:
         'Link chia sẻ bị tắt, người đang học vẫn học được. Mở lại bằng link cũ thì khoá hiện lại.',
-      confirmLabel: 'Gỡ khỏi danh sách',
+      confirmLabel: 'Ẩn khoá',
     });
     if (ok) hideCourse.mutate(undefined, { onSuccess: () => router.back() });
   };
   const onLeaveCourse = async () => {
     const ok = await confirmAction({
-      title: 'Gỡ khoá học khỏi danh sách của bạn?',
+      title: 'Rời khoá học này?',
       message: 'Khoá học gốc không bị xoá. Mở lại link chia sẻ thì khoá quay lại cùng tiến độ.',
       confirmLabel: 'Gỡ',
     });
@@ -107,7 +107,7 @@ export default function CourseDetailScreen() {
   if (course.isLoading) {
     return (
       <Screen>
-        <View accessible accessibilityLabel="Đang tải khóa học" style={{ gap: space.lg }}>
+        <View accessible accessibilityLabel="Đang tải khoá học" style={{ gap: space.lg }}>
           <Skeleton height={140} />
           <Skeleton height={36} width="70%" />
           <Skeleton height={220} />
@@ -132,7 +132,7 @@ export default function CourseDetailScreen() {
     return (
       <Screen onRefresh={refresh}>
         <ErrorState
-          title="Không tải được khóa học"
+          title="Không tải được khoá học"
           description={errorText(course.error, 'Vui lòng thử lại sau ít phút.')}
           detail={errorDetail(course.error)}
           onRetry={() => void course.refetch()}
@@ -241,7 +241,7 @@ export default function CourseDetailScreen() {
       {role?.isViewer ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button
-            label="Gỡ khỏi khoá học của tôi"
+            label="Rời khoá học"
             variant="secondary"
             icon="x"
             loading={leaveCourse.isPending}
@@ -258,7 +258,7 @@ export default function CourseDetailScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {!role?.hidden && (
             <Button
-              label="Gỡ khỏi danh sách"
+              label="Ẩn khoá"
               variant="secondary"
               icon="eye-off"
               loading={hideCourse.isPending}
@@ -266,7 +266,7 @@ export default function CourseDetailScreen() {
             />
           )}
           <Button
-            label="Xoá hẳn"
+            label="Xoá khoá học"
             variant="danger"
             icon="trash"
             loading={deleteCourse.isPending}

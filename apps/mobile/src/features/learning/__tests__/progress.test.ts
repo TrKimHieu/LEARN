@@ -4,7 +4,7 @@ import { orderCourses, resumeLesson } from '../progress';
 const course = (courseId: string, percent: number) => ({ courseId, percent }) as ProgressCourse;
 
 describe('orderCourses', () => {
-  it('khóa đang dở (gần xong trước) → chưa bắt đầu → đã xong', () => {
+  it('khoá đang dở (gần xong trước) → chưa bắt đầu → đã xong', () => {
     const ordered = orderCourses([course('xong', 100), course('moi', 0), course('it', 20), course('nhieu', 80)]);
     expect(ordered.map((c) => c.courseId)).toEqual(['nhieu', 'it', 'moi', 'xong']);
   });

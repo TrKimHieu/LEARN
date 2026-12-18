@@ -7,7 +7,7 @@ import { routes } from '@/lib/routes';
 import { radius, space } from '@/theme/tokens';
 
 /**
- * Thẻ khóa học — như web: bìa là vật thể, chữ nằm ngay dưới. "Nháp" chỉ hiện khi khác thường;
+ * Thẻ khoá học — như web: bìa là vật thể, chữ nằm ngay dưới. "Nháp" chỉ hiện khi khác thường;
  * "Sẵn sàng" là mặc định, gắn nhãn cho nó ở mọi thẻ chỉ là nhiễu.
  */
 export function CourseCard({ course }: { course: CourseSummary }) {

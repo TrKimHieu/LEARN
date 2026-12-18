@@ -52,7 +52,7 @@ it('bấm chip chuỗi mở sheet giải thích chuỗi và giữ chuỗi', () =
   act(() => byLabel(r, 'Chuỗi 9 ngày học. Xem chi tiết').props.onPress());
   const text = JSON.stringify(r.toJSON());
   expect(text).toContain('Học mỗi ngày để giữ chuỗi');
-  expect(text).toContain('Còn 2 lượt giữ chuỗi');
+  expect(text).toContain('Còn 2 ngày được nghỉ mà không mất chuỗi');
 });
 
 it('Quản trị chỉ hiện với ADMIN', () => {

@@ -52,8 +52,8 @@ export default function ProgressScreen() {
         )}
         {courses.data && courses.data.courses.length === 0 && (
           <EmptyState
-            title="Chưa có khóa học nào để theo dõi"
-            description="Tiến trình sẽ xuất hiện ở đây khi bạn bắt đầu học một khóa."
+            title="Chưa có khoá học nào để theo dõi"
+            description="Tiến trình sẽ xuất hiện ở đây khi bạn bắt đầu học một khoá."
           />
         )}
         {courses.data && courses.data.courses.length > 0 && (
