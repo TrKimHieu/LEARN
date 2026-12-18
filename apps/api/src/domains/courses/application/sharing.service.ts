@@ -86,7 +86,8 @@ export class SharingService {
         select: { userId: true },
       });
       const fresh = friends.filter((id) => !existing.some((e) => e.userId === id));
-      await tx.courseMember.createMany({
+      // Lượt song song có thể đã chèn một phần: chỉ báo người thật sự được chèn ở lượt này.
+      const inserted = await tx.courseMember.createManyAndReturn({
         data: fresh.map((id) => ({
           id: newId(),
           courseId,
@@ -95,8 +96,10 @@ export class SharingService {
           addedById: userId,
         })),
         skipDuplicates: true,
+        select: { userId: true },
       });
-      return this.notifications.notify(tx, fresh, 'COURSE_SHARED', {
+      const added = inserted.map((m) => m.userId);
+      return this.notifications.notify(tx, added, 'COURSE_SHARED', {
         courseId,
         courseTitle: course.title,
         actorName: course.owner.displayName,
