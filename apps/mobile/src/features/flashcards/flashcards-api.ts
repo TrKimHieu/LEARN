@@ -17,6 +17,7 @@ import type {
   DueFlashcardsResponse,
   Flashcard,
   FlashcardReviewResult,
+  FlashcardAnswerCheck,
   PatchDeckInput,
   PatchFlashcardInput,
   SubmitFlashcardReviewInput,
@@ -154,6 +155,17 @@ export function useSubmitCardReview() {
       void client.invalidateQueries({ queryKey: DECKS, refetchType: 'none', predicate: (q) => q.queryKey.at(-1) === 'due' });
       return client.invalidateQueries({ queryKey: DECKS, predicate: (q) => q.queryKey.at(-1) !== 'due' });
     },
+  });
+}
+
+/** So đáp án nói/gõ với mặt sau thẻ; chỉ là gợi ý, không ghi gì lên server. */
+export function useCheckCardAnswer() {
+  return useMutation({
+    mutationFn: ({ cardId, text }: { cardId: string; text: string }) =>
+      apiFetch<FlashcardAnswerCheck>(`/api/v1/cards/${encodeURIComponent(cardId)}/check`, {
+        method: 'POST',
+        body: { text },
+      }),
   });
 }
 

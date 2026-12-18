@@ -97,6 +97,22 @@ describe('gradeAnswer', () => {
     expect(gradeAnswer(saQuestion, answer).isCorrect).toBe(true);
   });
 
+  it('SHORT_ANSWER chịu lỗi nhận giọng nhỏ nhưng không nhận câu khác hẳn', () => {
+    const q = {
+      id: 'q4',
+      type: 'SHORT_ANSWER',
+      correctAnswer: { acceptable: ['dao dong dieu hoa'] },
+      options: [],
+    };
+    const say = (text: string): SubmitExerciseInput['answers'][number] => ({
+      questionId: 'q4',
+      type: 'SHORT_ANSWER',
+      text,
+    });
+    expect(gradeAnswer(q, say('dao đông điều hao')).isCorrect).toBe(true);
+    expect(gradeAnswer(q, say('dao động tắt dần')).isCorrect).toBe(false);
+  });
+
   it('chấm đúng FILL_BLANK', () => {
     const fbQuestion = {
       id: 'q4',
