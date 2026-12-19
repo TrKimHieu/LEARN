@@ -1,4 +1,4 @@
-import { nfcErrorText, nfcShareUri } from '../nfc-packet';
+import { nfcErrorText, nfcShareUri, nfcTagProblem, shareTokenFromUris } from '../nfc-packet';
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUv';
 
@@ -23,5 +23,28 @@ describe('nfcErrorText', () => {
   ])('%s', (msg, text) => expect(nfcErrorText(new Error(msg))).toBe(text));
   it('lỗi lạ hoặc không phải Error', () => {
     expect(nfcErrorText(undefined)).toMatch(/Ghi thẻ thất bại/);
+  });
+});
+
+describe('nfcTagProblem', () => {
+  it('NTAG215 (496 byte) ghi được link chia sẻ', () => {
+    expect(nfcTagProblem({ isWritable: true, maxSize: 496 }, 60)).toBeNull();
+  });
+  it('thẻ khoá hoặc quá nhỏ ra lời nhắn đúng', () => {
+    expect(nfcErrorText(new Error(nfcTagProblem({ isWritable: false }, 60)!))).toMatch(/không ghi được/);
+    expect(nfcErrorText(new Error(nfcTagProblem({ maxSize: 46 }, 60)!))).toMatch(/không ghi được/);
+  });
+  it('không đọc được thông tin thẻ thì vẫn thử ghi', () => {
+    expect(nfcTagProblem(null, 60)).toBeNull();
+  });
+});
+
+describe('shareTokenFromUris', () => {
+  it('lấy token từ link chia sẻ trên thẻ, bỏ qua link khác', () => {
+    expect(shareTokenFromUris(['https://x.vn/courses/a', `https://x.vn/share/${TOKEN}`])).toBe(TOKEN);
+  });
+  it('thẻ trống hoặc link lạ thì null', () => {
+    expect(shareTokenFromUris([])).toBeNull();
+    expect(shareTokenFromUris([`http://evil.vn/share/${TOKEN}`])).toBeNull();
   });
 });
