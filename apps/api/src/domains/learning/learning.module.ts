@@ -1,3 +1,4 @@
+import { AiModule } from '../ai/ai.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { Module } from '@nestjs/common';
 import { LearningController } from './presentation/learning.controller';
@@ -11,7 +12,7 @@ import { SubmissionRepository } from './infrastructure/repositories/submission.r
 import { CoursesModule } from '../../domains/courses/courses.module';
 
 @Module({
-  imports: [CoursesModule, GamificationModule],
+  imports: [CoursesModule, GamificationModule, AiModule],
   controllers: [LearningController],
   providers: [
     LessonsService,

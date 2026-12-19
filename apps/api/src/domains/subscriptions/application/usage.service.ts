@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@learn/db';
 import { ApiError } from '../../../core/exceptions/errors';
+import { env } from '../../../environment';
 import { PrismaService, type Db } from '../../../infra/services';
 import { PlanRepository } from '../infrastructure/repositories/plan.repository';
 import { SubscriptionRepository } from '../infrastructure/repositories/subscription.repository';
@@ -119,7 +120,7 @@ export class UsageService {
       await this.usageCounter.lockQuota(userId, metric, tx);
 
       const used = await this.currentUsage(tx, userId, metric, cfg.window);
-      if (used >= cfg.limit) throw ApiError.quota(cfg.limit, used, metric);
+      if (env.QUOTAS_ENFORCED && used >= cfg.limit) throw ApiError.quota(cfg.limit, used, metric);
 
       const result = await work(tx);
       await this.record(tx, userId, metric, cfg.window);
@@ -136,7 +137,7 @@ export class UsageService {
     const cfg = plan.limits[metric] as LimitConfig | undefined;
     if (!cfg) return undefined;
     const used = await this.currentUsage(this.prisma.client, userId, metric, cfg.window);
-    if (used >= cfg.limit) throw ApiError.quota(cfg.limit, used, metric);
+    if (env.QUOTAS_ENFORCED && used >= cfg.limit) throw ApiError.quota(cfg.limit, used, metric);
     return cfg;
   }
 

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, it, expect, vi } from 'vitest';
 import type { ImportTextDocumentInput } from '@learn/contracts';
 import { ApiError } from '../../../../core/exceptions/errors';
+import { env } from '../../../../environment';
 import { DocumentsService } from '../documents.service';
 
 const USER = 'u1';
@@ -150,6 +151,7 @@ describe('DocumentsService.importText', () => {
   });
 
   it('enforces the per-plan page limit for paged methods', async () => {
+    env.QUOTAS_ENFORCED = true;
     const { service, consume } = setup({ pagesLimit: 2 });
     const pages = [1, 2, 3].map((p) => ({ page: p, text: `Trang ${p}` }));
     const err = await service
@@ -158,6 +160,14 @@ describe('DocumentsService.importText', () => {
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).code).toBe('QUOTA_EXCEEDED');
     expect(consume).not.toHaveBeenCalled();
+    env.QUOTAS_ENFORCED = false;
+  });
+
+  it('QUOTAS_ENFORCED tắt: vượt hạn mức trang vẫn nhập được', async () => {
+    const { service, consume } = setup({ pagesLimit: 2 });
+    const pages = [1, 2, 3].map((p) => ({ page: p, text: `Trang ${p}` }));
+    await service.importText(USER, COURSE, input({ method: 'OCR', pages }));
+    expect(consume).toHaveBeenCalled();
   });
 
   it('allows paged input at the plan limit', async () => {

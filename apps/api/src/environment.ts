@@ -53,6 +53,14 @@ const envSchema = z.object({
     .string()
     .default('Asia/Ho_Chi_Minh')
     .refine(isValidTimeZone, { message: 'Không phải tên múi giờ IANA hợp lệ' }),
+  /**
+   * `false` (mặc định) thì không chặn theo hạn mức gói, vẫn ghi số đã dùng.
+   * shortcut: giai đoạn thử nghiệm thả hạn mức; bật `true` trước khi bán gói trả phí.
+   */
+  QUOTAS_ENFORCED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   /** Tắt (`false`) thì mọi API `/friends` trả 404; XP vẫn ghi bình thường. */
   FRIENDS_ENABLED: z
     .enum(['true', 'false'])

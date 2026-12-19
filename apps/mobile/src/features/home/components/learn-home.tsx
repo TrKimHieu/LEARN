@@ -218,6 +218,12 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: MascotState }) {
                 u.guidebookMd ? () => setGuide({ title: u.title, md: u.guidebookMd! }) : undefined
               }
               onGenerate={u.id === 'default' ? undefined : () => generate.mutate(u.id)}
+              generating={generate.isPending && generate.variables === u.id}
+              error={
+                generate.isError && generate.variables === u.id
+                  ? errorText(generate.error, 'Không tạo được chương, thử lại sau.')
+                  : null
+              }
             />
           )}
           {u.lessons.map((l, i) => {

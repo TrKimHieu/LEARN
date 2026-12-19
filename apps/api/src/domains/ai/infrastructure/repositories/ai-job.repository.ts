@@ -59,6 +59,20 @@ export class AIJobRepository {
   }
 
   /** Job sinh chương đang chờ/chạy — chống nộp trùng (job nền hoặc người dùng bấm hai lần). */
+  /** Chương ngay sau `unitId` trong cùng khoá (theo orderIndex), kèm ngôn ngữ và chủ khoá. */
+  async findNextUnit(unitId: string, db: Db = this.prisma.client) {
+    const unit = await db.unit.findUnique({
+      where: { id: unitId },
+      select: { courseId: true, orderIndex: true },
+    });
+    if (!unit) return null;
+    return db.unit.findFirst({
+      where: { courseId: unit.courseId, orderIndex: { gt: unit.orderIndex } },
+      orderBy: { orderIndex: 'asc' },
+      include: { course: { select: { language: true, ownerId: true } } },
+    });
+  }
+
   findActiveUnitJob(unitId: string, db: Db = this.prisma.client) {
     return db.aIJob.findFirst({
       where: {
@@ -81,7 +95,7 @@ export class AIJobRepository {
       params: Record<string, unknown>;
       queuedAt: Date;
     },
-    db: Db,
+    db: Db = this.prisma.client,
   ) {
     return db.aIJob.create({
       data: {

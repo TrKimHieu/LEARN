@@ -91,7 +91,7 @@ export class DocumentExtractProcessor {
       }
       if (result.pageCount) {
         const pagesLimit = await getPagesPerDocumentLimit(doc.uploaderId);
-        if (pagesLimit != null && result.pageCount > pagesLimit) {
+        if (env.QUOTAS_ENFORCED && pagesLimit != null && result.pageCount > pagesLimit) {
           throw new PagesQuotaExceededError(result.pageCount, pagesLimit);
         }
       }
