@@ -164,6 +164,50 @@ export class AiService {
   }
 
   /**
+   * Người học mở một bài: chương ngay sau còn PENDING thì sinh ngầm trước để học tới nơi là có bài.
+   * Không trừ hạn mức, không push (`background`). Cùng khoá idempotency với `generateUnit`, nên bấm
+   * tay "Tạo chương này" cùng lúc không tạo job thứ hai. Chương FAILED để người dùng tự bấm lại.
+   */
+  async prefetchNextUnit(unitId: string): Promise<void> {
+    const next = await this.jobs.findNextUnit(unitId);
+    if (!next || next.status !== 'PENDING') return;
+    if (await this.jobs.findActiveUnitJob(next.id)) return;
+    const params = {
+      documentIds: [],
+      language: next.course.language,
+      difficulty: 'MEDIUM',
+      unitId: next.id,
+      background: true,
+    };
+    let job;
+    try {
+      job = await this.jobs.create({
+        courseId: next.courseId,
+        requestedById: next.course.ownerId,
+        type: 'GENERATE_UNIT',
+        unitId: next.id,
+        idempotencyKey: `unit:${next.id}:${next.updatedAt.getTime()}`,
+        params,
+        queuedAt: new Date(),
+      });
+    } catch (err) {
+      if ((err as { code?: string }).code === 'P2002') return;
+      throw err;
+    }
+    await this.queue.lessonGenerate.add(
+      'GENERATE_UNIT',
+      {
+        aiJobId: job.id,
+        courseId: next.courseId,
+        userId: next.course.ownerId,
+        params,
+        unitId: next.id,
+      },
+      { jobId: `gen-${job.id}`, attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
+    );
+  }
+
+  /**
    * Tạo job sinh Thẻ nháp từ một bài học hoặc một tài liệu đã trích xuất của khóa học. Cùng khuôn với
    * `generateLessons`: kiểm chủ sở hữu, từ chối ngay khi nguồn không dùng được (không trừ hạn mức cho
    * job chắc chắn hỏng), chống nộp trùng, trừ hạn mức cùng transaction rồi mới đẩy vào hàng đợi.

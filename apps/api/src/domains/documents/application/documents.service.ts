@@ -156,7 +156,7 @@ export class DocumentsService {
     if (paged) {
       const plan = await this.usage.planForUser(userId);
       const pagesLimit = plan.limits.PAGES_PROCESSED?.limit;
-      if (pagesLimit != null && pages.length > pagesLimit)
+      if (env.QUOTAS_ENFORCED && pagesLimit != null && pages.length > pagesLimit)
         throw ApiError.quota(pagesLimit, pages.length, 'PAGES_PROCESSED');
     }
 

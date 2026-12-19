@@ -17,6 +17,7 @@ export function sandboxEnv(source = process.env) {
     APP_URL: 'http://127.0.0.1:4400',
     API_URL: 'http://127.0.0.1:4400',
     LLM_MODE: 'mock',
+    QUOTAS_ENFORCED: 'true',
     LLM_PROVIDER: 'anthropic',
     LLM_API_KEY: '',
     COMPUTE_URL: source.LEARN_SANDBOX_COMPUTE === '1' ? 'http://127.0.0.1:4500' : '',

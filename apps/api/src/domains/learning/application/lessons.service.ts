@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { AiService } from '../../ai/application/ai.service';
 import type {
   CoursePath,
   LessonSource,
@@ -27,7 +28,10 @@ export class LessonsService {
     private readonly lessons: LessonRepository,
     private readonly progress: LearningProgressRepository,
     private readonly exercises: ExerciseRepository,
+    private readonly ai: AiService,
   ) {}
+
+  private readonly log = new Logger(LessonsService.name);
 
   async listSummaries(userId: string, courseId: string): Promise<{ lessons: LessonSummary[] }> {
     const course = await this.readableCourse(courseId, userId);
@@ -80,6 +84,11 @@ export class LessonsService {
     const course = await this.readableCourse(courseId, userId);
     const lesson = await this.lessons.findInCourse(lessonId, course.id);
     if (!lesson) throw ApiError.notFound('Không tìm thấy bài học.');
+    // Sinh ngầm chương sau để học tới nơi là có bài; không chờ, lỗi chỉ ghi log.
+    if (lesson.unitId)
+      void this.ai
+        .prefetchNextUnit(lesson.unitId)
+        .catch((e: unknown) => this.log.warn(`Không sinh ngầm được chương sau: ${String(e)}`));
     const p = await this.progress.findUnique(userId, lesson.id);
     return {
       id: lesson.id,
