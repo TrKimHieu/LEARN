@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Button, InlineError, Txt } from '@/components/ui';
 import { space } from '@/theme/tokens';
-import { nfcErrorText, nfcShareUri } from './nfc-packet';
+import { nfcErrorText, nfcShareUri, nfcTagProblem } from './nfc-packet';
 
 type Nfc = typeof import('react-native-nfc-manager');
 // Nạp muộn: web và Jest không có module native. iOS cần entitlement riêng nên chỉ bật Android.
@@ -15,8 +15,16 @@ async function writeUri(uri: string): Promise<void> {
   await NfcManager.start();
   if (!(await NfcManager.isEnabled())) throw new Error('disabled');
   try {
-    await NfcManager.requestTechnology(NfcTech.Ndef);
-    await NfcManager.ndefHandler.writeNdefMessage(Ndef.encodeMessage([Ndef.uriRecord(uri)]));
+    const bytes = Ndef.encodeMessage([Ndef.uriRecord(uri)]);
+    // NTAG215 mới mua có thể chưa định dạng NDEF: khi đó Android chỉ báo NdefFormatable.
+    const tech = await NfcManager.requestTechnology([NfcTech.Ndef, NfcTech.NdefFormatable]);
+    if (tech === NfcTech.NdefFormatable) {
+      await NfcManager.ndefFormatableHandlerAndroid.formatNdef(bytes);
+      return;
+    }
+    const problem = nfcTagProblem(await NfcManager.getTag(), bytes.length);
+    if (problem) throw new Error(problem);
+    await NfcManager.ndefHandler.writeNdefMessage(bytes);
   } finally {
     await NfcManager.cancelTechnologyRequest().catch(() => {});
   }

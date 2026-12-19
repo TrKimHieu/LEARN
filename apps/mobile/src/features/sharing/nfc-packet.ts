@@ -9,6 +9,19 @@ export function nfcShareUri(url: string): string | null {
   return /^https:\/\//.test(url) && shareTokenFromUrl(url) ? url : null;
 }
 
+/**
+ * Kiểm thẻ trước khi ghi (NTAG213 144 byte, NTAG215 496 byte, NTAG216 872 byte NDEF).
+ * Trả lỗi dạng chữ mà `nfcErrorText` nhận ra, hoặc null nếu ghi được.
+ */
+export function nfcTagProblem(
+  tag: { isWritable?: boolean; maxSize?: number } | null,
+  size: number,
+): string | null {
+  if (tag?.isWritable === false) return 'read only';
+  if (tag?.maxSize !== undefined && size > tag.maxSize) return 'capacity';
+  return null;
+}
+
 /** Lời nhắn cho người dùng từ lỗi của thư viện NFC. */
 export function nfcErrorText(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e ?? '');
