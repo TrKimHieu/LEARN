@@ -9,6 +9,15 @@ export function nfcShareUri(url: string): string | null {
   return /^https:\/\//.test(url) && shareTokenFromUrl(url) ? url : null;
 }
 
+/** Token chia sẻ đầu tiên trong các link đọc từ thẻ; null nếu thẻ không chứa link chia sẻ LEARN. */
+export function shareTokenFromUris(uris: string[]): string | null {
+  for (const u of uris) {
+    const token = nfcShareUri(u) && shareTokenFromUrl(u);
+    if (token) return token;
+  }
+  return null;
+}
+
 /**
  * Kiểm thẻ trước khi ghi (NTAG213 144 byte, NTAG215 496 byte, NTAG216 872 byte NDEF).
  * Trả lỗi dạng chữ mà `nfcErrorText` nhận ra, hoặc null nếu ghi được.

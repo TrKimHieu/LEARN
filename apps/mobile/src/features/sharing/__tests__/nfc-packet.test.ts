@@ -1,4 +1,4 @@
-import { nfcErrorText, nfcShareUri, nfcTagProblem } from '../nfc-packet';
+import { nfcErrorText, nfcShareUri, nfcTagProblem, shareTokenFromUris } from '../nfc-packet';
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUv';
 
@@ -36,5 +36,15 @@ describe('nfcTagProblem', () => {
   });
   it('không đọc được thông tin thẻ thì vẫn thử ghi', () => {
     expect(nfcTagProblem(null, 60)).toBeNull();
+  });
+});
+
+describe('shareTokenFromUris', () => {
+  it('lấy token từ link chia sẻ trên thẻ, bỏ qua link khác', () => {
+    expect(shareTokenFromUris(['https://x.vn/courses/a', `https://x.vn/share/${TOKEN}`])).toBe(TOKEN);
+  });
+  it('thẻ trống hoặc link lạ thì null', () => {
+    expect(shareTokenFromUris([])).toBeNull();
+    expect(shareTokenFromUris([`http://evil.vn/share/${TOKEN}`])).toBeNull();
   });
 });

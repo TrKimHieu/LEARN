@@ -1,8 +1,9 @@
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Button, InlineError, Txt } from '@/components/ui';
 import { space } from '@/theme/tokens';
-import { nfcErrorText, nfcShareUri, nfcTagProblem } from './nfc-packet';
+import { nfcErrorText, nfcShareUri, nfcTagProblem, shareTokenFromUris } from './nfc-packet';
 
 type Nfc = typeof import('react-native-nfc-manager');
 // Nạp muộn: web và Jest không có module native. iOS cần entitlement riêng nên chỉ bật Android.
@@ -67,6 +68,63 @@ export function NfcWriteButton({ url }: { url: string }) {
           {state === 'waiting'
             ? 'Chạm thẻ NFC vào mặt sau máy và giữ yên.'
             : 'Đã ghi. Ai chạm thẻ này bằng máy Android có LEARN sẽ mở khoá học.'}
+        </Txt>
+      )}
+      {error && <InlineError>{error}</InlineError>}
+    </View>
+  );
+}
+
+async function readUris(): Promise<string[]> {
+  const { default: NfcManager, NfcTech, Ndef } = nfc()!;
+  if (!(await NfcManager.isSupported())) throw new Error('not supported');
+  await NfcManager.start();
+  if (!(await NfcManager.isEnabled())) throw new Error('disabled');
+  try {
+    await NfcManager.requestTechnology(NfcTech.Ndef);
+    const records = (await NfcManager.getTag())?.ndefMessage ?? [];
+    return records
+      .filter((r) => Ndef.isType(r, Ndef.TNF_WELL_KNOWN, Ndef.RTD_URI))
+      .map((r) => Ndef.uri.decodePayload(new Uint8Array(r.payload)));
+  } finally {
+    await NfcManager.cancelTechnologyRequest().catch(() => {});
+  }
+}
+
+/** Người nhận: chạm thẻ đã ghi link chia sẻ để mở khoá học. */
+export function NfcReceiveButton() {
+  const [waiting, setWaiting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!nfc()) return null;
+
+  const start = async () => {
+    setError(null);
+    setWaiting(true);
+    try {
+      const token = shareTokenFromUris(await readUris());
+      if (token) router.push(`/share/${token}` as Href);
+      else setError('Thẻ này không chứa link chia sẻ khoá học LEARN.');
+    } catch (e) {
+      setError(nfcErrorText(e).replace('Ghi thẻ', 'Đọc thẻ').replace('ghi thẻ', 'đọc thẻ'));
+    } finally {
+      setWaiting(false);
+    }
+  };
+
+  return (
+    <View style={{ gap: space.sm }}>
+      <Button
+        label={waiting ? 'Huỷ đọc thẻ' : 'Nhận từ thẻ NFC'}
+        icon={waiting ? 'stop' : 'link'}
+        variant="secondary"
+        onPress={() =>
+          waiting ? void nfc()!.default.cancelTechnologyRequest().catch(() => {}) : void start()
+        }
+        style={{ alignSelf: 'flex-start' }}
+      />
+      {waiting && (
+        <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
+          Chạm thẻ NFC vào mặt sau máy và giữ yên.
         </Txt>
       )}
       {error && <InlineError>{error}</InlineError>}
