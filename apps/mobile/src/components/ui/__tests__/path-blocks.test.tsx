@@ -64,6 +64,20 @@ describe('UnitHeader', () => {
     act(() => byText(r, 'Tạo chương này').props.onPress());
     expect(fn).toHaveBeenCalledTimes(1);
   });
+  it('tạo lỗi: hiện lý do ngay dưới tên chương', () => {
+    const r = render(
+      <UnitHeader
+        title="Chương 2"
+        done={0}
+        total={0}
+        status="PENDING"
+        mastered={false}
+        onGenerate={() => undefined}
+        error="Mất kết nối"
+      />,
+    );
+    expect(texts(r)).toContain('Mất kết nối');
+  });
   it('sẵn sàng: hiện tiến độ', () => {
     const r = render(
       <UnitHeader title="Chương 1" done={4} total={5} status="READY" mastered={false} />,

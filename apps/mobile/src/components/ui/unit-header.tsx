@@ -20,6 +20,8 @@ export function UnitHeader({
   mastered,
   onGuidebook,
   onGenerate,
+  generating = false,
+  error,
 }: {
   title: string;
   done: number;
@@ -28,6 +30,10 @@ export function UnitHeader({
   mastered: boolean;
   onGuidebook?: () => void;
   onGenerate?: () => void;
+  /** Đang gửi yêu cầu tạo chương: nút quay, không bấm lại được. */
+  generating?: boolean;
+  /** Lý do không tạo được (hết lượt, mất mạng…), hiện ngay dưới tên chương. */
+  error?: string | null;
 }) {
   const p = usePalette();
   const ready = status === 'READY';
@@ -59,6 +65,11 @@ export function UnitHeader({
               Tạo lỗi, thử lại
             </Txt>
           ) : null}
+          {error && !ready && (
+            <Txt variant="small" style={{ color: p.bad }}>
+              {error}
+            </Txt>
+          )}
         </View>
         {ready && onGuidebook && (
           <Pressable
@@ -72,7 +83,13 @@ export function UnitHeader({
           </Pressable>
         )}
         {(status === 'PENDING' || status === 'FAILED') && onGenerate && (
-          <Button label="Tạo chương này" size="sm" variant="secondary" onPress={onGenerate} />
+          <Button
+            label="Tạo chương này"
+            size="sm"
+            variant="secondary"
+            loading={generating}
+            onPress={onGenerate}
+          />
         )}
       </View>
     </View>
