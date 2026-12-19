@@ -4,7 +4,10 @@ import { z } from 'zod';
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   /** `false` (mặc định) thì không chặn theo hạn mức trang. shortcut: thả hạn mức khi thử nghiệm, bật trước khi bán gói. */
-  QUOTAS_ENFORCED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  QUOTAS_ENFORCED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   REDIS_URL: z.string().default('redis://localhost:6379'),
   COMPUTE_URL: z.union([z.literal(''), z.string().url()]).default(''),
   COMPUTE_TOKEN: z.string().default(''),
