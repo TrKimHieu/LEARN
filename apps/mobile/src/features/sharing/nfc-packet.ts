@@ -1,0 +1,21 @@
+/**
+ * Ghi link chia sẻ khoá học vào thẻ NFC (bản ghi NDEF URI). Máy khác chạm thẻ: Android mở link
+ * `https://…/share/<token>` qua App Link sẵn có (`/share/`), nên không cần màn "đọc thẻ" riêng.
+ */
+import { shareTokenFromUrl } from './nearby-packet';
+
+/** Link được phép ghi: chỉ link chia sẻ https hợp lệ, để thẻ không chứa link lạ. */
+export function nfcShareUri(url: string): string | null {
+  return /^https:\/\//.test(url) && shareTokenFromUrl(url) ? url : null;
+}
+
+/** Lời nhắn cho người dùng từ lỗi của thư viện NFC. */
+export function nfcErrorText(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e ?? '');
+  if (/cancel/i.test(msg)) return 'Đã huỷ ghi thẻ.';
+  if (/not.*support|unsupported/i.test(msg)) return 'Máy này không có NFC.';
+  if (/disabled|not.*enabled/i.test(msg)) return 'NFC đang tắt. Hãy bật NFC trong Cài đặt rồi thử lại.';
+  if (/read.?only|not.*writable|capacity|too.*(large|big)/i.test(msg))
+    return 'Thẻ này không ghi được (chỉ đọc hoặc quá nhỏ).';
+  return 'Ghi thẻ thất bại. Giữ thẻ sát mặt sau máy rồi thử lại.';
+}

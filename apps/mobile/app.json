@@ -62,6 +62,13 @@
           "bluetoothAlwaysUsageDescription": "LEARN dùng Bluetooth để chia sẻ và nhận khoá học với máy ở gần."
         }
       ],
+      [
+        "react-native-nfc-manager",
+        {
+          "nfcPermission": "LEARN dùng NFC để ghi link khoá học vào thẻ.",
+          "includeNdefEntitlement": false
+        }
+      ],
       "expo-status-bar",
       "expo-font",
       [
