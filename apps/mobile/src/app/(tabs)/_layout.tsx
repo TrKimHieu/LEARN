@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { Pressable, type PressableProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Txt } from '@/components/ui';
 import { useDueCardCount } from '@/features/flashcards/flashcards-api';
@@ -24,6 +25,7 @@ export default function TabsLayout() {
           tabBarInactiveTintColor: p.fgSubtle,
           ...tabBarOptionsFor(layout, insets, p),
           sceneStyle: { backgroundColor: p.app },
+          tabBarButton: TabButton,
         }}
       >
         {TABS.map((t) => (
@@ -61,5 +63,20 @@ export default function TabsLayout() {
         ))}
       </Tabs>
     </>
+  );
+}
+
+/** Nút tab mặc định trên Android có gợn tròn tràn khỏi ô (`borderless`); bỏ gợn, chỉ mờ nhẹ khi bấm. */
+function TabButton({ style, ...props }: PressableProps & { href?: string }) {
+  // Bỏ `android_ripple` thanh tab truyền vào: spread nguyên thì Pressable vẫn vẽ gợn tròn.
+  const { href: _href, android_ripple: _ripple, ...rest } = props;
+  return (
+    <Pressable
+      {...rest}
+      style={(s) => [
+        typeof style === 'function' ? style(s) : style,
+        { opacity: s.pressed ? 0.6 : 1 },
+      ]}
+    />
   );
 }
