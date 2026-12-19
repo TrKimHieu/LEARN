@@ -52,7 +52,7 @@ export default function GenerateFlashcardsScreen() {
 
   async function start() {
     const n = Number(count);
-    if (!courseId || !sourceId) return setFormError('Chọn khóa học và nguồn để sinh thẻ.');
+    if (!courseId || !sourceId) return setFormError('Chọn khoá học và nguồn để sinh thẻ.');
     if (!Number.isInteger(n) || n < 1 || n > 30) return setFormError('Số thẻ phải từ 1 đến 30.');
     setFormError(null);
     try {
@@ -75,7 +75,7 @@ export default function GenerateFlashcardsScreen() {
     <Screen width="reading">
       <Card>
         <View style={{ gap: space.md }}>
-          <Txt variant="smallStrong">Khóa học</Txt>
+          <Txt variant="smallStrong">Khoá học</Txt>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -114,8 +114,8 @@ export default function GenerateFlashcardsScreen() {
             (sources.length === 0 ? (
               <Txt variant="small" tone="subtle">
                 {kind === 'lesson'
-                  ? 'Khóa này chưa có bài học.'
-                  : 'Khóa này chưa có tài liệu đã trích xuất.'}
+                  ? 'Khoá này chưa có bài học.'
+                  : 'Khoá này chưa có tài liệu đã trích xuất.'}
               </Txt>
             ) : (
               <View style={{ gap: space.sm }}>
@@ -176,8 +176,11 @@ export default function GenerateFlashcardsScreen() {
                     },
                   ]}
                 />
-                <Txt variant="smallStrong">Đã sinh xong thẻ nháp.</Txt>
-                <Button label="Duyệt thẻ nháp" onPress={() => router.push(routes.drafts(jobId))} />
+                <Txt variant="smallStrong">Đã sinh xong. Xem và chọn thẻ muốn giữ.</Txt>
+                <Button
+                  label="Xem thẻ vừa sinh"
+                  onPress={() => router.push(routes.drafts(jobId))}
+                />
               </>
             )}
             {state === 'cancelled' && <Txt variant="small">Đã huỷ.</Txt>}

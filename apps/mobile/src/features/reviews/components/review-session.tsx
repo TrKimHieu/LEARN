@@ -58,7 +58,7 @@ export function ReviewSession({
       <Screen width="reading">
         <EmptyState
           title="Chưa có thẻ cần ôn"
-          description="Làm bài tập trong khóa học, các câu đã làm sẽ quay lại đúng lúc cần ôn."
+          description="Làm bài tập trong khoá học, các câu đã làm sẽ quay lại đúng lúc cần ôn."
           action={finishAction(next, { label: 'Về trang Học', onPress: () => router.push('/') })}
         />
       </Screen>

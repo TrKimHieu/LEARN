@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { usePalette } from '@/theme/theme';
 
-/** Vòng tiến độ — cho tiến trình khóa học và điểm bài tập. */
+/** Vòng tiến độ — cho tiến trình khoá học và điểm bài tập. */
 export function ProgressRing({
   value,
   max,

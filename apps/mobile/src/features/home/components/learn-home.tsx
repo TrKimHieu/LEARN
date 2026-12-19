@@ -87,11 +87,11 @@ export function LearnHome() {
       {header}
       <UpdateNotice />
       {patchPrefs.isError && (
-        <InlineError>Không đổi được khóa đang học, vui lòng thử lại.</InlineError>
+        <InlineError>Không đổi được khoá đang học, vui lòng thử lại.</InlineError>
       )}
       {courses.error ? (
         <ErrorState
-          title="Không tải được khóa học"
+          title="Không tải được khoá học"
           description={errorText(courses.error, 'Vui lòng thử lại.')}
           onRetry={() => void courses.refetch()}
         />
@@ -150,7 +150,7 @@ function Header({
         <Pressable
           onPress={onSwitch}
           accessibilityRole="button"
-          accessibilityLabel={`Khóa đang học: ${title}. Đổi khóa`}
+          accessibilityLabel={`Khoá đang học: ${title}. Đổi khoá`}
           style={[styles.row, { flex: 1, minHeight: 44 }]}
         >
           {/* Tên khoá dài: xuống 2 dòng, cỡ chữ nhỏ hơn title để vẫn đọc được. */}
@@ -163,16 +163,19 @@ function Header({
         <IconButton icon="user" label="Hồ sơ" onPress={() => router.push(routes.me)} size={44} />
       </View>
       <View style={styles.row}>
-        <StatChip
-          icon="flame"
-          value={`${streak} ngày liên tiếp`}
-          label={`Chuỗi ${streak} ngày học`}
-        />
+        {/* Người mới: "0 ngày" chỉ làm nản. */}
+        {streak > 0 && (
+          <StatChip
+            icon="flame"
+            value={`${streak} ngày liên tiếp`}
+            label={`Chuỗi ${streak} ngày học`}
+          />
+        )}
         {freezes > 0 && (
           <StatChip
             icon="snowflake"
-            value={`${freezes} lượt giữ chuỗi`}
-            label={`Còn ${freezes} lượt giữ chuỗi`}
+            value={`${freezes} ngày nghỉ`}
+            label={`Còn ${freezes} ngày được nghỉ mà không mất chuỗi`}
           />
         )}
       </View>
@@ -295,7 +298,7 @@ function GuideSheet({
 }) {
   const { tokens } = useMarkdown(guide?.md ?? '');
   return (
-    <Sheet open={guide !== null} onClose={onClose} title={guide ? `Bí kíp: ${guide.title}` : ''}>
+    <Sheet open={guide !== null} onClose={onClose} title={guide ? `Tóm tắt: ${guide.title}` : ''}>
       <Markdown tokens={tokens} />
     </Sheet>
   );

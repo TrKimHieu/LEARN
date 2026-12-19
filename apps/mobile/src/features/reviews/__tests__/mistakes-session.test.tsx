@@ -80,12 +80,12 @@ it('luyện từng câu, báo "Đã khép" khi server khép, cuối phiên tổn
       body: { answer: { type: 'TRUE_FALSE', questionId: 'q1', value: true } },
     }),
   );
-  expect(JSON.stringify(tree.toJSON())).toContain('Đã khép');
+  expect(JSON.stringify(tree.toJSON())).toContain('Đã xong');
   await press('Tiếp');
   act(() => mockChange!({ type: 'TRUE_FALSE', questionId: 'q2', value: false }));
   await press('Kiểm tra');
   await press('Hiểu rồi');
-  expect(JSON.stringify(tree.toJSON())).toContain('Đã luyện 2 câu · khép 1 câu');
+  expect(JSON.stringify(tree.toJSON())).toContain('Đã luyện 2 câu · xong 1 câu');
 });
 
 it('lỗi mạng rồi đổi đáp án: gửi lại với khoá mới', async () => {

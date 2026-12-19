@@ -79,7 +79,7 @@ export default function LessonScreen() {
     lessonId: string;
   }>();
   const lesson = useLesson(courseId, lessonId);
-  const lessons = useLessons(courseId); // cùng key với màn khóa học — thường có sẵn trong cache
+  const lessons = useLessons(courseId); // cùng key với màn khoá học — thường có sẵn trong cache
   const exercise = useExercise(lessonId);
   const start = useStartLesson(courseId, lessonId);
   const del = useDeleteLesson(courseId);
@@ -143,7 +143,7 @@ export default function LessonScreen() {
     if (lesson.data && sequence.length > 0 && last) void markTodayDone(kv, `lesson:${lessonId}`);
   }, [lesson.data, sequence.length, last, kv, lessonId]);
 
-  /** Vị trí trong khóa + bài sau — màn này không được là ngõ cụt. */
+  /** Vị trí trong khoá + bài sau — màn này không được là ngõ cụt. */
   const position = useMemo(() => {
     const list = lessons.data?.lessons ?? [];
     const i = list.findIndex((l) => l.id === lessonId);

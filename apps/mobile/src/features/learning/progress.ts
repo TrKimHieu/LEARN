@@ -1,6 +1,6 @@
 import type { LessonSummary, ProgressCourse } from '@/contracts';
 
-/** Khóa đang dở, gần xong nhất trước — đẩy người học về đích; rồi tới khóa chưa bắt đầu. */
+/** Khoá đang dở, gần xong nhất trước — đẩy người học về đích; rồi tới khoá chưa bắt đầu. */
 function rank(c: ProgressCourse) {
   if (c.percent > 0 && c.percent < 100) return 0;
   if (c.percent === 0) return 1;

@@ -47,7 +47,7 @@ export default function PracticeScreen() {
   const nextLesson = next && {
     title: next.title,
     open: () => {
-      // Thay cả cặp bài học + bài tập: Back từ bài mới về khóa học, không về bài tập cũ.
+      // Thay cả cặp bài học + bài tập: Back từ bài mới về khoá học, không về bài tập cũ.
       router.dismiss(2);
       router.push(routes.lesson(courseId, next.id));
     },

@@ -15,7 +15,7 @@ const STATUS_LABEL: Record<string, string> = {
   CANCELED: 'Đã huỷ',
 };
 const METRIC_LABEL: Record<string, string> = {
-  COURSES_CREATED: 'Khóa học',
+  COURSES_CREATED: 'Khoá học',
   DOCUMENTS_UPLOADED: 'Tài liệu / tháng',
   PAGES_PROCESSED: 'Trang / tài liệu',
   AI_JOBS_RUN: 'AI Job / tháng',

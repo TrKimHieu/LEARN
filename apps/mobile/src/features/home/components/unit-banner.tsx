@@ -32,7 +32,7 @@ export function UnitBanner({
         <Pressable
           onPress={onGuide}
           accessibilityRole="button"
-          accessibilityLabel={`Bí kíp: ${unit.title}`}
+          accessibilityLabel={`Tóm tắt: ${unit.title}`}
           hitSlop={8}
           style={[styles.guide, { borderLeftColor: p.primaryFg }]}
         >

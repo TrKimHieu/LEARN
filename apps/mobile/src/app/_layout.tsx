@@ -88,8 +88,8 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
  * - `(auth)` và phần còn lại bảo vệ bằng `Stack.Protected`: chưa đăng nhập thì các route trong app
  *   không tồn tại, deep link vào đó tự rơi về đăng nhập; đăng nhập xong tự chuyển vào app.
  * - `(tabs)`: 4 đích cấp cao ngang hàng (như thanh điều hướng web).
- * - Chi tiết khóa học / đọc bài / bài tập nằm ở Root Stack, ngoài Tabs → che tab bar khi đi sâu.
- * - Tạo khóa học, sửa bài học: `modal` — tác vụ tạm thời cần tập trung.
+ * - Chi tiết khoá học / đọc bài / bài tập nằm ở Root Stack, ngoài Tabs → che tab bar khi đi sâu.
+ * - Tạo khoá học, sửa bài học: `modal` — tác vụ tạm thời cần tập trung.
  */
 /** Viên "Offline" nổi ở góc trên, không chặn chạm vào nội dung bên dưới. */
 function OfflineBadge() {
@@ -199,7 +199,7 @@ function RootNavigator() {
           <Stack.Screen name="deck/[deckId]" options={{ title: 'Bộ thẻ' }} />
           <Stack.Screen name="deck-review" options={{ title: 'Ôn thẻ' }} />
           <Stack.Screen name="flashcards-generate" options={{ title: 'Sinh thẻ bằng AI' }} />
-          <Stack.Screen name="flashcards-drafts" options={{ title: 'Thẻ nháp' }} />
+          <Stack.Screen name="flashcards-drafts" options={{ title: 'Duyệt thẻ' }} />
           <Stack.Screen name="me" options={{ title: 'Hồ sơ' }} />
           <Stack.Screen name="course/new" options={{ presentation: 'modal', title: 'Tài liệu' }} />
           <Stack.Screen name="course/[courseId]/index" options={{ title: 'Quản lý khoá' }} />

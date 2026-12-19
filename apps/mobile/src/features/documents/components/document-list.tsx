@@ -17,7 +17,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 /**
- * Danh sách tài liệu của khóa kèm trạng thái trích xuất. Màn truyền kết quả query vào (query thuộc
+ * Danh sách tài liệu của khoá kèm trạng thái trích xuất. Màn truyền kết quả query vào (query thuộc
  * `courses-api`, cùng key với web) để màn và danh sách dùng chung một nguồn.
  */
 export function DocumentList({
@@ -39,7 +39,7 @@ export function DocumentList({
   if (documents.length === 0) {
     return (
       <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
-        Chưa có tài liệu nào trong khóa này.
+        Chưa có tài liệu nào trong khoá này.
       </Txt>
     );
   }

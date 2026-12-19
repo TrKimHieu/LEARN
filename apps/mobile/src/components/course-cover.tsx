@@ -5,8 +5,8 @@ import { font } from '@/theme/tokens';
 import { Txt } from './ui/text';
 
 /**
- * Bìa khóa học sinh từ chính `id` — port của `apps/web/src/components/shared/course-cover.tsx`:
- * cùng hàm băm và bốn hoạ tiết; màu qua token native. Toàn bộ là trang trí — tên khóa luôn có ở chữ bên cạnh.
+ * Bìa khoá học sinh từ chính `id` — port của `apps/web/src/components/shared/course-cover.tsx`:
+ * cùng hàm băm và bốn hoạ tiết; màu qua token native. Toàn bộ là trang trí — tên khoá luôn có ở chữ bên cạnh.
  */
 function hash(input: string): number {
   let h = 2166136261;

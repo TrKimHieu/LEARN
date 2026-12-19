@@ -64,14 +64,14 @@ export default function DraftsScreen() {
   if (drafts.isLoading)
     return (
       <Screen width="reading">
-        <LoadingState rows={3} height={72} label="Đang tải thẻ nháp" />
+        <LoadingState rows={3} height={72} label="Đang tải thẻ vừa sinh" />
       </Screen>
     );
   if (drafts.error) {
     return (
       <Screen width="reading">
         <ErrorState
-          title="Không tải được thẻ nháp"
+          title="Không tải được thẻ vừa sinh"
           description={errorText(drafts.error, 'Vui lòng thử lại.')}
           onRetry={() => drafts.refetch()}
         />
@@ -82,7 +82,7 @@ export default function DraftsScreen() {
     return (
       <Screen width="reading">
         <EmptyState
-          title="Không có thẻ nháp nào"
+          title="Không còn thẻ nào chờ duyệt"
           description="Sinh thẻ bằng AI từ một bài học hoặc tài liệu."
         />
       </Screen>
@@ -242,7 +242,7 @@ function DraftRow({
               onPress={() =>
                 remove.mutate(draft.id, {
                   onSuccess: onDeleted,
-                  onError: (x) => setErr(errorText(x, 'Không bỏ được thẻ nháp, vui lòng thử lại.')),
+                  onError: (x) => setErr(errorText(x, 'Không bỏ được thẻ, vui lòng thử lại.')),
                 })
               }
             />

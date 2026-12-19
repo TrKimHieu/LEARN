@@ -23,7 +23,7 @@ const usd = (n: number) => `$${n.toFixed(n < 1 ? 4 : 2)}`;
 
 /**
  * Quản trị — bản rút gọn của `/admin` + `/admin/metrics` trên web: số liệu tổng và chi phí LLM
- * 7 ngày. Bảng người dùng / khóa học / gói đăng ký vẫn chỉ có trên web (màn lớn hợp bảng rộng).
+ * 7 ngày. Bảng người dùng / khoá học / gói đăng ký vẫn chỉ có trên web (màn lớn hợp bảng rộng).
  */
 export default function AdminScreen() {
   const p = usePalette();
@@ -61,7 +61,7 @@ export default function AdminScreen() {
 
   const tiles: { label: string; value: string; sub?: string }[] = [
     { label: 'Người dùng', value: String(totals.users), sub: `+${totals.usersToday} hôm nay` },
-    { label: 'Khóa học', value: String(totals.courses) },
+    { label: 'Khoá học', value: String(totals.courses) },
     { label: 'Tài liệu', value: String(totals.documents) },
     { label: 'AI Job', value: String(totals.aiJobs), sub: `+${totals.aiJobsToday} hôm nay` },
     { label: 'Lượt nộp bài', value: String(totals.submissions) },
@@ -147,7 +147,7 @@ export default function AdminScreen() {
         onPress={() => router.push(routes.adminAiJobs)}
       />
       <Button
-        label="Người dùng, khóa học, gói"
+        label="Người dùng, khoá học, gói"
         iconRight="arrow-right"
         variant="secondary"
         fullWidth

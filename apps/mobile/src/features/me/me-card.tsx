@@ -108,8 +108,8 @@ export function StreakGoal() {
         {freezes > 0 && (
           <StatChip
             icon="snowflake"
-            value={`${freezes} lượt giữ chuỗi`}
-            label={`Còn ${freezes} lượt giữ chuỗi`}
+            value={`${freezes} ngày nghỉ`}
+            label={`Còn ${freezes} ngày được nghỉ mà không mất chuỗi`}
           />
         )}
       </View>
@@ -182,7 +182,7 @@ export function StreakGoal() {
       >
         <Txt>Học mỗi ngày để giữ chuỗi: nộp một bài tập, ôn câu hỏi hoặc lật thẻ đều tính.</Txt>
         <Txt>
-          {`Còn ${freezes} lượt giữ chuỗi (tối đa ${MAX_FREEZES}). Lỡ một ngày thì một lượt tự lấp ngày đó. Cứ đủ ${FREEZE_EVERY_DAYS} ngày liên tiếp bạn được thêm một lượt.`}
+          {`Còn ${freezes} ngày được nghỉ mà không mất chuỗi (tối đa ${MAX_FREEZES}). Lỡ một ngày thì tự dùng một ngày nghỉ. Cứ học đủ ${FREEZE_EVERY_DAYS} ngày liên tiếp bạn được thêm một ngày nghỉ.`}
         </Txt>
       </Sheet>
     </View>

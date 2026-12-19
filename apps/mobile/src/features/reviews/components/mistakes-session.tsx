@@ -131,7 +131,7 @@ export function MistakesSession({
                   <Txt variant="bodyStrong" style={{ color: verdict.isCorrect ? p.ok : p.bad }}>
                     {verdict.isCorrect ? 'Chính xác!' : 'Chưa đúng'}
                   </Txt>
-                  {verdict.resolved && <Badge label="Đã khép" icon="check" />}
+                  {verdict.resolved && <Badge label="Đã xong" icon="check" />}
                 </View>
                 {correctText && (
                   <Txt variant="smallStrong" numberOfLines={3}>{`Đáp án: ${correctText}`}</Txt>

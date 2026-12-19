@@ -20,7 +20,7 @@ import { space } from '@/theme/tokens';
 type Tab = 'users' | 'courses' | 'subscriptions';
 const TABS = [
   { value: 'users', label: 'Người dùng' },
-  { value: 'courses', label: 'Khóa học' },
+  { value: 'courses', label: 'Khoá học' },
   { value: 'subscriptions', label: 'Gói' },
 ] as const;
 
@@ -36,7 +36,7 @@ const SUB_STATUS: Record<string, string> = {
   CANCELED: 'Đã huỷ',
 };
 
-/** W6: người dùng, khóa học, gói trả phí — chỉ xem, như web. Quyền ADMIN do server kiểm. */
+/** W6: người dùng, khoá học, gói trả phí — chỉ xem, như web. Quyền ADMIN do server kiểm. */
 export default function AdminDirectoryScreen() {
   const [tab, setTab] = useState<Tab>('users');
   const [draft, setDraft] = useState('');
@@ -51,7 +51,7 @@ export default function AdminDirectoryScreen() {
       ? (users.data?.users ?? []).map((u) => ({
           id: u.id,
           title: u.displayName || u.email,
-          sub: `${u.email} · ${u.courseCount} khóa · ${u.subscriptionCode ?? 'Không có gói'} · tạo ${relativeTime(u.createdAt)}`,
+          sub: `${u.email} · ${u.courseCount} khoá · ${u.subscriptionCode ?? 'Không có gói'} · tạo ${relativeTime(u.createdAt)}`,
           badge: u.role === 'ADMIN' ? 'Quản trị viên' : undefined,
         }))
       : tab === 'courses'
@@ -82,7 +82,7 @@ export default function AdminDirectoryScreen() {
       />
       {tab !== 'subscriptions' && (
         <Field
-          label={tab === 'users' ? 'Tìm theo email' : 'Tìm theo tên khóa học'}
+          label={tab === 'users' ? 'Tìm theo email' : 'Tìm theo tên khoá học'}
           value={draft}
           onChangeText={setDraft}
           returnKeyType="search"

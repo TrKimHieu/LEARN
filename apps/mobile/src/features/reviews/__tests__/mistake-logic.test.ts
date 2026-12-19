@@ -13,7 +13,7 @@ it('crackedLessons: bài strength < 0,5, yếu nhất trước; bỏ bài chưa 
 
 it('mistakeSummary: đếm câu đã luyện và câu đã khép', () => {
   expect(mistakeSummary([{ resolved: true }, { resolved: false }, { resolved: true }])).toBe(
-    'Đã luyện 3 câu · khép 2 câu',
+    'Đã luyện 3 câu · xong 2 câu',
   );
   expect(mistakeSummary([])).toBe('Chưa luyện câu nào');
 });

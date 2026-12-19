@@ -57,7 +57,7 @@ export default function SourceViewerScreen() {
     return (
       <Screen>
         <Txt tone="subtle">
-          Không còn đoạn nguồn này. Tài liệu gốc có thể đã bị xoá khỏi khóa học.
+          Không còn đoạn nguồn này. Tài liệu gốc có thể đã bị xoá khỏi khoá học.
         </Txt>
         <Button label="Quay lại bài học" onPress={() => router.back()} />
       </Screen>

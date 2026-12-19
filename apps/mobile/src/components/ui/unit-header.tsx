@@ -64,7 +64,7 @@ export function UnitHeader({
           <Pressable
             onPress={onGuidebook}
             accessibilityRole="button"
-            accessibilityLabel="Bí kíp chương"
+            accessibilityLabel="Tóm tắt chương"
             hitSlop={6}
             style={[styles.guide, { borderColor: p.primaryFg }]}
           >

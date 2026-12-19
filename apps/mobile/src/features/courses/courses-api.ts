@@ -22,7 +22,7 @@ export function useCourse(courseId: string) {
 const PROCESSING = new Set(['UPLOADED', 'EXTRACTING']);
 
 /**
- * Tài liệu của khóa. Khác web: tự hỏi lại mỗi 3 giây khi còn tài liệu đang trích xuất, để trạng
+ * Tài liệu của khoá. Khác web: tự hỏi lại mỗi 3 giây khi còn tài liệu đang trích xuất, để trạng
  * thái "Đang trích xuất → Đã trích xuất" tự đổi — trên điện thoại không có thói quen tải lại trang.
  */
 export function useCourseDocuments(courseId: string, enabled = true) {
@@ -47,7 +47,7 @@ export function useCreateCourse() {
   });
 }
 
-/** W4: xoá khóa học (cùng endpoint với web). Bỏ khỏi cache trước để không hỏi lại khóa đã xoá. */
+/** W4: xoá khoá học (cùng endpoint với web). Bỏ khỏi cache trước để không hỏi lại khoá đã xoá. */
 export function useDeleteCourse(courseId: string) {
   const queryClient = useQueryClient();
   return useMutation({

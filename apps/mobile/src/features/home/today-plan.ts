@@ -111,7 +111,7 @@ export function parsePlan(raw: string | null): SavedPlan | null {
   }
 }
 
-/** Khóa đang dở trước, rồi khóa chưa bắt đầu, khóa xong cuối cùng. */
+/** Khoá đang dở trước, rồi khoá chưa bắt đầu, khoá xong cuối cùng. */
 export function rankCourse(c: ProgressCourse): number {
   if (c.percent > 0 && c.percent < 100) return 0;
   if (c.percent === 0) return 1;

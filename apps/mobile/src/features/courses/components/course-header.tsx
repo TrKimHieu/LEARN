@@ -8,7 +8,7 @@ import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
 /**
- * Đầu trang khóa học: bìa, tên, nút học tiếp và dải số liệu. `resume` là bài nút chính mở — màn
+ * Đầu trang khoá học: bìa, tên, nút học tiếp và dải số liệu. `resume` là bài nút chính mở — màn
  * chọn (đang học dở → chưa bắt đầu → bài đầu để xem lại).
  */
 export function CourseHeader({
