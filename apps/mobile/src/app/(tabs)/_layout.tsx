@@ -66,9 +66,10 @@ export default function TabsLayout() {
   );
 }
 
-/** Nút tab mặc định trên Android có gợn tròn tràn khỏi ô (`borderless`); Pressable thường không có gợn, chỉ mờ nhẹ khi bấm. */
+/** Nút tab mặc định trên Android có gợn tròn tràn khỏi ô (`borderless`); bỏ gợn, chỉ mờ nhẹ khi bấm. */
 function TabButton({ style, ...props }: PressableProps & { href?: string }) {
-  const { href: _href, ...rest } = props;
+  // Bỏ `android_ripple` thanh tab truyền vào: spread nguyên thì Pressable vẫn vẽ gợn tròn.
+  const { href: _href, android_ripple: _ripple, ...rest } = props;
   return (
     <Pressable
       {...rest}
