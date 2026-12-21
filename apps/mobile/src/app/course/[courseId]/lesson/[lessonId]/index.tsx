@@ -409,6 +409,15 @@ export default function LessonScreen() {
           />
         )}
         <Button
+          label="Tạo thẻ"
+          icon="sparkles"
+          variant="secondary"
+          fullWidth
+          onPress={fromMenu(() =>
+            router.push(routes.generateCardsFrom(courseId, 'lesson', lessonId)),
+          )}
+        />
+        <Button
           label="Sửa bài học"
           icon="edit"
           variant="secondary"

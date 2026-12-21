@@ -39,6 +39,10 @@ export const routes = {
     params: deckId ? { deck: deckId } : {},
   }),
   generateCards: '/flashcards-generate' as Href,
+  generateCardsFrom: (courseId: string, kind: 'lesson' | 'document', sourceId: string): Href => ({
+    pathname: '/flashcards-generate',
+    params: { courseId, kind, sourceId },
+  }),
   drafts: (jobId?: string): Href => ({
     pathname: '/flashcards-drafts',
     params: jobId ? { job: jobId } : {},

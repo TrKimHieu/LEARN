@@ -94,6 +94,12 @@ it('menu Thêm: Bài sau thay route; có Sửa và Xoá', async () => {
   const r = await render();
   press(r, 'Thêm');
   expect(labels(r.root)).toEqual(expect.arrayContaining(['Sửa bài học', 'Xoá bài học']));
+  press(r, 'Tạo thẻ');
+  expect(jest.requireMock('expo-router').router.push).toHaveBeenCalledWith({
+    pathname: '/flashcards-generate',
+    params: { courseId: 'c1', kind: 'lesson', sourceId: 'l1' },
+  });
+  press(r, 'Thêm');
   press(r, 'Bài sau');
   expect(mockReplace).toHaveBeenCalledWith({
     pathname: '/course/[courseId]/lesson/[lessonId]',

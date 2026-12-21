@@ -1,5 +1,5 @@
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import {
@@ -30,9 +30,11 @@ type Kind = 'lesson' | 'document';
 /** W2: AI sinh Thẻ nháp từ một bài học hoặc một tài liệu đã trích xuất. Thẻ nháp chưa có lịch ôn. */
 export default function GenerateFlashcardsScreen() {
   const courses = useCourseOptions();
-  const [courseId, setCourseId] = useState<string | null>(null);
-  const [kind, setKind] = useState<Kind>('lesson');
-  const [sourceId, setSourceId] = useState<string | null>(null);
+  // Mở từ bài học hoặc tài liệu thì params điền sẵn khoá và nguồn.
+  const params = useLocalSearchParams<{ courseId?: string; kind?: Kind; sourceId?: string }>();
+  const [courseId, setCourseId] = useState<string | null>(params.courseId ?? null);
+  const [kind, setKind] = useState<Kind>(params.kind === 'document' ? 'document' : 'lesson');
+  const [sourceId, setSourceId] = useState<string | null>(params.sourceId ?? null);
   const [count, setCount] = useState('10');
   const [jobId, setJobId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -50,14 +52,17 @@ export default function GenerateFlashcardsScreen() {
           .filter((d) => d.status === 'EXTRACTED')
           .map((d) => ({ id: d.id, label: d.filename }));
 
+  // Nguồn đã xoá hoặc chưa trích xong thì coi như chưa chọn.
+  const chosen = sources.some((s) => s.id === sourceId) ? sourceId : null;
+
   async function start() {
     const n = Number(count);
-    if (!courseId || !sourceId) return setFormError('Chọn khoá học và nguồn để sinh thẻ.');
+    if (!courseId || !chosen) return setFormError('Chọn khoá học và nguồn để sinh thẻ.');
     if (!Number.isInteger(n) || n < 1 || n > 30) return setFormError('Số thẻ phải từ 1 đến 30.');
     setFormError(null);
     try {
       const res = await generate.mutateAsync({
-        ...(kind === 'lesson' ? { lessonId: sourceId } : { documentId: sourceId }),
+        ...(kind === 'lesson' ? { lessonId: chosen } : { documentId: chosen }),
         count: n,
       });
       setJobId(res.id);
@@ -95,21 +100,23 @@ export default function GenerateFlashcardsScreen() {
               />
             ))}
           </ScrollView>
-          <Segmented
-            label="Nguồn"
-            value={kind}
-            disabled={running}
-            options={
-              [
-                { value: 'lesson', label: 'Một bài học' },
-                { value: 'document', label: 'Một tài liệu' },
-              ] as const
-            }
-            onChange={(v) => {
-              setKind(v);
-              setSourceId(null);
-            }}
-          />
+          {courseId && (
+            <Segmented
+              label="Nguồn"
+              value={kind}
+              disabled={running}
+              options={
+                [
+                  { value: 'lesson', label: 'Một bài học' },
+                  { value: 'document', label: 'Một tài liệu' },
+                ] as const
+              }
+              onChange={(v) => {
+                setKind(v);
+                setSourceId(null);
+              }}
+            />
+          )}
           {courseId &&
             (sources.length === 0 ? (
               <Txt variant="small" tone="subtle">
@@ -131,21 +138,25 @@ export default function GenerateFlashcardsScreen() {
                 ))}
               </View>
             ))}
-          <Field
-            label="Số thẻ tối đa"
-            keyboardType="number-pad"
-            value={count}
-            onChangeText={setCount}
-            editable={!running}
-          />
-          {formError && <InlineError>{formError}</InlineError>}
-          <Button
-            label="Sinh thẻ bằng AI"
-            icon="sparkles"
-            loading={generate.isPending}
-            disabled={running}
-            onPress={() => void start()}
-          />
+          {chosen && (
+            <>
+              <Field
+                label="Số thẻ tối đa"
+                keyboardType="number-pad"
+                value={count}
+                onChangeText={setCount}
+                editable={!running}
+              />
+              {formError && <InlineError>{formError}</InlineError>}
+              <Button
+                label="Sinh thẻ bằng AI"
+                icon="sparkles"
+                loading={generate.isPending}
+                disabled={running}
+                onPress={() => void start()}
+              />
+            </>
+          )}
         </View>
       </Card>
 

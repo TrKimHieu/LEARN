@@ -241,6 +241,7 @@ export default function CourseDetailScreen() {
                 onPress={() => router.push(routes.addDocument(courseId))}
               />
               <DocumentList
+                courseId={courseId}
                 documents={docList}
                 isLoading={documents.isLoading}
                 error={documents.isError ? documents.error : null}
