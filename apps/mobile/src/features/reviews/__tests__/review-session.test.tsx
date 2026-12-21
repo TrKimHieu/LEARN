@@ -2,6 +2,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { ReviewQueueItem } from '@/contracts';
 import { Button, EmptyState } from '@/components/ui';
 import { ReviewSession } from '../components/review-session';
+import { SwipeCard } from '@/features/flashcards/components/swipe-card';
 
 const mockMutate = jest.fn();
 const mockPush = jest.fn();
@@ -83,9 +84,10 @@ it('hides answer and grade buttons until flipped', () => {
     tree = create(<ReviewSession items={[card('q1')]} />);
   });
   expect(json()).not.toContain('Đáp q1');
-  expect(labels()).not.toContain('Quên');
+  expect(labels()).not.toContain('Chưa thuộc');
   flip();
-  expect(labels()).toEqual(expect.arrayContaining(['Quên', 'Khó', 'Tốt', 'Dễ']));
+  for (const old of ['Quên', 'Khó', 'Tốt', 'Dễ']) expect(labels()).not.toContain(old);
+  expect(labels()).toEqual(expect.arrayContaining(['Chưa thuộc', 'Thuộc']));
 });
 
 it('walks all cards, sends the matching grade, then shows done', async () => {
@@ -94,27 +96,27 @@ it('walks all cards, sends the matching grade, then shows done', async () => {
   });
   expect(json()).toContain('1/2');
   flip();
-  await grade('Dễ');
-  expect(mockMutate).toHaveBeenLastCalledWith({ kind: 'question', id: 'q1', grade: 'EASY' });
+  await grade('Thuộc');
+  expect(mockMutate).toHaveBeenLastCalledWith({ kind: 'question', id: 'q1', grade: 'GOOD' });
   expect(json()).toContain('Hỏi q2');
-  expect(labels()).not.toContain('Quên');
+  expect(labels()).not.toContain('Chưa thuộc');
   flip();
-  await grade('Quên');
+  await grade('Chưa thuộc');
   expect(mockMutate).toHaveBeenLastCalledWith({ kind: 'question', id: 'q2', grade: 'AGAIN' });
   expect(mockMutate).toHaveBeenCalledTimes(2);
   expect(json()).toContain('Xong');
 });
 
-it('maps Khó and Tốt', async () => {
+it('vuốt chấm được sau khi đã xem đáp án', async () => {
   act(() => {
     tree = create(<ReviewSession items={[card('q1'), card('q2')]} />);
   });
+  const swipe = () => tree.root.findByType(SwipeCard);
+  expect(swipe().props.enabled).toBe(false);
   flip();
-  await grade('Khó');
-  expect(mockMutate).toHaveBeenLastCalledWith({ kind: 'question', id: 'q1', grade: 'HARD' });
-  flip();
-  await grade('Tốt');
-  expect(mockMutate).toHaveBeenLastCalledWith({ kind: 'question', id: 'q2', grade: 'GOOD' });
+  expect(swipe().props.enabled).toBe(true);
+  await act(async () => swipe().props.onSwipe('AGAIN'));
+  expect(mockMutate).toHaveBeenLastCalledWith({ kind: 'question', id: 'q1', grade: 'AGAIN' });
 });
 
 it('stays on the card when grading fails', async () => {
@@ -123,7 +125,7 @@ it('stays on the card when grading fails', async () => {
     tree = create(<ReviewSession items={[card('q1'), card('q2')]} />);
   });
   flip();
-  await grade('Tốt');
+  await grade('Thuộc');
   // Vẫn thẻ q1 (mặt đáp án đang mở), chưa sang q2.
   expect(json()).toContain('Đáp q1');
   expect(json()).not.toContain('q2');
@@ -156,6 +158,6 @@ it('shows a flashcard with its deck title and grades it as a flashcard', async (
   expect(json()).toContain('Bộ từ');
   expect(json()).toContain('cat');
   flip();
-  await grade('Tốt');
+  await grade('Thuộc');
   expect(mockMutate).toHaveBeenLastCalledWith({ kind: 'flashcard', id: 'f1', grade: 'GOOD' });
 });

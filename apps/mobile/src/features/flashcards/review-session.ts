@@ -21,7 +21,7 @@ export interface SessionState {
   reviewed: number;
 }
 
-/** Bốn Mức nhớ theo thứ tự từ quên đến dễ, nhãn tiếng Việt theo GLOSSARY.md. */
+/** Hai Mức nhớ, dùng cho mọi phiên ôn thẻ và câu hỏi đến hạn. */
 export const GRADES: readonly { grade: Grade; label: string }[] = [
   { grade: 'AGAIN', label: 'Chưa thuộc' },
   { grade: 'GOOD', label: 'Thuộc' },
