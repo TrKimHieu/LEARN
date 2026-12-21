@@ -9,6 +9,7 @@ import type {
   ReorderLessonsInput,
 } from '@learn/contracts';
 import { ApiError } from '../../../core/exceptions/errors';
+import { env } from '../../../environment';
 import { PrismaService } from '../../../infra/services';
 import { CourseRepository } from '../../courses/infrastructure/repositories/course.repository';
 import { LessonRepository } from '../infrastructure/repositories/lesson.repository';
@@ -54,7 +55,13 @@ export class LessonsService {
     const strengths = new Map(
       masteries.map((m) => [m.lessonId, strengthAt(m.halfLifeDays, m.lastPracticedAt, now)]),
     );
-    return buildCoursePath(course.id, units, rows, strengths);
+    return buildCoursePath(
+      course.id,
+      units.map(({ aiJobs, ...u }) => ({ ...u, job: aiJobs[0] ?? null })),
+      rows,
+      strengths,
+      { now, staleMs: 2 * env.AI_JOB_TIMEOUT_MS },
+    );
   }
 
   private async lessonRows(userId: string, courseId: string): Promise<PathLessonRow[]> {

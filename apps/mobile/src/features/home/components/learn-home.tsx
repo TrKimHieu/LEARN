@@ -1,7 +1,8 @@
+import { PopIn } from '@/components/ui/pop-in';
 import type { CoursePath } from '@learn/contracts';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState, useRef } from 'react';
+import { Pressable, StyleSheet, View, AccessibilityInfo } from 'react-native';
 import { Markdown, useMarkdown } from '@/components/markdown';
 import { Mascot, type MascotState } from '@/components/mascot';
 import {
@@ -97,7 +98,6 @@ export function LearnHome() {
       ) : empty ? (
         <EmptyState
           title="Bắt đầu bằng một tài liệu bạn đang cần học"
-          description="AI chia tài liệu thành bài ngắn và câu hỏi để bạn học dần mỗi ngày."
           action={{
             label: 'Chọn tài liệu',
             icon: 'upload',
@@ -181,10 +181,32 @@ function Header({
   );
 }
 
+/** Chương vừa chuyển từ đang tạo sang sẵn sàng trong lúc màn đang mở: ăn mừng vài giây. */
+function useFreshUnits(path: CoursePath): ReadonlySet<string> {
+  const before = useRef(new Map<string, string>());
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set<string>());
+  useEffect(() => {
+    const done = path.units.filter(
+      (u) => u.status === 'READY' && before.current.get(u.id) === 'GENERATING',
+    );
+    before.current = new Map(path.units.map((u) => [u.id, u.status]));
+    if (!done.length) return;
+    setFresh(new Set(done.map((u) => u.id)));
+    AccessibilityInfo.announceForAccessibility(`${done[0]!.title} đã sẵn sàng`);
+  }, [path]);
+  useEffect(() => {
+    if (!fresh.size) return;
+    const timer = setTimeout(() => setFresh(new Set<string>()), 6000);
+    return () => clearTimeout(timer);
+  }, [fresh]);
+  return fresh;
+}
+
 function PathView({ path, mascot }: { path: CoursePath; mascot: MascotState }) {
   const generate = useGenerateUnit(path.courseId);
   const [guide, setGuide] = useState<{ title: string; md: string } | null>(null);
   const next = nextLessonId(path);
+  const fresh = useFreshUnits(path);
   const banner = bannerUnit(path);
   // Số thứ tự bài đánh liên tục qua các chương.
   const starts = path.units.map((_, k) =>
@@ -205,7 +227,15 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: MascotState }) {
       {path.units.map((u, k) => (
         <View key={u.id} style={{ gap: space.lg }}>
           {/* Banner đã là tiêu đề của chương đang học; chương chưa sẵn sàng vẫn cần nút Tạo chương. */}
-          {!(banner && k === banner.unitIndex - 1 && u.status === 'READY') && (
+          {fresh.has(u.id) && (
+            <PopIn style={styles.celebrate}>
+              <Mascot state="celebrate" size={MASCOT} />
+              <Txt variant="heading" accessibilityLiveRegion="polite">
+                {`${u.title} đã sẵn sàng`}
+              </Txt>
+            </PopIn>
+          )}
+          {!(banner && k === banner.unitIndex - 1 && u.status === 'READY' && !u.generation) && (
             <UnitHeader
               title={u.title}
               done={u.completedCount}
@@ -217,6 +247,7 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: MascotState }) {
               }
               onGenerate={u.id === 'default' ? undefined : () => generate.mutate(u.id)}
               generating={generate.isPending && generate.variables === u.id}
+              generation={u.generation}
               error={
                 generate.isError && generate.variables === u.id
                   ? errorText(generate.error, 'Không tạo được chương, thử lại sau.')
@@ -229,7 +260,7 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: MascotState }) {
             const shift = pathCurve(i) * SWING;
             const isNext = l.id === next;
             return (
-              <View key={l.id} style={styles.nodeRow}>
+              <PopIn key={l.id} style={styles.nodeRow} active={fresh.has(u.id)} delay={i * 120}>
                 <View style={[styles.node, { transform: [{ translateX: shift }] }]}>
                   <LessonNode
                     kind={nodeKind(l.strength, isNext)}
@@ -252,7 +283,7 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: MascotState }) {
                 </View>
                 {/* Mascot đứng ở phía trống, xa nút bài; chạm vào thì nó hào hứng một lúc. */}
                 {isNext && <PathMascot state={mascot} side={shift > 0 ? 'left' : 'right'} />}
-              </View>
+              </PopIn>
             );
           })}
         </View>
@@ -321,6 +352,7 @@ function GuideSheet({
 }
 
 const styles = StyleSheet.create({
+  celebrate: { alignItems: 'center', gap: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   nodeRow: { alignItems: 'center', justifyContent: 'center' },
   node: { alignItems: 'center', gap: space.xs },

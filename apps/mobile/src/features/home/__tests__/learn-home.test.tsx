@@ -203,3 +203,19 @@ it('người mới chuỗi 0 ngày: không hiện chip chuỗi', () => {
   expect(zero).not.toContain('ngày liên tiếp');
   expect(json()).toContain('3 ngày liên tiếp');
 });
+
+it('chương vừa tạo xong khi đang xem: ăn mừng một lần', () => {
+  const done = mockPath;
+  const units = (done.data as { units: { status: string }[] }).units;
+  mockPath = {
+    ...done,
+    data: { courseId: 'c1', units: [units[0], { ...units[1], status: 'GENERATING' }] },
+  };
+  const r = render();
+  expect(text(r)).not.toContain('đã sẵn sàng');
+  mockPath = done;
+  act(() => r.update(<LearnHome />));
+  expect(text(r)).toContain('u2 đã sẵn sàng');
+  expect(mockMascot).toHaveBeenCalledWith(expect.objectContaining({ state: 'celebrate' }));
+  act(() => r.unmount());
+});
