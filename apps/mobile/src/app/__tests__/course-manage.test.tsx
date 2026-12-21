@@ -50,9 +50,6 @@ const mockDocList = jest.fn((_: unknown) => null);
 jest.mock('@/features/documents/components/document-list', () => ({
   DocumentList: (p: unknown) => mockDocList(p),
 }));
-jest.mock('@/features/documents/components/document-upload', () => ({
-  DocumentUpload: () => null,
-}));
 const mockLessonList = jest.fn((_: { sorting?: boolean }) => null);
 jest.mock('@/features/learning/components/course-lessons', () => ({
   CourseLessons: (p: { sorting?: boolean }) => mockLessonList(p),

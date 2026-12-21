@@ -5,11 +5,9 @@ import {
   Badge,
   Button,
   Card,
-  Divider,
   EmptyState,
   PageHeader,
   ErrorState,
-  Icon,
   LoadingState,
   ProgressRing,
   Screen,
@@ -17,15 +15,16 @@ import {
   Skeleton,
   Txt,
 } from '@/components/ui';
+import { HistoryList } from '@/features/learning/components/history-list';
 import { StreakGoal } from '@/features/me/me-card';
 import { WeeklyActivityCard } from '@/features/learning/components/weekly-activity-card';
 import { useProgressCourses, useProgressHistoryPages } from '@/features/learning/learning-api';
 import { errorDetail, errorText } from '@/lib/api-client';
-import { relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { radius, space } from '@/theme/tokens';
 
 const PAGE_SIZE = 10;
+const PREVIEW = 5;
 
 /** Tab Tiến độ: chuỗi + mục tiêu, tiến độ theo khoá, lịch sử làm bài. */
 export default function ProgressScreen() {
@@ -118,46 +117,12 @@ export default function ProgressScreen() {
         )}
         {items.length > 0 && (
           <>
-            <Card padded={false}>
-              {items.map((item, i) => (
-                <View key={item.id}>
-                  {i > 0 && <Divider />}
-                  <Card
-                    padded={false}
-                    style={styles.historyRow}
-                    onPress={() => router.push(routes.lesson(item.courseId, item.lessonId))}
-                    accessibilityLabel={`${item.lessonTitle}, ${item.score} trên ${item.maxScore} điểm, ${item.passed ? 'đạt' : 'chưa đạt'}`}
-                  >
-                    <Icon
-                      name={item.passed ? 'circle-check' : 'retry'}
-                      size={20}
-                      filled={item.passed}
-                    />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Txt variant="smallStrong" numberOfLines={1}>
-                        {item.lessonTitle}
-                      </Txt>
-                      <Txt variant="caption" tone="subtle" numberOfLines={1}>
-                        {item.courseTitle}
-                        {item.exerciseTitle ? ` · ${item.exerciseTitle}` : ''} ·{' '}
-                        {relativeTime(item.createdAt)}
-                      </Txt>
-                    </View>
-                    {/* Ngưỡng đạt của từng bài tập do server tính — không tự suy từ phần trăm. */}
-                    <Badge
-                      label={`${item.score}/${item.maxScore}`}
-                      tone={item.passed ? 'neutral' : 'outline'}
-                    />
-                  </Card>
-                </View>
-              ))}
-            </Card>
-            {history.hasNextPage && (
+            <HistoryList items={items.slice(0, PREVIEW)} />
+            {(items.length > PREVIEW || history.hasNextPage) && (
               <Button
-                label="Xem thêm"
+                label="Xem tất cả"
                 variant="secondary"
-                loading={history.isFetchingNextPage}
-                onPress={() => void history.fetchNextPage()}
+                onPress={() => router.push(routes.history)}
                 style={{ marginTop: space.lg, alignSelf: 'center' }}
               />
             )}
@@ -170,12 +135,4 @@ export default function ProgressScreen() {
 
 const styles = StyleSheet.create({
   courseCard: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  historyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    borderWidth: 0,
-    borderRadius: 0,
-  },
 });

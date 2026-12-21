@@ -181,7 +181,7 @@ export function ExerciseSession({
         {submitError && <InlineError>{submitError}</InlineError>}
         {queued && (
           <Notice icon="check">
-            Đã lưu bài làm. App sẽ tự nộp khi có mạng; xem điểm ở tab Tôi sau đó.
+            Đã lưu bài làm. App sẽ tự nộp khi có mạng; xem điểm ở tab Tiến độ sau đó.
           </Notice>
         )}
       </Screen>

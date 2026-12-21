@@ -74,6 +74,7 @@ const screens = [
   'account',
   'appearance',
   'legal',
+  'history',
   '(tabs)/me',
   'delete-account',
   'deck/[deckId]',

@@ -7,7 +7,7 @@ import type { useTodayPlan } from './use-today-plan';
 function reminderLabel(task: TodayTask): string {
   switch (task.kind) {
     case 'review':
-      return `${task.dueCount} thẻ đến hạn`;
+      return `${task.dueCount} câu hỏi đến hạn`;
     case 'lesson':
       return `Bài: ${task.title}`;
     case 'exercise':

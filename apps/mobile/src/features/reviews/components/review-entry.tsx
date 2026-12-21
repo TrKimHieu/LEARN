@@ -30,7 +30,7 @@ export function ReminderToggle() {
   );
 }
 
-/** Lối vào ở Tổng quan và cuối màn bài học (T2-7): chỉ hiện khi có thẻ đến hạn. */
+/** Lối vào ở Tổng quan và cuối màn bài học (T2-7): chỉ hiện khi có câu đến hạn. */
 export function ReviewEntry() {
   const { data } = useReviewQueue();
   if (!data || data.dueCount <= 0) return null;
@@ -40,7 +40,7 @@ export function ReviewEntry() {
         <View style={{ gap: space.xs }}>
           <Txt variant="heading">Ôn hôm nay</Txt>
           <Txt variant="small" tone="subtle">
-            {data.dueCount} thẻ đến hạn
+            {data.dueCount} câu hỏi đến hạn
           </Txt>
         </View>
         <Button label="Ôn ngay" onPress={() => router.push('/review' as Href)} />
