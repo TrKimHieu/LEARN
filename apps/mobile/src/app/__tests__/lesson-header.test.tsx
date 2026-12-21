@@ -45,7 +45,6 @@ jest.mock('@/lib/speech', () => ({
 }));
 jest.mock('@/components/markdown', () => ({ Markdown: () => null, useMarkdown: () => ({ tokens: [] }) }));
 jest.mock('@/features/learning/components/quick-question', () => ({ QuickQuestion: () => null }));
-jest.mock('@/features/reviews/components/review-entry', () => ({ ReviewEntry: () => null }));
 jest.mock('@/features/learning/components/lesson-sources', () => ({
   CitationDetail: () => null,
   LessonSources: () => null,

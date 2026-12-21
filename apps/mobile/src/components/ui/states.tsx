@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
@@ -179,14 +178,6 @@ export function QuotaNotice({
           {used}/{limit}
         </Txt>{' '}
         {METRIC_LABEL[metric] ?? metric}, đã chạm hạn mức của gói hiện tại.
-      </Txt>
-      <Txt
-        variant="smallStrong"
-        accessibilityRole="link"
-        onPress={() => router.navigate('/pricing')}
-        style={{ marginTop: 4, textDecorationLine: 'underline' }}
-      >
-        Xem các gói
       </Txt>
     </Notice>
   );

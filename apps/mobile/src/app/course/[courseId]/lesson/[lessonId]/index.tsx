@@ -28,7 +28,6 @@ import { useExercise } from '@/features/exercises/exercises-api';
 import { QuickQuestion } from '@/features/learning/components/quick-question';
 import { tocModeFor } from '@/features/navigation/screen-modes';
 import { useOffline } from '@/features/offline/offline-provider';
-import { ReviewEntry } from '@/features/reviews/components/review-entry';
 import {
   CitationDetail,
   LessonSources,
@@ -338,7 +337,6 @@ export default function LessonScreen() {
                   onToggle={() => setSourcesOpen((v) => !v)}
                 />
               )}
-              <ReviewEntry />
             </>
           )}
         </Screen>
@@ -366,12 +364,11 @@ export default function LessonScreen() {
           },
         ]}
       >
-        <IconButton
-          icon="arrow-left"
+        <Button
           label="Bước trước"
+          variant="ghost"
           disabled={current === 0}
           onPress={() => go(current - 1)}
-          size={48}
         />
         {last ? (
           <Button label="Luyện tập ngay" icon="target" style={{ flex: 1 }} onPress={practice} />

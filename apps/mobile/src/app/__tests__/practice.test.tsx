@@ -57,10 +57,11 @@ beforeEach(() => mockPush.mockClear());
 it('thẻ lớn gộp số mục; Ôn ngay chạy lỗi sai trước, mang phần còn lại', () => {
   mockCounts = { mistakes: 6, due: 3, cards: 2 };
   const r = render();
-  expect(text(r)).toContain('Hôm nay cần ôn 11 mục');
+  expect(text(r)).toContain('Hôm nay cần ôn 9 mục');
   expect(text(r)).not.toContain('6 lỗi sai · 3 câu đến hạn · 2 thẻ');
+  expect(text(r)).toContain('1 câu đến hạn ôn');
   press(r, 'Ôn ngay');
-  expect(mockPush).toHaveBeenCalledWith({ pathname: '/mistakes', params: { then: 'due,cards' } });
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/mistakes', params: { then: 'due' } });
 });
 
 it('không có lỗi sai: bắt đầu từ câu đến hạn', () => {

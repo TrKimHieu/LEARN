@@ -61,7 +61,7 @@ export function CourseSwitcher({
       })}
       {active && (
         <Button
-          label={`Thêm tài liệu vào ${active.title}`}
+          label="Thêm tài liệu"
           icon="upload"
           size="lg"
           fullWidth

@@ -58,9 +58,6 @@ export function LessonSources({
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
           <Txt variant="heading">Nguồn trong tài liệu</Txt>
-          <Txt variant="small" tone="subtle">
-            Những đoạn tài liệu gốc mà bài học này được soạn từ đó.
-          </Txt>
         </View>
         <Button
           label={open ? 'Thu gọn' : 'Xem nguồn'}

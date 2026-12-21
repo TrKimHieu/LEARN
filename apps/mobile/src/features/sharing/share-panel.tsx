@@ -28,16 +28,9 @@ export function SharePanel({ courseId, courseTitle }: { courseId: string; course
 
   return (
     <View style={{ gap: space.md }}>
-      <SectionTitle
-        title="Chia sẻ"
-        description="Người được chia sẻ chỉ học: đọc bài, làm bài tập. Tiến độ mỗi người là riêng."
-      />
+      <SectionTitle title="Chia sẻ" />
 
       <Txt variant="bodyStrong">Link chia sẻ</Txt>
-      <Txt variant="small" tone="subtle">
-        Ai có link và đăng nhập sẽ được thêm vào khoá. Tạo link mới thì link cũ hết hiệu lực; người
-        đã vào vẫn giữ quyền.
-      </Txt>
       {url ? (
         <>
           <Button
@@ -58,6 +51,11 @@ export function SharePanel({ courseId, courseTitle }: { courseId: string; course
           <View style={more ? { gap: space.sm } : { display: 'none' }}>
             <NearbySendButton url={url} />
             <NfcWriteButton url={url} />
+            {more && (
+              <Txt variant="caption" tone="subtle">
+                Tạo link mới thì link cũ hết hiệu lực.
+              </Txt>
+            )}
             {more && (
               <View style={styles.row}>
                 <Button

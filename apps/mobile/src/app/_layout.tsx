@@ -181,7 +181,7 @@ function RootNavigator() {
           <Stack.Screen name="review" options={{ title: 'Ôn tập' }} />
           <Stack.Screen name="mistakes" options={{ title: 'Luyện lỗi sai' }} />
           <Stack.Screen name="storage" options={{ title: 'Quản lý dung lượng' }} />
-          <Stack.Screen name="pricing" options={{ title: 'Bảng giá' }} />
+          
           <Stack.Screen name="settings" options={{ title: 'Cài đặt' }} />
           <Stack.Screen name="settings-password" options={{ title: 'Đổi mật khẩu' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Xoá tài khoản' }} />

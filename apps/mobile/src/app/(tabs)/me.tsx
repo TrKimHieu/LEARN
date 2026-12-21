@@ -1,32 +1,25 @@
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Button, Card, Icon, PageHeader, Screen, Txt, type IconName } from '@/components/ui';
+import { Button, Card, Icon, Screen, Txt, type IconName } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
 import { useEndSession } from '@/features/auth/use-end-session';
 import { useNotifications } from '@/features/notifications/notifications-api';
 import { ReminderToggle } from '@/features/reviews/components/review-entry';
-import { useSubscription } from '@/features/settings/subscription-api';
 import { config } from '@/lib/config';
 import { routes } from '@/lib/routes';
 import { APP_VERSION, useServerMeta } from '@/lib/server-meta';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
-const PLAN_NAME: Record<string, string> = { FREE: 'Free', PRO: 'Pro', TEAM: 'Team' };
-
 /** Tab Tôi: thông báo, tài khoản, cài đặt. Mỗi hàng mở một màn con. */
 export default function MeScreen() {
   const { user, logout } = useAuth();
   const endSession = useEndSession();
-  const subscription = useSubscription();
   const unread = useNotifications().data?.unread ?? 0;
   const { meta, contractsDiffer } = useServerMeta();
-  const code = subscription.data?.planCode;
-  const plan = code ? (PLAN_NAME[code] ?? code) : '…';
 
   return (
-    <Screen width="reading" topInset onRefresh={() => subscription.refetch()}>
-      <PageHeader title="Tôi" />
+    <Screen width="reading" topInset>
       <Card>
         <View style={{ gap: 2 }}>
           <Txt variant="heading" numberOfLines={1}>
@@ -53,7 +46,6 @@ export default function MeScreen() {
       <Card>
         <Row icon="eye" label="Giao diện" href={routes.appearance} />
         <Row icon="file" label="Dung lượng" href={routes.storage} />
-        <Row icon="star" label={`Gói dịch vụ · ${plan}`} href={routes.pricing} />
         <Row icon="info" label="Điều khoản và quyền riêng tư" href={routes.legal} />
         {/* Server vẫn chặn thật bằng RolesGuard; đây chỉ ẩn lối vào. */}
         {user?.role === 'ADMIN' && <Row icon="shield" label="Quản trị" href={routes.admin} />}

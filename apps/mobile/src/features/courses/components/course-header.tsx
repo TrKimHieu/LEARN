@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 
 /**
  * Đầu trang khoá học: tiến độ, và nút học tiếp khi có `resume` (đang học dở → chưa bắt đầu → bài
- * đầu để xem lại). Tên khoá nằm ở header của màn.
+ * đầu để xem lại). Header của màn cắt tên dài nên ghi lại đầy đủ ở đây.
  */
 export function CourseHeader({
   course,
@@ -29,6 +29,9 @@ export function CourseHeader({
 
   return (
     <View style={{ gap: space.sm }}>
+      <Txt variant="title" accessibilityRole="header">
+        {course.title}
+      </Txt>
       <Txt variant="smallStrong" style={{ fontVariant: ['tabular-nums'] }}>
         {completedCount}/{lessonCount} bài
       </Txt>

@@ -68,7 +68,6 @@ const screens = [
   '(tabs)/index',
   'review',
   'storage',
-  'pricing',
   'settings',
   'settings-password',
   'account',

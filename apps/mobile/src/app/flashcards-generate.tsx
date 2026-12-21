@@ -1,7 +1,7 @@
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import {
   Button,
   Card,
@@ -32,7 +32,10 @@ export default function GenerateFlashcardsScreen() {
   const courses = useCourseOptions();
   // Mở từ bài học hoặc tài liệu thì params điền sẵn khoá và nguồn.
   const params = useLocalSearchParams<{ courseId?: string; kind?: Kind; sourceId?: string }>();
-  const [courseId, setCourseId] = useState<string | null>(params.courseId ?? null);
+  const [picked, setCourseId] = useState<string | null>(params.courseId ?? null);
+  const options = courses.data?.courses ?? [];
+  // Chỉ có một khoá thì khỏi bắt chọn.
+  const courseId = picked ?? (options.length === 1 ? options[0]!.id : null);
   const [kind, setKind] = useState<Kind>(params.kind === 'document' ? 'document' : 'lesson');
   const [sourceId, setSourceId] = useState<string | null>(params.sourceId ?? null);
   const [count, setCount] = useState('10');
@@ -81,12 +84,8 @@ export default function GenerateFlashcardsScreen() {
       <Card>
         <View style={{ gap: space.md }}>
           <Txt variant="smallStrong">Khoá học</Txt>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: space.sm }}
-          >
-            {(courses.data?.courses ?? []).map((c) => (
+          <View style={{ gap: space.sm }}>
+            {options.map((c) => (
               <Button
                 key={c.id}
                 label={c.title}
@@ -99,7 +98,7 @@ export default function GenerateFlashcardsScreen() {
                 }}
               />
             ))}
-          </ScrollView>
+          </View>
           {courseId && (
             <Segmented
               label="Nguồn"

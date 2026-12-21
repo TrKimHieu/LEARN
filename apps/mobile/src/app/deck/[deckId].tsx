@@ -76,7 +76,10 @@ export default function DeckScreen() {
         options={{
           title: d.title,
           headerRight: () => (
-            <IconButton icon="more" label="Thêm" onPress={() => setMenuOpen(true)} />
+            <View style={{ flexDirection: 'row' }}>
+              <IconButton icon="plus" label="Thêm thẻ" onPress={() => setEditing('new')} />
+              <IconButton icon="more" label="Thêm" onPress={() => setMenuOpen(true)} />
+            </View>
           ),
         }}
       />
@@ -119,13 +122,6 @@ export default function DeckScreen() {
           ))}
         </Card>
       )}
-      <Button
-        label="Thêm thẻ"
-        icon="plus"
-        variant={d.dueCount > 0 ? 'secondary' : 'primary'}
-        fullWidth
-        onPress={() => setEditing('new')}
-      />
 
       <CardSheet
         open={editing !== null}

@@ -64,7 +64,6 @@ it('các mục mở đúng màn', () => {
     ['Tài khoản và bảo mật', '/account'],
     ['Giao diện', '/appearance'],
     ['Dung lượng', '/storage'],
-    ['Gói dịch vụ · Free', '/pricing'],
     ['Điều khoản và quyền riêng tư', '/legal'],
   ]) {
     press(r, label!);

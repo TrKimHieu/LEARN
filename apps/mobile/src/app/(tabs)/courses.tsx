@@ -9,7 +9,6 @@ import {
   ErrorState,
   IconButton,
   LoadingState,
-  PageHeader,
   Screen,
   Txt,
 } from '@/components/ui';
@@ -30,22 +29,18 @@ export default function CoursesScreen() {
 
   return (
     <Screen topInset onRefresh={() => courses.refetch()}>
-      <PageHeader
-        title="Khoá học"
-        action={
-          <View style={{ flexDirection: 'row', gap: space.sm }}>
-            {Platform.OS !== 'web' && (
-              <IconButton
-                icon="users"
-                label="Nhận chia sẻ"
-                onPress={() => router.push('/share/nearby' as Href)}
-                size={44}
-              />
-            )}
-            <IconButton icon="plus" label="Tạo khoá mới" onPress={create} size={44} />
-          </View>
-        }
-      />
+      <View style={styles.actions}>
+        {Platform.OS !== 'web' && (
+          <Button
+            label="Nhận chia sẻ"
+            variant="secondary"
+            size="sm"
+            onPress={() => router.push('/share/nearby' as Href)}
+          />
+        )}
+        <View style={{ flex: 1 }} />
+        <IconButton icon="plus" label="Tạo khoá mới" onPress={create} size={44} />
+      </View>
       {courses.isLoading && <LoadingState rows={3} height={84} label="Đang tải khoá học" />}
       {courses.isError && (
         <ErrorState
@@ -88,7 +83,6 @@ export default function CoursesScreen() {
               </View>
             </Card>
           ))}
-          <Button label="Tạo khoá từ tài liệu" icon="plus" variant="secondary" onPress={create} />
         </View>
       )}
     </Screen>
@@ -97,4 +91,5 @@ export default function CoursesScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

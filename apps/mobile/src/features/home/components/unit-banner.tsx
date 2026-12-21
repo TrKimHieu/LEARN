@@ -22,7 +22,8 @@ export function UnitBanner({
     >
       <View style={{ flex: 1, gap: 2 }}>
         <Txt variant="caption" style={{ color: p.primaryFg, opacity: 0.85 }}>
-          {status ?? `Chương ${unit.unitIndex} · Bài ${unit.lessonIndex}/${unit.lessonCount}`}
+          {status ??
+            `${unit.title === `Chương ${unit.unitIndex}` ? '' : `Chương ${unit.unitIndex} · `}Bài ${unit.lessonIndex}/${unit.lessonCount} trong chương`}
         </Txt>
         <Txt variant="heading" numberOfLines={2} style={{ color: p.primaryFg }}>
           {unit.title}

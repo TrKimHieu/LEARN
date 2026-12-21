@@ -1,6 +1,8 @@
 import { router, type Href } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Button, EmptyState, ErrorState, LoadingState, Screen, Txt } from '@/components/ui';
+import { useCourses } from '@/features/courses/courses-api';
+import { useDecks } from '@/features/flashcards/flashcards-api';
 import { useMarkAllRead, useNotifications } from '@/features/notifications/notifications-api';
 import { notificationText } from '@/features/notifications/notification-text';
 import { errorText } from '@/lib/api-client';
@@ -13,6 +15,25 @@ export default function NotificationsScreen() {
   const list = useNotifications();
   const markAll = useMarkAllRead();
   const items = list.data?.notifications ?? [];
+  const courses = useCourses().data?.courses ?? [];
+  const decks = useDecks().data?.decks ?? [];
+  // Gộp các dòng giống hệt nhau; dòng mới nhất đứng đại diện.
+  const rows = new Map<string, { n: (typeof items)[number]; text: string; href: Href | null; count: number; unread: boolean }>();
+  for (const n of items) {
+    const ai = 'kind' in n.payload ? n.payload : null;
+    const name = ai
+      ? ai.kind === 'COURSE'
+        ? courses.find((c) => c.id === ai.courseId)?.title
+        : decks.find((d) => d.id === ai.deckId)?.title
+      : undefined;
+    const { text, href } = notificationText(n.type, n.payload, name);
+    const key = `${text}|${href ? JSON.stringify(href) : ''}`;
+    const row = rows.get(key);
+    if (row) {
+      row.count += 1;
+      row.unread ||= !n.readAt;
+    } else rows.set(key, { n, text, href, count: 1, unread: !n.readAt });
+  }
 
   return (
     <Screen onRefresh={() => list.refetch()}>
@@ -41,8 +62,7 @@ export default function NotificationsScreen() {
         />
       )}
       <View>
-        {items.map((n) => {
-          const { text, href } = notificationText(n.type, n.payload);
+        {[...rows.values()].map(({ n, text, href, count, unread }) => {
           return (
             <Pressable
               key={n.id}
@@ -51,9 +71,10 @@ export default function NotificationsScreen() {
               onPress={() => href && router.push(href as Href)}
               style={{ paddingVertical: space.md, borderBottomWidth: 1, borderColor: p.line }}
             >
-              <Txt variant={n.readAt ? 'body' : 'bodyStrong'}>{text}</Txt>
+              <Txt variant={unread ? 'bodyStrong' : 'body'}>{text}</Txt>
               <Txt variant="caption" tone="subtle">
                 {relativeTime(n.createdAt)}
+                {count > 1 ? ` · ${count} lần` : ''}
               </Txt>
             </Pressable>
           );

@@ -19,7 +19,10 @@ export function HistoryList({ items }: { items: HistoryPage['items'] }) {
             onPress={() => router.push(routes.lesson(item.courseId, item.lessonId))}
             accessibilityLabel={`${item.lessonTitle}, ${item.score} trên ${item.maxScore} điểm, ${item.passed ? 'đạt' : 'chưa đạt'}`}
           >
-            <Icon name={item.passed ? 'circle-check' : 'retry'} size={20} filled={item.passed} />
+            {/* Chưa đạt ghi bằng chữ: mũi tên vòng trông như nút làm lại. */}
+            <View style={{ width: 20 }}>
+              {item.passed && <Icon name="circle-check" size={20} filled />}
+            </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Txt variant="smallStrong" numberOfLines={1}>
                 {item.lessonTitle}
@@ -32,7 +35,7 @@ export function HistoryList({ items }: { items: HistoryPage['items'] }) {
             </View>
             {/* Ngưỡng đạt của từng bài tập do server tính — không tự suy từ phần trăm. */}
             <Badge
-              label={`${item.score}/${item.maxScore}`}
+              label={`${item.passed ? '' : 'Chưa đạt · '}${item.score}/${item.maxScore}`}
               tone={item.passed ? 'neutral' : 'outline'}
             />
           </Card>

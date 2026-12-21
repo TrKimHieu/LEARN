@@ -8,7 +8,7 @@ export const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Học', icon: 'home' },
   { name: 'courses', title: 'Khoá', icon: 'book' },
   { name: 'practice', title: 'Ôn', icon: 'target' },
-  { name: 'decks', title: 'Thẻ', icon: 'list' },
+  { name: 'decks', title: 'Thẻ', icon: 'layers' },
   { name: 'progress', title: 'Tiến độ', icon: 'trend' },
   { name: 'me', title: 'Tôi', icon: 'user' },
 ];

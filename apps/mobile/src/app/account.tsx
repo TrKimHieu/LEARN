@@ -27,7 +27,6 @@ export default function AccountScreen() {
       <Button
         label="Đổi mật khẩu"
         variant="secondary"
-        icon="user"
         onPress={() => router.push(routes.changePassword)}
       />
       <Button

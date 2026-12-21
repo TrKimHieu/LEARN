@@ -230,13 +230,25 @@ function PathView({ path, mascot }: { path: CoursePath; mascot: MascotState }) {
             const isNext = l.id === next;
             return (
               <View key={l.id} style={styles.nodeRow}>
-                <View style={{ transform: [{ translateX: shift }] }}>
+                <View style={[styles.node, { transform: [{ translateX: shift }] }]}>
                   <LessonNode
                     kind={nodeKind(l.strength, isNext)}
                     position={position}
                     title={l.title}
                     onPress={() => router.push(routes.lesson(path.courseId, l.id))}
                   />
+                  {/* Nút tròn không tự nói được là bài nào. Trình đọc màn hình đã có tên ở nút. */}
+                  <Txt
+                    variant="caption"
+                    tone={isNext ? 'fg' : 'subtle'}
+                    numberOfLines={2}
+                    style={styles.nodeName}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no"
+                    onPress={() => router.push(routes.lesson(path.courseId, l.id))}
+                  >
+                    {l.title}
+                  </Txt>
                 </View>
                 {/* Mascot đứng ở phía trống, xa nút bài; chạm vào thì nó hào hứng một lúc. */}
                 {isNext && <PathMascot state={mascot} side={shift > 0 ? 'left' : 'right'} />}
@@ -311,5 +323,7 @@ function GuideSheet({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   nodeRow: { alignItems: 'center', justifyContent: 'center' },
+  node: { alignItems: 'center', gap: space.xs },
+  nodeName: { width: 160, textAlign: 'center' },
   mascot: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
 });

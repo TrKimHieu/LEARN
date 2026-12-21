@@ -28,7 +28,6 @@ export const routes = {
   storage: '/storage' as Href,
   changePassword: '/settings-password' as Href,
   deleteAccount: '/delete-account' as Href,
-  pricing: '/pricing' as Href,
   me: '/me' as Href,
   account: '/account' as Href,
   appearance: '/appearance' as Href,

@@ -2,13 +2,14 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import GenerateScreen from '../flashcards-generate';
 
 let mockParams: Record<string, string> = {};
+let mockCourses = [{ id: 'c1', title: 'Sinh' }];
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useLocalSearchParams: () => mockParams,
 }));
 const mockGenerate = jest.fn(async () => ({ id: 'j1' }));
 jest.mock('@/features/flashcards/flashcards-api', () => ({
-  useCourseOptions: () => ({ data: { courses: [{ id: 'c1', title: 'Sinh' }] } }),
+  useCourseOptions: () => ({ data: { courses: mockCourses } }),
   useCourseLessons: () => ({ data: { lessons: [] } }),
   useCourseDocuments: () => ({
     data: {
@@ -58,8 +59,14 @@ it('nguồn đã xoá hoặc chưa trích: không có nút sinh', () => {
   }
 });
 
-it('chưa chọn khoá: chưa hiện nguồn và nút', () => {
+it('một khoá duy nhất thì chọn sẵn', () => {
   mockParams = {};
+  expect(render().root.findAll((n) => n.props.label === 'Nguồn').length).toBeGreaterThan(0);
+});
+
+it('nhiều khoá, chưa chọn: chưa hiện nguồn và nút', () => {
+  mockParams = {};
+  mockCourses = [...mockCourses, { id: 'c2', title: 'Hoá' }];
   const r = render();
   expect(submit(r)).toHaveLength(0);
   expect(r.root.findAll((n) => n.props.label === 'Nguồn')).toHaveLength(0);
