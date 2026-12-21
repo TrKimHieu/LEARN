@@ -92,9 +92,6 @@ export const ResultView = forwardRef<
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
       <Screen ref={ref} bottomSpace={110 + insets.bottom}>
-        {lessonId && (
-          <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
-        )}
         {/* Spec G6: `proud` khi qua bài, `celebrate` khi cả chương vừa thành thạo. */}
         <Card emphasis={result.passed ? 'strong' : 'dashed'} style={styles.resultCard}>
           <Mascot state={mascot} size={96} />
@@ -205,6 +202,9 @@ export const ResultView = forwardRef<
             </Card>
           );
         })}
+        {lessonId && (
+          <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
+        )}
       </Screen>
 
       <ActionBar>

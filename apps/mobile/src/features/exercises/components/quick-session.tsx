@@ -52,7 +52,6 @@ export function QuickSession({
   lessonId,
   data,
   onFinished,
-  onExamMode,
 }: {
   courseId: string;
   lessonId: string;
@@ -63,7 +62,6 @@ export function QuickSession({
     answers: AnswerState,
     summary: QuickSummary,
   ) => void;
-  onExamMode: () => void;
 }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
@@ -186,13 +184,6 @@ export function QuickSession({
             }}
           />
         </View>
-        <Button
-          label="Làm kiểu kiểm tra"
-          variant="ghost"
-          size="sm"
-          onPress={onExamMode}
-          style={{ alignSelf: 'flex-start' }}
-        />
         {error && (
           <View style={{ gap: space.sm }}>
             <InlineError>{error}</InlineError>

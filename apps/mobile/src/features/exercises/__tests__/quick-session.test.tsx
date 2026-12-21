@@ -81,15 +81,7 @@ it('checks each answer, requeues a wrong one once, and submits the first answers
     });
   mockSubmit.mockResolvedValue({ score: 50, passed: false });
   act(() => {
-    tree = create(
-      <QuickSession
-        courseId="C"
-        lessonId="L"
-        data={data}
-        onFinished={onFinished}
-        onExamMode={jest.fn()}
-      />,
-    );
+    tree = create(<QuickSession courseId="C" lessonId="L" data={data} onFinished={onFinished} />);
   });
 
   answer('q1', false);
@@ -124,23 +116,6 @@ it('checks each answer, requeues a wrong one once, and submits the first answers
   );
 });
 
-it('switches to exam mode on request', async () => {
-  const onExamMode = jest.fn();
-  act(() => {
-    tree = create(
-      <QuickSession
-        courseId="C"
-        lessonId="L"
-        data={data}
-        onFinished={jest.fn()}
-        onExamMode={onExamMode}
-      />,
-    );
-  });
-  await press('Làm kiểu kiểm tra');
-  expect(onExamMode).toHaveBeenCalled();
-});
-
 it('phản hồi sau khi kiểm tra: tông sai, đáp án, trích nguồn kèm trang', async () => {
   mockCheck.mockResolvedValueOnce({
     questionId: 'q1',
@@ -150,20 +125,13 @@ it('phản hồi sau khi kiểm tra: tông sai, đáp án, trích nguồn kèm t
     source: { chunkId: 'k', page: 12, quote: 'Lục lạp là nơi quang hợp.' },
   });
   act(() => {
-    tree = create(
-      <QuickSession
-        courseId="C"
-        lessonId="L"
-        data={data}
-        onFinished={jest.fn()}
-        onExamMode={jest.fn()}
-      />,
-    );
+    tree = create(<QuickSession courseId="C" lessonId="L" data={data} onFinished={jest.fn()} />);
   });
   answer('q1', false);
   await press('Kiểm tra');
   const text = JSON.stringify(tree.toJSON());
   expect(text).toContain('Nguồn · trang 12');
+  expect(text).not.toContain('Làm kiểu kiểm tra');
   expect(text).toContain('Lục lạp là nơi quang hợp.');
   expect(
     tree.root.findAll((n) => n.props.accessibilityLabel === 'Chưa đúng').length,
@@ -179,15 +147,7 @@ it('đúng: tông đúng, không có nguồn thì không hiện khung nguồn', 
     source: null,
   });
   act(() => {
-    tree = create(
-      <QuickSession
-        courseId="C"
-        lessonId="L"
-        data={data}
-        onFinished={jest.fn()}
-        onExamMode={jest.fn()}
-      />,
-    );
+    tree = create(<QuickSession courseId="C" lessonId="L" data={data} onFinished={jest.fn()} />);
   });
   answer('q1', true);
   await press('Kiểm tra');
