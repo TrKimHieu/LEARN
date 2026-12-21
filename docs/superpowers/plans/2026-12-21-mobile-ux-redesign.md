@@ -34,33 +34,38 @@
 
 ## File Structure
 
-| File | Việc |
-| --- | --- |
-| `src/features/navigation/tabs.ts` | 6 tab |
-| `src/app/(tabs)/me.tsx` | Mới: tab Tôi |
-| `src/app/account.tsx`, `appearance.tsx`, `legal.tsx` | Mới: màn con của Tôi |
-| `src/app/history.tsx` | Mới: toàn bộ lịch sử làm bài |
-| `src/features/auth/use-end-session.ts` | Mới: đăng xuất an toàn, tách từ `ProfileCard` |
-| `src/features/learning/components/history-list.tsx` | Mới: tách từ `progress.tsx` |
-| `src/app/me.tsx`, `src/features/me/me-card.tsx` (`MeCard`) | Xoá; `StreakGoal` giữ lại |
+| File                                                       | Việc                                          |
+| ---------------------------------------------------------- | --------------------------------------------- |
+| `src/features/navigation/tabs.ts`                          | 6 tab                                         |
+| `src/app/(tabs)/me.tsx`                                    | Mới: tab Tôi                                  |
+| `src/app/account.tsx`, `appearance.tsx`, `legal.tsx`       | Mới: màn con của Tôi                          |
+| `src/app/history.tsx`                                      | Mới: toàn bộ lịch sử làm bài                  |
+| `src/features/auth/use-end-session.ts`                     | Mới: đăng xuất an toàn, tách từ `ProfileCard` |
+| `src/features/learning/components/history-list.tsx`        | Mới: tách từ `progress.tsx`                   |
+| `src/app/me.tsx`, `src/features/me/me-card.tsx` (`MeCard`) | Xoá; `StreakGoal` giữ lại                     |
 
 ---
 
 ### Task 1: Tab Khoá và bảng đổi khoá gọn
 
 **Files:**
+
 - Modify: `src/features/navigation/tabs.ts`, `src/app/(tabs)/_layout.tsx`, `src/features/home/components/course-switcher.tsx`, `src/features/sharing/nearby-share.tsx:225`, `.maestro/01-login-tabs.yaml`, `.maestro/05-switch-account.yaml`
 - Test: `src/features/navigation/__tests__/tabs.test.ts`, `src/features/home/__tests__/course-switcher.test.tsx`
 
 **Interfaces:**
+
 - Produces: `TABS` gồm `index, courses, practice, decks, progress` (Task 2 thêm `me`); `HIDDEN_TABS = []`. Tab `courses`: `title: 'Khoá'`, `icon: 'book'`.
 
 - [ ] **Step 1: Sửa test cho fail**
 
 ```ts
 expect(TABS.map((t) => [t.name, t.title])).toEqual([
-  ['index', 'Học'], ['courses', 'Khoá'], ['practice', 'Ôn'],
-  ['decks', 'Thẻ'], ['progress', 'Tiến độ'],
+  ['index', 'Học'],
+  ['courses', 'Khoá'],
+  ['practice', 'Ôn'],
+  ['decks', 'Thẻ'],
+  ['progress', 'Tiến độ'],
 ]);
 expect(HIDDEN_TABS).toEqual([]);
 ```
@@ -85,12 +90,14 @@ it('chỉ đổi khoá và thêm tài liệu', () => {
 ### Task 2: Tab Tôi
 
 **Files:**
+
 - Create: `src/app/(tabs)/me.tsx`, `src/app/account.tsx`, `src/app/appearance.tsx`, `src/app/legal.tsx`, `src/features/auth/use-end-session.ts`
 - Modify: `src/app/settings.tsx`, `src/app/_layout.tsx`, `src/lib/routes.ts`, `src/features/navigation/tabs.ts`, `src/features/auth/components/profile-card.tsx`, `src/features/home/components/learn-home.tsx`, `.maestro/05-switch-account.yaml`
 - Delete: `src/app/me.tsx`, `MeCard` trong `src/features/me/me-card.tsx`
 - Test: `src/app/__tests__/me-tab.test.tsx` (mới), `src/features/me/__tests__/me-card.test.tsx`, `tabs.test.ts`, `src/lib/__tests__/deep-link-flow.test.tsx`
 
 **Interfaces:**
+
 - Produces: `useEndSession(): (end: () => Promise<void>) => Promise<void>` (chuyển nguyên `endSession` đang ở `ProfileCard`, giữ `mayLogout` và hộp xác nhận). `routes.account = '/account'`, `routes.appearance = '/appearance'`, `routes.legal = '/legal'`, `routes.me = '/me'` (giữ). Tab cuối: `{ name: 'me', title: 'Tôi', icon: 'user' }`.
 
 Hàng trên tab Tôi, theo thứ tự: tên + email (chỉ xem) · `Thông báo` (kèm số chưa đọc từ `useNotifications`) · `Tài khoản và bảo mật` · `ReminderToggle` · `Giao diện` · `Dung lượng` · `Gói dịch vụ · <Free|Pro|Team>` · `Điều khoản và quyền riêng tư` · `Quản trị` (chỉ `ADMIN`) · nút `Đăng xuất` · dòng phiên bản (chuyển từ `settings.tsx`).
@@ -132,10 +139,12 @@ it('/settings chuyển sang tab Tôi', () => {
 ### Task 3: Màn khoá chia 3 mục
 
 **Files:**
+
 - Modify: `src/app/course/[courseId]/index.tsx`, `src/features/courses/components/course-header.tsx`, `src/features/learning/components/course-lessons.tsx`, `src/components/ui/icon.tsx`, `.maestro/06-course-delete-dialog.yaml`
 - Test: `src/app/__tests__/course-manage.test.tsx`
 
 **Interfaces:**
+
 - Produces: icon `'more'` (`DotsThreeIcon`, import theo đường dẫn riêng như các icon khác). `CourseLessons` thêm prop `sorting?: boolean`; `onMove` chỉ truyền khi `canEdit && sorting`. `CourseHeader` còn: tiến độ `x/y bài` + thanh, `resume` giữ nguyên; bỏ bìa, ô "Tài liệu", ô "Ngôn ngữ"; tên khoá ở header của Stack.
 
 State màn: `section: 'lessons' | 'documents' | 'share'` (mặc định `'lessons'`), `menuOpen`, `sorting`. Đổi `section` thì `sorting = false`. `activeJobId` giữ ở màn như hiện tại.
@@ -190,10 +199,12 @@ Thu gọn phải giữ component Bluetooth đang phát được mount (ẩn bằ
 ### Task 4: Bài học và luyện tập gọn
 
 **Files:**
+
 - Modify: `src/app/course/[courseId]/lesson/[lessonId]/index.tsx`, `practice.tsx`, `src/features/exercises/components/quick-session.tsx`, `result-view.tsx`
 - Test: `src/app/__tests__/lesson-header.test.tsx` (mới), `src/features/exercises/__tests__/quick-session.test.tsx`
 
 **Interfaces:**
+
 - `QuickSession` bỏ nút "Làm kiểu kiểm tra" trong thân; `practice.tsx` đặt nó vào `Sheet` mở từ `IconButton icon="more" label="Thêm"` trên header. Prop `onExamMode` chỉ còn dùng cho `OfflineNotice` (bỏ khỏi `QuickSession`).
 
 Header bài học còn đúng `speaker` và `more`. `Sheet` "Bài học" gồm: `Mục lục` (khi > 1 bước có tên), `Bài trước`, `Bài sau`, `Sửa bài học`, `Xoá bài học`. Thanh đáy còn mũi tên lùi bước và `Tiếp` / `Luyện tập ngay`. `ResultView`: `FeedbackPrompt` xuống dưới danh sách xem lại câu.
@@ -207,7 +218,8 @@ it('header chỉ có đọc to và Thêm; thanh đáy không còn nút sang bài
   expect(bodyLabels(r).some((l) => l.startsWith('Bài sau'))).toBe(false);
 });
 it('Bài sau trong menu thay route', () => {
-  press(r, 'Thêm'); press(r, 'Bài sau');
+  press(r, 'Thêm');
+  press(r, 'Bài sau');
   expect(mockReplace).toHaveBeenCalledWith(routes.lesson('c1', 'l2'));
 });
 ```
@@ -222,11 +234,13 @@ Trong `quick-session.test.tsx`: test chuyển kiểu kiểm tra (nếu có) chuy
 ### Task 5: Màn bộ thẻ
 
 **Files:**
+
 - Modify: `src/app/deck/[deckId].tsx`
 - Create: `src/features/flashcards/components/card-sheet.tsx`
 - Test: `src/app/__tests__/deck.test.tsx` (mới)
 
 **Interfaces:**
+
 - Produces: `CardSheet({ open, onClose, deckId, card }: { open: boolean; onClose(): void; deckId: string; card: Flashcard | null })`. `card === null` là thêm thẻ (`useCreateCard`); có `card` là sửa (`usePatchCard`), kèm `Chuyển bộ`, `Xoá`. Giữ `sideError`, `counter`, `CARD_LIMITS` và câu xác nhận xoá.
 
 Màn: tiêu đề Stack là tên bộ; dòng `N thẻ · M đến hạn`; nút chính `Ôn bộ này` (khi `dueCount > 0`); mỗi thẻ là một dòng chạm được (mặt trước, mặt sau mờ); nút `Thêm thẻ` (là nút chính khi không có thẻ đến hạn). Header `more` mở `Sheet`: `Đổi tên`, chọn khoá (`CourseChips`), `Xoá bộ thẻ`.
@@ -240,8 +254,12 @@ it('không mở sẵn form; Thêm thẻ mở bảng', () => {
   press(r, 'Thêm thẻ');
   expect(texts(r)).toContain('Mặt trước');
 });
-it('chạm thẻ mở bảng sửa; Xoá hỏi xác nhận', () => { /* confirmAction title 'Xoá thẻ này?' */ });
-it('lưu lỗi thì bảng vẫn mở và giữ chữ đã gõ', () => { /* createCard.mutateAsync reject */ });
+it('chạm thẻ mở bảng sửa; Xoá hỏi xác nhận', () => {
+  /* confirmAction title 'Xoá thẻ này?' */
+});
+it('lưu lỗi thì bảng vẫn mở và giữ chữ đã gõ', () => {
+  /* createCard.mutateAsync reject */
+});
 ```
 
 - [ ] **Step 2:** `npm test -- __tests__/deck.` → FAIL.
@@ -252,10 +270,12 @@ it('lưu lỗi thì bảng vẫn mở và giữ chữ đã gõ', () => { /* crea
 ### Task 6: Lối tắt tạo thẻ từ bài và tài liệu
 
 **Files:**
+
 - Modify: `src/lib/routes.ts`, `src/app/flashcards-generate.tsx`, `src/features/documents/components/document-list.tsx`, `src/app/course/[courseId]/lesson/[lessonId]/index.tsx`
 - Test: `src/app/__tests__/flashcards-generate.test.tsx` (mới), `src/features/documents/__tests__/document-list.test.tsx` (mới)
 
 **Interfaces:**
+
 - Produces: `routes.generateCardsFrom(courseId: string, kind: 'lesson' | 'document', sourceId: string): Href` → `{ pathname: '/flashcards-generate', params: { courseId, kind, sourceId } }`.
 
 Màn sinh thẻ: khởi tạo state từ params; hiện dần: khoá → (chọn xong) nguồn → (chọn xong) số thẻ và nút. `sourceId` không nằm trong danh sách nguồn đã tải thì coi như chưa chọn. `DocumentRow`: cả dòng chạm được, mở `Sheet` tên tệp gồm `Tạo thẻ` (chỉ `EXTRACTED`), `Gắn lại tệp` (khi tệp mất), `Xoá tài liệu`. Menu bài học thêm `Tạo thẻ`.
@@ -280,12 +300,14 @@ it('tài liệu chưa EXTRACTED không có Tạo thẻ', () => {});
 ### Task 7: Lịch sử riêng, sửa chữ sai, xoá file chết
 
 **Files:**
+
 - Create: `src/app/history.tsx`, `src/features/learning/components/history-list.tsx`
 - Modify: `src/app/(tabs)/progress.tsx`, `src/app/_layout.tsx`, `src/lib/routes.ts`, `src/features/reviews/components/review-entry.tsx`, `src/features/exercises/components/exercise-session.tsx:880`, `deep-link-flow.test.tsx` (thêm `'history'`), `course-manage.test.tsx` (bỏ mock `document-upload`)
 - Delete: `src/features/documents/components/document-upload.tsx`, `src/features/courses/components/course-card.tsx`, `src/features/courses/__tests__/course-card.test.tsx`
 - Test: `src/features/learning/__tests__/history-pagination.test.tsx`
 
 **Interfaces:**
+
 - Produces: `HistoryList({ items }: { items: HistoryItem[] })`; `routes.history = '/history'`.
 
 Tiến độ hiện 5 lượt đầu và nút `Xem tất cả` (khi còn hơn). `/history` giữ phân trang "Xem thêm" (`PAGE_SIZE = 10`). `review-entry.tsx`: `${data.dueCount} thẻ đến hạn` → `${data.dueCount} câu hỏi đến hạn`. `exercise-session.tsx`: "xem điểm ở tab Tôi" → "xem điểm ở tab Tiến độ".

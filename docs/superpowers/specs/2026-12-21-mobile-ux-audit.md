@@ -5,18 +5,18 @@ Nhánh `feat/mobile-ux-redesign`, chạy trên máy ảo Android 390dp, thêm m�
 
 ## 1. Cần sửa (lỗi thật)
 
-| # | Màn | Thấy gì | Sửa thế nào |
-| --- | --- | --- | --- |
-| S1 | Thanh tab, 360dp + chữ lớn | "Tiến độ" bị cắt thành "Tiến …" | Nhãn tab không phóng theo cỡ chữ hệ thống (`maxFontSizeMultiplier={1}`) |
-| S2 | Bộ thẻ | "Thêm thẻ" nằm sau toàn bộ thẻ, phải cuộn nhiều màn mới tới | Đưa nút + lên header |
-| S3 | Ôn | Huy hiệu tab ghi 9, trong màn ghi "cần ôn 45 mục" | Một con số duy nhất cho cả hai |
-| S4 | Màn khoá | Tên khoá chỉ còn trên header và bị cắt, không đọc được đầy đủ ở đâu | Hiện tên đầy đủ trên đầu nội dung |
-| S5 | Học và màn bài | Banner ghi "Bài 3/17" (trong chương), header bài ghi "Bài 3/31" (cả khoá) | Ghi rõ "trong chương" hoặc dùng một cách đếm |
-| S6 | Bìa khoá | Chữ cái bìa là "0" vì tên bắt đầu bằng "09 -" | Lấy chữ cái đầu tiên, bỏ qua số |
-| S7 | Đổi cấu hình máy (mật độ, cỡ chữ, sáng/tối) | Console Error `Access to closed resource` từ SQLite | Gỡ lỗi riêng phần kho offline, chưa tìm nguyên nhân |
-| S8 | Bảng đổi khoá | Nút "Thêm tài liệu vào <tên khoá dài>" chiếm 3 dòng | Nhãn "Thêm tài liệu" |
-| S9 | Sinh thẻ bằng AI | Chỉ có một chip khoá bị cắt ngang, phần còn lại trống | Một khoá thì chọn sẵn; nhiều khoá thì danh sách dọc |
-| S10 | Thông báo | Nhiều dòng giống hệt "Khoá học AI tạo đã sẵn sàng." | Kèm tên khoá; gộp dòng trùng. Có thể cần đổi API |
+| #   | Màn                                         | Thấy gì                                                                   | Sửa thế nào                                                             |
+| --- | ------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| S1  | Thanh tab, 360dp + chữ lớn                  | "Tiến độ" bị cắt thành "Tiến …"                                           | Nhãn tab không phóng theo cỡ chữ hệ thống (`maxFontSizeMultiplier={1}`) |
+| S2  | Bộ thẻ                                      | "Thêm thẻ" nằm sau toàn bộ thẻ, phải cuộn nhiều màn mới tới               | Đưa nút + lên header                                                    |
+| S3  | Ôn                                          | Huy hiệu tab ghi 9, trong màn ghi "cần ôn 45 mục"                         | Một con số duy nhất cho cả hai                                          |
+| S4  | Màn khoá                                    | Tên khoá chỉ còn trên header và bị cắt, không đọc được đầy đủ ở đâu       | Hiện tên đầy đủ trên đầu nội dung                                       |
+| S5  | Học và màn bài                              | Banner ghi "Bài 3/17" (trong chương), header bài ghi "Bài 3/31" (cả khoá) | Ghi rõ "trong chương" hoặc dùng một cách đếm                            |
+| S6  | Bìa khoá                                    | Chữ cái bìa là "0" vì tên bắt đầu bằng "09 -"                             | Lấy chữ cái đầu tiên, bỏ qua số                                         |
+| S7  | Đổi cấu hình máy (mật độ, cỡ chữ, sáng/tối) | Console Error `Access to closed resource` từ SQLite                       | Gỡ lỗi riêng phần kho offline, chưa tìm nguyên nhân                     |
+| S8  | Bảng đổi khoá                               | Nút "Thêm tài liệu vào <tên khoá dài>" chiếm 3 dòng                       | Nhãn "Thêm tài liệu"                                                    |
+| S9  | Sinh thẻ bằng AI                            | Chỉ có một chip khoá bị cắt ngang, phần còn lại trống                     | Một khoá thì chọn sẵn; nhiều khoá thì danh sách dọc                     |
+| S10 | Thông báo                                   | Nhiều dòng giống hệt "Khoá học AI tạo đã sẵn sàng."                       | Kèm tên khoá; gộp dòng trùng. Có thể cần đổi API                        |
 
 ## 2. Cần bỏ
 
@@ -52,15 +52,15 @@ Sáu tab có nhãn luôn hiện, thanh tab nền sáng, chế độ tối (tươ
 
 Tiêu chí: nhìn icon là hiểu nút làm gì. Không đạt thì đổi icon hoặc thêm chữ.
 
-| Chỗ | Icon đang dùng | Vì sao khó hiểu | Sửa |
-| --- | --- | --- | --- |
-| Header tab Khoá | hai người | Đọc là "bạn bè", thực ra là "Nhận chia sẻ" | Nút có chữ "Nhận chia sẻ" |
-| Tab Thẻ | ba gạch ngang | Trông như menu | Icon chồng thẻ (`layers`, đã dùng ở danh sách bộ thẻ) |
-| Lộ trình tab Học | tia sét, ngôi sao, số | Không biết là bài gì, bấm vào ra gì | Ghi tên bài cạnh nút |
-| Đáy màn bài học | mũi tên trái | Dễ nhầm với nút quay lại trên header | Nút có chữ "Bước trước" |
-| Lịch sử làm bài | mũi tên vòng | Trông như nút làm lại, thực ra là "chưa đạt" | Chữ "Chưa đạt" hoặc icon trạng thái khác |
-| "Nhận từ thẻ NFC" | mắt xích | Không liên quan NFC | Bỏ icon |
-| "Đổi mật khẩu" | hình người | Không liên quan mật khẩu | Bỏ icon |
+| Chỗ               | Icon đang dùng        | Vì sao khó hiểu                              | Sửa                                                   |
+| ----------------- | --------------------- | -------------------------------------------- | ----------------------------------------------------- |
+| Header tab Khoá   | hai người             | Đọc là "bạn bè", thực ra là "Nhận chia sẻ"   | Nút có chữ "Nhận chia sẻ"                             |
+| Tab Thẻ           | ba gạch ngang         | Trông như menu                               | Icon chồng thẻ (`layers`, đã dùng ở danh sách bộ thẻ) |
+| Lộ trình tab Học  | tia sét, ngôi sao, số | Không biết là bài gì, bấm vào ra gì          | Ghi tên bài cạnh nút                                  |
+| Đáy màn bài học   | mũi tên trái          | Dễ nhầm với nút quay lại trên header         | Nút có chữ "Bước trước"                               |
+| Lịch sử làm bài   | mũi tên vòng          | Trông như nút làm lại, thực ra là "chưa đạt" | Chữ "Chưa đạt" hoặc icon trạng thái khác              |
+| "Nhận từ thẻ NFC" | mắt xích              | Không liên quan NFC                          | Bỏ icon                                               |
+| "Đổi mật khẩu"    | hình người            | Không liên quan mật khẩu                     | Bỏ icon                                               |
 
 Giữ icon không chữ cho: quay lại, đóng, +, ⋯, chuông, loa, micro, mũi tên lên xuống.
 
@@ -75,47 +75,47 @@ thao tác thì đặt trong popup xác nhận. Không tính Quản trị và tra
 
 ### 7.1 Bỏ hẳn
 
-| Chỗ | Câu |
-| --- | --- |
-| Đăng nhập | "Đăng nhập để tiếp tục các khoá học và bài tập của bạn." |
-| Đăng ký | "Miễn phí. Tải tài liệu của bạn lên, AI dựng lộ trình…" |
-| Quên mật khẩu | "Nhập email bạn đã dùng để đăng ký, chúng tôi sẽ gửi mã…" (ô Email đã đủ) |
-| Ôn (đã xong) | "Câu hỏi và thẻ sẽ quay lại đúng lúc cần ôn. Học thêm bài mới nhé." |
-| Ôn, Lỗi sai | "— trả lời đúng 2 lần liên tiếp là xong" (giữ "8 câu làm sai") |
+| Chỗ                | Câu                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| Đăng nhập          | "Đăng nhập để tiếp tục các khoá học và bài tập của bạn."                                            |
+| Đăng ký            | "Miễn phí. Tải tài liệu của bạn lên, AI dựng lộ trình…"                                             |
+| Quên mật khẩu      | "Nhập email bạn đã dùng để đăng ký, chúng tôi sẽ gửi mã…" (ô Email đã đủ)                           |
+| Ôn (đã xong)       | "Câu hỏi và thẻ sẽ quay lại đúng lúc cần ôn. Học thêm bài mới nhé."                                 |
+| Ôn, Lỗi sai        | "— trả lời đúng 2 lần liên tiếp là xong" (giữ "8 câu làm sai")                                      |
 | Ôn thẻ, ôn đến hạn | "Vuốt phải: Thuộc · Vuốt trái: Chưa thuộc" (dấu Thuộc / Chưa thuộc đã hiện khi kéo, hai nút vẫn có) |
-| Ôn đến hạn, xong | "Thẻ tiếp theo sẽ tới đúng lúc." |
-| Đọc đáp án | "Nói đáp án để kiểm tra trước khi lật thẻ" (nút micro thêm chữ "Nói đáp án") |
-| Thêm tài liệu | "AI sẽ chia tài liệu thành bài học ngắn và câu hỏi. Chữ được đọc ngay trên máy…" |
-| Lịch sử, Tiến độ | "Làm bài tập ở cuối mỗi bài học, kết quả sẽ hiện ở đây." |
-| Thông báo trống | "Khi có khoá học được chia sẻ, AI tạo xong…" |
-| Dung lượng trống | "Tệp nhập từ điện thoại này sẽ được giữ ở đây." |
-| Nhận chia sẻ | "Đặt hai máy gần nhau. Máy chủ khoá học bấm…" (dòng "Đang dò…" đã đủ) |
-| Đang chia sẻ gần | "Máy ở gần mở tab Khoá, bấm Nhận chia sẻ. Giữ màn hình này…" |
-| Bộ thẻ trống | "Thẻ giúp nhớ thuật ngữ…", "Thêm thẻ để bắt đầu ôn." (nút đã nói) |
+| Ôn đến hạn, xong   | "Thẻ tiếp theo sẽ tới đúng lúc."                                                                    |
+| Đọc đáp án         | "Nói đáp án để kiểm tra trước khi lật thẻ" (nút micro thêm chữ "Nói đáp án")                        |
+| Thêm tài liệu      | "AI sẽ chia tài liệu thành bài học ngắn và câu hỏi. Chữ được đọc ngay trên máy…"                    |
+| Lịch sử, Tiến độ   | "Làm bài tập ở cuối mỗi bài học, kết quả sẽ hiện ở đây."                                            |
+| Thông báo trống    | "Khi có khoá học được chia sẻ, AI tạo xong…"                                                        |
+| Dung lượng trống   | "Tệp nhập từ điện thoại này sẽ được giữ ở đây."                                                     |
+| Nhận chia sẻ       | "Đặt hai máy gần nhau. Máy chủ khoá học bấm…" (dòng "Đang dò…" đã đủ)                               |
+| Đang chia sẻ gần   | "Máy ở gần mở tab Khoá, bấm Nhận chia sẻ. Giữ màn hình này…"                                        |
+| Bộ thẻ trống       | "Thẻ giúp nhớ thuật ngữ…", "Thêm thẻ để bắt đầu ôn." (nút đã nói)                                   |
 
 ### 7.2 Chuyển vào popup xác nhận
 
-| Chỗ | Câu đang nằm trên màn | Popup khi bấm |
-| --- | --- | --- |
-| Chia sẻ | "Tạo link mới thì link cũ hết hiệu lực." | "Tạo link mới" |
-| Xoá tài khoản | Đoạn cảnh báo dài (popup đã có) | bỏ đoạn trên màn |
-| Đặt lại mật khẩu | "…mọi thiết bị đang đăng nhập sẽ bị đăng xuất." | bỏ; màn thành công báo một câu ngắn |
-| Nhắc học | "Thông báo lúc … Cần cho phép thông báo…" | công tắc; xin quyền bằng hộp thoại hệ thống, ghi giờ cạnh nhãn |
-| Chuỗi ngày học | Hai đoạn luật chuỗi và ngày nghỉ | giữ trong bảng mở khi bấm, rút còn hai dòng |
+| Chỗ              | Câu đang nằm trên màn                           | Popup khi bấm                                                  |
+| ---------------- | ----------------------------------------------- | -------------------------------------------------------------- |
+| Chia sẻ          | "Tạo link mới thì link cũ hết hiệu lực."        | "Tạo link mới"                                                 |
+| Xoá tài khoản    | Đoạn cảnh báo dài (popup đã có)                 | bỏ đoạn trên màn                                               |
+| Đặt lại mật khẩu | "…mọi thiết bị đang đăng nhập sẽ bị đăng xuất." | bỏ; màn thành công báo một câu ngắn                            |
+| Nhắc học         | "Thông báo lúc … Cần cho phép thông báo…"       | công tắc; xin quyền bằng hộp thoại hệ thống, ghi giờ cạnh nhãn |
+| Chuỗi ngày học   | Hai đoạn luật chuỗi và ngày nghỉ                | giữ trong bảng mở khi bấm, rút còn hai dòng                    |
 
 ### 7.3 Rút ngắn
 
-| Chỗ | Hiện tại | Còn |
-| --- | --- | --- |
-| Khoá được chia sẻ | "Được chia sẻ bởi X. Bạn chỉ học, không sửa được khoá này." | "Của X" |
-| Khoá đã gỡ | "Bạn đã gỡ khoá này khỏi danh sách. Người được chia sẻ…" | "Đã ẩn" + nút "Hiện lại" |
-| Khoá chưa có bài | 'Vào mục Tài liệu: tải tài liệu lên, rồi chạm "Sinh bài học".' | nút "Thêm tài liệu" mở đúng mục |
-| Sinh bài học | "Cần ít nhất một tài liệu đã trích xuất xong…" | nút mờ, kèm "Chưa có tài liệu" |
-| Sinh một phần lỗi | ba câu giải thích | "Còn N phần chưa sinh được" |
-| Luyện tập offline | "Chấm từng câu cần mạng. Bạn vẫn làm được kiểu kiểm tra…" | "Đang mất mạng" + nút "Làm kiểu kiểm tra" |
-| Lệch nguồn | đoạn ba dòng | "Có thể lệch tài liệu" + nút "Xem nguồn" |
-| Trống ở tab Học, Khoá | hai câu quảng bá AI | chỉ tiêu đề và nút |
-| Cuối bài tập | "Cần đạt X điểm để qua bài. Xem lại các câu sai bên dưới." | "Cần X điểm để qua" |
+| Chỗ                   | Hiện tại                                                       | Còn                                       |
+| --------------------- | -------------------------------------------------------------- | ----------------------------------------- |
+| Khoá được chia sẻ     | "Được chia sẻ bởi X. Bạn chỉ học, không sửa được khoá này."    | "Của X"                                   |
+| Khoá đã gỡ            | "Bạn đã gỡ khoá này khỏi danh sách. Người được chia sẻ…"       | "Đã ẩn" + nút "Hiện lại"                  |
+| Khoá chưa có bài      | 'Vào mục Tài liệu: tải tài liệu lên, rồi chạm "Sinh bài học".' | nút "Thêm tài liệu" mở đúng mục           |
+| Sinh bài học          | "Cần ít nhất một tài liệu đã trích xuất xong…"                 | nút mờ, kèm "Chưa có tài liệu"            |
+| Sinh một phần lỗi     | ba câu giải thích                                              | "Còn N phần chưa sinh được"               |
+| Luyện tập offline     | "Chấm từng câu cần mạng. Bạn vẫn làm được kiểu kiểm tra…"      | "Đang mất mạng" + nút "Làm kiểu kiểm tra" |
+| Lệch nguồn            | đoạn ba dòng                                                   | "Có thể lệch tài liệu" + nút "Xem nguồn"  |
+| Trống ở tab Học, Khoá | hai câu quảng bá AI                                            | chỉ tiêu đề và nút                        |
+| Cuối bài tập          | "Cần đạt X điểm để qua bài. Xem lại các câu sai bên dưới."     | "Cần X điểm để qua"                       |
 
 ### 7.4 Giữ
 

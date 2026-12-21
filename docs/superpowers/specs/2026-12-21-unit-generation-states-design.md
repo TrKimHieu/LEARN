@@ -5,14 +5,14 @@ hiện lại; chương kẹt GENERATING không có nút thử lại.
 
 ## Thiết kế (đã duyệt)
 
-| Trạng thái | Thẻ chương |
-| --- | --- |
-| Chưa tạo | Nút "Tạo chương này" |
-| Đang xếp hàng | Linh vật đang nghĩ, thanh tiến độ |
-| Đang tạo | Linh vật làm việc, thanh tiến độ theo job |
-| Xong | Linh vật ăn mừng, các nút bài nảy lên lần lượt |
-| Xong một phần | Thêm "Còn N phần chưa sinh được" |
-| Lỗi / kẹt quá hạn | Lý do ngắn, nút "Thử lại" |
+| Trạng thái        | Thẻ chương                                     |
+| ----------------- | ---------------------------------------------- |
+| Chưa tạo          | Nút "Tạo chương này"                           |
+| Đang xếp hàng     | Linh vật đang nghĩ, thanh tiến độ              |
+| Đang tạo          | Linh vật làm việc, thanh tiến độ theo job      |
+| Xong              | Linh vật ăn mừng, các nút bài nảy lên lần lượt |
+| Xong một phần     | Thêm "Còn N phần chưa sinh được"               |
+| Lỗi / kẹt quá hạn | Lý do ngắn, nút "Thử lại"                      |
 
 Giảm chuyển động: không nảy, chỉ đổi trạng thái.
 

@@ -30,7 +30,9 @@ function generationOf(
 ): { status: UnitStatus; generation: UnitGeneration | null } {
   const since = now.getTime() - staleMs;
   const active =
-    !!job && (job.status === 'QUEUED' || job.status === 'RUNNING') && job.queuedAt.getTime() >= since;
+    !!job &&
+    (job.status === 'QUEUED' || job.status === 'RUNNING') &&
+    job.queuedAt.getTime() >= since;
   const error = (job?.error ?? null) as JobError | null;
   const base = { progress: 0, queued: false, stuck: false, error: null, missing: 0 };
   if (status === 'READY') {

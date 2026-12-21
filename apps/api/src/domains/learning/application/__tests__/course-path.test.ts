@@ -123,12 +123,18 @@ describe('buildCoursePath — tiến trình sinh chương', () => {
   });
   it('lỗi có lý do đọc được; lỗi thô của AI thì không đưa ra', () => {
     const err = (code: string) => job('FAILED', { error: { code, message: 'Hết giờ.' } });
-    expect(unitOf({ status: 'FAILED', job: err('JOB_TIMEOUT') }).generation?.error).toBe('Hết giờ.');
-    expect(unitOf({ status: 'FAILED', job: err('AI_GENERATION_FAILED') }).generation?.error).toBeNull();
+    expect(unitOf({ status: 'FAILED', job: err('JOB_TIMEOUT') }).generation?.error).toBe(
+      'Hết giờ.',
+    );
+    expect(
+      unitOf({ status: 'FAILED', job: err('AI_GENERATION_FAILED') }).generation?.error,
+    ).toBeNull();
   });
   it('xong một phần thì đếm phần thiếu', () => {
     const error = { code: 'PARTIAL_FAILURES', message: 'x', detail: { partialFailures: [{}, {}] } };
-    expect(unitOf({ status: 'READY', job: job('SUCCEEDED', { error }) }).generation?.missing).toBe(2);
+    expect(unitOf({ status: 'READY', job: job('SUCCEEDED', { error }) }).generation?.missing).toBe(
+      2,
+    );
     expect(unitOf({ status: 'READY', job: job('SUCCEEDED') }).generation).toBeNull();
   });
 });
