@@ -27,6 +27,16 @@ export function pathCurve(i: number): number {
   return Math.round(-Math.sin((i * Math.PI) / 4) * 100) / 100 || 0; // `|| 0`: bỏ -0
 }
 
+/** Chương đang ở mép trên khung cuộn: chương cuối cùng bắt đầu trước `y`. */
+export function unitAt(tops: readonly (number | undefined)[], y: number): number {
+  // Không dùng findLastIndex: chưa chắc Hermes trên máy cũ có.
+  for (let k = tops.length - 1; k > 0; k--) {
+    const top = tops[k];
+    if (top !== undefined && top <= y) return k;
+  }
+  return 0;
+}
+
 /** Còn chương đang sinh bài: màn Học hỏi lại định kỳ. */
 export function anyGenerating(path: CoursePath): boolean {
   return path.units.some((u) => u.status === 'GENERATING');

@@ -219,3 +219,49 @@ it('chương vừa tạo xong khi đang xem: ăn mừng một lần', () => {
   expect(mockMascot).toHaveBeenCalledWith(expect.objectContaining({ state: 'celebrate' }));
   act(() => r.unmount());
 });
+
+const scrollTo = (r: ReactTestRenderer, y: number) => {
+  const at = (testID: string, top: number) =>
+    r.root
+      .find((n) => n.props.testID === testID && n.props.onLayout)
+      .props.onLayout({ nativeEvent: { layout: { y: top } } });
+  act(() => {
+    at('path', 0);
+    at('unit-u1', 0);
+    at('unit-u2', 500);
+    r.root
+      .find((n) => typeof n.props.onScroll === 'function')
+      .props.onScroll({
+        nativeEvent: {
+          contentOffset: { y },
+          layoutMeasurement: { height: 600 },
+          contentSize: { height: 3000 },
+        },
+      });
+  });
+};
+
+it('cuộn tới chương nào thì banner dính đầu màn đổi theo chương đó', () => {
+  const r = render();
+  scrollTo(r, 520);
+  expect(text(r)).toContain('Chương 2 · 1/1 bài');
+  scrollTo(r, 0);
+  expect(text(r)).toContain('Chương 1 · Bài 2/2');
+});
+
+it('chạm banner: danh sách chương kèm tiến độ, chọn chương thì đóng và nhảy tới', () => {
+  const r = render();
+  expect(text(r)).not.toContain('Các chương');
+  const open = (label: string) =>
+    act(() =>
+      r.root.find((n) => n.props.accessibilityLabel === label && n.props.onPress).props.onPress(),
+    );
+  open('Chương 1: u1. Xem các chương');
+  expect(text(r)).toContain('Các chương');
+  expect(labels(r)).toEqual(
+    expect.arrayContaining(['Chương 1: u1, 1/2 bài, đang học', 'Chương 2: u2, 1/1 bài']),
+  );
+  open('Chương 2: u2, 1/1 bài');
+  expect(text(r)).not.toContain('Các chương');
+  expect(text(r)).toContain('Chương 2 · 1/1 bài');
+});
