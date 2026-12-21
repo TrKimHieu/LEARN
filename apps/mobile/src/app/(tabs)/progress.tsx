@@ -46,7 +46,6 @@ export default function ProgressScreen() {
           <EmptyState
             compact
             title="Chưa có lần làm bài nào"
-            description="Làm bài tập ở cuối mỗi bài học, kết quả sẽ hiện ở đây."
           />
         )}
         {items.length > 0 && (

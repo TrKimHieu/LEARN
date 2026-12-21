@@ -72,7 +72,7 @@ export function CardReviewSession({
           description={
             data.nextDueAt
               ? `Thẻ kế tiếp đến hạn ${relativeTime(data.nextDueAt)}.`
-              : 'Thêm thẻ vào bộ để bắt đầu ôn.'
+              : undefined
           }
           action={finishAction(next, {
             label: 'Về Thẻ',
@@ -122,9 +122,6 @@ export function CardReviewSession({
     <View style={{ flex: 1, backgroundColor: p.app }}>
       <Screen width="reading" bottomSpace={130 + insets.bottom}>
         <View style={styles.top}>
-          <Txt variant="caption" tone="subtle" style={{ flex: 1 }}>
-            Vuốt phải: Thuộc · Vuốt trái: Chưa thuộc
-          </Txt>
           <IconButton
             icon={speech.speaking ? 'stop' : 'speaker'}
             label={
@@ -185,5 +182,5 @@ export function CardReviewSession({
 const styles = StyleSheet.create({
   bar: { flex: 1, gap: space.sm },
   grades: { flexDirection: 'row', gap: space.sm },
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  top: { flexDirection: 'row', justifyContent: 'flex-end' },
 });

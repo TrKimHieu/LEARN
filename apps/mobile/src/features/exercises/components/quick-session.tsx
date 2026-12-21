@@ -279,9 +279,7 @@ export function QuickSession({
 export function OfflineNotice({ onExamMode }: { onExamMode: () => void }) {
   return (
     <View style={{ gap: space.sm }}>
-      <Notice>
-        Chấm từng câu cần mạng. Bạn vẫn làm được kiểu kiểm tra; bài nộp sẽ gửi khi có mạng.
-      </Notice>
+      <Notice>Đang mất mạng</Notice>
       <Button label="Làm kiểu kiểm tra" variant="secondary" onPress={onExamMode} />
       <Button label="Về bài học" variant="ghost" onPress={() => router.back()} />
     </View>

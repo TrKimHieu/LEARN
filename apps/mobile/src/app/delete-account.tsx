@@ -33,7 +33,7 @@ export default function DeleteAccountScreen() {
     }
     Alert.alert(
       'Xoá tài khoản vĩnh viễn?',
-      'Khoá học, bộ thẻ và tiến độ của bạn sẽ không còn truy cập được. Không thể hoàn tác.',
+      'Khoá học, bộ thẻ và tiến độ sẽ bị xoá, mọi thiết bị bị đăng xuất. Không thể hoàn tác.',
       [
         { text: 'Huỷ', style: 'cancel' },
         { text: 'Xoá tài khoản', style: 'destructive', onPress: () => void run() },
@@ -44,10 +44,6 @@ export default function DeleteAccountScreen() {
   return (
     <Screen width="reading">
       <View style={{ gap: space.lg }}>
-        <Txt variant="body">
-          Tài khoản sẽ bị xoá cùng toàn bộ khoá học, bộ thẻ và tiến độ học. Bạn sẽ bị đăng xuất trên
-          mọi thiết bị. Thao tác này không thể hoàn tác.
-        </Txt>
         {testing ? (
           <Txt variant="small" tone="subtle">
             Đang ở chế độ Testing, không có tài khoản thật để xoá.

@@ -37,7 +37,7 @@ export function EmptyState({
   compact = false,
 }: {
   title: string;
-  description: string;
+  description?: string;
   action?: { label: string; onPress: () => void; icon?: IconName };
   compact?: boolean;
 }) {
@@ -56,9 +56,11 @@ export function EmptyState({
       <Txt variant="heading" style={styles.centerText}>
         {title}
       </Txt>
-      <Txt variant="small" tone="subtle" style={styles.centerText}>
-        {description}
-      </Txt>
+      {description ? (
+        <Txt variant="small" tone="subtle" style={styles.centerText}>
+          {description}
+        </Txt>
+      ) : null}
       {action && (
         <Button
           label={action.label}

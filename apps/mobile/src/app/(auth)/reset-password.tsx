@@ -50,7 +50,7 @@ export default function ResetPasswordScreen() {
     return (
       <AuthShell
         title="Đã đặt mật khẩu mới"
-        description="Mọi phiên đăng nhập cũ đã được đăng xuất để bảo vệ tài khoản. Đăng nhập lại bằng mật khẩu mới."
+        description="Các thiết bị khác đã đăng xuất."
       >
         <Button
           label="Đăng nhập"
@@ -84,11 +84,11 @@ export default function ResetPasswordScreen() {
   return (
     <AuthShell
       title="Đặt mật khẩu mới"
-      description="Chọn mật khẩu từ 8 ký tự. Sau khi đổi, mọi thiết bị đang đăng nhập sẽ bị đăng xuất."
     >
       <View style={{ gap: space.lg }}>
         <PasswordField
           label="Mật khẩu mới"
+          hint="Ít nhất 8 ký tự"
           value={password}
           onChangeText={setPassword}
           error={fieldError.password}

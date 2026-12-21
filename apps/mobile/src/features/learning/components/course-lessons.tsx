@@ -11,6 +11,7 @@ export function CourseLessons({
   hasExtractedDoc,
   canEdit = true,
   sorting = false,
+  onOpenDocuments,
 }: {
   courseId: string;
   hasExtractedDoc: boolean;
@@ -18,6 +19,7 @@ export function CourseLessons({
   canEdit?: boolean;
   /** Đang sắp xếp: mới hiện mũi tên đổi thứ tự. */
   sorting?: boolean;
+  onOpenDocuments?: () => void;
 }) {
   const lessons = useLessons(courseId);
   const reorder = useReorderLessons(courseId);
@@ -56,12 +58,10 @@ export function CourseLessons({
       {lessons.data && list.length === 0 && (
         <EmptyState
           title="Chưa có bài học nào"
-          description={
-            !canEdit
-              ? 'Khoá học chưa có bài nào.'
-              : hasExtractedDoc
-              ? 'Tài liệu đã sẵn sàng. Vào mục Tài liệu, chạm "Sinh bài học".'
-              : 'Vào mục Tài liệu: tải tài liệu lên, rồi chạm "Sinh bài học".'
+          action={
+            canEdit && onOpenDocuments
+              ? { label: hasExtractedDoc ? 'Sinh bài học' : 'Thêm tài liệu', onPress: onOpenDocuments }
+              : undefined
           }
         />
       )}

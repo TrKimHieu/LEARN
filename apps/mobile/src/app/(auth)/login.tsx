@@ -49,7 +49,6 @@ export default function LoginScreen() {
   return (
     <AuthShell
       title="Chào mừng trở lại"
-      description="Đăng nhập để tiếp tục các khoá học và bài tập của bạn."
     >
       <View style={{ gap: space.lg }}>
         <Field

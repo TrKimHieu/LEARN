@@ -75,7 +75,7 @@ export function ReviewSession({
         />
         <EmptyState
           title="Xong lượt ôn hôm nay"
-          description={`Bạn đã ôn ${deck.length} thẻ. Thẻ tiếp theo sẽ tới đúng lúc.`}
+          description={`Bạn đã ôn ${deck.length} thẻ.`}
           action={finishAction(next, { label: 'Về Ôn tập', onPress: () => router.back() })}
         />
       </Screen>
@@ -114,11 +114,6 @@ export function ReviewSession({
             onFlip={(revealed) => revealed && setFlipped(true)}
           />
         </SwipeCard>
-        {flipped && (
-          <Txt variant="caption" tone="subtle">
-            Vuốt phải: Thuộc · Vuốt trái: Chưa thuộc
-          </Txt>
-        )}
         {error && <InlineError>{error}</InlineError>}
       </Screen>
 

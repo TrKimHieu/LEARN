@@ -82,7 +82,6 @@ export default function PracticeTab() {
       ) : (
         <EmptyState
           title="Hôm nay bạn ôn xong rồi"
-          description="Câu hỏi và thẻ sẽ quay lại đúng lúc cần ôn. Học thêm bài mới nhé."
           action={{ label: 'Học bài tiếp', onPress: () => router.push('/') }}
         />
       )}
@@ -95,7 +94,7 @@ export default function PracticeTab() {
           <Entry
             icon="alert"
             title="Lỗi sai"
-            hint={`${mistakeCount} câu làm sai — trả lời đúng 2 lần liên tiếp là xong`}
+            hint={`${mistakeCount} câu làm sai`}
             href={routes.mistakes}
           />
         )}

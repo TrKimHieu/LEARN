@@ -67,3 +67,57 @@ Giữ icon không chữ cho: quay lại, đóng, +, ⋯, chuông, loa, micro, m�
 ## Chưa kiểm
 
 iOS, bàn phím che ô nhập, offline, trình đọc màn hình, đăng nhập và đăng ký, Quản trị, màn kết quả bài tập.
+
+## 7. Câu chữ thừa (quét mã nguồn, đã sửa)
+
+Tiêu chí: màn hình tự nói được việc phải làm, không viết hướng dẫn sử dụng. Điều người dùng cần biết trước một
+thao tác thì đặt trong popup xác nhận. Không tính Quản trị và trang Điều khoản.
+
+### 7.1 Bỏ hẳn
+
+| Chỗ | Câu |
+| --- | --- |
+| Đăng nhập | "Đăng nhập để tiếp tục các khoá học và bài tập của bạn." |
+| Đăng ký | "Miễn phí. Tải tài liệu của bạn lên, AI dựng lộ trình…" |
+| Quên mật khẩu | "Nhập email bạn đã dùng để đăng ký, chúng tôi sẽ gửi mã…" (ô Email đã đủ) |
+| Ôn (đã xong) | "Câu hỏi và thẻ sẽ quay lại đúng lúc cần ôn. Học thêm bài mới nhé." |
+| Ôn, Lỗi sai | "— trả lời đúng 2 lần liên tiếp là xong" (giữ "8 câu làm sai") |
+| Ôn thẻ, ôn đến hạn | "Vuốt phải: Thuộc · Vuốt trái: Chưa thuộc" (dấu Thuộc / Chưa thuộc đã hiện khi kéo, hai nút vẫn có) |
+| Ôn đến hạn, xong | "Thẻ tiếp theo sẽ tới đúng lúc." |
+| Đọc đáp án | "Nói đáp án để kiểm tra trước khi lật thẻ" (nút micro thêm chữ "Nói đáp án") |
+| Thêm tài liệu | "AI sẽ chia tài liệu thành bài học ngắn và câu hỏi. Chữ được đọc ngay trên máy…" |
+| Lịch sử, Tiến độ | "Làm bài tập ở cuối mỗi bài học, kết quả sẽ hiện ở đây." |
+| Thông báo trống | "Khi có khoá học được chia sẻ, AI tạo xong…" |
+| Dung lượng trống | "Tệp nhập từ điện thoại này sẽ được giữ ở đây." |
+| Nhận chia sẻ | "Đặt hai máy gần nhau. Máy chủ khoá học bấm…" (dòng "Đang dò…" đã đủ) |
+| Đang chia sẻ gần | "Máy ở gần mở tab Khoá, bấm Nhận chia sẻ. Giữ màn hình này…" |
+| Bộ thẻ trống | "Thẻ giúp nhớ thuật ngữ…", "Thêm thẻ để bắt đầu ôn." (nút đã nói) |
+
+### 7.2 Chuyển vào popup xác nhận
+
+| Chỗ | Câu đang nằm trên màn | Popup khi bấm |
+| --- | --- | --- |
+| Chia sẻ | "Tạo link mới thì link cũ hết hiệu lực." | "Tạo link mới" |
+| Xoá tài khoản | Đoạn cảnh báo dài (popup đã có) | bỏ đoạn trên màn |
+| Đặt lại mật khẩu | "…mọi thiết bị đang đăng nhập sẽ bị đăng xuất." | bỏ; màn thành công báo một câu ngắn |
+| Nhắc học | "Thông báo lúc … Cần cho phép thông báo…" | công tắc; xin quyền bằng hộp thoại hệ thống, ghi giờ cạnh nhãn |
+| Chuỗi ngày học | Hai đoạn luật chuỗi và ngày nghỉ | giữ trong bảng mở khi bấm, rút còn hai dòng |
+
+### 7.3 Rút ngắn
+
+| Chỗ | Hiện tại | Còn |
+| --- | --- | --- |
+| Khoá được chia sẻ | "Được chia sẻ bởi X. Bạn chỉ học, không sửa được khoá này." | "Của X" |
+| Khoá đã gỡ | "Bạn đã gỡ khoá này khỏi danh sách. Người được chia sẻ…" | "Đã ẩn" + nút "Hiện lại" |
+| Khoá chưa có bài | 'Vào mục Tài liệu: tải tài liệu lên, rồi chạm "Sinh bài học".' | nút "Thêm tài liệu" mở đúng mục |
+| Sinh bài học | "Cần ít nhất một tài liệu đã trích xuất xong…" | nút mờ, kèm "Chưa có tài liệu" |
+| Sinh một phần lỗi | ba câu giải thích | "Còn N phần chưa sinh được" |
+| Luyện tập offline | "Chấm từng câu cần mạng. Bạn vẫn làm được kiểu kiểm tra…" | "Đang mất mạng" + nút "Làm kiểu kiểm tra" |
+| Lệch nguồn | đoạn ba dòng | "Có thể lệch tài liệu" + nút "Xem nguồn" |
+| Trống ở tab Học, Khoá | hai câu quảng bá AI | chỉ tiêu đề và nút |
+| Cuối bài tập | "Cần đạt X điểm để qua bài. Xem lại các câu sai bên dưới." | "Cần X điểm để qua" |
+
+### 7.4 Giữ
+
+Thông báo lỗi và cách khắc phục, popup xác nhận xoá, trạng thái đang tải (chỉ trình đọc màn hình đọc), câu đồng ý
+điều khoản ở Đăng ký, câu báo mã đã gửi tới email nào và hết hạn khi nào, dòng cảnh báo tệp gốc không còn trên máy.

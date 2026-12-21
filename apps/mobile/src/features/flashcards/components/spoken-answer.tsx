@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { IconButton, InlineError, Txt } from '@/components/ui';
+import { Button, InlineError, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { useDictation } from '@/lib/dictation';
 import { langOf } from '@/lib/speech';
@@ -32,17 +32,17 @@ export function SpokenAnswer({ cardId, back }: { cardId: string; back: string })
   const tone = verdict === 'match' ? p.ok : verdict === 'miss' ? p.bad : p.fg;
   return (
     <View style={{ gap: space.xs }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <IconButton
-          icon={d.listening ? 'stop' : 'mic'}
-          label={d.listening ? 'Dừng nghe' : 'Nói đáp án'}
-          onPress={() => (d.listening ? d.stop() : void d.start('', langOf(back)))}
-          size={44}
-        />
-        <Txt variant="small" tone="subtle" style={{ flex: 1 }}>
-          {heard || (d.listening ? 'Đang nghe…' : 'Nói đáp án để kiểm tra trước khi lật thẻ')}
+      <Button
+        label={d.listening ? 'Dừng nghe' : 'Nói đáp án'}
+        icon={d.listening ? 'stop' : 'mic'}
+        variant="ghost"
+        onPress={() => (d.listening ? d.stop() : void d.start('', langOf(back)))}
+      />
+      {(heard || d.listening) && (
+        <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
+          {heard || 'Đang nghe…'}
         </Txt>
-      </View>
+      )}
       {check.isPending && (
         <Txt variant="small" tone="subtle">
           Đang so đáp án…

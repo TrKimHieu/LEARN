@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, InlineError, Notice, QuotaNotice, Segmented, Txt } from '@/components/ui';
+import { Button, Card, InlineError, QuotaNotice, Segmented, Txt } from '@/components/ui';
 import { errorText, isQuotaExceededError } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
 import { useGenerateLessons } from '../ai-api';
@@ -64,11 +64,9 @@ export function GenerateLessonsCard({
         />
         {/* Lý do nút xám phải nhìn thấy được — nút disabled không có tooltip. */}
         {!hasExtractedDoc && !documentsLoading && (
-          <Notice>
-            <Txt variant="small" tone="muted">
-              Cần ít nhất một tài liệu đã trích xuất xong thì mới sinh được bài học.
-            </Txt>
-          </Notice>
+          <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
+            Chưa có tài liệu sẵn sàng
+          </Txt>
         )}
       </Card>
 

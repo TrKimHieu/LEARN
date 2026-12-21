@@ -108,10 +108,8 @@ export function StreakGoal() {
         onClose={() => setStreakOpen(false)}
         title={`Chuỗi ${streak} ngày học`}
       >
-        <Txt>Học mỗi ngày để giữ chuỗi: nộp một bài tập, ôn câu hỏi hoặc lật thẻ đều tính.</Txt>
-        <Txt>
-          {`Còn ${freezes} ngày được nghỉ mà không mất chuỗi (tối đa ${MAX_FREEZES}). Lỡ một ngày thì tự dùng một ngày nghỉ. Cứ học đủ ${FREEZE_EVERY_DAYS} ngày liên tiếp bạn được thêm một ngày nghỉ.`}
-        </Txt>
+        <Txt>Nộp bài, ôn câu hỏi hoặc lật thẻ đều giữ chuỗi.</Txt>
+        <Txt>{`Ngày nghỉ: ${freezes}/${MAX_FREEZES}. Cứ ${FREEZE_EVERY_DAYS} ngày liên tiếp được thêm 1.`}</Txt>
       </Sheet>
     </View>
   );

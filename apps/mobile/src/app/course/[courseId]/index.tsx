@@ -114,7 +114,7 @@ export default function CourseDetailScreen() {
     });
     if (ok) leaveCourse.mutate(undefined, { onSuccess: () => router.back() });
   };
-  const removeError = deleteCourse.error ?? hideCourse.error ?? leaveCourse.error;
+  const removeError = deleteCourse.error ?? hideCourse.error ?? unhideCourse.error ?? leaveCourse.error;
 
   if (course.isLoading) {
     return (
@@ -167,6 +167,7 @@ export default function CourseDetailScreen() {
       courseId={courseId}
       hasExtractedDoc={hasExtractedDoc}
       canEdit={role?.canEdit ?? false}
+      onOpenDocuments={() => switchSection('documents')}
       sorting={sorting && lessonList.length > 1}
     />
   );
@@ -199,12 +200,21 @@ export default function CourseDetailScreen() {
       />
 
       {role?.isViewer && (
-        <Notice icon="users">{`Được chia sẻ bởi ${course.data.ownerName ?? ''}. Bạn chỉ học, không sửa được khoá này.`}</Notice>
+        <Notice icon="users">{`Của ${course.data.ownerName ?? ''}`}</Notice>
       )}
       {role?.hidden && (
-        <Notice icon="eye-off">
-          Bạn đã gỡ khoá này khỏi danh sách. Người được chia sẻ vẫn học được; muốn sửa thì hiện lại.
-        </Notice>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Notice icon="eye-off" style={{ flex: 1 }}>
+            Đã ẩn
+          </Notice>
+          <Button
+            label="Hiện lại"
+            variant="secondary"
+            size="sm"
+            loading={unhideCourse.isPending}
+            onPress={() => unhideCourse.mutate()}
+          />
+        </View>
       )}
       {removeError && (
         <InlineError>

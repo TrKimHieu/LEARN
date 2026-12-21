@@ -53,7 +53,6 @@ export default function CoursesScreen() {
       {courses.data && list.length === 0 && (
         <EmptyState
           title="Chưa có khoá học nào"
-          description="Tải lên một tài liệu, AI chia thành chương và bài học cho bạn."
           action={{ label: 'Tạo khoá từ tài liệu', icon: 'upload', onPress: create }}
         />
       )}

@@ -121,7 +121,7 @@ export const ResultView = forwardRef<
           <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
             {result.passed
               ? `Bạn đã hoàn thành bài tập, đúng ${correctCount}/${data.questions.length} câu.`
-              : `Cần đạt ${data.passScore} điểm để qua bài. Xem lại các câu sai bên dưới.`}
+              : `Cần ${data.passScore} điểm để qua`}
           </Txt>
           {summary && (
             <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>

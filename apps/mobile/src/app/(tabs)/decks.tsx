@@ -77,7 +77,6 @@ export default function DecksScreen() {
         <View style={{ gap: space.sm }}>
           <EmptyState
             title="Chưa có bộ thẻ nào"
-            description="Thẻ giúp nhớ thuật ngữ. Để AI sinh thẻ từ tài liệu của bạn."
             action={{ label: 'Sinh thẻ bằng AI', icon: 'sparkles', onPress: goGenerate }}
           />
           <Button label="Tự tạo bộ thẻ" variant="ghost" onPress={newDeck} />

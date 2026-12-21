@@ -79,10 +79,6 @@ export default function NewCourseScreen() {
       <Screen width="reading">
         {imp.element}
         <Txt variant="title">{existing ? 'Thêm tài liệu vào khoá' : 'Bắt đầu từ tài liệu'}</Txt>
-        <Txt variant="small" tone="subtle">
-          AI sẽ chia tài liệu thành bài học ngắn và câu hỏi. Chữ được đọc ngay trên máy, chỉ văn bản
-          được gửi đi.
-        </Txt>
 
         {reviewing ? (
           <View style={{ gap: space.md }}>

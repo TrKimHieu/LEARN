@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import { Badge, Button, InlineError, SectionTitle, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
+import { confirmAction } from '@/lib/dialog';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import {
@@ -25,6 +26,14 @@ export function SharePanel({ courseId, courseTitle }: { courseId: string; course
   const url = link.data?.link?.url ?? null;
   const [more, setMore] = useState(false);
   const error = remove.error ?? createLink.error ?? revokeLink.error;
+  const renewLink = async () => {
+    const ok = await confirmAction({
+      title: 'Tạo link mới?',
+      message: 'Link cũ sẽ hết hiệu lực.',
+      confirmLabel: 'Tạo link mới',
+    });
+    if (ok) createLink.mutate(undefined);
+  };
 
   return (
     <View style={{ gap: space.md }}>
@@ -52,17 +61,12 @@ export function SharePanel({ courseId, courseTitle }: { courseId: string; course
             <NearbySendButton url={url} />
             <NfcWriteButton url={url} />
             {more && (
-              <Txt variant="caption" tone="subtle">
-                Tạo link mới thì link cũ hết hiệu lực.
-              </Txt>
-            )}
-            {more && (
               <View style={styles.row}>
                 <Button
                   label="Tạo link mới"
                   variant="secondary"
                   loading={createLink.isPending}
-                  onPress={() => createLink.mutate(undefined)}
+                  onPress={() => void renewLink()}
                 />
                 <Button
                   label="Tắt link"

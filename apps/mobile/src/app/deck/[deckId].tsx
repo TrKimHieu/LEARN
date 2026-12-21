@@ -97,7 +97,7 @@ export default function DeckScreen() {
         />
       )}
       {cards.length === 0 ? (
-        <EmptyState title="Chưa có thẻ" description="Thêm thẻ để bắt đầu ôn." />
+        <EmptyState title="Chưa có thẻ" />
       ) : (
         <Card padded={false}>
           {cards.map((c, i) => (
