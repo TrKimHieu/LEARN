@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import { Badge, Button, InlineError, SectionTitle, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
@@ -22,6 +23,7 @@ export function SharePanel({ courseId, courseTitle }: { courseId: string; course
   const createLink = useCreateShareLink(courseId);
   const revokeLink = useRevokeShareLink(courseId);
   const url = link.data?.link?.url ?? null;
+  const [more, setMore] = useState(false);
   const error = remove.error ?? createLink.error ?? revokeLink.error;
 
   return (
@@ -37,40 +39,52 @@ export function SharePanel({ courseId, courseTitle }: { courseId: string; course
         đã vào vẫn giữ quyền.
       </Txt>
       {url ? (
-        <View style={styles.row}>
+        <>
           <Button
             label="Gửi link"
             icon="share"
+            fullWidth
             onPress={() =>
               void Share.share({ message: `Khoá học "${courseTitle}" trên LEARN:\n${url}` })
             }
           />
           <Button
-            label="Tạo link mới"
-            variant="secondary"
-            loading={createLink.isPending}
-            onPress={() => createLink.mutate(undefined)}
-          />
-          <Button
-            label="Tắt link"
+            label="Cách khác"
             variant="ghost"
-            loading={revokeLink.isPending}
-            onPress={() => revokeLink.mutate(undefined)}
+            iconRight={more ? 'chevron-up' : 'chevron-down'}
+            onPress={() => setMore((v) => !v)}
           />
-        </View>
+          {/* Ẩn bằng style, không gỡ: gỡ thì việc phát Bluetooth đang chạy sẽ dừng. */}
+          <View style={more ? { gap: space.sm } : { display: 'none' }}>
+            <NearbySendButton url={url} />
+            <NfcWriteButton url={url} />
+            {more && (
+              <View style={styles.row}>
+                <Button
+                  label="Tạo link mới"
+                  variant="secondary"
+                  loading={createLink.isPending}
+                  onPress={() => createLink.mutate(undefined)}
+                />
+                <Button
+                  label="Tắt link"
+                  variant="ghost"
+                  loading={revokeLink.isPending}
+                  onPress={() => revokeLink.mutate(undefined)}
+                />
+              </View>
+            )}
+          </View>
+        </>
       ) : (
         <Button
           label="Bật link chia sẻ"
           icon="link"
-          variant="secondary"
+          fullWidth
           loading={createLink.isPending || link.isLoading}
           onPress={() => createLink.mutate(undefined)}
-          style={{ alignSelf: 'flex-start' }}
         />
       )}
-
-      {url && <NearbySendButton url={url} />}
-      {url && <NfcWriteButton url={url} />}
 
       <Txt variant="bodyStrong">{`Người đang học${members.data ? ` (${members.data.members.length})` : ''}`}</Txt>
       {members.data?.members.length === 0 && (

@@ -40,6 +40,7 @@ import { StackIcon } from 'phosphor-react-native/src/icons/Stack';
 import { StarIcon } from 'phosphor-react-native/src/icons/Star';
 import { TargetIcon } from 'phosphor-react-native/src/icons/Target';
 import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
+import { DotsThreeIcon } from 'phosphor-react-native/src/icons/DotsThree';
 import { TrendUpIcon } from 'phosphor-react-native/src/icons/TrendUp';
 import { TrophyIcon } from 'phosphor-react-native/src/icons/Trophy';
 import { UploadSimpleIcon } from 'phosphor-react-native/src/icons/UploadSimple';
@@ -57,6 +58,7 @@ const ICONS = {
   home: HouseIcon,
   layers: StackIcon,
   trend: TrendUpIcon,
+  more: DotsThreeIcon,
   settings: GearIcon,
   plus: PlusIcon,
   'arrow-right': ArrowRightIcon,

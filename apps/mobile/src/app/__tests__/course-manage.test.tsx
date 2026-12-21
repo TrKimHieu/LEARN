@@ -10,9 +10,14 @@ jest.mock('expo-router', () => ({
     navigate: (...a: unknown[]) => mockNavigate(...a),
     back: jest.fn(),
   },
-  Stack: { Screen: () => null },
+  Stack: {
+    Screen: (p: { options: { headerRight?: () => React.ReactNode } }) =>
+      p.options.headerRight?.() ?? null,
+  },
   useLocalSearchParams: () => ({ courseId: 'c1' }),
 }));
+let mockLessons: unknown[] = [];
+let mockRole = { canEdit: true, isViewer: false, hidden: false };
 const course = { id: 'c1', title: 'Sinh học', access: 'OWNER', hidden: false, ownerName: null };
 const q = (data: unknown) => ({
   data,
@@ -34,9 +39,9 @@ jest.mock('@/features/sharing/sharing-api', () => ({
   useLeaveCourse: () => m(),
 }));
 jest.mock('@/features/sharing/course-permissions', () => ({
-  courseRole: () => ({ canEdit: true, isViewer: false, hidden: false }),
+  courseRole: () => mockRole,
 }));
-jest.mock('@/features/learning/learning-api', () => ({ useLessons: () => q({ lessons: [] }) }));
+jest.mock('@/features/learning/learning-api', () => ({ useLessons: () => q({ lessons: mockLessons }) }));
 jest.mock('@/features/learning/path/path-api', () => ({
   usePatchPrefs: () => ({ mutate: (...a: unknown[]) => mockPatch(...a) }),
 }));
@@ -48,11 +53,21 @@ jest.mock('@/features/documents/components/document-list', () => ({
 jest.mock('@/features/documents/components/document-upload', () => ({
   DocumentUpload: () => null,
 }));
-jest.mock('@/features/learning/components/course-lessons', () => ({ CourseLessons: () => null }));
-jest.mock('@/features/ai/components/generate-lessons-card', () => ({
-  GenerateLessonsCard: () => null,
+const mockLessonList = jest.fn((_: { sorting?: boolean }) => null);
+jest.mock('@/features/learning/components/course-lessons', () => ({
+  CourseLessons: (p: { sorting?: boolean }) => mockLessonList(p),
 }));
-jest.mock('@/features/ai/components/ai-job-progress', () => ({ AiJobProgress: () => null }));
+let mockStart: ((id: string) => void) | null = null;
+jest.mock('@/features/ai/components/generate-lessons-card', () => ({
+  GenerateLessonsCard: (p: { onStarted: (id: string) => void }) => {
+    mockStart = p.onStarted;
+    return null;
+  },
+}));
+const mockJob = jest.fn((_: { jobId: string }) => null);
+jest.mock('@/features/ai/components/ai-job-progress', () => ({
+  AiJobProgress: (p: { jobId: string }) => mockJob(p),
+}));
 jest.mock('@/features/sharing/share-panel', () => ({ SharePanel: () => null }));
 jest.mock('@/features/feedback/feedback-prompt', () => ({ FeedbackPrompt: () => null }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
@@ -83,16 +98,35 @@ const press = (r: ReactTestRenderer, label: string) =>
       .props.onPress(),
   );
 
-beforeEach(() => jest.clearAllMocks());
+const tab = (r: ReactTestRenderer, name: string) =>
+  act(() =>
+    r.root
+      .find(
+        (n) =>
+          n.props.role === 'radio' &&
+          typeof n.props.onPress === 'function' &&
+          n.findAll((c) => c.props.children === name).length > 0,
+      )
+      .props.onPress(),
+  );
+const lastSorting = () => mockLessonList.mock.calls.at(-1)![0].sorting;
 
-it('không còn mục Lộ trình bài học; tài liệu mở sẵn', () => {
-  const r = render();
-  expect(texts(r)).not.toContain('Lộ trình bài học');
-  expect(mockDocList).toHaveBeenCalled();
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockLessons = [];
+  mockRole = { canEdit: true, isViewer: false, hidden: false };
+  mockStart = null;
+});
+
+it('mặc định Bài học; chưa thấy tài liệu', () => {
+  render();
+  expect(mockLessonList).toHaveBeenCalled();
+  expect(mockDocList).not.toHaveBeenCalled();
 });
 
 it('Thêm tài liệu mở màn thêm tài liệu của khoá', () => {
   const r = render();
+  tab(r, 'Tài liệu');
   press(r, 'Thêm tài liệu');
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/course/new', params: { courseId: 'c1' } });
 });
@@ -104,8 +138,49 @@ it('Học khoá này: đặt làm khoá đang học rồi sang tab Học', () =>
   expect(mockNavigate).toHaveBeenCalledWith('/');
 });
 
-it('Xoá khoá học nằm sau tiêu đề Vùng nguy hiểm', () => {
-  const t = texts(render());
-  expect(t.indexOf('Vùng nguy hiểm')).toBeGreaterThanOrEqual(0);
-  expect(t.indexOf('Vùng nguy hiểm')).toBeLessThan(t.indexOf('Xoá khoá học'));
+it('Xoá khoá học nằm trong menu Thêm', () => {
+  const r = render();
+  expect(texts(r)).not.toContain('Xoá khoá học');
+  press(r, 'Thêm');
+  expect(texts(r)).toContain('Xoá khoá học');
+});
+
+it('đổi mục rồi quay lại vẫn còn job đang chạy', () => {
+  const r = render();
+  tab(r, 'Tài liệu');
+  act(() => mockStart!('j1'));
+  tab(r, 'Bài học');
+  mockJob.mockClear();
+  mockStart = null;
+  tab(r, 'Tài liệu');
+  expect(mockJob).toHaveBeenCalledWith(expect.objectContaining({ jobId: 'j1' }));
+  expect(mockStart).toBeNull();
+});
+
+it('Sắp xếp bài tắt khi đổi mục', () => {
+  mockLessons = [{ id: 'l1' }, { id: 'l2' }];
+  const r = render();
+  press(r, 'Thêm');
+  press(r, 'Sắp xếp bài');
+  expect(lastSorting()).toBe(true);
+  tab(r, 'Tài liệu');
+  tab(r, 'Bài học');
+  expect(lastSorting()).toBe(false);
+});
+
+it('1 bài thì menu không có Sắp xếp', () => {
+  mockLessons = [{ id: 'l1' }];
+  const r = render();
+  press(r, 'Thêm');
+  expect(texts(r)).not.toContain('Sắp xếp bài');
+});
+
+it('người được chia sẻ: không có thanh mục, menu chỉ rời và báo cáo', () => {
+  mockRole = { canEdit: false, isViewer: true, hidden: false };
+  const r = render();
+  expect(texts(r)).not.toContain('Tài liệu');
+  expect(mockLessonList).toHaveBeenCalled();
+  press(r, 'Thêm');
+  expect(texts(r)).toEqual(expect.arrayContaining(['Rời khoá học', 'Báo cáo vi phạm']));
+  expect(texts(r)).not.toContain('Xoá khoá học');
 });

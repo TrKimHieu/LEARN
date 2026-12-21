@@ -6,11 +6,11 @@ name: Xoá khoá học luôn có hộp xác nhận, bấm Huỷ thì khoá còn 
 - launchApp
 - runFlow: subflows/login.yaml
 - openLink: "learn://course/${COURSE_ID}"
-- scrollUntilVisible:
-    element: "Xoá khoá học"
+- tapOn: "Thêm"
 - tapOn: "Xoá khoá học"
 - assertVisible: "Xoá khoá học này?"
 - tapOn: "Huỷ"
 - assertNotVisible: "Xoá khoá học này?"
-# Khoá vẫn còn: nút xoá vẫn nằm trên màn hình.
+# Khoá vẫn còn: mở lại menu vẫn thấy nút xoá.
+- tapOn: "Thêm"
 - assertVisible: "Xoá khoá học"
