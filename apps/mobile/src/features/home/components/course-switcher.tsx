@@ -1,13 +1,13 @@
 import { router, type Href } from 'expo-router';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Button, Icon, IconButton, Sheet, Txt } from '@/components/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Button, Icon, Sheet, Txt } from '@/components/ui';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
 /**
- * Bảng đổi khoá (G7 §5.2): mọi khoá, nút ⋯ mở quản lý khoá, "Thêm tài liệu" vào khoá đang học
- * (2 chạm từ màn Học) và tạo khoá mới từ tài liệu.
+ * Bảng đổi khoá: chỉ đổi khoá đang học và "Thêm tài liệu" vào khoá đó (2 chạm từ màn Học).
+ * Quản lý, tạo và nhận khoá ở tab Khoá.
  */
 export function CourseSwitcher({
   open,
@@ -56,12 +56,6 @@ export function CourseSwitcher({
               </Txt>
               {on && <Icon name="check" size={18} color={p.primary} />}
             </Pressable>
-            <IconButton
-              icon="settings"
-              label={`Quản lý ${c.title}`}
-              onPress={() => go(routes.course(c.id))}
-              size={44}
-            />
           </View>
         );
       })}
@@ -72,22 +66,6 @@ export function CourseSwitcher({
           size="lg"
           fullWidth
           onPress={() => go(routes.addDocument(active.id))}
-        />
-      )}
-      <Button
-        label="Tạo khoá mới từ tài liệu"
-        icon="plus"
-        variant="secondary"
-        fullWidth
-        onPress={() => go(routes.newCourse)}
-      />
-      {Platform.OS !== 'web' && (
-        <Button
-          label="Nhận khoá chia sẻ"
-          icon="users"
-          variant="ghost"
-          fullWidth
-          onPress={() => go('/share/nearby' as Href)}
         />
       )}
     </Sheet>

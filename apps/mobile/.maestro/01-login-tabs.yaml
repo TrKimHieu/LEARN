@@ -5,7 +5,7 @@ name: Đăng nhập và đi qua 5 tab
 - runFlow: subflows/login.yaml
 - tapOn: "Ôn"
 - assertVisible: "Ôn"
-- tapOn: "Khoá học"
+- tapOn: "Khoá"
 - assertVisible: "Khoá học"
 - tapOn: "Thẻ"
 - assertVisible: "Bộ thẻ của bạn"

@@ -8,7 +8,7 @@ import { tabBarOptionsFor } from '@/features/navigation/tab-bar-options';
 import { useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 
-/** Thanh tab: Học · Ôn · Thẻ · Tiến độ (`features/navigation/tabs.ts`). Hồ sơ, cài đặt mở từ avatar ở tab Học. */
+/** Thanh tab: Học · Khoá · Ôn · Thẻ · Tiến độ (`features/navigation/tabs.ts`). Hồ sơ, cài đặt mở từ avatar ở tab Học. */
 export default function TabsLayout() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
@@ -43,7 +43,12 @@ export default function TabsLayout() {
                 : {}),
               // Nhãn mặc định bị ép cao ~11px, cắt chân chữ tiếng Việt ("g", "q") của Hanken Grotesk.
               tabBarLabel: ({ color }) => (
-                <Txt variant="caption" style={{ color: String(color), flexShrink: 0 }}>
+                <Txt
+                  variant="caption"
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                  style={{ color: String(color), flexShrink: 0 }}
+                >
                   {t.title}
                 </Txt>
               ),

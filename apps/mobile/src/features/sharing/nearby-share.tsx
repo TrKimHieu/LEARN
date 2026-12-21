@@ -94,7 +94,7 @@ export function NearbySendButton({ url }: { url: string }) {
       />
       {state === 'on' && (
         <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
-          Đang phát qua Bluetooth. Máy ở gần mở tab Khoá học, bấm “Nhận chia sẻ”. Giữ màn hình này
+          Đang phát qua Bluetooth. Máy ở gần mở tab Khoá, bấm “Nhận chia sẻ”. Giữ màn hình này
           mở.
         </Txt>
       )}
