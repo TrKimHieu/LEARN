@@ -8,7 +8,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { Button, Txt } from '@/components/ui';
 import { LogoMark, Mascot } from '@/components/mascot';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
-import { releaseLink } from '@/lib/deep-link';
+import { releaseLink, safePushPath } from '@/lib/deep-link';
 import { registerPushToken } from '@/features/notifications/push-registration';
 import * as Notifications from 'expo-notifications';
 import { queryClient } from '@/lib/query-client';
@@ -127,8 +127,8 @@ function RootNavigator() {
     if (!authed) return;
     void registerPushToken();
     const sub = Notifications.addNotificationResponseReceivedListener((res) => {
-      const url = res.notification.request.content.data?.url;
-      if (typeof url === 'string' && url.startsWith('/')) router.navigate(url as Href);
+      const url = safePushPath(res.notification.request.content.data?.url);
+      if (url) router.navigate(url as Href);
     });
     return () => sub.remove();
   }, [authed]);

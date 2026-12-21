@@ -1,3 +1,4 @@
+import { Linking } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import NewCourseScreen from '../course/new';
 
@@ -127,5 +128,22 @@ describe('thêm tài liệu vào khoá có sẵn (?courseId=)', () => {
     render();
     expect(mockBack).toHaveBeenCalled();
     expect(mockPatch).not.toHaveBeenCalled();
+  });
+});
+
+describe('PERM-02: quyền bị chặn vĩnh viễn', () => {
+  it('hiện nút "Mở Cài đặt" và bấm thì mở Cài đặt hệ thống', () => {
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    mockImp = { ...base, state: { phase: 'error', message: 'Cần quyền Camera', needsSettings: true } };
+    const r = render();
+    press(r, 'Mở Cài đặt');
+    expect(open).toHaveBeenCalledTimes(1);
+    open.mockRestore();
+  });
+
+  it('lỗi thường (không bị chặn vĩnh viễn): không có nút "Mở Cài đặt"', () => {
+    mockImp = { ...base, state: { phase: 'error', message: 'Lỗi khác' } };
+    const r = render();
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Mở Cài đặt')).toHaveLength(0);
   });
 });

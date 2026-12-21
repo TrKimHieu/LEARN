@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Field, Icon, InlineError, Screen, Sheet, Txt } from '@/components/ui';
+import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Button, Field, Icon, InlineError, Screen, Sheet, Txt } from '@/components/ui';
 import { useCreateCourse } from '@/features/courses/courses-api';
 import { ImportReview } from '@/features/import/components/import-review';
 import { useImport } from '@/features/import/use-import';
@@ -111,6 +111,9 @@ export default function NewCourseScreen() {
         ) : (
           <>
             {state.phase === 'error' && <InlineError>{state.message}</InlineError>}
+            {state.phase === 'error' && state.needsSettings && (
+              <Button label="Mở Cài đặt" variant="secondary" onPress={() => void Linking.openSettings()} />
+            )}
             <Pressable
               onPress={() => setSourceOpen(true)}
               disabled={busy}

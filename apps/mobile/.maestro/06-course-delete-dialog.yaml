@@ -1,0 +1,16 @@
+appId: com.learnapp.mobile
+name: Xoá khoá học luôn có hộp xác nhận, bấm Huỷ thì khoá còn nguyên
+---
+# Cần: -e EMAIL -e PASSWORD -e COURSE_ID=<id khoá học của chính tài khoản này>
+# Chỉ kiểm tra nhánh Huỷ để không xoá dữ liệu thật.
+- launchApp
+- runFlow: subflows/login.yaml
+- openLink: "learn://course/${COURSE_ID}"
+- scrollUntilVisible:
+    element: "Xoá khoá học"
+- tapOn: "Xoá khoá học"
+- assertVisible: "Xoá khoá học này?"
+- tapOn: "Huỷ"
+- assertNotVisible: "Xoá khoá học này?"
+# Khoá vẫn còn: nút xoá vẫn nằm trên màn hình.
+- assertVisible: "Xoá khoá học"

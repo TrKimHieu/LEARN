@@ -294,6 +294,20 @@ describe('camera', () => {
     expect(mockLaunchCamera).not.toHaveBeenCalled();
   });
 
+  it('PERM-02: bị chặn vĩnh viễn (canAskAgain=false) thì đòi mở Cài đặt; còn hỏi lại được thì không', async () => {
+    mockCamPerm.mockResolvedValue({ granted: false, canAskAgain: false });
+    await act(async () => {
+      await api.startCamera();
+    });
+    expect(api.state).toMatchObject({ phase: 'error', needsSettings: true });
+
+    mockCamPerm.mockResolvedValue({ granted: false, canAskAgain: true });
+    await act(async () => {
+      await api.startCamera();
+    });
+    expect(api.state).toMatchObject({ phase: 'error', needsSettings: false });
+  });
+
   it('photo is OCRed into one page and sent with its own size', async () => {
     mockLaunchCamera.mockResolvedValue({ canceled: false, assets: [img('p.jpg', 2 * MB)] });
     mockRecognize.mockResolvedValue('Xin chào');
@@ -364,6 +378,14 @@ describe('library', () => {
     });
     expect(String((api.state as any).message)).toMatch(/quyền Thư viện ảnh/i);
     expect(mockLaunchLibrary).not.toHaveBeenCalled();
+  });
+
+  it('PERM-02: thư viện ảnh bị chặn vĩnh viễn thì đòi mở Cài đặt', async () => {
+    mockLibPerm.mockResolvedValue({ granted: false, canAskAgain: false });
+    await act(async () => {
+      await api.startLibrary();
+    });
+    expect(api.state).toMatchObject({ phase: 'error', needsSettings: true });
   });
 
   it('cancelled picker returns to idle', async () => {
