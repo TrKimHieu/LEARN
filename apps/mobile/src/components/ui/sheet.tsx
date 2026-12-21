@@ -1,4 +1,12 @@
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
@@ -28,36 +36,43 @@ export function Sheet({
       statusBarTranslucent
       supportedOrientations={['portrait', 'landscape']}
     >
-      <Pressable
-        style={[styles.backdrop, { backgroundColor: p.overlay }]}
-        onPress={onClose}
-        accessible={false}
-        importantForAccessibility="no"
-      />
-      <View
-        accessibilityViewIsModal
-        style={[
-          styles.sheet,
-          {
-            backgroundColor: p.panel,
-            borderColor: p.line,
-            paddingBottom: insets.bottom + space.lg,
-          },
-        ]}
+      {/* Bảng có ô nhập: đẩy lên khi bàn phím mở (iOS). */}
+      <KeyboardAvoidingView
+        style={styles.avoid}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.head}>
-          <Txt variant="heading" style={{ flex: 1 }}>
-            {title}
-          </Txt>
-          <IconButton icon="x" label="Đóng" onPress={onClose} size={44} />
+        <Pressable
+          style={[styles.backdrop, { backgroundColor: p.overlay }]}
+          onPress={onClose}
+          accessible={false}
+          importantForAccessibility="no"
+        />
+        <View
+          accessibilityViewIsModal
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: p.panel,
+              borderColor: p.line,
+              paddingBottom: insets.bottom + space.lg,
+            },
+          ]}
+        >
+          <View style={styles.head}>
+            <Txt variant="heading" style={{ flex: 1 }}>
+              {title}
+            </Txt>
+            <IconButton icon="x" label="Đóng" onPress={onClose} size={44} />
+          </View>
+          <ScrollView contentContainerStyle={{ gap: space.md }}>{children}</ScrollView>
         </View>
-        <ScrollView contentContainerStyle={{ gap: space.md }}>{children}</ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  avoid: { flex: 1 },
   backdrop: { flex: 1 },
   sheet: {
     maxHeight: '80%',

@@ -10,11 +10,16 @@ export function CourseLessons({
   courseId,
   hasExtractedDoc,
   canEdit = true,
+  sorting = false,
+  onOpenDocuments,
 }: {
   courseId: string;
   hasExtractedDoc: boolean;
   /** Người được chia sẻ chỉ học: không đổi thứ tự bài. */
   canEdit?: boolean;
+  /** Đang sắp xếp: mới hiện mũi tên đổi thứ tự. */
+  sorting?: boolean;
+  onOpenDocuments?: () => void;
 }) {
   const lessons = useLessons(courseId);
   const reorder = useReorderLessons(courseId);
@@ -53,12 +58,10 @@ export function CourseLessons({
       {lessons.data && list.length === 0 && (
         <EmptyState
           title="Chưa có bài học nào"
-          description={
-            !canEdit
-              ? 'Khoá học chưa có bài nào.'
-              : hasExtractedDoc
-              ? 'Tài liệu đã sẵn sàng. Chạm "Sinh bài học" để tạo lộ trình.'
-              : 'Tải tài liệu lên ở phần bên dưới, rồi chạm "Sinh bài học" để tạo lộ trình.'
+          action={
+            canEdit && onOpenDocuments
+              ? { label: hasExtractedDoc ? 'Sinh bài học' : 'Thêm tài liệu', onPress: onOpenDocuments }
+              : undefined
           }
         />
       )}
@@ -66,7 +69,7 @@ export function CourseLessons({
         <LessonPath
           lessons={list}
           courseId={courseId}
-          onMove={canEdit ? (i, d) => void moveLesson(i, d) : undefined}
+          onMove={canEdit && sorting ? (i, d) => void moveLesson(i, d) : undefined}
           reordering={reorder.isPending}
         />
       )}

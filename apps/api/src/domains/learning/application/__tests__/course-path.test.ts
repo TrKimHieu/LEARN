@@ -92,3 +92,49 @@ describe('buildCoursePath', () => {
     expect(fresh.units[0]!.mastered).toBe(false);
   });
 });
+
+describe('buildCoursePath — tiến trình sinh chương', () => {
+  const now = new Date('2026-12-21T10:00:00Z');
+  const old = new Date('2026-12-21T09:00:00Z');
+  const unitOf = (row: Partial<PathUnitRow>) =>
+    buildCoursePath('c', [{ ...U('u', 0), updatedAt: now, ...row }], [], new Map(), {
+      now,
+      staleMs: 10 * 60_000,
+    }).units[0]!;
+  const job = (status: string, extra: object = {}) => ({
+    status,
+    progress: 40,
+    error: null,
+    queuedAt: now,
+    ...extra,
+  });
+
+  it('chương còn PENDING nhưng job đã xếp hàng thì báo đang tạo', () => {
+    const u = unitOf({ status: 'PENDING', job: job('QUEUED') });
+    expect(u.status).toBe('GENERATING');
+    expect(u.generation).toMatchObject({ queued: true, stuck: false });
+  });
+  it('đang chạy thì kèm phần trăm', () => {
+    expect(unitOf({ status: 'GENERATING', job: job('RUNNING') }).generation?.progress).toBe(40);
+  });
+  it('GENERATING quá hạn và không còn job sống thì kẹt', () => {
+    const u = unitOf({ status: 'GENERATING', updatedAt: old, job: job('FAILED') });
+    expect(u.generation?.stuck).toBe(true);
+  });
+  it('lỗi có lý do đọc được; lỗi thô của AI thì không đưa ra', () => {
+    const err = (code: string) => job('FAILED', { error: { code, message: 'Hết giờ.' } });
+    expect(unitOf({ status: 'FAILED', job: err('JOB_TIMEOUT') }).generation?.error).toBe(
+      'Hết giờ.',
+    );
+    expect(
+      unitOf({ status: 'FAILED', job: err('AI_GENERATION_FAILED') }).generation?.error,
+    ).toBeNull();
+  });
+  it('xong một phần thì đếm phần thiếu', () => {
+    const error = { code: 'PARTIAL_FAILURES', message: 'x', detail: { partialFailures: [{}, {}] } };
+    expect(unitOf({ status: 'READY', job: job('SUCCEEDED', { error }) }).generation?.missing).toBe(
+      2,
+    );
+    expect(unitOf({ status: 'READY', job: job('SUCCEEDED') }).generation).toBeNull();
+  });
+});

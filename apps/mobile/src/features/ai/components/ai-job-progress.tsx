@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Mascot } from '@/components/mascot';
-import { Button, Card, Icon, Notice, ProgressBar, Txt } from '@/components/ui';
+import { Button, Card, Icon, ProgressBar, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
@@ -96,14 +96,8 @@ export function AiJobProgress({ jobId, onDone }: { jobId: string; onDone: (r: { 
         <Panel>
           <Mascot state="alerting" size={80} />
           <Txt variant="smallStrong" style={styles.center}>
-            Đã sinh xong, nhưng {partial.length} phần không hoàn thành
+            Còn {partial.length} phần chưa sinh được
           </Txt>
-          <Notice>
-            <Txt variant="small">
-              Những phần dưới đây không sinh được bài học hợp lệ. Các bài còn lại đã sẵn sàng, bạn có thể học
-              ngay, rồi chạy sinh lại để bổ sung phần thiếu.
-            </Txt>
-          </Notice>
           <View style={{ alignSelf: 'stretch', gap: space.xs }}>
             {partial.map((f) => (
               <View key={f.node} style={[styles.failure, { borderColor: p.line, backgroundColor: p.panel2 }]}>

@@ -92,9 +92,6 @@ export const ResultView = forwardRef<
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
       <Screen ref={ref} bottomSpace={110 + insets.bottom}>
-        {lessonId && (
-          <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
-        )}
         {/* Spec G6: `proud` khi qua bài, `celebrate` khi cả chương vừa thành thạo. */}
         <Card emphasis={result.passed ? 'strong' : 'dashed'} style={styles.resultCard}>
           <Mascot state={mascot} size={96} />
@@ -124,7 +121,7 @@ export const ResultView = forwardRef<
           <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
             {result.passed
               ? `Bạn đã hoàn thành bài tập, đúng ${correctCount}/${data.questions.length} câu.`
-              : `Cần đạt ${data.passScore} điểm để qua bài. Xem lại các câu sai bên dưới.`}
+              : `Cần ${data.passScore} điểm để qua`}
           </Txt>
           {summary && (
             <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
@@ -205,6 +202,9 @@ export const ResultView = forwardRef<
             </Card>
           );
         })}
+        {lessonId && (
+          <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
+        )}
       </Screen>
 
       <ActionBar>

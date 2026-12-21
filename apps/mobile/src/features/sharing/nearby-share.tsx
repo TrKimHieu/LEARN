@@ -92,12 +92,6 @@ export function NearbySendButton({ url }: { url: string }) {
         }}
         style={{ alignSelf: 'flex-start' }}
       />
-      {state === 'on' && (
-        <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
-          Đang phát qua Bluetooth. Máy ở gần mở tab Khoá học, bấm “Nhận chia sẻ”. Giữ màn hình này
-          mở.
-        </Txt>
-      )}
       {error && <InlineError>{error}</InlineError>}
     </View>
   );
@@ -183,9 +177,6 @@ export function NearbyReceive() {
   const { tokens, scanning, error } = useNearbyTokens();
   return (
     <View style={{ gap: space.md }}>
-      <Txt variant="small" tone="subtle">
-        Đặt hai máy gần nhau. Máy chủ khoá học bấm “Chia sẻ gần” trong trang khoá học.
-      </Txt>
       {error ? (
         <InlineError>{error}</InlineError>
       ) : (

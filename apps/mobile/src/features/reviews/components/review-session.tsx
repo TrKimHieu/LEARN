@@ -21,17 +21,12 @@ import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { itemId, useSubmitReview } from '../reviews-api';
-
-const GRADES: { label: string; grade: ReviewGrade; variant: 'primary' | 'secondary' }[] = [
-  { label: 'Quên', grade: 'AGAIN', variant: 'secondary' },
-  { label: 'Khó', grade: 'HARD', variant: 'secondary' },
-  { label: 'Tốt', grade: 'GOOD', variant: 'primary' },
-  { label: 'Dễ', grade: 'EASY', variant: 'secondary' },
-];
+import { SwipeCard } from '@/features/flashcards/components/swipe-card';
+import { GRADES } from '@/features/flashcards/review-session';
 
 /**
  * Phiên ôn: chụp danh sách thẻ lúc mở (cache `['reviews','queue']` co lại sau mỗi lượt chấm, phiên
- * không được nhảy theo). Mỗi thẻ: lật → chấm 4 mức → thẻ kế.
+ * không được nhảy theo). Mỗi thẻ: lật → chấm Chưa thuộc / Thuộc (bấm hoặc vuốt) → thẻ kế.
  */
 export function ReviewSession({
   items: cards,
@@ -80,7 +75,7 @@ export function ReviewSession({
         />
         <EmptyState
           title="Xong lượt ôn hôm nay"
-          description={`Bạn đã ôn ${deck.length} thẻ. Thẻ tiếp theo sẽ tới đúng lúc.`}
+          description={`Bạn đã ôn ${deck.length} thẻ.`}
           action={finishAction(next, { label: 'Về Ôn tập', onPress: () => router.back() })}
         />
       </Screen>
@@ -107,14 +102,18 @@ export function ReviewSession({
           {card.kind === 'question' ? `${card.courseTitle} · ${card.lessonTitle}` : card.deckTitle}
         </Txt>
         {/* Đã xem đáp án một lần thì mở khoá nút chấm (cả khi lật bằng TalkBack/VoiceOver). */}
-        <View testID="review-card">
+        <SwipeCard
+          enabled={flipped && !submit.isPending}
+          onSwipe={(g) => void grade(g)}
+          resetKey={`${index}:${error ?? ''}`}
+        >
           <FlipCard
             cardId={itemId(card)}
             prompt={card.kind === 'question' ? card.prompt : card.front}
             answer={answerOf(card)}
             onFlip={(revealed) => revealed && setFlipped(true)}
           />
-        </View>
+        </SwipeCard>
         {error && <InlineError>{error}</InlineError>}
       </Screen>
 
@@ -136,7 +135,8 @@ export function ReviewSession({
                 <Button
                   key={g.grade}
                   label={g.label}
-                  variant={g.variant}
+                  icon={g.grade === 'GOOD' ? 'check' : 'x'}
+                  variant={g.grade === 'GOOD' ? 'primary' : 'secondary'}
                   disabled={submit.isPending}
                   onPress={() => void grade(g.grade)}
                   style={{ flex: 1 }}

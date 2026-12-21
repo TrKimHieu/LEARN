@@ -55,7 +55,6 @@ export default function RegisterScreen() {
   return (
     <AuthShell
       title="Tạo tài khoản"
-      description="Miễn phí. Tải tài liệu của bạn lên, AI dựng lộ trình bài học và bài tập từ đó."
     >
       <View style={{ gap: space.lg }}>
         <Field

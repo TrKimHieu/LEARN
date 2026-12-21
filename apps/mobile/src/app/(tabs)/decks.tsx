@@ -9,9 +9,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
-  PageHeader,
   Screen,
-  SectionTitle,
   Sheet,
   Txt,
 } from '@/components/ui';
@@ -45,10 +43,9 @@ export default function DecksScreen() {
 
   return (
     <Screen width="reading" topInset onRefresh={() => decks.refetch()}>
-      <PageHeader
-        title="Thẻ"
-        action={<IconButton icon="plus" label="Thêm" onPress={() => setMenu(true)} size={44} />}
-      />
+      <View style={{ alignSelf: 'flex-end' }}>
+        <IconButton icon="plus" label="Thêm" onPress={() => setMenu(true)} size={44} />
+      </View>
 
       {draftCount > 0 && (
         <Pressable
@@ -68,7 +65,6 @@ export default function DecksScreen() {
         </Pressable>
       )}
 
-      <SectionTitle title="Bộ thẻ của bạn" />
       {decks.isLoading ? (
         <LoadingState rows={3} height={72} label="Đang tải bộ thẻ" />
       ) : decks.error ? (
@@ -81,7 +77,6 @@ export default function DecksScreen() {
         <View style={{ gap: space.sm }}>
           <EmptyState
             title="Chưa có bộ thẻ nào"
-            description="Thẻ giúp nhớ thuật ngữ. Để AI sinh thẻ từ tài liệu của bạn."
             action={{ label: 'Sinh thẻ bằng AI', icon: 'sparkles', onPress: goGenerate }}
           />
           <Button label="Tự tạo bộ thẻ" variant="ghost" onPress={newDeck} />

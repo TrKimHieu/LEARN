@@ -1,16 +1,15 @@
 import { randomUUID } from 'expo-crypto';
 import { router, type Href } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useOffline } from '@/features/offline/offline-provider';
 import { markTodayDone } from '@/lib/today-store';
-import { Animated, PanResponder, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DueFlashcardsResponse } from '@/contracts';
 import {
   Button,
   EmptyState,
   FlipCard,
-  Icon,
   IconButton,
   InlineError,
   ProgressBar,
@@ -26,6 +25,7 @@ import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { useSubmitCardReview } from '../flashcards-api';
 import { SpokenAnswer } from './spoken-answer';
+import { SwipeCard } from './swipe-card';
 import {
   choose,
   confirmPending,
@@ -35,7 +35,6 @@ import {
   progressLabel,
   reveal,
   startSession,
-  swipeGrade,
   type Grade,
 } from '../review-session';
 
@@ -59,37 +58,6 @@ export function CardReviewSession({
   // Lật thẻ hoặc sang thẻ khác thì thôi đọc mặt cũ.
   useEffect(() => stopSpeech(), [s.index, s.revealed, stopSpeech]);
   const [error, setError] = useState<string | null>(null);
-  // Vuốt thẻ (lật hay chưa đều được): phải = Thuộc, trái = Chưa thuộc. Ref giữ hàm chấm mới nhất cho PanResponder tạo một lần.
-  const onSwipe = useRef<(g: Grade) => void>(() => {});
-  const canSwipe = useRef(false);
-  const [dx] = useState(() => new Animated.Value(0));
-  const [pan] = useState(() =>
-    PanResponder.create({
-      // Chỉ bắt vuốt ngang rõ ràng: chạm để lật và cuộn dọc vẫn hoạt động.
-      // Capture: thẻ con là Pressable (chạm để lật) nên phải giành cử chỉ ở pha capture mới vuốt được.
-      onMoveShouldSetPanResponderCapture: (_, g) =>
-        canSwipe.current && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
-      onPanResponderMove: (_, g) => dx.setValue(g.dx),
-      onPanResponderRelease: (_, g) => {
-        const picked = swipeGrade(g.dx);
-        if (!picked) {
-          Animated.spring(dx, { toValue: 0, useNativeDriver: true }).start();
-          return;
-        }
-        // Thẻ bay ra theo hướng vuốt rồi mới chấm; thẻ mới hiện lại giữa màn (effect theo index).
-        Animated.timing(dx, {
-          toValue: picked === 'GOOD' ? 600 : -600,
-          duration: 180,
-          useNativeDriver: true,
-        }).start(() => onSwipe.current(picked));
-      },
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderTerminate: () =>
-        Animated.spring(dx, { toValue: 0, useNativeDriver: true }).start(),
-    }),
-  );
-  // Sang thẻ mới (hoặc lượt chấm lỗi giữ thẻ cũ) thì đưa thẻ về giữa.
-  useEffect(() => dx.setValue(0), [s.index, s.pending, error, dx]);
   const { kv } = useOffline();
   const finished = s.cards.length > 0 && isFinished(s);
   useEffect(() => {
@@ -104,7 +72,7 @@ export function CardReviewSession({
           description={
             data.nextDueAt
               ? `Thẻ kế tiếp đến hạn ${relativeTime(data.nextDueAt)}.`
-              : 'Thêm thẻ vào bộ để bắt đầu ôn.'
+              : undefined
           }
           action={finishAction(next, {
             label: 'Về Thẻ',
@@ -150,17 +118,10 @@ export function CardReviewSession({
     }
   }
 
-  onSwipe.current = (g) => void grade(g);
-  // Đang chờ gửi lại một lượt: chỉ nút đúng mức đó được bấm, nên tắt vuốt.
-  canSwipe.current = !submit.isPending && !s.pending;
-
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
       <Screen width="reading" bottomSpace={130 + insets.bottom}>
         <View style={styles.top}>
-          <Txt variant="caption" tone="subtle" style={{ flex: 1 }}>
-            Vuốt phải: Thuộc · Vuốt trái: Chưa thuộc
-          </Txt>
           <IconButton
             icon={speech.speaking ? 'stop' : 'speaker'}
             label={
@@ -170,16 +131,11 @@ export function CardReviewSession({
             size={44}
           />
         </View>
-        <Animated.View
-          {...pan.panHandlers}
-          style={{
-            transform: [
-              { translateX: dx },
-              {
-                rotate: dx.interpolate({ inputRange: [-300, 300], outputRange: ['-8deg', '8deg'] }),
-              },
-            ],
-          }}
+        <SwipeCard
+          // Đang chờ gửi lại một lượt: chỉ nút đúng mức đó được bấm, nên tắt vuốt.
+          enabled={!submit.isPending && !s.pending}
+          onSwipe={(g) => void grade(g)}
+          resetKey={`${s.index}:${s.pending?.key ?? ''}:${error ?? ''}`}
         >
           <FlipCard
             cardId={card.id}
@@ -187,46 +143,7 @@ export function CardReviewSession({
             answer={card.back}
             onFlip={(revealed) => revealed && setS((cur) => reveal(cur))}
           />
-          {/* Nhãn hiện dần theo hướng vuốt để người dùng biết thả tay sẽ chấm gì. */}
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.stamp,
-              { left: space.md, borderColor: p.okLine, backgroundColor: p.okSoft },
-              {
-                opacity: dx.interpolate({
-                  inputRange: [0, 96],
-                  outputRange: [0, 1],
-                  extrapolate: 'clamp',
-                }),
-              },
-            ]}
-          >
-            <Icon name="check" size={18} color={p.ok} />
-            <Txt variant="bodyStrong" style={{ color: p.ok }}>
-              Thuộc
-            </Txt>
-          </Animated.View>
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.stamp,
-              { right: space.md, borderColor: p.badLine, backgroundColor: p.badSoft },
-              {
-                opacity: dx.interpolate({
-                  inputRange: [-96, 0],
-                  outputRange: [1, 0],
-                  extrapolate: 'clamp',
-                }),
-              },
-            ]}
-          >
-            <Icon name="x" size={18} color={p.bad} />
-            <Txt variant="bodyStrong" style={{ color: p.bad }}>
-              Chưa thuộc
-            </Txt>
-          </Animated.View>
-        </Animated.View>
+        </SwipeCard>
         <SpokenAnswer key={card.id} cardId={card.id} back={card.back} />
         {error && <InlineError>{error}</InlineError>}
       </Screen>
@@ -265,16 +182,5 @@ export function CardReviewSession({
 const styles = StyleSheet.create({
   bar: { flex: 1, gap: space.sm },
   grades: { flexDirection: 'row', gap: space.sm },
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  stamp: {
-    position: 'absolute',
-    top: space.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs,
-    borderWidth: 2,
-    borderRadius: 12,
-    paddingHorizontal: space.sm,
-    paddingVertical: 4,
-  },
+  top: { flexDirection: 'row', justifyContent: 'flex-end' },
 });

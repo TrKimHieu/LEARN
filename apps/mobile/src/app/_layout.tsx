@@ -8,7 +8,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { Button, Txt } from '@/components/ui';
 import { LogoMark, Mascot } from '@/components/mascot';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
-import { releaseLink } from '@/lib/deep-link';
+import { releaseLink, safePushPath } from '@/lib/deep-link';
 import { registerPushToken } from '@/features/notifications/push-registration';
 import * as Notifications from 'expo-notifications';
 import { queryClient } from '@/lib/query-client';
@@ -127,8 +127,8 @@ function RootNavigator() {
     if (!authed) return;
     void registerPushToken();
     const sub = Notifications.addNotificationResponseReceivedListener((res) => {
-      const url = res.notification.request.content.data?.url;
-      if (typeof url === 'string' && url.startsWith('/')) router.navigate(url as Href);
+      const url = safePushPath(res.notification.request.content.data?.url);
+      if (url) router.navigate(url as Href);
     });
     return () => sub.remove();
   }, [authed]);
@@ -181,7 +181,7 @@ function RootNavigator() {
           <Stack.Screen name="review" options={{ title: 'Ôn tập' }} />
           <Stack.Screen name="mistakes" options={{ title: 'Luyện lỗi sai' }} />
           <Stack.Screen name="storage" options={{ title: 'Quản lý dung lượng' }} />
-          <Stack.Screen name="pricing" options={{ title: 'Bảng giá' }} />
+          
           <Stack.Screen name="settings" options={{ title: 'Cài đặt' }} />
           <Stack.Screen name="settings-password" options={{ title: 'Đổi mật khẩu' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Xoá tài khoản' }} />
@@ -200,7 +200,10 @@ function RootNavigator() {
           <Stack.Screen name="deck-review" options={{ title: 'Ôn thẻ' }} />
           <Stack.Screen name="flashcards-generate" options={{ title: 'Sinh thẻ bằng AI' }} />
           <Stack.Screen name="flashcards-drafts" options={{ title: 'Duyệt thẻ' }} />
-          <Stack.Screen name="me" options={{ title: 'Hồ sơ' }} />
+          <Stack.Screen name="history" options={{ title: 'Lịch sử làm bài' }} />
+          <Stack.Screen name="account" options={{ title: 'Tài khoản và bảo mật' }} />
+          <Stack.Screen name="appearance" options={{ title: 'Giao diện' }} />
+          <Stack.Screen name="legal" options={{ title: 'Điều khoản' }} />
           <Stack.Screen name="course/new" options={{ presentation: 'modal', title: 'Tài liệu' }} />
           <Stack.Screen name="course/[courseId]/index" options={{ title: 'Quản lý khoá' }} />
           <Stack.Screen

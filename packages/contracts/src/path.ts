@@ -5,6 +5,18 @@ import { lessonSummarySchema } from './lesson';
 export const unitStatusSchema = z.enum(['PENDING', 'GENERATING', 'READY', 'FAILED']);
 export type UnitStatus = z.infer<typeof unitStatusSchema>;
 
+/** Tiến trình sinh chương, suy từ job GENERATE_UNIT mới nhất. */
+export const unitGenerationSchema = z.object({
+  progress: z.number().int().min(0).max(100),
+  queued: z.boolean(),
+  /** Kẹt quá hạn: bấm tạo lại được. */
+  stuck: z.boolean(),
+  error: z.string().nullable(),
+  /** Số bài không sinh được khi chương xong một phần. */
+  missing: z.number().int(),
+});
+export type UnitGeneration = z.infer<typeof unitGenerationSchema>;
+
 export const pathUnitSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -21,6 +33,7 @@ export const pathUnitSchema = z.object({
   lessonCount: z.number().int(),
   /** Mọi bài của chương có strength ≥ 0,8. */
   mastered: z.boolean(),
+  generation: unitGenerationSchema.nullable().optional(),
 });
 export type PathUnit = z.infer<typeof pathUnitSchema>;
 

@@ -1,7 +1,15 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import type { SubmissionResult } from '@/contracts';
-import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  LoadingState,
+  Screen,
+  Sheet,
+} from '@/components/ui';
 import type { AnswerState } from '@/features/exercises/answers';
 import { ExerciseSession } from '@/features/exercises/components/exercise-session';
 import {
@@ -34,6 +42,7 @@ export default function PracticeScreen() {
   // Mặc định chấm từng câu (spec web 4.4); "Làm kiểu kiểm tra" giữ giao diện làm hết rồi nộp.
   const [mode, setMode] = useState<'quick' | 'exam' | null>(null);
   const [run, setRun] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [quick, setQuick] = useState<{
     exerciseId: string;
     result: SubmissionResult | undefined;
@@ -107,23 +116,26 @@ export default function PracticeScreen() {
       );
     }
     return (
-      <ResultView
-        courseId={courseId}
-        data={data}
-        result={quick.result}
-        answers={quick.answers}
-        nextLesson={nextLesson}
-        summary={summaryText(quick.summary)}
-        lessonId={lessonId}
-        onRetry={() => {
-          setQuick(null);
-          setRun((n) => n + 1);
-        }}
-        onOpenExercise={(id) => {
-          setQuick(null);
-          openExercise(id);
-        }}
-      />
+      <>
+        <Stack.Screen options={{ headerRight: undefined }} />
+        <ResultView
+          courseId={courseId}
+          data={data}
+          result={quick.result}
+          answers={quick.answers}
+          nextLesson={nextLesson}
+          summary={summaryText(quick.summary)}
+          lessonId={lessonId}
+          onRetry={() => {
+            setQuick(null);
+            setRun((n) => n + 1);
+          }}
+          onOpenExercise={(id) => {
+            setQuick(null);
+            openExercise(id);
+          }}
+        />
+      </>
     );
   }
 
@@ -137,29 +149,51 @@ export default function PracticeScreen() {
       );
     }
     return (
-      <QuickSession
-        key={`${data.id}:${run}`}
-        courseId={courseId}
-        lessonId={lessonId}
-        data={data}
-        onExamMode={examMode}
-        onFinished={(result, answers, summary) =>
-          setQuick({ exerciseId: data.id, result, answers, summary })
-        }
-      />
+      <>
+        <Stack.Screen
+          options={{
+            headerRight: () => (
+              <IconButton icon="more" label="Thêm" onPress={() => setMenuOpen(true)} />
+            ),
+          }}
+        />
+        <QuickSession
+          key={`${data.id}:${run}`}
+          courseId={courseId}
+          lessonId={lessonId}
+          data={data}
+          onFinished={(result, answers, summary) =>
+            setQuick({ exerciseId: data.id, result, answers, summary })
+          }
+        />
+        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Bài tập">
+          <Button
+            label="Làm kiểu kiểm tra"
+            variant="secondary"
+            fullWidth
+            onPress={() => {
+              setMenuOpen(false);
+              examMode();
+            }}
+          />
+        </Sheet>
+      </>
     );
   }
 
   // `key`: đổi bài tập là một phiên làm bài mới, câu trả lời của bài trước không sót lại.
   return (
-    <ExerciseSession
-      key={data.id}
-      courseId={courseId}
-      lessonId={lessonId}
-      data={data}
-      nextLesson={nextLesson}
-      onOpenExercise={openExercise}
-    />
+    <>
+      <Stack.Screen options={{ headerRight: undefined }} />
+      <ExerciseSession
+        key={data.id}
+        courseId={courseId}
+        lessonId={lessonId}
+        data={data}
+        nextLesson={nextLesson}
+        onOpenExercise={openExercise}
+      />
+    </>
   );
 }
 

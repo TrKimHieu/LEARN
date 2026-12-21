@@ -13,9 +13,6 @@ export function ThemePicker() {
   return (
     <Card style={{ gap: space.md }}>
       <Txt variant="heading">Giao diện</Txt>
-      <Txt variant="small" tone="subtle">
-        &quot;Tự động&quot; theo chế độ sáng/tối của điện thoại. Lựa chọn được lưu trên máy này.
-      </Txt>
       <Segmented label="Giao diện" value={preference} options={THEMES} onChange={setPreference} />
     </Card>
   );

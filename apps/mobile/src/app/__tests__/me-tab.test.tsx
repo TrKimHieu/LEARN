@@ -1,0 +1,95 @@
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import MeScreen from '../(tabs)/me';
+import SettingsScreen from '../settings';
+
+const mockPush = jest.fn();
+const mockRedirect = jest.fn((_: unknown) => null);
+jest.mock('expo-router', () => ({
+  router: { push: (...a: unknown[]) => mockPush(...a) },
+  Redirect: (p: { href: unknown }) => mockRedirect(p.href),
+}));
+let mockRole = 'LEARNER';
+const mockLogout = jest.fn();
+jest.mock('@/features/auth/auth-context', () => ({
+  useAuth: () => ({
+    user: { role: mockRole, displayName: 'Hiếu', email: 'a@vidu.com' },
+    logout: mockLogout,
+  }),
+}));
+const mockEndSession = jest.fn();
+jest.mock('@/features/auth/use-end-session', () => ({ useEndSession: () => mockEndSession }));
+jest.mock('@/features/settings/subscription-api', () => ({
+  useSubscription: () => ({ data: { planCode: 'FREE' }, refetch: jest.fn() }),
+}));
+jest.mock('@/features/notifications/notifications-api', () => ({
+  useNotifications: () => ({ data: { unread: 2 } }),
+}));
+jest.mock('@/features/reviews/components/review-entry', () => ({ ReminderToggle: () => null }));
+jest.mock('@/lib/server-meta', () => ({
+  APP_VERSION: '1.0.0',
+  useServerMeta: () => ({ meta: null, contractsDiffer: false }),
+}));
+jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
+jest.mock('@/theme/theme', () => ({
+  usePalette: () => jest.requireActual('@/theme/tokens').light,
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }));
+
+const render = () => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<MeScreen />);
+  });
+  return r;
+};
+const buttons = (r: ReactTestRenderer, label: string) =>
+  r.root.findAll(
+    (n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function',
+  );
+const press = (r: ReactTestRenderer, label: string) =>
+  act(() => buttons(r, label)[0]!.props.onPress());
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockRole = 'LEARNER';
+});
+
+it('các mục mở đúng màn', () => {
+  const r = render();
+  for (const [label, href] of [
+    ['Thông báo, 2 chưa đọc', '/notifications'],
+    ['Tài khoản và bảo mật', '/account'],
+    ['Giao diện', '/appearance'],
+    ['Dung lượng', '/storage'],
+    ['Điều khoản và quyền riêng tư', '/legal'],
+  ]) {
+    press(r, label!);
+    expect(mockPush).toHaveBeenLastCalledWith(href);
+  }
+});
+
+it('Quản trị chỉ hiện với ADMIN', () => {
+  expect(buttons(render(), 'Quản trị')).toHaveLength(0);
+  mockRole = 'ADMIN';
+  expect(buttons(render(), 'Quản trị').length).toBeGreaterThan(0);
+});
+
+it('Đăng xuất đi qua useEndSession', () => {
+  const r = render();
+  act(() =>
+    r.root
+      .findAll((n) => n.props.label === 'Đăng xuất' && typeof n.props.onPress === 'function')[0]!
+      .props.onPress(),
+  );
+  expect(mockEndSession).toHaveBeenCalledWith(mockLogout);
+});
+
+it('/settings chuyển sang tab Tôi', () => {
+  act(() => {
+    create(<SettingsScreen />);
+  });
+  expect(mockRedirect).toHaveBeenCalledWith('/me');
+});

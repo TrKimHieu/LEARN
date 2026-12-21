@@ -1,16 +1,19 @@
-import type { UnitStatus } from '@learn/contracts';
+import type { UnitGeneration, UnitStatus } from '@learn/contracts';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Mascot } from '@/components/mascot';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { Button } from './button';
 import { Icon } from './icon';
+import { PopIn } from './pop-in';
+import { ProgressBar } from './surface';
 import { Txt } from './text';
 
 const EDGE = 4;
 
 /**
  * Đầu chương trên lộ trình (spec G6). READY: thẻ xanh có gờ, tiến độ, nút bí kíp. Chưa có bài: thẻ
- * trung tính — đang sinh, hoặc nút "Tạo chương này".
+ * trung tính — nút "Tạo chương này", đang sinh (linh vật + tiến độ), hoặc "Thử lại".
  */
 export function UnitHeader({
   title,
@@ -22,6 +25,7 @@ export function UnitHeader({
   onGenerate,
   generating = false,
   error,
+  generation,
 }: {
   title: string;
   done: number;
@@ -34,9 +38,15 @@ export function UnitHeader({
   generating?: boolean;
   /** Lý do không tạo được (hết lượt, mất mạng…), hiện ngay dưới tên chương. */
   error?: string | null;
+  generation?: UnitGeneration | null;
 }) {
   const p = usePalette();
   const ready = status === 'READY';
+  const stuck = !ready && !!generation?.stuck;
+  const busy = !ready && !stuck && (generating || status === 'GENERATING');
+  const waiting = status !== 'GENERATING' || !!generation?.queued;
+  const reason = ready ? null : (error ?? generation?.error);
+  const retry = stuck || status === 'FAILED' || !!reason;
   return (
     <View style={[styles.shell, { backgroundColor: ready ? p.primaryEdge : p.lineStrong }]}>
       <View
@@ -56,18 +66,35 @@ export function UnitHeader({
           </View>
           {ready ? (
             <Txt variant="small" style={{ color: p.primaryFg }}>{`${done}/${total} bài`}</Txt>
-          ) : status === 'GENERATING' ? (
+          ) : busy ? (
+            <>
+              <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
+                {waiting ? 'Đang chờ đến lượt…' : 'Đang tạo bài…'}
+              </Txt>
+              <ProgressBar
+                value={Math.max(4, generation?.progress ?? 0)}
+                max={100}
+                height={8}
+                label={`Tiến độ tạo ${title}`}
+              />
+            </>
+          ) : stuck ? (
             <Txt variant="small" tone="subtle">
-              Đang tạo bài…
+              Tạo quá lâu
             </Txt>
           ) : status === 'FAILED' ? (
             <Txt variant="small" tone="subtle">
-              Tạo lỗi, thử lại
+              Tạo lỗi
             </Txt>
           ) : null}
-          {error && !ready && (
+          {ready && !!generation?.missing && (
+            <Txt variant="small" style={{ color: p.primaryFg }}>
+              {`Còn ${generation.missing} phần chưa sinh được`}
+            </Txt>
+          )}
+          {reason && !busy && (
             <Txt variant="small" style={{ color: p.bad }}>
-              {error}
+              {reason}
             </Txt>
           )}
         </View>
@@ -82,12 +109,16 @@ export function UnitHeader({
             <Icon name="book" size={20} color={p.primaryFg} />
           </Pressable>
         )}
-        {(status === 'PENDING' || status === 'FAILED') && onGenerate && (
+        {busy && (
+          <PopIn>
+            <Mascot state={waiting ? 'thinking' : 'working'} size={64} />
+          </PopIn>
+        )}
+        {!ready && !busy && onGenerate && (
           <Button
-            label="Tạo chương này"
+            label={retry ? 'Thử lại' : 'Tạo chương này'}
             size="sm"
             variant="secondary"
-            loading={generating}
             onPress={onGenerate}
           />
         )}

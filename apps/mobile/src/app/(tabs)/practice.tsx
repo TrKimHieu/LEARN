@@ -5,7 +5,6 @@ import {
   Card,
   EmptyState,
   Icon,
-  PageHeader,
   Screen,
   SectionTitle,
   Txt,
@@ -18,6 +17,7 @@ import { pickActiveCourse } from '@/features/learning/path/path-logic';
 import { crackedLessons } from '@/features/reviews/mistake-logic';
 import { useMistakes } from '@/features/reviews/mistakes-api';
 import { reviewChain, stepHref } from '@/features/reviews/review-chain';
+import { reviewCounts } from '@/features/reviews/review-counts';
 import { useTodayPlan } from '@/features/home/use-today-plan';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
@@ -43,8 +43,17 @@ export default function PracticeTab() {
   const mistakeCount = mistakes.data?.items.length ?? 0;
   const cracked = crackedLessons(path.data).slice(0, CRACKED_SHOWN);
   const cardCount = dueCards.data ?? 0;
-  const chain = reviewChain({ mistakes: mistakeCount, due: t.questionsDue, cards: cardCount });
-  const total = mistakeCount + t.questionsDue + cardCount;
+  const { questions, total } = reviewCounts({
+    mistakes: mistakeCount,
+    due: t.questionsDue,
+    cards: cardCount,
+  });
+  // Màn "đến hạn" đã ôn cả thẻ; chỉ chạy riêng thẻ khi chưa đọc được hàng đợi.
+  const chain = reviewChain({
+    mistakes: mistakeCount,
+    due: t.questionsDue,
+    cards: t.questionsDue > 0 ? 0 : cardCount,
+  });
 
   return (
     <Screen
@@ -58,7 +67,6 @@ export default function PracticeTab() {
         ]))
       }
     >
-      <PageHeader title="Ôn tập" />
       {chain.length > 0 ? (
         <Card emphasis="strong">
           <View style={{ gap: space.md }}>
@@ -74,7 +82,6 @@ export default function PracticeTab() {
       ) : (
         <EmptyState
           title="Hôm nay bạn ôn xong rồi"
-          description="Câu hỏi và thẻ sẽ quay lại đúng lúc cần ôn. Học thêm bài mới nhé."
           action={{ label: 'Học bài tiếp', onPress: () => router.push('/') }}
         />
       )}
@@ -87,21 +94,21 @@ export default function PracticeTab() {
           <Entry
             icon="alert"
             title="Lỗi sai"
-            hint={`${mistakeCount} câu làm sai — trả lời đúng 2 lần liên tiếp là xong`}
+            hint={`${mistakeCount} câu làm sai`}
             href={routes.mistakes}
           />
         )}
-        {t.questionsDue > 0 && (
+        {questions > 0 && (
           <Entry
             icon="target"
             title="Câu hỏi đến hạn"
-            hint={`${t.questionsDue} câu đến hạn ôn`}
+            hint={`${questions} câu đến hạn ôn`}
             href={routes.review}
           />
         )}
         {cardCount > 0 && (
           <Entry
-            icon="list"
+            icon="layers"
             title="Ôn bộ thẻ"
             hint={`${cardCount} thẻ đến hạn`}
             href={routes.deckReview()}

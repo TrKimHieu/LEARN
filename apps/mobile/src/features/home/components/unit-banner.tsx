@@ -4,13 +4,15 @@ import type { BannerUnit } from '@/features/learning/path/path-logic';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
-/** Banner chương đang học ở đầu màn Học (G7 §5.1). `status` thay dòng phụ khi đang nhập tài liệu. */
+/** Banner chương dính đầu màn Học (G7 §5.1); chạm để mở danh sách chương. `status` thay dòng phụ. */
 export function UnitBanner({
   unit,
+  onOpen,
   onGuide,
   status,
 }: {
   unit: BannerUnit;
+  onOpen?: () => void;
   onGuide?: () => void;
   status?: string;
 }) {
@@ -20,14 +22,26 @@ export function UnitBanner({
       style={[styles.box, { backgroundColor: p.primary, borderBottomColor: p.primaryEdge }]}
       accessibilityRole="summary"
     >
-      <View style={{ flex: 1, gap: 2 }}>
+      <Pressable
+        onPress={onOpen}
+        disabled={!onOpen}
+        accessibilityRole={onOpen ? 'button' : undefined}
+        accessibilityLabel={
+          onOpen ? `Chương ${unit.unitIndex}: ${unit.title}. Xem các chương` : undefined
+        }
+        style={{ flex: 1, gap: 2 }}
+      >
         <Txt variant="caption" style={{ color: p.primaryFg, opacity: 0.85 }}>
-          {status ?? `Chương ${unit.unitIndex} · Bài ${unit.lessonIndex}/${unit.lessonCount}`}
+          {status ??
+            `${unit.title === `Chương ${unit.unitIndex}` ? '' : `Chương ${unit.unitIndex} · `}Bài ${unit.lessonIndex}/${unit.lessonCount} trong chương`}
         </Txt>
-        <Txt variant="heading" numberOfLines={2} style={{ color: p.primaryFg }}>
-          {unit.title}
-        </Txt>
-      </View>
+        <View style={styles.title}>
+          <Txt variant="heading" numberOfLines={2} style={{ color: p.primaryFg, flexShrink: 1 }}>
+            {unit.title}
+          </Txt>
+          {onOpen && <Icon name="chevron-down" size={18} color={p.primaryFg} />}
+        </View>
+      </Pressable>
       {onGuide && (
         <Pressable
           onPress={onGuide}
@@ -52,6 +66,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     borderBottomWidth: 4,
   },
+  title: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   guide: {
     paddingLeft: space.md,
     borderLeftWidth: StyleSheet.hairlineWidth,

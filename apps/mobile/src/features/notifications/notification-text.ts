@@ -12,6 +12,8 @@ import type { Href } from 'expo-router';
 export function notificationText(
   type: NotificationType,
   payload: NotificationPayload,
+  /** Tên khoá (hoặc bộ thẻ) của việc AI, tra từ danh sách trên máy. */
+  name?: string,
 ): { text: string; href: Href | null } {
   switch (type) {
     case 'COURSE_SHARED': {
@@ -34,12 +36,20 @@ export function notificationText(
       const ok = p.status === 'SUCCEEDED';
       if (p.kind === 'FLASHCARDS') {
         return {
-          text: ok ? 'Thẻ ghi nhớ AI tạo đã sẵn sàng để duyệt.' : 'Tạo thẻ ghi nhớ bằng AI không thành công.',
+          text: ok
+            ? `Thẻ ghi nhớ AI tạo${name ? ` cho "${name}"` : ''} đã sẵn sàng để duyệt.`
+            : 'Tạo thẻ ghi nhớ bằng AI không thành công.',
           href: ok ? routes.drafts() : p.deckId ? routes.deck(p.deckId) : null,
         };
       }
       return {
-        text: ok ? 'Khoá học AI tạo đã sẵn sàng.' : 'Tạo khoá học bằng AI không thành công.',
+        text: name
+          ? ok
+            ? `Khoá học "${name}" đã sẵn sàng.`
+            : `Tạo khoá học "${name}" bằng AI không thành công.`
+          : ok
+            ? 'Khoá học AI tạo đã sẵn sàng.'
+            : 'Tạo khoá học bằng AI không thành công.',
         href: p.courseId ? routes.course(p.courseId) : null,
       };
     }

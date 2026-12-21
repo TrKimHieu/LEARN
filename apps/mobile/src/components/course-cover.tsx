@@ -17,6 +17,11 @@ function hash(input: string): number {
   return h >>> 0;
 }
 
+/** Chữ cái đầu tiên của tên, bỏ qua số thứ tự kiểu "09 - ". */
+export function coverInitial(title: string): string {
+  return (title.match(/[a-zA-ZÀ-ỹ]/)?.[0] ?? 'L').toUpperCase();
+}
+
 type Motif = 'rings' | 'waves' | 'grid' | 'orbit';
 const MOTIFS: Motif[] = ['rings', 'waves', 'grid', 'orbit'];
 
@@ -38,7 +43,7 @@ export function CourseCover({
   const bg = p.cover[h % 4]!;
   const accent = p.coverAccent[h % 4]!;
   const motif = MOTIFS[(h >>> 5) % MOTIFS.length]!;
-  const initial = title.trim().charAt(0).toUpperCase() || 'L';
+  const initial = coverInitial(title);
 
   return (
     <View

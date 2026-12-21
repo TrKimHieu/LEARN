@@ -2,18 +2,18 @@ import { Tabs } from 'expo-router';
 import { Pressable, type PressableProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Txt } from '@/components/ui';
-import { useDueCardCount } from '@/features/flashcards/flashcards-api';
+import { useReviewTotal } from '@/features/reviews/use-review-total';
 import { HIDDEN_TABS, TABS } from '@/features/navigation/tabs';
 import { tabBarOptionsFor } from '@/features/navigation/tab-bar-options';
 import { useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 
-/** Thanh tab: Học · Ôn · Thẻ · Tiến độ (`features/navigation/tabs.ts`). Hồ sơ, cài đặt mở từ avatar ở tab Học. */
+/** Thanh tab: Học · Khoá · Ôn · Thẻ · Tiến độ · Tôi (`features/navigation/tabs.ts`). */
 export default function TabsLayout() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
-  const dueCards = useDueCardCount().data ?? 0;
+  const toReview = useReviewTotal();
   return (
     <>
       <Tabs
@@ -34,16 +34,21 @@ export default function TabsLayout() {
             name={t.name}
             options={{
               title: t.title,
-              // Số thẻ đến hạn hiện ở tab Ôn; tab Thẻ chỉ để quản lý bộ thẻ.
-              ...(t.name === 'practice' && dueCards > 0
+              // Cùng con số với "Hôm nay cần ôn" trong tab.
+              ...(t.name === 'practice' && toReview > 0
                 ? {
-                    tabBarBadge: dueCards > 99 ? '99+' : dueCards,
+                    tabBarBadge: toReview > 99 ? '99+' : toReview,
                     tabBarBadgeStyle: { backgroundColor: p.primary, color: p.primaryFg },
                   }
                 : {}),
               // Nhãn mặc định bị ép cao ~11px, cắt chân chữ tiếng Việt ("g", "q") của Hanken Grotesk.
               tabBarLabel: ({ color }) => (
-                <Txt variant="caption" style={{ color: String(color), flexShrink: 0 }}>
+                <Txt
+                  variant="caption"
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1}
+                  style={{ color: String(color), flexShrink: 0 }}
+                >
                   {t.title}
                 </Txt>
               ),

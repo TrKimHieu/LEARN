@@ -49,7 +49,6 @@ export default function StorageScreen() {
       ) : list.length === 0 ? (
         <EmptyState
           title="Chưa có tệp gốc nào trên máy"
-          description="Tệp nhập từ điện thoại này sẽ được giữ ở đây."
         />
       ) : (
         <>

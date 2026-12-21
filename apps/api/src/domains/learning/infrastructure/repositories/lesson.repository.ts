@@ -19,7 +19,20 @@ export class LessonRepository {
     return db.unit.findMany({
       where: { courseId },
       orderBy: { orderIndex: 'asc' },
-      select: { id: true, title: true, orderIndex: true, status: true, guidebookMd: true },
+      select: {
+        id: true,
+        title: true,
+        orderIndex: true,
+        status: true,
+        guidebookMd: true,
+        updatedAt: true,
+        aiJobs: {
+          where: { type: 'GENERATE_UNIT' },
+          orderBy: { queuedAt: 'desc' },
+          take: 1,
+          select: { status: true, progress: true, error: true, queuedAt: true },
+        },
+      },
     });
   }
 

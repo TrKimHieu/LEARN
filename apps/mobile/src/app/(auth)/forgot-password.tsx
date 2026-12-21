@@ -42,7 +42,6 @@ export default function ForgotPasswordScreen() {
   return (
     <AuthShell
       title="Quên mật khẩu"
-      description="Nhập email bạn đã dùng để đăng ký, chúng tôi sẽ gửi mã đặt lại mật khẩu."
     >
       <View style={{ gap: space.lg }}>
         <Field

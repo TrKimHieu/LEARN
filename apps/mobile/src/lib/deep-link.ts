@@ -50,3 +50,14 @@ export function releaseLink(authed: boolean): string | null {
   held = null;
   return path;
 }
+
+/**
+ * Đường dẫn trong dữ liệu push (`data.url`) là dữ liệu ngoài. Chỉ nhận đường dẫn trong app: bắt đầu
+ * bằng một dấu `/`, không phải `//host` (URL cùng giao thức), không có `\\`, không có scheme (`:`).
+ */
+export function safePushPath(url: unknown): string | null {
+  if (typeof url !== 'string') return null;
+  if (!url.startsWith('/') || url.startsWith('//')) return null;
+  if (url.includes('\\') || url.includes(':') || /[\u0000-\u001f]/.test(url)) return null;
+  return url;
+}

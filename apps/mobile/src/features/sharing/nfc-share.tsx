@@ -115,7 +115,7 @@ export function NfcReceiveButton() {
     <View style={{ gap: space.sm }}>
       <Button
         label={waiting ? 'Huỷ đọc thẻ' : 'Nhận từ thẻ NFC'}
-        icon={waiting ? 'stop' : 'link'}
+        icon={waiting ? 'stop' : undefined}
         variant="secondary"
         onPress={() =>
           waiting ? void nfc()!.default.cancelTechnologyRequest().catch(() => {}) : void start()

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
@@ -38,7 +37,7 @@ export function EmptyState({
   compact = false,
 }: {
   title: string;
-  description: string;
+  description?: string;
   action?: { label: string; onPress: () => void; icon?: IconName };
   compact?: boolean;
 }) {
@@ -57,9 +56,11 @@ export function EmptyState({
       <Txt variant="heading" style={styles.centerText}>
         {title}
       </Txt>
-      <Txt variant="small" tone="subtle" style={styles.centerText}>
-        {description}
-      </Txt>
+      {description ? (
+        <Txt variant="small" tone="subtle" style={styles.centerText}>
+          {description}
+        </Txt>
+      ) : null}
       {action && (
         <Button
           label={action.label}
@@ -179,14 +180,6 @@ export function QuotaNotice({
           {used}/{limit}
         </Txt>{' '}
         {METRIC_LABEL[metric] ?? metric}, đã chạm hạn mức của gói hiện tại.
-      </Txt>
-      <Txt
-        variant="smallStrong"
-        accessibilityRole="link"
-        onPress={() => router.navigate('/pricing')}
-        style={{ marginTop: 4, textDecorationLine: 'underline' }}
-      >
-        Xem các gói
       </Txt>
     </Notice>
   );

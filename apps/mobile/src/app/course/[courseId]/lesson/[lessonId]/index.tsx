@@ -20,6 +20,7 @@ import {
   InlineError,
   ProgressBar,
   Screen,
+  Sheet,
   Skeleton,
   Txt,
 } from '@/components/ui';
@@ -27,7 +28,6 @@ import { useExercise } from '@/features/exercises/exercises-api';
 import { QuickQuestion } from '@/features/learning/components/quick-question';
 import { tocModeFor } from '@/features/navigation/screen-modes';
 import { useOffline } from '@/features/offline/offline-provider';
-import { ReviewEntry } from '@/features/reviews/components/review-entry';
 import {
   CitationDetail,
   LessonSources,
@@ -87,6 +87,7 @@ export default function LessonScreen() {
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [tocOpen, setTocOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [cite, setCite] = useState<number | null>(null);
   const speech = useSpeak();
@@ -148,7 +149,7 @@ export default function LessonScreen() {
     const list = lessons.data?.lessons ?? [];
     const i = list.findIndex((l) => l.id === lessonId);
     if (i < 0) return null;
-    return { index: i, total: list.length, next: list[i + 1] };
+    return { index: i, total: list.length, prev: list[i - 1], next: list[i + 1] };
   }, [lessons.data, lessonId]);
 
   /** Hành động phá huỷ luôn có bước xác nhận (NN/g — Consequential Options). */
@@ -172,9 +173,6 @@ export default function LessonScreen() {
   const title = position ? `Bài ${position.index + 1}/${position.total}` : 'Bài học';
   const headerRight = () => (
     <View style={styles.headerActions}>
-      {titled.length > 1 && !tocSide && (
-        <IconButton icon="list" label="Các bước" onPress={() => setTocOpen(true)} />
-      )}
       {stepIndex !== null && (
         <IconButton
           icon={speech.speaking ? 'stop' : 'speaker'}
@@ -182,23 +180,22 @@ export default function LessonScreen() {
           onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? '')}
         />
       )}
-      {lesson.data && (
-        <IconButton
-          icon="edit"
-          label="Sửa bài học"
-          onPress={() => router.push(routes.editLesson(courseId, lessonId))}
-        />
-      )}
-      {lesson.data && (
-        <IconButton
-          icon="trash"
-          label="Xoá bài học"
-          disabled={del.isPending}
-          onPress={() => void confirmDelete()}
-        />
-      )}
+      {lesson.data && <IconButton
+          icon="more"
+          label="Thêm"
+          onPress={() => {
+            setTocOpen(false);
+            setMenuOpen(true);
+          }}
+        />}
     </View>
   );
+  // Đóng menu trước khi mở bảng, hộp xác nhận hoặc màn khác.
+  const fromMenu = (run: () => void) => () => {
+    setMenuOpen(false);
+    run();
+  };
+  const openLesson = (id: string) => router.replace(routes.lesson(courseId, id));
 
   if (lesson.isLoading) {
     return (
@@ -240,7 +237,7 @@ export default function LessonScreen() {
           accessibilityRole="button"
           aria-current={stepIndex === i ? 'step' : undefined}
           onPress={() => {
-            if (close) setTocOpen(false);
+            if (close) setMenuOpen(false);
             go(sequence.findIndex((x) => x.kind === 'step' && x.step === i));
           }}
           style={({ pressed }) => [
@@ -340,7 +337,6 @@ export default function LessonScreen() {
                   onToggle={() => setSourcesOpen((v) => !v)}
                 />
               )}
-              <ReviewEntry />
             </>
           )}
         </Screen>
@@ -357,7 +353,7 @@ export default function LessonScreen() {
         )}
       </View>
 
-      {/* Thanh hành động dính đáy — bước trước · Tiếp / Luyện tập ngay · bài sau. Câu hỏi nhanh tự dẫn bằng nút của nó. */}
+      {/* Thanh hành động dính đáy — bước trước · Tiếp / Luyện tập ngay. Câu hỏi nhanh tự dẫn bằng nút của nó. */}
       <View
         style={[
           styles.bar,
@@ -368,12 +364,11 @@ export default function LessonScreen() {
           },
         ]}
       >
-        <IconButton
-          icon="arrow-left"
+        <Button
           label="Bước trước"
+          variant="ghost"
           disabled={current === 0}
           onPress={() => go(current - 1)}
-          size={48}
         />
         {last ? (
           <Button label="Luyện tập ngay" icon="target" style={{ flex: 1 }} onPress={practice} />
@@ -387,16 +382,72 @@ export default function LessonScreen() {
             onPress={() => go(current + 1)}
           />
         )}
-        <IconButton
-          icon="chevron-right"
-          label={position?.next ? `Bài sau: ${position.next.title}` : 'Không có bài sau'}
-          disabled={!position?.next}
-          onPress={() =>
-            position?.next && router.replace(routes.lesson(courseId, position.next.id))
-          }
-          size={48}
-        />
       </View>
+
+      {/* Mục lục nằm ngay trong bảng: iOS không mở được Modal mới khi Modal cũ đang đóng. */}
+      <Sheet
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title={tocOpen ? 'Các bước' : 'Bài học'}
+      >
+        {tocOpen ? (
+          <View>{stepList(true)}</View>
+        ) : (
+          <>
+            {titled.length > 1 && !tocSide && (
+              <Button
+                label="Mục lục"
+                icon="list"
+                variant="secondary"
+                fullWidth
+                onPress={() => setTocOpen(true)}
+              />
+            )}
+            {position?.prev && (
+              <Button
+                label="Bài trước"
+                icon="arrow-left"
+                variant="secondary"
+                fullWidth
+                onPress={fromMenu(() => openLesson(position.prev!.id))}
+              />
+            )}
+            {position?.next && (
+              <Button
+                label="Bài sau"
+                icon="arrow-right"
+                variant="secondary"
+                fullWidth
+                onPress={fromMenu(() => openLesson(position.next!.id))}
+              />
+            )}
+            <Button
+              label="Tạo thẻ"
+              icon="sparkles"
+              variant="secondary"
+              fullWidth
+              onPress={fromMenu(() =>
+                router.push(routes.generateCardsFrom(courseId, 'lesson', lessonId)),
+              )}
+            />
+            <Button
+              label="Sửa bài học"
+              icon="edit"
+              variant="secondary"
+              fullWidth
+              onPress={fromMenu(() => router.push(routes.editLesson(courseId, lessonId)))}
+            />
+            <Button
+              label="Xoá bài học"
+              icon="trash"
+              variant="danger"
+              fullWidth
+              disabled={del.isPending}
+              onPress={fromMenu(() => void confirmDelete())}
+            />
+          </>
+        )}
+      </Sheet>
 
       <Modal
         visible={cite !== null}
@@ -431,30 +482,6 @@ export default function LessonScreen() {
               </ScrollView>
             )}
             <Button label="Đóng" variant="ghost" onPress={() => setCite(null)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
-      <Modal
-        visible={tocOpen && !tocSide}
-        transparent
-        animationType="fade"
-        supportedOrientations={ALL_ORIENTATIONS}
-        onRequestClose={() => setTocOpen(false)}
-      >
-        <Pressable
-          style={[styles.backdrop, { backgroundColor: p.overlay }]}
-          onPress={() => setTocOpen(false)}
-        >
-          <Pressable
-            style={[
-              styles.sheet,
-              { backgroundColor: p.panel, paddingBottom: insets.bottom + space.lg },
-            ]}
-          >
-            <Txt variant="heading" style={{ marginBottom: space.sm }}>
-              Các bước
-            </Txt>
-            <ScrollView style={{ maxHeight: 420 }}>{stepList(true)}</ScrollView>
           </Pressable>
         </Pressable>
       </Modal>

@@ -57,18 +57,19 @@ it('liệt kê đủ mọi khoá', () => {
 
 it('Thêm tài liệu vào khoá đang học: mở màn thêm tài liệu của khoá đó', () => {
   const r = render('c1');
-  press(r, 'Thêm tài liệu vào Khoá 1');
+  press(r, 'Thêm tài liệu');
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/course/new', params: { courseId: 'c1' } });
 });
 
-it('chưa có khoá đang học: không có nút thêm tài liệu, vẫn tạo được khoá mới', () => {
+it('chưa có khoá đang học: không có nút thêm tài liệu', () => {
   const l = labels(render(null));
   expect(l.some((x) => x.startsWith('Thêm tài liệu'))).toBe(false);
-  expect(l).toContain('Tạo khoá mới từ tài liệu');
 });
 
-it('nút quản lý mở màn quản lý khoá', () => {
-  const r = render('c1');
-  press(r, 'Quản lý Khoá 3');
-  expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ params: { courseId: 'c3' } }));
+it('chỉ đổi khoá và thêm tài liệu', () => {
+  const l = labels(render('c1'));
+  expect(l).toContain('Thêm tài liệu');
+  expect(l.some((x) => x.startsWith('Quản lý'))).toBe(false);
+  expect(l).not.toContain('Tạo khoá mới từ tài liệu');
+  expect(l).not.toContain('Nhận khoá chia sẻ');
 });

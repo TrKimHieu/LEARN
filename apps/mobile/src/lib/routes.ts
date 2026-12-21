@@ -28,14 +28,21 @@ export const routes = {
   storage: '/storage' as Href,
   changePassword: '/settings-password' as Href,
   deleteAccount: '/delete-account' as Href,
-  pricing: '/pricing' as Href,
   me: '/me' as Href,
+  account: '/account' as Href,
+  appearance: '/appearance' as Href,
+  legal: '/legal' as Href,
+  history: '/history' as Href,
   deck: (deckId: string): Href => ({ pathname: '/deck/[deckId]', params: { deckId } }),
   deckReview: (deckId?: string): Href => ({
     pathname: '/deck-review',
     params: deckId ? { deck: deckId } : {},
   }),
   generateCards: '/flashcards-generate' as Href,
+  generateCardsFrom: (courseId: string, kind: 'lesson' | 'document', sourceId: string): Href => ({
+    pathname: '/flashcards-generate',
+    params: { courseId, kind, sourceId },
+  }),
   drafts: (jobId?: string): Href => ({
     pathname: '/flashcards-drafts',
     params: jobId ? { job: jobId } : {},

@@ -20,7 +20,7 @@ export function AuthShell({
   children,
 }: {
   title: string;
-  description: string;
+  description?: string;
   children: React.ReactNode;
 }) {
   const p = usePalette();
@@ -69,16 +69,18 @@ function TitleBlock({
   description,
 }: {
   title: string;
-  description: string;
+  description?: string;
 }) {
   return (
     <View style={{ gap: space.xs }}>
       <Txt variant="title" accessibilityRole="header">
         {title}
       </Txt>
-      <Txt variant="small" tone="subtle">
-        {description}
-      </Txt>
+      {description ? (
+        <Txt variant="small" tone="subtle">
+          {description}
+        </Txt>
+      ) : null}
     </View>
   );
 }

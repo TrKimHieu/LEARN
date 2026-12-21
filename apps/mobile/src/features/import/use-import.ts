@@ -30,7 +30,8 @@ export type ImportState =
   | { phase: 'review' }
   | { phase: 'sending' }
   | { phase: 'done' }
-  | { phase: 'error'; message: string };
+  /** `needsSettings`: quyền bị chặn vĩnh viễn, chỉ mở lại được trong Cài đặt hệ thống. */
+  | { phase: 'error'; message: string; needsSettings?: boolean };
 
 export const PICKER_TYPES = [
   'application/pdf',
@@ -247,6 +248,7 @@ export function useImport(target: ImportTarget) {
         setState({
           phase: 'error',
           message: 'Cần quyền Camera để chụp ảnh. Hãy cấp quyền trong Cài đặt.',
+          needsSettings: perm.canAskAgain === false,
         });
         return;
       }
@@ -276,6 +278,7 @@ export function useImport(target: ImportTarget) {
         setState({
           phase: 'error',
           message: 'Cần quyền Thư viện ảnh để chọn ảnh. Hãy cấp quyền trong Cài đặt.',
+          needsSettings: perm.canAskAgain === false,
         });
         return;
       }

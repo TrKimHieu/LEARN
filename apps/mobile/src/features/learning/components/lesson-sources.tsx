@@ -16,14 +16,8 @@ import { orderedSources as ordered } from '@/lib/citations';
 export function LowConfidenceNotice({ onShowSources }: { onShowSources: () => void }) {
   return (
     <Notice icon="alert">
-      <Txt variant="smallStrong">Bài này có thể lệch khỏi tài liệu của bạn</Txt>
-      <Txt variant="small" tone="muted" style={{ marginTop: 2 }}>
-        Khi kiểm tra tự động, nhiều thuật ngữ trong bài không tìm thấy trong tài liệu gốc. Hãy đối chiếu với{' '}
-        <Txt variant="smallStrong" accessibilityRole="link" onPress={onShowSources} style={{ textDecorationLine: 'underline' }}>
-          đoạn tài liệu nguồn
-        </Txt>{' '}
-        trước khi dựa vào nội dung, hoặc sửa lại bài.
-      </Txt>
+      <Txt variant="smallStrong">Có thể lệch tài liệu</Txt>
+      <Button label="Xem nguồn" variant="ghost" size="sm" onPress={onShowSources} style={{ alignSelf: 'flex-start' }} />
     </Notice>
   );
 }
@@ -58,9 +52,6 @@ export function LessonSources({
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
           <Txt variant="heading">Nguồn trong tài liệu</Txt>
-          <Txt variant="small" tone="subtle">
-            Những đoạn tài liệu gốc mà bài học này được soạn từ đó.
-          </Txt>
         </View>
         <Button
           label={open ? 'Thu gọn' : 'Xem nguồn'}
