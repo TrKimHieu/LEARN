@@ -181,3 +181,31 @@ it('người được chia sẻ: không có thanh mục, menu chỉ rời và b�
   expect(texts(r)).toEqual(expect.arrayContaining(['Rời khoá học', 'Báo cáo vi phạm']));
   expect(texts(r)).not.toContain('Xoá khoá học');
 });
+
+it('sang Bài học khi đang sinh: tiến trình vẫn theo dõi', () => {
+  const r = render();
+  tab(r, 'Tài liệu');
+  act(() => mockStart!('j1'));
+  mockJob.mockClear();
+  tab(r, 'Bài học');
+  expect(mockJob).toHaveBeenCalledWith(expect.objectContaining({ jobId: 'j1' }));
+});
+
+it('đổi mục không gỡ thẻ sinh bài (tránh sinh lần hai khi đang tạo job)', () => {
+  const r = render();
+  tab(r, 'Tài liệu');
+  mockStart = null;
+  tab(r, 'Bài học');
+  expect(mockStart).not.toBeNull();
+});
+
+it('còn 1 bài thì tự thoát sắp xếp', () => {
+  mockLessons = [{ id: 'l1' }, { id: 'l2' }];
+  const r = render();
+  press(r, 'Thêm');
+  press(r, 'Sắp xếp bài');
+  expect(lastSorting()).toBe(true);
+  mockLessons = [{ id: 'l1' }];
+  press(r, 'Thêm');
+  expect(lastSorting()).toBe(false);
+});

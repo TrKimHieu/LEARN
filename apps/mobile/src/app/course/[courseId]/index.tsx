@@ -167,7 +167,7 @@ export default function CourseDetailScreen() {
       courseId={courseId}
       hasExtractedDoc={hasExtractedDoc}
       canEdit={role?.canEdit ?? false}
-      sorting={sorting}
+      sorting={sorting && lessonList.length > 1}
     />
   );
 
@@ -247,19 +247,23 @@ export default function CourseDetailScreen() {
                 error={documents.isError ? documents.error : null}
                 onRetry={() => void documents.refetch()}
               />
-              {activeJobId ? (
-                <AiJobProgress jobId={activeJobId} onDone={handleJobDone} />
-              ) : (
-                <GenerateLessonsCard
-                  courseId={courseId}
-                  hasExtractedDoc={hasExtractedDoc}
-                  documentsLoading={documents.isLoading}
-                  busy={false}
-                  onStarted={setActiveJobId}
-                />
-              )}
             </View>
           )}
+
+          {/* Luôn mount, chỉ ẩn: gỡ ra thì ngừng theo dõi job sinh bài, và bấm sinh được lần hai. */}
+          <View style={section === 'documents' ? undefined : { display: 'none' }}>
+            {activeJobId ? (
+              <AiJobProgress jobId={activeJobId} onDone={handleJobDone} />
+            ) : (
+              <GenerateLessonsCard
+                courseId={courseId}
+                hasExtractedDoc={hasExtractedDoc}
+                documentsLoading={documents.isLoading}
+                busy={false}
+                onStarted={setActiveJobId}
+              />
+            )}
+          </View>
 
           {/* Luôn mount, chỉ ẩn: gỡ ra thì phát Bluetooth/ghi NFC đang chạy sẽ dừng. */}
           <View style={section === 'share' ? undefined : { display: 'none' }}>

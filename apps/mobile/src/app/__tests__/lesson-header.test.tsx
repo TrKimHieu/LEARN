@@ -1,3 +1,4 @@
+import { Modal } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import LessonScreen from '../course/[courseId]/lesson/[lessonId]/index';
 
@@ -17,7 +18,7 @@ const lesson = {
   id: 'l1',
   title: 'Tế bào',
   summary: null,
-  contentMd: 'Nội dung.',
+  contentMd: '## Màng\nA.\n## Bào quan\nB.',
   estimatedMinutes: null,
   confidence: 'HIGH',
   editedByUserAt: null,
@@ -105,4 +106,15 @@ it('menu Thêm: Bài sau thay route; có Sửa và Xoá', async () => {
     pathname: '/course/[courseId]/lesson/[lessonId]',
     params: { courseId: 'c1', lessonId: 'l2' },
   });
+});
+
+it('Mục lục hiện ngay trong bảng Thêm, không mở Modal thứ hai', async () => {
+  const r = await render();
+  press(r, 'Thêm');
+  press(r, 'Mục lục');
+  const open = r.root.findAll((n) => n.type === Modal && n.props.visible === true);
+  expect(open).toHaveLength(1);
+  // Vẫn là bảng Thêm (có nút Đóng), không phải Modal Mục lục riêng.
+  expect(open[0]!.findAll((n) => n.props.accessibilityLabel === 'Đóng').length).toBeGreaterThan(0);
+  expect(r.root.findAll((n) => n.props.children === '2. Bào quan').length).toBeGreaterThan(0);
 });

@@ -1,3 +1,4 @@
+import { KeyboardAvoidingView } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import DeckScreen from '../deck/[deckId]';
 
@@ -83,4 +84,10 @@ it('lưu lỗi thì bảng vẫn mở và giữ chữ đã gõ', async () => {
   await press(r, 'Lưu thẻ');
   expect(mockCreate).toHaveBeenCalledWith({ front: 'pear', back: 'quả lê' });
   expect(fields(r, 'Mặt trước')[0]!.props.value).toBe('pear');
+});
+
+it('bảng thêm thẻ tránh bàn phím', async () => {
+  const r = render();
+  await press(r, 'Thêm thẻ');
+  expect(r.root.findAllByType(KeyboardAvoidingView).length).toBeGreaterThan(0);
 });

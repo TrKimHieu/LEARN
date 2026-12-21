@@ -1,5 +1,5 @@
 appId: com.learnapp.mobile
-name: Đăng nhập và đi qua 5 tab
+name: Đăng nhập và đi qua 6 tab
 ---
 - launchApp
 - runFlow: subflows/login.yaml
@@ -11,4 +11,6 @@ name: Đăng nhập và đi qua 5 tab
 - assertVisible: "Bộ thẻ của bạn"
 - tapOn: "Tiến độ"
 - assertVisible: "Tiến độ"
+- tapOn: "Tôi"
+- assertVisible: "Tài khoản và bảo mật"
 - tapOn: "Học"
