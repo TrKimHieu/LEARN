@@ -8,7 +8,7 @@ import { tabBarOptionsFor } from '@/features/navigation/tab-bar-options';
 import { useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 
-/** Thanh tab: Học · Khoá · Ôn · Thẻ · Tiến độ (`features/navigation/tabs.ts`). Hồ sơ, cài đặt mở từ avatar ở tab Học. */
+/** Thanh tab: Học · Khoá · Ôn · Thẻ · Tiến độ · Tôi (`features/navigation/tabs.ts`). */
 export default function TabsLayout() {
   const p = usePalette();
   const insets = useSafeAreaInsets();

@@ -7,6 +7,7 @@ it('thanh tab: Học · Khoá · Ôn · Thẻ · Tiến độ', () => {
     ['practice', 'Ôn'],
     ['decks', 'Thẻ'],
     ['progress', 'Tiến độ'],
+    ['me', 'Tôi'],
   ]);
 });
 

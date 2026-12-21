@@ -8,8 +8,8 @@ name: Đăng xuất rồi đăng nhập tài khoản khác, không thấy dữ l
 - runFlow: subflows/login.yaml
 - tapOn: "Khoá"
 - assertVisible: ${COURSE_A}
-# Đăng xuất ở màn Cài đặt.
-- openLink: "learn://settings"
+# Đăng xuất ở tab Tôi.
+- tapOn: "Tôi"
 - tapOn: "Đăng xuất"
 # Còn thao tác chưa gửi thì có hộp xác nhận; chọn bỏ để tiếp tục.
 - runFlow:

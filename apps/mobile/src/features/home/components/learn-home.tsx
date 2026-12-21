@@ -9,7 +9,6 @@ import {
   ErrorState,
   InlineError,
   Icon,
-  IconButton,
   LessonNode,
   Screen,
   Sheet,
@@ -160,7 +159,6 @@ function Header({
           <Icon name="chevron-down" size={20} color={p.fgMuted} />
         </Pressable>
         <NotificationBell />
-        <IconButton icon="user" label="Hồ sơ" onPress={() => router.push(routes.me)} size={44} />
       </View>
       <View style={styles.row}>
         {/* Người mới: "0 ngày" chỉ làm nản. */}

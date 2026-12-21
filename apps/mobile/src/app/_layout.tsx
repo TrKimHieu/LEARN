@@ -200,7 +200,9 @@ function RootNavigator() {
           <Stack.Screen name="deck-review" options={{ title: 'Ôn thẻ' }} />
           <Stack.Screen name="flashcards-generate" options={{ title: 'Sinh thẻ bằng AI' }} />
           <Stack.Screen name="flashcards-drafts" options={{ title: 'Duyệt thẻ' }} />
-          <Stack.Screen name="me" options={{ title: 'Hồ sơ' }} />
+          <Stack.Screen name="account" options={{ title: 'Tài khoản và bảo mật' }} />
+          <Stack.Screen name="appearance" options={{ title: 'Giao diện' }} />
+          <Stack.Screen name="legal" options={{ title: 'Điều khoản' }} />
           <Stack.Screen name="course/new" options={{ presentation: 'modal', title: 'Tài liệu' }} />
           <Stack.Screen name="course/[courseId]/index" options={{ title: 'Quản lý khoá' }} />
           <Stack.Screen

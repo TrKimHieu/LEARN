@@ -1,7 +1,7 @@
 import type { IconName } from '@/components/ui/icon';
 
 /**
- * Thanh tab: Học · Khoá · Ôn · Thẻ · Tiến độ. Hồ sơ/cài đặt ở avatar đầu tab Học.
+ * Thanh tab: Học · Khoá · Ôn · Thẻ · Tiến độ. Hồ sơ/cài đặt ở tab Tôi.
  * Tên file tab giữ như cũ để không đổi URL.
  */
 export const TABS: { name: string; title: string; icon: IconName }[] = [
@@ -10,6 +10,7 @@ export const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'practice', title: 'Ôn', icon: 'target' },
   { name: 'decks', title: 'Thẻ', icon: 'list' },
   { name: 'progress', title: 'Tiến độ', icon: 'trend' },
+  { name: 'me', title: 'Tôi', icon: 'user' },
 ];
 
 /** Route trong nhóm (tabs) nhưng ẩn khỏi thanh tab. */
