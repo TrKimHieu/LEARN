@@ -105,6 +105,11 @@ const envSchema = z.object({
   UPLOAD_MAX_PAGES: z.coerce.number().int().default(300),
   OCR_MAX_PAGES: z.coerce.number().int().default(50),
   BILLING_MODE: z.enum(['demo', 'live']).default('demo'),
+  /** Demo cấp gói trả phí miễn phí nên production chặn, trừ khi bật rõ ràng (vd. máy trình diễn). */
+  ALLOW_DEMO_CHECKOUT: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   STRIPE_SECRET_KEY: z.string().default(''),
   STRIPE_WEBHOOK_SECRET: z.string().default(''),
   LOG_LEVEL: z.string().default('info'),

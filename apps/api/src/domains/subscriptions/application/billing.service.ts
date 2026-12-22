@@ -28,6 +28,9 @@ export class BillingService {
     if (env.BILLING_MODE === 'live') {
       return this.checkoutLive(userId, planCode);
     }
+    if (env.NODE_ENV === 'production' && !env.ALLOW_DEMO_CHECKOUT) {
+      throw ApiError.forbidden('Chưa mở bán gói trả phí.');
+    }
     await this.activatePlanDemo(userId, planCode);
     return { url: `${env.APP_URL}/app/settings?upgraded=1`, mode: 'demo' };
   }

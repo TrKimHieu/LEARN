@@ -22,6 +22,7 @@ import {
 } from './processors/notification-push.processor';
 import { ReviewReminderProcessor } from './processors/review-reminder.processor';
 import { closePushQueue } from './common/notify';
+import { failInterruptedWork } from './common/recover';
 import { env } from './environment';
 
 const QUEUE_NAMES = {
@@ -52,6 +53,8 @@ async function bootstrap(): Promise<void> {
     { name: 'review-reminder', opts: { removeOnComplete: true, removeOnFail: 100 } },
   );
   await reminderQueue.close();
+
+  await failInterruptedWork();
 
   // Concurrency + queue theo HANDBOOK §9.1.
   const workers = [

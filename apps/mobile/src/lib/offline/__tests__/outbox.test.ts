@@ -85,6 +85,13 @@ describe('flushOutbox', () => {
     expect(r).toEqual({ sent: 1, dropped: 1, remaining: 0 });
   });
 
+  it.each([401, 408, 429])('%i là lỗi tạm: giữ mục và dừng', async (status) => {
+    const store = memoryOutbox();
+    await store.add(item('a', 1));
+    const r = await flushOutbox(store, jest.fn().mockRejectedValue(new ApiClientError(status, undefined, 'x')));
+    expect(r).toEqual({ sent: 0, dropped: 0, remaining: 1 });
+  });
+
   it('5xx tăng attempts và dừng', async () => {
     const store = memoryOutbox();
     await store.add(item('a', 1));

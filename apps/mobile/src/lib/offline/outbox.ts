@@ -69,7 +69,8 @@ async function runFlush(
       await store.remove(item.eventId);
       sent += 1;
     } catch (err) {
-      if (err instanceof ApiClientError && err.status >= 400 && err.status < 500) {
+      // 401/408/429 là tạm thời: giữ mục để gửi lại, không mất bài người học đã làm.
+      if (err instanceof ApiClientError && err.status >= 400 && err.status < 500 && ![401, 408, 429].includes(err.status)) {
         await store.remove(item.eventId);
         dropped += 1;
         continue;

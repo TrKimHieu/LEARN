@@ -1,4 +1,15 @@
-import { Controller, Post, Get, Body, Param, Query, Res, Req, Header } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Param,
+  Query,
+  Res,
+  Req,
+  Header,
+  UseGuards,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import {
@@ -8,7 +19,13 @@ import {
   type GenerateLessonsInput,
 } from '@learn/contracts';
 import { zodBody, zodParam, ApiError } from '../../../core/exceptions/errors';
-import { Auth, CurrentUser, type UserContext } from '../../../core/security';
+import {
+  Auth,
+  CurrentUser,
+  RateLimitGuard,
+  Throttle,
+  type UserContext,
+} from '../../../core/security';
 import { AiService } from '../application/ai.service';
 import { RedisService } from '../../../infra/services';
 
@@ -22,7 +39,10 @@ export class AiController {
   ) {}
 
   @Post('courses/:courseId/generate-lessons')
+  // Đứng trên @Auth() để chạy sau AuthGuard: giới hạn theo userId.
+  @UseGuards(RateLimitGuard)
   @Auth()
+  @Throttle(10, 60)
   async generateLessons(
     @CurrentUser() user: UserContext,
     @Param('courseId', zodParam(idSchema)) courseId: string,
@@ -35,7 +55,10 @@ export class AiController {
   }
 
   @Post('units/:unitId/generate')
+  // Đứng trên @Auth() để chạy sau AuthGuard: giới hạn theo userId.
+  @UseGuards(RateLimitGuard)
   @Auth()
+  @Throttle(10, 60)
   async generateUnit(
     @CurrentUser() user: UserContext,
     @Param('unitId', zodParam(idSchema)) unitId: string,
@@ -44,7 +67,10 @@ export class AiController {
   }
 
   @Post('courses/:courseId/generate-flashcards')
+  // Đứng trên @Auth() để chạy sau AuthGuard: giới hạn theo userId.
+  @UseGuards(RateLimitGuard)
   @Auth()
+  @Throttle(10, 60)
   async generateFlashcards(
     @CurrentUser() user: UserContext,
     @Param('courseId', zodParam(idSchema)) courseId: string,

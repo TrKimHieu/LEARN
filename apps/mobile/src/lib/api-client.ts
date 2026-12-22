@@ -125,7 +125,8 @@ export async function apiFetch<T = unknown>(
   if (res.status === 401 && !isTesting() && !retried && !path.startsWith('/api/v1/auth/')) {
     const ok = await refreshSession();
     if (ok) return apiFetch<T>(path, { ...options, retried: true });
-    if (!isTesting()) onSessionExpired?.();
+    // Còn refresh token = chỉ là chưa tới được máy chủ, phiên chưa hết.
+    if (!(await readRefreshToken()) && !isTesting()) onSessionExpired?.();
   }
 
   if (!res.ok) {

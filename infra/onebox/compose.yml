@@ -51,6 +51,8 @@ services:
       HOST: 0.0.0.0
       PORT: '4000'
       TRUST_PROXY: '1'
+      # Máy công khai: chặn theo hạn mức gói trừ khi .env cố ý tắt.
+      QUOTAS_ENFORCED: ${QUOTAS_ENFORCED:-true}
     depends_on:
       postgres:
         condition: service_healthy

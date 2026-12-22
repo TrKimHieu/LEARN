@@ -98,6 +98,18 @@ describe('apiFetch + refreshSession', () => {
     expect(expired).toHaveBeenCalledTimes(1);
   });
 
+  it('request dính 401 mà refresh không tới được máy chủ → không báo hết phiên', async () => {
+    const expired = jest.fn();
+    setSessionExpiredHandler(expired);
+    mockFetch((url) => {
+      if (url.endsWith('/auth/refresh')) throw new TypeError('Network request failed');
+      return json(401, { code: 'UNAUTHENTICATED' });
+    });
+    await expect(apiFetch('/api/v1/progress/overview')).rejects.toMatchObject({ status: 401 });
+    expect(mockStored).toBe('refresh-token-number-0-xxxxxxxx');
+    expect(expired).not.toHaveBeenCalled();
+  });
+
   it('mất mạng lúc refresh → GIỮ token để thử lại sau, không đá người dùng ra', async () => {
     mockFetch(() => {
       throw new TypeError('Network request failed');
