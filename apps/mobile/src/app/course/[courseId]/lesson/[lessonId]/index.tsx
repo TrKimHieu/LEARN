@@ -431,6 +431,13 @@ export default function LessonScreen() {
               )}
             />
             <Button
+              label="Báo cáo nội dung"
+              icon="info"
+              variant="secondary"
+              fullWidth
+              onPress={fromMenu(() => router.push(routes.report('LESSON', lessonId, lesson.data?.title)))}
+            />
+            <Button
               label="Sửa bài học"
               icon="edit"
               variant="secondary"

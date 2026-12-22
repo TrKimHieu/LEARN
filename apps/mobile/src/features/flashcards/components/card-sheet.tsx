@@ -1,9 +1,11 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import type { Flashcard } from '@/contracts';
 import { Button, Field, InlineError, Sheet, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
+import { routes } from '@/lib/routes';
 import { space } from '@/theme/tokens';
 import { CARD_LIMITS, counter, sideError } from '../card-limits';
 import { useCreateCard, useDecks, useDeleteCard, usePatchCard } from '../flashcards-api';
@@ -133,6 +135,17 @@ function CardForm({ onClose, deckId, card }: Props) {
           icon="trash"
           accessibilityLabel={`Xoá thẻ ${card.front}`}
           onPress={() => void del(card)}
+        />
+      )}
+      {card && (
+        <Button
+          label="Báo cáo nội dung"
+          variant="ghost"
+          icon="info"
+          onPress={() => {
+            onClose();
+            router.push(routes.report('CARD', card.id));
+          }}
         />
       )}
     </>

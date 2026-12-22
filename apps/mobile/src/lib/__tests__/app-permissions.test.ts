@@ -7,3 +7,9 @@ it('không plugin nào chặn quyền micro của nhận dạng giọng nói', (
   expect(options.filter((o) => o.microphonePermission === false)).toEqual([]);
   expect(app.expo.android.blockedPermissions).not.toContain('android.permission.RECORD_AUDIO');
 });
+
+// Play bắt khai báo foreground service kèm video; app không dùng nên manifest không được có.
+it('gỡ foreground service Bluetooth không dùng tới', () => {
+  expect(app.expo.android.blockedPermissions).toContain('android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE');
+  expect(app.expo.plugins).toContain('./plugins/without-bluetooth-service');
+});

@@ -17,6 +17,9 @@ function setup() {
     pushToken: { deleteMany: vi.fn(async () => ({})) },
   };
   const db = {
+    lesson: {
+      findFirst: vi.fn(async (): Promise<unknown> => ({ title: 'Bài 1', contentMd: 'Nội dung' })),
+    },
     course: { findFirst: vi.fn(async () => ({ ownerId: 'owner' })) },
     user: { findFirst: vi.fn(async () => ({ id: 'u2' })) },
     contentReport: {
@@ -42,6 +45,18 @@ function setup() {
 const C = '11111111-1111-4111-8111-111111111111';
 
 describe('ModerationService', () => {
+  it('báo cáo bài AI lưu kèm đoạn nội dung; không đọc được bài thì 404', async () => {
+    const { service, db } = setup();
+    await service.report('u1', { targetType: 'LESSON', targetId: C, reason: 'INAPPROPRIATE' });
+    expect(db.contentReport.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ targetType: 'LESSON', detail: 'Bài 1\nNội dung' }),
+    });
+    db.lesson.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.report('u1', { targetType: 'LESSON', targetId: C, reason: 'SPAM' }),
+    ).rejects.toThrow();
+  });
+
   it('báo cáo khoá học tạo một dòng; báo lại khi chưa xử lý thì không tạo thêm', async () => {
     const { service, db } = setup();
     await service.report('u1', { targetType: 'COURSE', targetId: C, reason: 'SPAM' });

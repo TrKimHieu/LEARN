@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
-/** Báo cáo vi phạm (Apple 1.2): khoá học được chia sẻ hoặc người dùng. */
-export const reportTargetTypeSchema = z.enum(['COURSE', 'USER']);
+/**
+ * Báo cáo vi phạm (Apple 1.2): khoá học được chia sẻ hoặc người dùng. `LESSON`/`CARD`: nội dung
+ * AI sinh ra (chính sách AI-Generated Content của Google Play).
+ */
+export const reportTargetTypeSchema = z.enum(['COURSE', 'USER', 'LESSON', 'CARD']);
 export const reportReasonSchema = z.enum([
   'SPAM',
   'INAPPROPRIATE',
@@ -43,7 +46,7 @@ export const adminReportSchema = z.object({
 
 export const adminReportListSchema = z.object({ reports: z.array(adminReportSchema) });
 
-/** DISMISS: bỏ qua. REMOVE: gỡ khoá học (COURSE) hoặc khoá tài khoản (USER). */
+/** DISMISS: bỏ qua / đã xem. REMOVE: gỡ khoá học (COURSE) hoặc khoá tài khoản (USER). */
 export const resolveReportSchema = z.object({ action: z.enum(['DISMISS', 'REMOVE']) }).strict();
 
 export const REPORT_REASON_LABEL: Record<z.infer<typeof reportReasonSchema>, string> = {

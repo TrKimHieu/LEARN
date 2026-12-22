@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CoursePath, UpdateUserPrefsInput, UserPrefs } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
+import { useAiConsent } from '@/features/ai/ai-consent';
 import { anyGenerating } from './path-logic';
 
 const GENERATING_POLL_MS = 4000;
@@ -35,9 +36,12 @@ export function usePatchPrefs() {
 /** Sinh bài cho một chương (G2). Lộ trình chuyển sang GENERATING rồi tự hỏi lại. */
 export function useGenerateUnit(courseId: string | null) {
   const qc = useQueryClient();
+  const consent = useAiConsent();
   return useMutation({
-    mutationFn: (unitId: string) =>
-      apiFetch(`/api/v1/ai/units/${unitId}/generate`, { method: 'POST' }),
+    mutationFn: async (unitId: string) => {
+      await consent();
+      return apiFetch(`/api/v1/ai/units/${unitId}/generate`, { method: 'POST' });
+    },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['courses', courseId, 'path'] }),
   });
 }

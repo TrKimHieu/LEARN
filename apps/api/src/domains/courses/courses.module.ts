@@ -6,11 +6,12 @@ import { SubscriptionsModule } from '../../domains/subscriptions/subscriptions.m
 import { NotificationsModule } from '../notifications/notifications.module';
 import { SharingController } from './presentation/sharing.controller';
 import { SharingService } from './application/sharing.service';
+import { ContentFilterService } from '../../infra/moderation/content-filter.service';
 
 @Module({
   imports: [SubscriptionsModule, NotificationsModule],
   controllers: [CoursesController, SharingController],
-  providers: [CoursesService, CourseRepository, SharingService],
+  providers: [CoursesService, CourseRepository, SharingService, ContentFilterService],
   exports: [CoursesService, CourseRepository],
 })
 export class CoursesModule {}

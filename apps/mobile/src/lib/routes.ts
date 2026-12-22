@@ -1,4 +1,5 @@
 import type { Href } from 'expo-router';
+import type { ReportTargetType } from '@/contracts';
 
 /**
  * Đường dẫn trong app — một chỗ duy nhất. Params chỉ mang ID (bài giảng §4.4: màn đích tự đọc
@@ -47,7 +48,7 @@ export const routes = {
     pathname: '/flashcards-drafts',
     params: jobId ? { job: jobId } : {},
   }),
-  report: (type: 'COURSE' | 'USER', id: string, label?: string): Href => ({
+  report: (type: ReportTargetType, id: string, label?: string): Href => ({
     pathname: '/report',
     params: label ? { type, id, label } : { type, id },
   }),

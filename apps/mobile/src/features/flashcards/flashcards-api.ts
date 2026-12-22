@@ -23,6 +23,7 @@ import type {
   SubmitFlashcardReviewInput,
 } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
+import { useAiConsent } from '@/features/ai/ai-consent';
 import { queueOrSend } from '@/lib/offline/outbox';
 
 /**
@@ -187,12 +188,15 @@ export function useCourseDocuments(courseId: string) {
 }
 
 export function useGenerateFlashcards(courseId: string) {
+  const consent = useAiConsent();
   return useMutation({
-    mutationFn: (input: GenerateFlashcardsInput) =>
-      apiFetch<AiJobDetail>(`/api/v1/ai/courses/${courseId}/generate-flashcards`, {
+    mutationFn: async (input: GenerateFlashcardsInput) => {
+      await consent();
+      return apiFetch<AiJobDetail>(`/api/v1/ai/courses/${courseId}/generate-flashcards`, {
         method: 'POST',
         body: input,
-      }),
+      });
+    },
   });
 }
 

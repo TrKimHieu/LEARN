@@ -3,7 +3,7 @@ import { LegalPage, type LegalSection } from '../_legal/legal-page';
 
 export const metadata: Metadata = { title: 'Điều khoản sử dụng' };
 
-const UPDATED = '14/12/2026';
+const UPDATED = '22/12/2026';
 
 // shortcut: bản nháp do kỹ sư viết, cần chủ sản phẩm/pháp lý duyệt trước khi phát hành.
 const SECTIONS: LegalSection[] = [
@@ -53,7 +53,7 @@ const SECTIONS: LegalSection[] = [
     title: 'Thay đổi và liên hệ',
     items: [
       'Khi điều khoản thay đổi, ngày cập nhật ở đầu trang sẽ đổi theo. Tiếp tục dùng ứng dụng nghĩa là bạn đồng ý với bản mới.',
-      'Gửi câu hỏi qua mục Góp ý trong ứng dụng.',
+      'Gửi câu hỏi hoặc khiếu nại tới trankimhieu0506@gmail.com hoặc qua mục Góp ý trong ứng dụng.',
     ],
   },
 ];

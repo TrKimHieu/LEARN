@@ -68,15 +68,18 @@ export default function AdminReportsPage() {
   );
 }
 
+const KIND = { COURSE: 'Khoá học', USER: 'Người dùng', LESSON: 'Bài học AI', CARD: 'Thẻ AI' } as const;
+
 function ReportCard({ report: r }: { report: AdminReport }) {
   const resolve = useResolveReport();
   const [confirming, setConfirming] = useState(false);
   const isCourse = r.targetType === 'COURSE';
+  const removable = isCourse || r.targetType === 'USER';
   return (
     <li>
       <Card className="grid gap-2">
         <div className="flex items-center gap-2">
-          <Badge tone="neutral">{isCourse ? 'Khoá học' : 'Người dùng'}</Badge>
+          <Badge tone="neutral">{KIND[r.targetType]}</Badge>
           <span className="min-w-0 flex-1 truncate font-medium text-fg">
             {r.targetLabel ? <UserText>{r.targetLabel}</UserText> : '(không còn tồn tại)'}
           </span>
@@ -115,16 +118,18 @@ function ReportCard({ report: r }: { report: AdminReport }) {
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="danger" onClick={() => setConfirming(true)}>
-                {isCourse ? 'Gỡ khoá học' : 'Khoá tài khoản'}
-              </Button>
+              {removable && (
+                <Button size="sm" variant="danger" onClick={() => setConfirming(true)}>
+                  {isCourse ? 'Gỡ khoá học' : 'Khoá tài khoản'}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="secondary"
                 loading={resolve.isPending}
                 onClick={() => resolve.mutate({ id: r.id, action: 'DISMISS' })}
               >
-                Bỏ qua
+                {removable ? 'Bỏ qua' : 'Đã xem'}
               </Button>
             </div>
           ))}

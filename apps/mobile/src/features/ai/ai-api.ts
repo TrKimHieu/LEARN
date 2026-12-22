@@ -1,17 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AiJobSummary, GenerateLessonsInput } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
+import { useAiConsent } from './ai-consent';
 
 const ACTIVE = new Set(['QUEUED', 'RUNNING']);
 
 export function useGenerateLessons(courseId: string) {
   const queryClient = useQueryClient();
+  const consent = useAiConsent();
   return useMutation({
-    mutationFn: (input: GenerateLessonsInput = {}) =>
-      apiFetch<AiJobSummary>(`/api/v1/ai/courses/${courseId}/generate-lessons`, {
+    mutationFn: async (input: GenerateLessonsInput = {}) => {
+      await consent();
+      return apiFetch<AiJobSummary>(`/api/v1/ai/courses/${courseId}/generate-lessons`, {
         method: 'POST',
         body: input,
-      }),
+      });
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['courses', courseId, 'lessons'] });
     },

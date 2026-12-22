@@ -246,6 +246,13 @@ function DraftRow({
                 })
               }
             />
+            <Button
+              label="Báo cáo"
+              size="sm"
+              variant="ghost"
+              accessibilityLabel={`Báo cáo thẻ ${draft.front}`}
+              onPress={() => router.push(routes.report('CARD', draft.id))}
+            />
           </>
         )}
       </View>
