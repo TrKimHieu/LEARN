@@ -15,7 +15,7 @@ import { Txt } from './text';
 
 /**
  * Khung cuộn của một màn: lề 16, kéo xuống để tải lại, chừa chỗ cho thanh hành động dính đáy.
- * `topInset`: màn trong Tabs không có header native nên tự chừa tai thỏ.
+ * `topInset`: màn trong Tabs không có header native nên tự chừa tai thỏ và che nội dung cuộn qua đó.
  */
 export const Screen = forwardRef<
   ScrollViewInstance,
@@ -43,7 +43,7 @@ export const Screen = forwardRef<
   const layout = useLayout();
   const [refreshing, setRefreshing] = useState(false);
 
-  return (
+  const scroll = (
     <ScrollView
       ref={ref}
       {...rest}
@@ -83,6 +83,17 @@ export const Screen = forwardRef<
       </View>
     </ScrollView>
   );
+  if (!topInset) return scroll;
+  return (
+    <View style={{ flex: 1 }}>
+      {scroll}
+      <View
+        testID="status-bar-cover"
+        pointerEvents="none"
+        style={[styles.cover, { height: insets.top, backgroundColor: p.app }]}
+      />
+    </View>
+  );
 });
 
 /** Đầu màn cấp cao (tab): tiêu đề lớn + một câu có thông tin + hành động. */
@@ -118,6 +129,7 @@ export function PageHeader({
 
 const styles = StyleSheet.create({
   content: {},
+  cover: { position: 'absolute', top: 0, left: 0, right: 0 },
   body: { width: '100%', alignSelf: 'center', gap: space.xl },
   header: { gap: space.xs },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },

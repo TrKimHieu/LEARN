@@ -2,8 +2,9 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { StreakGoal } from '../me-card';
 
 const mockPatch = jest.fn();
+let mockOverview = { activeStreak: 9, streakFreezes: 2 };
 jest.mock('@/features/learning/learning-api', () => ({
-  useProgressOverview: () => ({ data: { activeStreak: 9, streakFreezes: 2 } }),
+  useProgressOverview: () => ({ data: mockOverview }),
 }));
 jest.mock('@/features/learning/path/path-api', () => ({
   usePrefs: () => ({ data: { activeCourseId: null, dailyGoalMinutes: 10 } }),
@@ -46,3 +47,11 @@ it('bấm chip chuỗi mở sheet giải thích chuỗi và giữ chuỗi', () =
   expect(text).toContain('Còn 2 ngày được nghỉ mà không mất chuỗi');
 });
 
+it('chuỗi 0 ngày thì không hiện', () => {
+  mockOverview = { activeStreak: 0, streakFreezes: 0 };
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<StreakGoal />);
+  });
+  expect(JSON.stringify(r.toJSON())).not.toContain('ngày liên tiếp');
+});

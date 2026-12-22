@@ -6,7 +6,7 @@ import { Button, Field, InlineError, PasswordField, Txt } from '@/components/ui'
 import { AuthLink, AuthShell } from '@/features/auth/components/auth-shell';
 import { useAuth } from '@/features/auth/auth-context';
 import { errorText } from '@/lib/api-client';
-import { authMessage, fieldErrorsFrom } from '@/lib/form-errors';
+import { authMessage, emailError, fieldErrorsFrom } from '@/lib/form-errors';
 import { space } from '@/theme/tokens';
 
 const FIELDS = ['email', 'password'] as const;
@@ -28,7 +28,9 @@ export default function LoginScreen() {
     setError(null);
     const parsed = loginSchema.safeParse({ email: email.trim(), password });
     if (!parsed.success) {
-      const errors = fieldErrorsFrom(parsed.error, FIELDS, authMessage);
+      const errors = fieldErrorsFrom(parsed.error, FIELDS, (field, message) =>
+        field === 'email' ? emailError(email) : authMessage(field, message),
+      );
       setFieldError(errors);
       // Đưa con trỏ về ô sai đầu tiên theo thứ tự trên form.
       const first = FIELDS.find((f) => errors[f]);

@@ -6,6 +6,7 @@ import { Button, Field, InlineError, PasswordField, Txt } from '@/components/ui'
 import { useForgotPassword, useResetPasswordWithCode } from '@/features/auth/auth-api';
 import { AuthLink, AuthShell } from '@/features/auth/components/auth-shell';
 import { errorText } from '@/lib/api-client';
+import { emailError } from '@/lib/form-errors';
 import { space } from '@/theme/tokens';
 
 /**
@@ -23,7 +24,7 @@ export default function ForgotPasswordScreen() {
     forgot.reset();
     const parsed = forgotPasswordSchema.safeParse({ email: email.trim() });
     if (!parsed.success) {
-      setFieldError('Email không hợp lệ.');
+      setFieldError(emailError(email));
       return;
     }
     setFieldError(null);

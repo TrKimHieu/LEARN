@@ -69,3 +69,11 @@ it('màn lịch sử hiện đủ và tải thêm được', () => {
   press(r, 'Xem thêm');
   expect(mockNext).toHaveBeenCalled();
 });
+
+it('tên bài được 2 dòng và ngày đứng đầu dòng phụ, nên không bị cắt mất', () => {
+  const r = render(<ProgressScreen />);
+  const title = r.root.findAll((n) => n.props.children === 'Lượt 0' && n.props.numberOfLines !== undefined)[0]!;
+  expect(title.props.numberOfLines).toBe(2);
+  const meta = r.root.findAll((n) => Array.isArray(n.props.children) && n.props.children.includes('Sinh'))[0]!;
+  expect(meta.props.children.flat().join('')).toMatch(/\d.* · Sinh$/);
+});

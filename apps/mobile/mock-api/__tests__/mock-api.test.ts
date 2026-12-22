@@ -15,7 +15,9 @@ import {
   auditLogEntrySchema,
   CONTRACTS_HASH,
   courseDetailSchema,
+  coursePathSchema,
   courseSummarySchema,
+  userPrefsSchema,
   documentListSchema,
   errorSchema,
   exerciseReadSchema,
@@ -170,6 +172,14 @@ describe('luồng người học với dữ liệu seed', () => {
     const git = courses.find((c) => c.title === 'Lập trình TypeScript')!;
     expect(git.lessonCount).toBe(4);
     ok(courseDetailSchema, await call('GET', `/api/v1/courses/${git.id}`, { token }));
+    const path = ok(coursePathSchema, await call('GET', `/api/v1/courses/${git.id}/path`, { token }));
+    expect(path.units.map((u) => u.lessonCount)).toEqual([4]);
+    const empty = courses.find((c) => c.lessonCount === 0)!;
+    expect(ok(coursePathSchema, await call('GET', `/api/v1/courses/${empty.id}/path`, { token })).units).toEqual([]);
+    // Khoá mở đầu phải có bài, để màn Học của chế độ Testing không trống.
+    expect(ok(userPrefsSchema, await call('GET', '/api/v1/auth/me/prefs', { token })).activeCourseId).toBe(git.id);
+    const patched = await call('PATCH', '/api/v1/auth/me/prefs', { token, body: { dailyGoalMinutes: 15 } });
+    expect(ok(userPrefsSchema, patched)).toEqual({ dailyGoalMinutes: 15, activeCourseId: git.id });
     ok(
       z.object({ documents: z.array(documentListSchema) }),
       await call('GET', `/api/v1/courses/${git.id}/documents`, { token }),

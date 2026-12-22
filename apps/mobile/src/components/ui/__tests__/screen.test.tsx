@@ -14,7 +14,7 @@ jest.mock('@/theme/layout', () => ({
   useLayout: () => mockLayout,
 }));
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 47, right: 0 }),
+  useSafeAreaInsets: () => ({ top: 24, bottom: 0, left: 47, right: 0 }),
 }));
 
 let tree: ReactTestRenderer;
@@ -77,4 +77,24 @@ it('keeps child state across a rotation', () => {
     ),
   );
   expect(JSON.stringify(tree.toJSON())).toContain('n1');
+});
+
+it('covers the status bar only on screens without a native header', () => {
+  const cover = () => tree.root.findAllByProps({ testID: 'status-bar-cover' });
+  act(() => {
+    tree = create(
+      <Screen topInset>
+        <Txt>A</Txt>
+      </Screen>,
+    );
+  });
+  expect(StyleSheet.flatten(cover()[0]!.props.style)).toMatchObject({ position: 'absolute', top: 0, height: 24 });
+  act(() =>
+    tree.update(
+      <Screen>
+        <Txt>A</Txt>
+      </Screen>,
+    ),
+  );
+  expect(cover()).toHaveLength(0);
 });

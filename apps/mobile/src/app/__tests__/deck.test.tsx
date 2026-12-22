@@ -11,13 +11,14 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ deckId: 'd1' }),
 }));
 const mockCreate = jest.fn();
+let mockCards = [{ id: 'k1', front: 'apple', back: 'quả táo' }];
 const m = () => ({ mutate: jest.fn(), mutateAsync: jest.fn(), isPending: false, error: null });
 jest.mock('@/features/flashcards/flashcards-api', () => ({
   useDeck: () => ({
     isLoading: false,
     data: {
       deck: { id: 'd1', title: 'Từ vựng', courseId: null, cardCount: 1, dueCount: 1, newCount: 0 },
-      cards: [{ id: 'k1', front: 'apple', back: 'quả táo' }],
+      cards: mockCards,
     },
     refetch: jest.fn(),
   }),
@@ -90,4 +91,14 @@ it('bảng thêm thẻ tránh bàn phím', async () => {
   const r = render();
   await press(r, 'Thêm thẻ');
   expect(r.root.findAllByType(KeyboardAvoidingView).length).toBeGreaterThan(0);
+});
+
+it('bộ thẻ trống có nút Thêm thẻ ngay giữa màn', async () => {
+  const saved = mockCards;
+  mockCards = [];
+  const r = render();
+  mockCards = saved;
+  const buttons = r.root.findAll((n) => n.props.label === 'Thêm thẻ' && n.props.icon === 'plus');
+  act(() => buttons[buttons.length - 1]!.props.onPress());
+  expect(fields(r, 'Mặt trước').length).toBeGreaterThan(0);
 });

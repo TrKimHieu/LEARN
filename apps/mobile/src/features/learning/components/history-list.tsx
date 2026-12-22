@@ -24,13 +24,13 @@ export function HistoryList({ items }: { items: HistoryPage['items'] }) {
               {item.passed && <Icon name="circle-check" size={20} filled />}
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Txt variant="smallStrong" numberOfLines={1}>
+              <Txt variant="smallStrong" numberOfLines={2}>
                 {item.lessonTitle}
               </Txt>
               <Txt variant="caption" tone="subtle" numberOfLines={1}>
-                {item.courseTitle}
-                {item.exerciseTitle ? ` · ${item.exerciseTitle}` : ''} ·{' '}
-                {relativeTime(item.createdAt)}
+                {/* Ngày đứng đầu: tên khoá dài thì phần bị cắt không phải là ngày. */}
+                {relativeTime(item.createdAt)} · {item.courseTitle}
+                {item.exerciseTitle ? ` · ${item.exerciseTitle}` : ''}
               </Txt>
             </View>
             {/* Ngưỡng đạt của từng bài tập do server tính — không tự suy từ phần trăm. */}

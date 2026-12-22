@@ -100,6 +100,18 @@ describe('Đăng ký', () => {
     expect(text(r)).toContain('Mật khẩu cần ít nhất 8 ký tự.');
   });
 
+  it('email bỏ trống thì nhắc nhập, sai dạng thì báo không hợp lệ', async () => {
+    const r = render(<RegisterScreen />);
+    fill(r);
+    type(r, 'Email', '  ');
+    await press(r, 'Tạo tài khoản');
+    expect(text(r)).toContain('Vui lòng nhập email.');
+    type(r, 'Email', 'ban');
+    await press(r, 'Tạo tài khoản');
+    expect(text(r)).toContain('Email không hợp lệ.');
+    expect(mockAuth.register).not.toHaveBeenCalled();
+  });
+
   it('server báo lỗi (email đã dùng): hiện lỗi và mở khoá nút', async () => {
     mockAuth.register.mockRejectedValue(new ApiClientError(409, 'EMAIL_TAKEN', 'Email đã được dùng.'));
     const r = render(<RegisterScreen />);

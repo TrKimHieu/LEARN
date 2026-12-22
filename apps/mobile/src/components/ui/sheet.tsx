@@ -1,7 +1,6 @@
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -36,11 +35,8 @@ export function Sheet({
       statusBarTranslucent
       supportedOrientations={['portrait', 'landscape']}
     >
-      {/* Bảng có ô nhập: đẩy lên khi bàn phím mở (iOS). */}
-      <KeyboardAvoidingView
-        style={styles.avoid}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      {/* Bảng có ô nhập: đẩy lên khi bàn phím mở. Android edge-to-edge cũng không tự co cửa sổ. */}
+      <KeyboardAvoidingView style={styles.avoid} behavior="padding">
         <Pressable
           style={[styles.backdrop, { backgroundColor: p.overlay }]}
           onPress={onClose}
@@ -64,7 +60,12 @@ export function Sheet({
             </Txt>
             <IconButton icon="x" label="Đóng" onPress={onClose} size={44} />
           </View>
-          <ScrollView contentContainerStyle={{ gap: space.md }}>{children}</ScrollView>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: space.md }}
+          >
+            {children}
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>
