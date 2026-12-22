@@ -48,14 +48,22 @@ Ghi chú trung thực về quá trình:
 
 | Luồng | File | Kết quả | Thiết bị / build | Ngày |
 | :--- | :--- | :--- | :--- | :--- |
-| Đăng nhập + đi qua 5 tab | `.maestro/01-login-tabs.yaml` | Chưa thực hiện | | |
-| Vuốt thẻ | `.maestro/02-flashcard-swipe.yaml` | Chưa thực hiện | | |
-| Offline (bật/tắt máy bay) | `.maestro/03-offline.yaml` | Chưa thực hiện | | |
-| Deep link | `.maestro/04-deep-link.yaml` | Chưa thực hiện | | |
-| Đổi tài khoản | `.maestro/05-switch-account.yaml` | Đã viết, chưa chạy | | |
-| Hộp xác nhận xoá khoá học (nhánh Huỷ) | `.maestro/06-course-delete-dialog.yaml` | Đã viết, chưa chạy | | |
+| Đăng nhập + đi qua 6 tab | `.maestro/01-login-tabs.yaml` | Đạt (sau khi sửa kịch bản) | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
+| Vuốt thẻ | `.maestro/02-flashcard-swipe.yaml` | Đạt | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
+| Offline (bật/tắt máy bay) | `.maestro/03-offline.yaml` | Đạt (sau khi sửa kịch bản) | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
+| Deep link | `.maestro/04-deep-link.yaml` | Đạt | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
+| Đổi tài khoản | `.maestro/05-switch-account.yaml` | Đạt (sau khi sửa tham số) | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
+| Hộp xác nhận xoá khoá học (nhánh Huỷ) | `.maestro/06-course-delete-dialog.yaml` | Đạt | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
 
-Hai luồng mới cần thêm biến: `05` cần `EMAIL_B`, `PASSWORD_B`, `COURSE_A` (tên khoá riêng của tài khoản A); `06` cần `COURSE_ID`. Ghi chú đầu mỗi file. Hai luồng này chưa được chạy trên thiết bị nên tên nút và thời gian chờ có thể phải chỉnh.
+Hai luồng mới cần thêm biến: `05` cần `EMAIL_B`, `PASSWORD_B`, `COURSE_A` (tên khoá riêng của tài khoản A); `06` cần `COURSE_ID`. Ghi chú đầu mỗi file.
+
+Ghi chú lần chạy 2026-12-22 (Maestro 2.14.0):
+
+- Chạy trên code đang có trên máy, gồm thay đổi chưa commit. Không phải bản release và không phải điện thoại thật.
+- Lần đầu luồng 01 đỏ vì kịch bản tìm tiêu đề "Khoá học" đã bị bỏ khỏi màn Khoá; tiêu đề "Bộ thẻ của bạn" cũng không còn. Đã sửa kịch bản, không sửa code app.
+- Lần đầu luồng 05 đỏ vì `maestro.bat` làm mất dấu tiếng Việt trong `-e COURSE_A`. Trên Windows, thay chữ có dấu bằng `.` (giá trị là regex).
+- Luồng 04 và 05 được siết thêm bước kiểm để không đạt giả khi màn hình còn trống.
+- Luồng 03 chỉ kiểm nhãn Offline và dữ liệu đã lưu. Nộp bài khi mất mạng vẫn cần thử tay (X-01).
 
 Lệnh chạy (cần APK preview đã cài, server chạy, tài khoản có sẵn ít nhất 1 bộ thẻ):
 

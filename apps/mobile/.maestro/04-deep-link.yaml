@@ -4,5 +4,6 @@ name: Deep link mở thẳng màn ôn tập
 - launchApp
 - runFlow: subflows/login.yaml
 - openLink: "learn://review"
-- assertNotVisible: "Không tìm thấy"
+- assertVisible: "Ôn tập"
+- assertNotVisible: "Không tìm thấy.*"
 - back
