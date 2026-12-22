@@ -11,7 +11,8 @@ export function useCoursePath(courseId: string | null) {
     queryKey: ['courses', courseId, 'path'],
     queryFn: () => apiFetch<CoursePath>(`/api/v1/courses/${courseId}/path`),
     enabled: Boolean(courseId),
-    refetchInterval: (q) => (q.state.data && anyGenerating(q.state.data) ? GENERATING_POLL_MS : false),
+    refetchInterval: (q) =>
+      q.state.data && anyGenerating(q.state.data) ? GENERATING_POLL_MS : false,
   });
 }
 
@@ -35,7 +36,8 @@ export function usePatchPrefs() {
 export function useGenerateUnit(courseId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (unitId: string) => apiFetch(`/api/v1/units/${unitId}/generate`, { method: 'POST' }),
+    mutationFn: (unitId: string) =>
+      apiFetch(`/api/v1/ai/units/${unitId}/generate`, { method: 'POST' }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['courses', courseId, 'path'] }),
   });
 }
