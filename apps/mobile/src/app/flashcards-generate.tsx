@@ -21,7 +21,9 @@ import {
   useFlashcardJob,
   useGenerateFlashcards,
 } from '@/features/flashcards/flashcards-api';
-import { errorText, isQuotaExceededError } from '@/lib/api-client';
+import { useCostLabel } from '@/features/credits/credits-api';
+import { confirmStopAi } from '@/features/ai/confirm-stop';
+import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { space } from '@/theme/tokens';
 
@@ -40,6 +42,7 @@ export default function GenerateFlashcardsScreen() {
   const [sourceId, setSourceId] = useState<string | null>(params.sourceId ?? null);
   const [count, setCount] = useState('10');
   const [jobId, setJobId] = useState<string | null>(null);
+  const costLabel = useCostLabel();
   const [formError, setFormError] = useState<string | null>(null);
   const lessons = useCourseLessons(kind === 'lesson' ? (courseId ?? '') : '');
   const documents = useCourseDocuments(kind === 'document' ? (courseId ?? '') : '');
@@ -70,11 +73,7 @@ export default function GenerateFlashcardsScreen() {
       });
       setJobId(res.id);
     } catch (e) {
-      setFormError(
-        isQuotaExceededError(e)
-          ? 'Đã hết lượt AI trong tháng của gói hiện tại.'
-          : errorText(e, 'Không bắt đầu được, vui lòng thử lại.'),
-      );
+      setFormError(errorText(e, 'Không bắt đầu được, vui lòng thử lại.'));
     }
   }
 
@@ -148,7 +147,7 @@ export default function GenerateFlashcardsScreen() {
               />
               {formError && <InlineError>{formError}</InlineError>}
               <Button
-                label="Sinh thẻ bằng AI"
+                label={costLabel('Sinh thẻ bằng AI', 'FLASHCARDS')}
                 icon="sparkles"
                 loading={generate.isPending}
                 disabled={running}
@@ -170,12 +169,19 @@ export default function GenerateFlashcardsScreen() {
                   label="Dừng"
                   variant="secondary"
                   loading={cancel.isPending}
-                  onPress={() => cancel.mutate()}
+                  onPress={() =>
+                    void confirmStopAi(job.data?.status).then((ok) => ok && cancel.mutate())
+                  }
                 />
               </>
             )}
             {state === 'done' && (
               <>
+                <Txt variant="smallStrong">Đã sinh xong</Txt>
+                <Button
+                  label="Xem thẻ vừa sinh"
+                  onPress={() => router.push(routes.drafts(jobId))}
+                />
                 <FeedbackPrompt
                   title="Thẻ AI thế nào?"
                   items={[
@@ -185,11 +191,6 @@ export default function GenerateFlashcardsScreen() {
                       label: 'Thẻ AI sinh ra có dùng được không?',
                     },
                   ]}
-                />
-                <Txt variant="smallStrong">Đã sinh xong. Xem và chọn thẻ muốn giữ.</Txt>
-                <Button
-                  label="Xem thẻ vừa sinh"
-                  onPress={() => router.push(routes.drafts(jobId))}
                 />
               </>
             )}

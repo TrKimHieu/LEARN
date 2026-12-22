@@ -12,11 +12,7 @@ import {
 } from '@/components/ui';
 import type { AnswerState } from '@/features/exercises/answers';
 import { ExerciseSession } from '@/features/exercises/components/exercise-session';
-import {
-  OfflineNotice,
-  QuickSession,
-  type QuickSummary,
-} from '@/features/exercises/components/quick-session';
+import { QuickSession, type QuickSummary } from '@/features/exercises/components/quick-session';
 import { ResultView } from '@/features/exercises/components/result-view';
 import { useExercise } from '@/features/exercises/exercises-api';
 import { useLessons } from '@/features/learning/learning-api';
@@ -40,7 +36,8 @@ export default function PracticeScreen() {
   const openExercise = (id: string) => router.setParams({ exercise: id });
   const online = useIsOnline();
   // Mặc định chấm từng câu (spec web 4.4); "Làm kiểu kiểm tra" giữ giao diện làm hết rồi nộp.
-  const [mode, setMode] = useState<'quick' | 'exam' | null>(null);
+  // Chốt lúc mở màn: mạng chập chờn giữa chừng không được thay phiên, mất câu trả lời.
+  const [mode, setMode] = useState<'quick' | 'exam'>(online ? 'quick' : 'exam');
   const [run, setRun] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [quick, setQuick] = useState<{
@@ -140,14 +137,7 @@ export default function PracticeScreen() {
   }
 
   const examMode = () => setMode('exam');
-  if ((mode ?? (online ? 'quick' : 'exam')) === 'quick') {
-    if (!online) {
-      return (
-        <Screen width="reading">
-          <OfflineNotice onExamMode={examMode} />
-        </Screen>
-      );
-    }
+  if (mode === 'quick') {
     return (
       <>
         <Stack.Screen

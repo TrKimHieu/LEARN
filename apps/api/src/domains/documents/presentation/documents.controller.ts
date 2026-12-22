@@ -1,15 +1,25 @@
-import { Controller, Post, Get, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Post, Get, Delete, Body, HttpCode, Param, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import {
   uploadUrlSchema,
   confirmUploadSchema,
   importTextDocumentSchema,
+  importUrlSchema,
   type ImportTextDocumentInput,
+  type Article,
+  type ImportUrlInput,
   type UploadUrlInput,
   type ConfirmUploadInput,
 } from '@learn/contracts';
 import { zodBody, zodParam } from '../../../core/exceptions/errors';
-import { Auth, CurrentUser, type UserContext } from '../../../core/security';
+import {
+  Auth,
+  CurrentUser,
+  RateLimitGuard,
+  Throttle,
+  type UserContext,
+} from '../../../core/security';
+import { fetchArticle } from '../application/fetch-article';
 import { DocumentsService } from '../application/documents.service';
 
 const idSchema = z.string().uuid();
@@ -36,6 +46,17 @@ export class DocumentsController {
     @Body(zodBody(importTextDocumentSchema)) body: ImportTextDocumentInput,
   ) {
     return this.documents.importText(user.userId, courseId, body);
+  }
+
+  /** Đọc bài viết công khai từ link; app cho xem, sửa rồi mới gửi qua `documents/text`. */
+  @Post('documents/article')
+  @HttpCode(200)
+  // Đặt trên @Auth() để giới hạn tính theo userId.
+  @UseGuards(RateLimitGuard)
+  @Auth()
+  @Throttle(20, 3600)
+  async readArticle(@Body(zodBody(importUrlSchema)) body: ImportUrlInput): Promise<Article> {
+    return fetchArticle(body.url);
   }
 
   @Post('documents/:id/confirm')

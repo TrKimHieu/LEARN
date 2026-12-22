@@ -101,6 +101,12 @@ export function setOutboxSink(next: Sink | null): void {
   sink = next;
 }
 
+/**
+ * Mutation dùng `queueOrSend` phải có tuỳ chọn này: mặc định React Query tạm dừng mutation khi máy
+ * báo offline, thao tác chỉ nằm trong RAM và mất nếu app bị tắt trước khi có mạng.
+ */
+export const QUEUED_MUTATION = { networkMode: 'always' } as const;
+
 /** Gửi ngay; lỗi mạng + request queueable + có sink thì xếp hàng và resolve `undefined`. */
 export async function queueOrSend<T>(
   req: OutboxRequest,

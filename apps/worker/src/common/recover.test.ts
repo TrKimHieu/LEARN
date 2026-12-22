@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
-  aIJob: { updateMany: vi.fn() },
   unit: { updateMany: vi.fn() },
   document: { updateMany: vi.fn() },
 }));
-vi.mock('@learn/db', () => ({ prisma: db }));
+const failJobAndRefund = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('@learn/db', () => ({
+  prisma: { ...db, aIJob: { findMany: vi.fn(async () => [{ id: 'j1' }, { id: 'j2' }]) } },
+}));
+vi.mock('./fail-job', () => ({ failJobAndRefund }));
 
 import { failInterruptedWork } from './recover';
 
@@ -15,14 +18,9 @@ describe('failInterruptedWork', () => {
       model.updateMany.mockReset().mockResolvedValue({ count: 0 });
   });
 
-  it('job RUNNING, chương GENERATING và tài liệu EXTRACTING còn sót được đánh FAILED', async () => {
+  it('job RUNNING (kèm hoàn credit), chương GENERATING và tài liệu EXTRACTING còn sót được đánh FAILED', async () => {
     await failInterruptedWork();
-    expect(db.aIJob.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { status: 'RUNNING' },
-        data: expect.objectContaining({ status: 'FAILED' }),
-      }),
-    );
+    expect(failJobAndRefund.mock.calls.map((c: unknown[]) => c[0])).toEqual(['j1', 'j2']);
     expect(db.unit.updateMany).toHaveBeenCalledWith({
       where: { status: 'GENERATING' },
       data: { status: 'FAILED' },

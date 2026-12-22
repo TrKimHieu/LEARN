@@ -18,7 +18,10 @@ import {
   Select,
   UserText,
 } from '@/components/ui';
-import { errorText, isQuotaExceededError } from '@/lib/api-client';
+import { GenerateError } from '@/components/shared/generate-error';
+import { confirmStopAi } from '@/features/credits/credit-text';
+import { useCostLabel } from '@/features/credits/credits-api';
+import { errorText } from '@/lib/api-client';
 import { usePageTitle } from '@/lib/use-page-title';
 import { generationErrorText, generationState } from './drafts-logic';
 import {
@@ -56,6 +59,7 @@ function Generate() {
   const lessons = useCourseLessons(courseId);
   const documents = useCourseDocuments(courseId);
   const generate = useGenerateFlashcards(courseId);
+  const costLabel = useCostLabel();
   const job = useFlashcardJob(jobId);
   const cancel = useCancelFlashcardJob(jobId);
   const state = generationState(job.data);
@@ -165,11 +169,10 @@ function Generate() {
 
           {error && <InlineError>{error}</InlineError>}
           {generate.isError && (
-            <InlineError>
-              {isQuotaExceededError(generate.error)
-                ? 'Đã hết lượt AI trong tháng của gói hiện tại.'
-                : errorText(generate.error, 'Không bắt đầu được, vui lòng thử lại.')}
-            </InlineError>
+            <GenerateError
+              error={generate.error}
+              fallback="Không bắt đầu được, vui lòng thử lại."
+            />
           )}
 
           <Button
@@ -178,7 +181,7 @@ function Generate() {
             loading={generate.isPending}
             disabled={running}
           >
-            Sinh thẻ
+            {costLabel('Sinh thẻ', 'FLASHCARDS')}
           </Button>
         </form>
       </Card>
@@ -200,7 +203,7 @@ function Generate() {
                 variant="secondary"
                 className="max-md:h-11"
                 loading={cancel.isPending}
-                onClick={() => cancel.mutate()}
+                onClick={() => confirmStopAi(job.data?.status) && cancel.mutate()}
               >
                 Huỷ
               </Button>

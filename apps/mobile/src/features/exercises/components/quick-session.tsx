@@ -17,6 +17,7 @@ import {
   Txt,
 } from '@/components/ui';
 import { useOffline } from '@/features/offline/offline-provider';
+import { useTermHints } from '@/features/study/study-api';
 import { errorText } from '@/lib/api-client';
 import { markTodayDone } from '@/lib/today-store';
 import { usePalette } from '@/theme/theme';
@@ -66,6 +67,7 @@ export function QuickSession({
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const { kv } = useOffline();
+  const concepts = useTermHints(courseId);
   const check = useCheckAnswer(lessonId);
   const [sessionKey] = useState(() => randomUUID());
   const submit = useSubmitExercise(courseId, lessonId, sessionKey);
@@ -178,6 +180,7 @@ export function QuickSession({
             question={question}
             value={answer}
             missing={false}
+            concepts={concepts}
             onChange={(a) => {
               setAnswer(a);
               setError(null);
@@ -242,7 +245,7 @@ export function QuickSession({
                   : 'Nguồn'}
               </Txt>
               <Txt variant="small" numberOfLines={3}>
-                {verdict.result.source.quote}
+                {verdict.result.source.quote.replace(/^#+\s*/gm, '')}
               </Txt>
             </View>
           )}
@@ -271,17 +274,6 @@ export function QuickSession({
           )}
         </View>
       </ActionBar>
-    </View>
-  );
-}
-
-/** Mất mạng giữa chừng: báo và chuyển sang chế độ kiểm tra (bài nộp vào hàng chờ như trước). */
-export function OfflineNotice({ onExamMode }: { onExamMode: () => void }) {
-  return (
-    <View style={{ gap: space.sm }}>
-      <Notice>Đang mất mạng</Notice>
-      <Button label="Làm kiểu kiểm tra" variant="secondary" onPress={onExamMode} />
-      <Button label="Về bài học" variant="ghost" onPress={() => router.back()} />
     </View>
   );
 }

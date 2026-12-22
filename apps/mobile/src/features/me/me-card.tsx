@@ -14,15 +14,10 @@ const GOALS: UserPrefs['dailyGoalMinutes'][] = [5, 10, 15, 20];
 
 /** Đầu tab Tiến độ: chuỗi (chạm mở giải thích), lượt giữ chuỗi, mục tiêu mỗi ngày. */
 export function StreakGoal() {
-  const p = usePalette();
   const overview = useProgressOverview();
-  const prefs = usePrefs();
-  const patch = usePatchPrefs();
   const [streakOpen, setStreakOpen] = useState(false);
   const streak = overview.data?.activeStreak ?? 0;
   const freezes = overview.data?.streakFreezes ?? 0;
-  const goal = prefs.data?.dailyGoalMinutes;
-  const minutes = overview.data?.minutesToday ?? 0;
 
   return (
     <View style={{ gap: space.md }}>
@@ -47,66 +42,7 @@ export function StreakGoal() {
         </View>
       )}
 
-      <Card>
-        <View style={{ gap: space.sm }}>
-          <Txt variant="heading">Mục tiêu mỗi ngày</Txt>
-          {goal != null && (
-            <View style={{ gap: space.xs }}>
-              <Txt variant="small" tone="subtle">
-                {minutes >= goal
-                  ? `Đã đạt mục tiêu hôm nay: ${minutes} phút`
-                  : `Hôm nay ${minutes}/${goal} phút`}
-              </Txt>
-              <View
-                accessible
-                accessibilityRole="progressbar"
-                accessibilityLabel={`Đã học ${minutes} trên ${goal} phút hôm nay`}
-                style={[styles.bar, { backgroundColor: p.line }]}
-              >
-                <View
-                  style={[
-                    styles.bar,
-                    {
-                      width: `${Math.min(100, (minutes / goal) * 100)}%`,
-                      backgroundColor: p.primary,
-                    },
-                  ]}
-                />
-              </View>
-            </View>
-          )}
-          <View style={styles.row} accessibilityRole="radiogroup">
-            {GOALS.map((m) => {
-              const on = m === goal;
-              return (
-                <Pressable
-                  key={m}
-                  onPress={() => patch.mutate({ dailyGoalMinutes: m })}
-                  disabled={!prefs.data}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={`${m} phút mỗi ngày`}
-                  style={[
-                    styles.goal,
-                    {
-                      borderColor: on ? p.primary : p.line,
-                      backgroundColor: on ? p.brandSoft : p.panel,
-                    },
-                  ]}
-                >
-                  <Txt variant="bodyStrong" style={{ color: on ? p.primary : p.fg }}>
-                    {m}
-                  </Txt>
-                  <Txt variant="caption" tone="subtle">
-                    phút
-                  </Txt>
-                </Pressable>
-              );
-            })}
-          </View>
-          {patch.isError && <InlineError>Không lưu được mục tiêu, vui lòng thử lại.</InlineError>}
-        </View>
-      </Card>
+      <GoalCard />
 
       <Sheet
         open={streakOpen}
@@ -117,6 +53,78 @@ export function StreakGoal() {
         <Txt>{`Ngày nghỉ: ${freezes}/${MAX_FREEZES}. Cứ ${FREEZE_EVERY_DAYS} ngày liên tiếp được thêm 1.`}</Txt>
       </Sheet>
     </View>
+  );
+}
+
+/** Mục tiêu phút mỗi ngày và tiến độ hôm nay. */
+export function GoalCard() {
+  const p = usePalette();
+  const overview = useProgressOverview();
+  const prefs = usePrefs();
+  const patch = usePatchPrefs();
+  const goal = prefs.data?.dailyGoalMinutes;
+  const minutes = overview.data?.minutesToday ?? 0;
+  return (
+    <Card>
+      <View style={{ gap: space.sm }}>
+        <Txt variant="heading">Mục tiêu mỗi ngày</Txt>
+        {goal != null && (
+          <View style={{ gap: space.xs }}>
+            <Txt variant="small" tone="subtle">
+              {minutes >= goal
+                ? `Đã đạt mục tiêu hôm nay: ${minutes} phút`
+                : `Hôm nay ${minutes}/${goal} phút`}
+            </Txt>
+            <View
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={`Đã học ${minutes} trên ${goal} phút hôm nay`}
+              style={[styles.bar, { backgroundColor: p.line }]}
+            >
+              <View
+                style={[
+                  styles.bar,
+                  {
+                    width: `${Math.min(100, (minutes / goal) * 100)}%`,
+                    backgroundColor: p.primary,
+                  },
+                ]}
+              />
+            </View>
+          </View>
+        )}
+        <View style={styles.row} accessibilityRole="radiogroup">
+          {GOALS.map((m) => {
+            const on = m === goal;
+            return (
+              <Pressable
+                key={m}
+                onPress={() => patch.mutate({ dailyGoalMinutes: m })}
+                disabled={!prefs.data}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`${m} phút mỗi ngày`}
+                style={[
+                  styles.goal,
+                  {
+                    borderColor: on ? p.primary : p.line,
+                    backgroundColor: on ? p.brandSoft : p.panel,
+                  },
+                ]}
+              >
+                <Txt variant="bodyStrong" style={{ color: on ? p.primary : p.fg }}>
+                  {m}
+                </Txt>
+                <Txt variant="caption" tone="subtle">
+                  phút
+                </Txt>
+              </Pressable>
+            );
+          })}
+        </View>
+        {patch.isError && <InlineError>Không lưu được mục tiêu, vui lòng thử lại.</InlineError>}
+      </View>
+    </Card>
   );
 }
 

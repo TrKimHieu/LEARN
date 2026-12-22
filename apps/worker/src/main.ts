@@ -9,7 +9,6 @@ import {
 } from './processors/document-extract.processor';
 import {
   LessonGenerateProcessor,
-  closeLessonQueue,
   type LessonGenerateJobData,
 } from './processors/lesson-generate.processor';
 import {
@@ -98,7 +97,6 @@ async function bootstrap(): Promise<void> {
     console.log(`[worker] nhận ${signal}, đang đóng — chờ job hiện tại xong...`);
     await Promise.all(workers.map((w) => w.close()));
     await closePushQueue();
-    await closeLessonQueue();
     await app.close();
     process.exit(0);
   };

@@ -9,7 +9,8 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
-  Screen,
+  ListScreen,
+  SearchField,
   Sheet,
   Txt,
 } from '@/components/ui';
@@ -18,6 +19,7 @@ import { cardCountLabel } from '@/features/flashcards/deck-stats';
 import { useDecks, useDrafts } from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
+import { matchesSearch } from '@/lib/text-search';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
@@ -32,6 +34,9 @@ export default function DecksScreen() {
   const draftCount = drafts.data?.drafts.length ?? 0;
   const [menu, setMenu] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState('');
+  const list = decks.data?.decks ?? [];
+  const shown = list.filter((d) => matchesSearch(d.title, query));
   const goGenerate = () => {
     setMenu(false);
     router.push(routes.generateCards);
@@ -42,49 +47,61 @@ export default function DecksScreen() {
   };
 
   return (
-    <Screen width="reading" topInset onRefresh={() => decks.refetch()}>
-      <View style={{ alignSelf: 'flex-end' }}>
-        <IconButton icon="plus" label="Thêm" onPress={() => setMenu(true)} size={44} />
-      </View>
-
-      {draftCount > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${draftCount} thẻ AI đang chờ duyệt`}
-          onPress={() => router.push(routes.drafts())}
-        >
-          <Card>
-            <View style={styles.row}>
-              <Icon name="sparkles" size={20} color={p.primary} />
-              <Txt variant="bodyStrong" style={{ flex: 1 }}>
-                {`${draftCount} thẻ AI đang chờ duyệt`}
-              </Txt>
-              <Icon name="chevron-right" size={18} color={p.fgSubtle} />
+    <>
+      <ListScreen
+        width="reading"
+        topInset
+        data={shown}
+        keyOf={(d) => d.id}
+        onRefresh={() => decks.refetch()}
+        header={
+          <>
+            <View style={{ alignSelf: 'flex-end' }}>
+              <IconButton icon="plus" label="Thêm" onPress={() => setMenu(true)} size={44} />
             </View>
-          </Card>
-        </Pressable>
-      )}
 
-      {decks.isLoading ? (
-        <LoadingState rows={3} height={72} label="Đang tải bộ thẻ" />
-      ) : decks.error ? (
-        <ErrorState
-          title="Không tải được danh sách bộ thẻ"
-          description={errorText(decks.error, 'Vui lòng thử lại.')}
-          onRetry={() => decks.refetch()}
-        />
-      ) : !decks.data?.decks.length ? (
-        <View style={{ gap: space.sm }}>
-          <EmptyState
-            title="Chưa có bộ thẻ nào"
-            action={{ label: 'Sinh thẻ bằng AI', icon: 'sparkles', onPress: goGenerate }}
-          />
-          <Button label="Tự tạo bộ thẻ" variant="ghost" onPress={newDeck} />
-        </View>
-      ) : (
-        decks.data.decks.map((d) => (
+            {draftCount > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${draftCount} thẻ AI đang chờ duyệt`}
+                onPress={() => router.push(routes.drafts())}
+              >
+                <Card>
+                  <View style={styles.row}>
+                    <Icon name="sparkles" size={20} color={p.primary} />
+                    <Txt variant="bodyStrong" style={{ flex: 1 }}>
+                      {`${draftCount} thẻ AI đang chờ duyệt`}
+                    </Txt>
+                    <Icon name="chevron-right" size={18} color={p.fgSubtle} />
+                  </View>
+                </Card>
+              </Pressable>
+            )}
+
+            {decks.isLoading ? (
+              <LoadingState rows={3} height={72} label="Đang tải bộ thẻ" />
+            ) : decks.error ? (
+              <ErrorState
+                title="Không tải được danh sách bộ thẻ"
+                description={errorText(decks.error, 'Vui lòng thử lại.')}
+                onRetry={() => decks.refetch()}
+              />
+            ) : !decks.data?.decks.length ? (
+              <View style={{ gap: space.sm }}>
+                <EmptyState
+                  title="Chưa có bộ thẻ nào"
+                  action={{ label: 'Sinh thẻ bằng AI', icon: 'sparkles', onPress: goGenerate }}
+                />
+                <Button label="Tự tạo bộ thẻ" variant="ghost" onPress={newDeck} />
+              </View>
+            ) : shown.length === 0 ? (
+              <EmptyState compact title="Không có kết quả" />
+            ) : null}
+            <SearchField label="Tìm bộ thẻ" count={list.length} value={query} onChange={setQuery} />
+          </>
+        }
+        renderItem={(d) => (
           <Pressable
-            key={d.id}
             accessibilityRole="button"
             accessibilityLabel={`Mở bộ thẻ ${d.title}`}
             onPress={() => router.push(routes.deck(d.id))}
@@ -107,15 +124,15 @@ export default function DecksScreen() {
               </View>
             </Card>
           </Pressable>
-        ))
-      )}
+        )}
+      />
 
       <Sheet open={menu} onClose={() => setMenu(false)} title="Thêm">
         <Button label="Bộ thẻ mới" icon="plus" variant="secondary" fullWidth onPress={newDeck} />
         <Button label="Sinh thẻ bằng AI" icon="sparkles" fullWidth onPress={goGenerate} />
       </Sheet>
       <NewDeckSheet open={creating} onClose={() => setCreating(false)} />
-    </Screen>
+    </>
   );
 }
 

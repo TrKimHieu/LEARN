@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { router, Stack, type ErrorBoundaryProps, type Href } from 'expo-router';
+import { router, Stack, usePathname, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
@@ -32,6 +32,9 @@ import { dark, font, light, space } from '@/theme/tokens';
 
 // Mở thẳng từ link vẫn có tab bên dưới để quay lại (F4-1).
 export const unstable_settings = { anchor: '(tabs)' };
+
+/** Các tab: đứng một mình là đúng, không cần đặt trang chính bên dưới. */
+const TAB_PATHS = new Set(['/courses', '/decks', '/', '/me', '/practice', '/progress']);
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_SOURCES);
@@ -129,11 +132,27 @@ function RootNavigator() {
     (signedIn && !testing && !user?.emailVerifiedAt) || (!signedIn && pendingEmail != null);
   const authed = signedIn && !needsVerify;
 
+  const path = usePathname();
+  const pathRef = useRef(path);
+  useEffect(() => {
+    pathRef.current = path;
+  }, [path]);
+
   // Link mở lúc chưa vào được app (F4-1): đi tới đó ngay khi vào được.
   useEffect(() => {
     const target = releaseLink(authed);
+    if (!authed) return;
     // Chờ một nhịp: `Stack` còn đang đổi bộ màn theo guard, đi ngay thì lệnh bị bỏ.
-    if (target) setTimeout(() => router.navigate(target as Href), 0);
+    const t = setTimeout(() => {
+      const here = pathRef.current;
+      // App đang tắt mà mở bằng link: `anchor` bị bỏ qua vì lúc đó chưa đăng nhập xong, màn đích
+      // đứng một mình, không có đường về. Đặt trang chính xuống dưới rồi mở lại màn đích.
+      if (!router.canGoBack() && !TAB_PATHS.has(here)) {
+        router.replace('/');
+        router.push((target ?? here) as Href);
+      } else if (target) router.navigate(target as Href);
+    }, 0);
+    return () => clearTimeout(t);
   }, [authed]);
 
   // Push chia sẻ khoá học: đăng ký khi vào được app; bấm push thì mở đúng màn (`data.url`).
@@ -195,7 +214,7 @@ function RootNavigator() {
           <Stack.Screen name="review" options={{ title: 'Ôn tập' }} />
           <Stack.Screen name="mistakes" options={{ title: 'Luyện lỗi sai' }} />
           <Stack.Screen name="storage" options={{ title: 'Quản lý dung lượng' }} />
-          
+
           <Stack.Screen name="settings" options={{ title: 'Cài đặt' }} />
           <Stack.Screen name="settings-password" options={{ title: 'Đổi mật khẩu' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Xoá tài khoản' }} />
@@ -214,6 +233,11 @@ function RootNavigator() {
           <Stack.Screen name="deck-review" options={{ title: 'Ôn thẻ' }} />
           <Stack.Screen name="flashcards-generate" options={{ title: 'Sinh thẻ bằng AI' }} />
           <Stack.Screen name="flashcards-drafts" options={{ title: 'Duyệt thẻ' }} />
+          <Stack.Screen name="credits/index" options={{ title: 'Credit' }} />
+          <Stack.Screen name="credits/[orderId]" options={{ title: 'Nạp credit' }} />
+          <Stack.Screen name="saved" options={{ title: 'Đã lưu' }} />
+          <Stack.Screen name="welcome" options={{ presentation: 'modal', title: 'Bắt đầu' }} />
+          <Stack.Screen name="course/[courseId]/concepts" options={{ title: 'Thuật ngữ' }} />
           <Stack.Screen name="history" options={{ title: 'Lịch sử làm bài' }} />
           <Stack.Screen name="account" options={{ title: 'Tài khoản và bảo mật' }} />
           <Stack.Screen name="appearance" options={{ title: 'Giao diện' }} />

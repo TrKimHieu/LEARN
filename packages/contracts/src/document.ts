@@ -83,5 +83,13 @@ export const importTextDocumentSchema = z
   })
   .strict();
 
+/** Đọc bài viết công khai từ link https. */
+export const importUrlSchema = z
+  .object({ url: z.string().trim().url({ message: 'Link không hợp lệ.' }).max(2000) })
+  .strict();
+export type ImportUrlInput = z.infer<typeof importUrlSchema>;
+export const articleSchema = z.object({ title: z.string(), text: z.string() });
+export type Article = z.infer<typeof articleSchema>;
+
 export type ImportTextMethod = z.infer<typeof importTextMethodSchema>;
 export type ImportTextDocumentInput = z.infer<typeof importTextDocumentSchema>;

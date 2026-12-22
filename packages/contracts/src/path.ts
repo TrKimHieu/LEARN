@@ -33,6 +33,8 @@ export const pathUnitSchema = z.object({
   lessonCount: z.number().int(),
   /** Mọi bài của chương có strength ≥ 0,8. */
   mastered: z.boolean(),
+  /** Rương cuối chương; null với chương chưa có bài. */
+  chest: z.enum(['LOCKED', 'READY', 'OPENED']).nullable().optional(),
   generation: unitGenerationSchema.nullable().optional(),
 });
 export type PathUnit = z.infer<typeof pathUnitSchema>;
@@ -41,5 +43,7 @@ export type PathUnit = z.infer<typeof pathUnitSchema>;
 export const coursePathSchema = z.object({
   courseId: z.string(),
   units: z.array(pathUnitSchema),
+  /** Lần đầu mọi chương đều thuộc; null = chưa. */
+  masteredAt: z.string().nullable().optional(),
 });
 export type CoursePath = z.infer<typeof coursePathSchema>;

@@ -2,26 +2,36 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import {
   Badge,
+  Button,
   Card,
   Divider,
   EmptyState,
   ErrorState,
   Field,
+  InlineError,
   LoadingState,
   Screen,
   Segmented,
   Txt,
 } from '@/components/ui';
-import { useAdminCourses, useAdminSubscriptions, useAdminUsers } from '@/features/admin/admin-api';
+import {
+  useAdminCourses,
+  useAdminCreditOrders,
+  useAdminUsers,
+  useSettleCreditOrder,
+} from '@/features/admin/admin-api';
+import { creditText, ORDER_STATUS, vnd } from '@/features/credits/credit-text';
+import type { AdminCreditOrder } from '@/contracts';
+import { confirmAction } from '@/lib/dialog';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { relativeTime } from '@/lib/format';
 import { space } from '@/theme/tokens';
 
-type Tab = 'users' | 'courses' | 'subscriptions';
+type Tab = 'users' | 'courses' | 'orders';
 const TABS = [
   { value: 'users', label: 'Người dùng' },
   { value: 'courses', label: 'Khoá học' },
-  { value: 'subscriptions', label: 'Gói' },
+  { value: 'orders', label: 'Nạp credit' },
 ] as const;
 
 const COURSE_STATUS: Record<string, string> = {
@@ -29,29 +39,34 @@ const COURSE_STATUS: Record<string, string> = {
   READY: 'Sẵn sàng',
   ARCHIVED: 'Đã lưu trữ',
 };
-const SUB_STATUS: Record<string, string> = {
-  TRIALING: 'Đang dùng thử',
-  ACTIVE: 'Đang hoạt động',
-  PAST_DUE: 'Quá hạn thanh toán',
-  CANCELED: 'Đã huỷ',
-};
-
-/** W6: người dùng, khoá học, gói trả phí — chỉ xem, như web. Quyền ADMIN do server kiểm. */
+/** W6: người dùng, khoá học, đơn nạp credit (xác nhận tay khi khách ghi sai nội dung). Quyền ADMIN do server kiểm. */
 export default function AdminDirectoryScreen() {
   const [tab, setTab] = useState<Tab>('users');
   const [draft, setDraft] = useState('');
   const [q, setQ] = useState('');
   const users = useAdminUsers(tab === 'users' ? q : undefined);
   const courses = useAdminCourses(tab === 'courses' ? q : undefined);
-  const subs = useAdminSubscriptions();
-  const active = tab === 'users' ? users : tab === 'courses' ? courses : subs;
+  const orders = useAdminCreditOrders();
+  const settle = useSettleCreditOrder();
 
-  const rows: { id: string; title: string; sub: string; badge?: string }[] =
+  async function confirmPaid(o: AdminCreditOrder) {
+    const ok = await confirmAction({
+      title: `Đã nhận ${vnd(o.amountVnd)}?`,
+      message: `${o.email} sẽ được cộng ${creditText(o.credits)}. Không thể hoàn tác.`,
+      confirmLabel: 'Cộng credit',
+      destructive: false,
+    });
+    if (ok) settle.mutate(o.id);
+  }
+
+  const active = tab === 'users' ? users : tab === 'courses' ? courses : orders;
+
+  const rows: { id: string; title: string; sub: string; badge?: string; settle?: () => void }[] =
     tab === 'users'
       ? (users.data?.users ?? []).map((u) => ({
           id: u.id,
           title: u.displayName || u.email,
-          sub: `${u.email} · ${u.courseCount} khoá · ${u.subscriptionCode ?? 'Không có gói'} · tạo ${relativeTime(u.createdAt)}`,
+          sub: `${u.email} · ${u.courseCount} khoá · ${creditText(u.creditBalance)} · tạo ${relativeTime(u.createdAt)}`,
           badge: u.role === 'ADMIN' ? 'Quản trị viên' : undefined,
         }))
       : tab === 'courses'
@@ -61,11 +76,12 @@ export default function AdminDirectoryScreen() {
             sub: `${c.ownerEmail} · ${c.lessonCount} bài · ${c.documentCount} tài liệu · cập nhật ${relativeTime(c.updatedAt)}`,
             badge: COURSE_STATUS[c.status],
           }))
-        : (subs.data?.subscriptions ?? []).map((s) => ({
-            id: s.userId,
-            title: s.email,
-            sub: `${s.planCode}${s.currentPeriodEnd ? ` · kết thúc kỳ ${relativeTime(s.currentPeriodEnd)}` : ''}`,
-            badge: SUB_STATUS[s.status],
+        : (orders.data?.orders ?? []).map((o) => ({
+            id: o.id,
+            title: o.email,
+            sub: `${o.code} · ${creditText(o.credits)} · ${vnd(o.amountVnd)} · ${relativeTime(o.createdAt)}`,
+            badge: ORDER_STATUS[o.status],
+            settle: o.status === 'PAID' ? undefined : () => void confirmPaid(o),
           }));
 
   return (
@@ -80,7 +96,7 @@ export default function AdminDirectoryScreen() {
           setQ('');
         }}
       />
-      {tab !== 'subscriptions' && (
+      {tab !== 'orders' && (
         <Field
           label={tab === 'users' ? 'Tìm theo email' : 'Tìm theo tên khoá học'}
           value={draft}
@@ -89,6 +105,11 @@ export default function AdminDirectoryScreen() {
           autoCapitalize="none"
           onSubmitEditing={() => setQ(draft.trim())}
         />
+      )}
+      {settle.isError && (
+        <InlineError>
+          {errorText(settle.error, 'Không xác nhận được, vui lòng thử lại.')}
+        </InlineError>
       )}
       {active.isLoading && <LoadingState rows={4} height={64} label="Đang tải" />}
       {active.isError && (
@@ -105,8 +126,8 @@ export default function AdminDirectoryScreen() {
           title={
             q
               ? `Không có kết quả khớp "${q}"`
-              : tab === 'subscriptions'
-                ? 'Chưa có gói trả phí nào đang hoạt động'
+              : tab === 'orders'
+                ? 'Chưa có đơn nạp nào'
                 : 'Chưa có dữ liệu'
           }
           description={
@@ -131,6 +152,16 @@ export default function AdminDirectoryScreen() {
                 <Txt variant="caption" tone="subtle">
                   {r.sub}
                 </Txt>
+                {r.settle && (
+                  <Button
+                    label="Đã nhận tiền"
+                    size="sm"
+                    variant="secondary"
+                    disabled={settle.isPending}
+                    onPress={r.settle}
+                    style={{ alignSelf: 'flex-start' }}
+                  />
+                )}
               </View>
             </View>
           ))}

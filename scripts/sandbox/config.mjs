@@ -26,7 +26,9 @@ export function sandboxEnv(source = process.env) {
     MAIL_MODE: 'log',
     SMTP_URL: '',
     BILLING_MODE: 'demo',
-    STRIPE_SECRET_KEY: '',
-    STRIPE_WEBHOOK_SECRET: '',
+    SEPAY_API_KEY: 'sandbox-sepay-key',
+    BANK_CODE: '',
+    BANK_ACCOUNT_NUMBER: '',
+    BANK_ACCOUNT_NAME: '',
   };
 }

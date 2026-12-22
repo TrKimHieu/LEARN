@@ -1,0 +1,92 @@
+import type { Bookmark } from '@learn/contracts';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  ListScreen,
+  LoadingState,
+  SearchField,
+  Txt,
+} from '@/components/ui';
+import { SaveSheet } from '@/features/study/components/save-sheet';
+import { useBookmarks } from '@/features/study/study-api';
+import { errorText } from '@/lib/api-client';
+import { routes } from '@/lib/routes';
+import { matchesSearch } from '@/lib/text-search';
+import { space } from '@/theme/tokens';
+
+/** Bài học và câu hỏi đã lưu kèm ghi chú (spec §4 5.4). */
+export default function SavedScreen() {
+  const saved = useBookmarks();
+  const [query, setQuery] = useState('');
+  const [editing, setEditing] = useState<Bookmark | null>(null);
+  const all = saved.data?.bookmarks ?? [];
+  const shown = all.filter((b) =>
+    matchesSearch([b.prompt, b.lessonTitle, b.courseTitle, b.note].join(' '), query),
+  );
+  return (
+    <>
+      <ListScreen
+        width="reading"
+        data={shown}
+        keyOf={(b) => b.id}
+        onRefresh={() => saved.refetch()}
+        header={
+          <>
+            <SearchField
+              label="Tìm mục đã lưu"
+              count={all.length}
+              value={query}
+              onChange={setQuery}
+            />
+            {saved.isLoading && <LoadingState rows={3} height={84} label="Đang tải mục đã lưu" />}
+            {saved.error && (
+              <ErrorState
+                title="Không tải được mục đã lưu"
+                description={errorText(saved.error, 'Vui lòng thử lại.')}
+                onRetry={() => void saved.refetch()}
+              />
+            )}
+            {saved.data && shown.length === 0 && (
+              <EmptyState compact title={all.length ? 'Không có kết quả' : 'Chưa lưu mục nào'} />
+            )}
+          </>
+        }
+        renderItem={(b) => (
+          <Card style={styles.row}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${b.prompt ?? b.lessonTitle}. Mở bài học`}
+              onPress={() => router.push(routes.lesson(b.courseId, b.lessonId))}
+              style={{ flex: 1, gap: space.xs }}
+            >
+              <Txt variant="smallStrong">{b.prompt ?? b.lessonTitle}</Txt>
+              {b.note && <Txt variant="small">{b.note}</Txt>}
+              <Txt variant="caption" tone="subtle">
+                {b.prompt ? `${b.courseTitle} · ${b.lessonTitle}` : b.courseTitle}
+              </Txt>
+            </Pressable>
+            <IconButton icon="edit" label="Sửa ghi chú" size={44} onPress={() => setEditing(b)} />
+          </Card>
+        )}
+      />
+      <SaveSheet
+        target={
+          editing && {
+            lessonId: editing.lessonId,
+            ...(editing.questionId ? { questionId: editing.questionId } : {}),
+          }
+        }
+        onClose={() => setEditing(null)}
+      />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+});

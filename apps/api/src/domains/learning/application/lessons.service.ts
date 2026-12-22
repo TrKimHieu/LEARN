@@ -1,5 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { AiService } from '../../ai/application/ai.service';
+import { Injectable } from '@nestjs/common';
 import type {
   CoursePath,
   LessonSource,
@@ -15,6 +14,7 @@ import { CourseRepository } from '../../courses/infrastructure/repositories/cour
 import { LessonRepository } from '../infrastructure/repositories/lesson.repository';
 import { LearningProgressRepository } from '../infrastructure/repositories/learning-progress.repository';
 import { ExerciseRepository } from '../infrastructure/repositories/exercise.repository';
+import { XpService } from '../../gamification/application/xp.service';
 import { strengthAt } from '../../../core/srs/mastery';
 import { buildCoursePath, type PathLessonRow } from './course-path';
 
@@ -29,10 +29,8 @@ export class LessonsService {
     private readonly lessons: LessonRepository,
     private readonly progress: LearningProgressRepository,
     private readonly exercises: ExerciseRepository,
-    private readonly ai: AiService,
+    private readonly xp: XpService,
   ) {}
-
-  private readonly log = new Logger(LessonsService.name);
 
   async listSummaries(userId: string, courseId: string): Promise<{ lessons: LessonSummary[] }> {
     const course = await this.readableCourse(courseId, userId);
@@ -43,25 +41,51 @@ export class LessonsService {
   /** Lộ trình chương → bài (không khoá bài nào: được nhảy tự do). */
   async coursePath(userId: string, courseId: string): Promise<CoursePath> {
     const course = await this.readableCourse(courseId, userId);
-    const [units, rows, masteries] = await Promise.all([
+    const [units, rows, masteries, rewards] = await Promise.all([
       this.lessons.listUnitsForCourse(course.id),
       this.lessonRows(userId, course.id),
       this.prisma.client.lessonMastery.findMany({
         where: { userId, lesson: { courseId: course.id } },
         select: { lessonId: true, halfLifeDays: true, lastPracticedAt: true },
       }),
+      this.prisma.client.xpEvent.findMany({
+        where: {
+          userId,
+          OR: [{ source: 'CHEST' }, { source: 'COURSE_MASTERED', refId: course.id }],
+        },
+        select: { source: true, refId: true, createdAt: true },
+      }),
     ]);
     const now = new Date();
     const strengths = new Map(
       masteries.map((m) => [m.lessonId, strengthAt(m.halfLifeDays, m.lastPracticedAt, now)]),
     );
-    return buildCoursePath(
+    const path = buildCoursePath(
       course.id,
       units.map(({ aiJobs, ...u }) => ({ ...u, job: aiJobs[0] ?? null })),
       rows,
       strengths,
       { now, staleMs: 2 * env.AI_JOB_TIMEOUT_MS },
+      new Set(rewards.filter((r) => r.source === 'CHEST').map((r) => r.refId)),
     );
+    const mastered = rewards.find((r) => r.source === 'COURSE_MASTERED')?.createdAt ?? null;
+    const reached =
+      path.units.length > 0 && path.units.every((u) => u.status === 'READY' && u.mastered);
+    return {
+      ...path,
+      masteredAt:
+        (
+          mastered ?? (reached ? await this.recordMastered(userId, course.id, now) : null)
+        )?.toISOString() ?? null,
+    };
+  }
+
+  /** Mốc "Đã thuộc tài liệu" (spec §4 4.5): ghi một lần, giữ nguyên dù độ nhớ giảm sau đó. */
+  private async recordMastered(userId: string, courseId: string, now: Date): Promise<Date> {
+    await this.prisma.client.$transaction((tx) =>
+      this.xp.courseMastered(tx, userId, courseId, now),
+    );
+    return now;
   }
 
   private async lessonRows(userId: string, courseId: string): Promise<PathLessonRow[]> {
@@ -91,11 +115,6 @@ export class LessonsService {
     const course = await this.readableCourse(courseId, userId);
     const lesson = await this.lessons.findInCourse(lessonId, course.id);
     if (!lesson) throw ApiError.notFound('Không tìm thấy bài học.');
-    // Sinh ngầm chương sau để học tới nơi là có bài; không chờ, lỗi chỉ ghi log.
-    if (lesson.unitId)
-      void this.ai
-        .prefetchNextUnit(lesson.unitId)
-        .catch((e: unknown) => this.log.warn(`Không sinh ngầm được chương sau: ${String(e)}`));
     const p = await this.progress.findUnique(userId, lesson.id);
     return {
       id: lesson.id,

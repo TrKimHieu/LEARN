@@ -29,3 +29,8 @@
 - [x] AI flashcard draft generation (job, quota, worker) and draft review API with integration tests.
 - [x] F4-1 deep link + share: code and automated tests (mobile + web).
 - [ ] F4-1 on a device: set `ANDROID_APP_CERT_SHA256` on the host, deploy, new native build, then open `learn://` and https links signed in and signed out.
+
+- [x] Credits, glossary, stats, bookmarks, hearts/quests/chests, article import, onboarding: code, unit tests, lint, typecheck, web build, mobile export.
+- [x] Apply `20261224100000_credits` and `20261224110000_study_features` on sandbox PostgreSQL; `sandbox:verify` 123/123 integration tests, 25 workflow checks.
+- [x] Walk through the new screens on the Android emulator; Maestro 6/6.
+- [ ] Run both migrations on production, then a real SePay top-up, real AI generation, iOS, and cold-start links on a release build.

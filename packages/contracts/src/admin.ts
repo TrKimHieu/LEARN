@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { userPublicSchema } from './auth';
 import { courseSummarySchema } from './course';
+import { creditOrderSchema } from './credits';
 import { aiCostMetricsSchema, aiJobSummarySchema, aiJobDetailSchema } from './ai';
 
 /**
@@ -18,13 +19,15 @@ export const adminMetricsSchema = z.object({
     aiJobsToday: z.number().int(),
     submissions: z.number().int(),
     totalCostUsd: z.number(),
+    revenueVnd: z.number().int(),
+    creditsOutstanding: z.number().int(),
   }),
   dailyCosts: aiCostMetricsSchema,
 });
 
 export const adminUserSchema = userPublicSchema.extend({
   courseCount: z.number().int(),
-  subscriptionCode: z.string().nullable(),
+  creditBalance: z.number().int(),
   createdAt: z.string(),
 });
 
@@ -32,13 +35,26 @@ export const adminCourseSchema = courseSummarySchema.extend({
   ownerEmail: z.string(),
 });
 
-export const adminSubscriptionSchema = z.object({
+export const adminCreditOrderSchema = creditOrderSchema.extend({
   userId: z.string(),
   email: z.string(),
-  planCode: z.string(),
-  status: z.enum(['TRIALING', 'ACTIVE', 'PAST_DUE', 'CANCELED']),
-  currentPeriodEnd: z.string().nullable(),
+  paidVia: z.string().nullable(),
 });
+
+/** Cộng (dương) hoặc trừ (âm) credit bằng tay, luôn kèm lý do. */
+export const adminAdjustCreditsSchema = z
+  .object({
+    amount: z
+      .number()
+      .int()
+      .min(-10_000_000)
+      .max(10_000_000)
+      .refine((n) => n !== 0, 'Số credit phải khác 0'),
+    note: z.string().trim().min(3).max(200),
+    /** Khoá chống bấm hai lần do client sinh. */
+    requestId: z.string().uuid(),
+  })
+  .strict();
 
 export const adminAiJobListSchema = aiJobSummarySchema.extend({
   courseTitle: z.string(),
@@ -63,7 +79,8 @@ export const auditLogEntrySchema = z.object({
 export type AdminMetrics = z.infer<typeof adminMetricsSchema>;
 export type AdminUser = z.infer<typeof adminUserSchema>;
 export type AdminCourse = z.infer<typeof adminCourseSchema>;
-export type AdminSubscription = z.infer<typeof adminSubscriptionSchema>;
+export type AdminCreditOrder = z.infer<typeof adminCreditOrderSchema>;
+export type AdminAdjustCreditsInput = z.infer<typeof adminAdjustCreditsSchema>;
 export type AdminAiJobList = z.infer<typeof adminAiJobListSchema>;
 export type AdminAiJobDetail = z.infer<typeof adminAiJobDetailSchema>;
 export type AuditLogEntry = z.infer<typeof auditLogEntrySchema>;

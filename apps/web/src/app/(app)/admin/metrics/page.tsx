@@ -1,5 +1,6 @@
 'use client';
 
+import { dots, vnd } from '@/features/credits/credit-text';
 import { useAdminMetrics } from '@/features/admin/admin-api';
 import { CostChart } from '@/features/admin/cost-chart';
 import {
@@ -68,6 +69,8 @@ export default function AdminMetricsPage() {
         />
         <StatCard label="Lượt nộp bài" value={String(totals.submissions)} />
         <StatCard label="Chi phí LLM (tổng)" value={formatUsd(totals.totalCostUsd)} />
+        <StatCard label="Doanh thu" value={vnd(totals.revenueVnd)} />
+        <StatCard label="Credit chưa dùng" value={dots(totals.creditsOutstanding)} />
       </StatStrip>
 
       <section aria-labelledby="cost-title" className="mt-12">

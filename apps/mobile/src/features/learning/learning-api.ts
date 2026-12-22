@@ -9,7 +9,7 @@ import type {
   ProgressOverview,
 } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
-import { queueOrSend } from '@/lib/offline/outbox';
+import { QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
 
 /** Cùng endpoint và query key với `apps/web/src/features/learning/learning-api.ts`. */
 export function useLessons(courseId: string) {
@@ -42,6 +42,7 @@ export function useLessonSources(courseId: string, lessonId: string, enabled: bo
 export function useStartLesson(courseId: string, lessonId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...QUEUED_MUTATION,
     mutationFn: () => {
       const path = `/api/v1/courses/${courseId}/lessons/${lessonId}/start`;
       return queueOrSend({ method: 'POST', path }, () => apiFetch(path, { method: 'POST' }));

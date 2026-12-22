@@ -106,6 +106,22 @@ describe('bám nguồn (E3)', () => {
     };
     expect(groundingErrors(lesson([bad]), chunks).join(' ')).toMatch(/vũ trụ bao la/);
   });
+  it('đoạn trích của câu đọc hiểu phải có nguyên văn trong chunk', () => {
+    const reading: QuestionOutputT = {
+      type: 'MULTIPLE_CHOICE',
+      prompt: 'Theo đoạn trích, ý nào đúng?',
+      passage: chunk.slice(0, 60),
+      options: ['A', 'B', 'C', 'D'].map((content, i) => ({ content, isCorrect: i === 0 })),
+      explanation: 'Đoạn trích nói rõ điều này.',
+      sourceChunkId: 'c1',
+    };
+    expect(groundingErrors(lesson([reading]), chunks)).toEqual([]);
+    const made = {
+      ...reading,
+      passage: 'Đoạn này do mô hình tự nghĩ ra, không có trong tài liệu.',
+    };
+    expect(groundingErrors(lesson([made]), chunks).join(' ')).toMatch(/nguyên văn/);
+  });
   it('validateLessonOutput chặn bài sai nguồn', () => {
     const res = validateLessonOutput(
       lesson([{ ...fill, answer: 'ty thể', distractors: ['a1', 'b2'] }]),

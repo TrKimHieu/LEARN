@@ -3,6 +3,10 @@ import GenerateScreen from '../flashcards-generate';
 
 let mockParams: Record<string, string> = {};
 let mockCourses = [{ id: 'c1', title: 'Sinh' }];
+jest.mock('@/features/credits/credits-api', () => ({
+  useCredits: () => ({ data: undefined }),
+  useCostLabel: () => (label: string) => label,
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useLocalSearchParams: () => mockParams,

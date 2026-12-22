@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { DocumentList, ImportTextDocumentInput } from '@/contracts';
+import type { Article, DocumentList, ImportTextDocumentInput } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
 
 /** Gửi văn bản đã trích tại máy; không có tệp gốc nào đi theo. */
@@ -16,3 +16,6 @@ export function useImportText() {
       qc.invalidateQueries({ queryKey: ['courses'] }),
   });
 }
+
+export const readArticle = (url: string) =>
+  apiFetch<Article>('/api/v1/documents/article', { method: 'POST', body: { url } });

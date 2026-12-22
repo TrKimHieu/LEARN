@@ -30,7 +30,10 @@ const modules = [
   'lesson',
   'exercise',
   'progress',
-  'subscription',
+  'credits',
+  'glossary',
+  'study',
+  'game',
   'ai',
   'admin',
   'meta',
@@ -114,7 +117,7 @@ for (const [key, value] of Object.entries(schemas)) {
 }
 const ref = (schema) => ({ $ref: `#/components/schemas/${schema}` });
 const publicPath = (p) =>
-  /^\/api\/v1\/(health(?:\/ready)?|meta|plans|webhooks\/stripe|auth\/(register|login|refresh|forgot-password|reset-password))$/.test(
+  /^\/api\/v1\/(health(?:\/ready)?|meta|credits\/pricing|webhooks\/sepay|auth\/(register|login|refresh|forgot-password|reset-password))$/.test(
     p,
   );
 const paths = {};

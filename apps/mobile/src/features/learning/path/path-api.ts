@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CoursePath, UpdateUserPrefsInput, UserPrefs } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
 import { useAiConsent } from '@/features/ai/ai-consent';
+import { useAfterSpend } from '@/features/credits/credits-api';
 import { anyGenerating } from './path-logic';
 
 const GENERATING_POLL_MS = 4000;
@@ -37,11 +38,13 @@ export function usePatchPrefs() {
 export function useGenerateUnit(courseId: string | null) {
   const qc = useQueryClient();
   const consent = useAiConsent();
+  const afterSpend = useAfterSpend();
   return useMutation({
     mutationFn: async (unitId: string) => {
       await consent();
       return apiFetch(`/api/v1/ai/units/${unitId}/generate`, { method: 'POST' });
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['courses', courseId, 'path'] }),
+    onSettled: (_job, error) => afterSpend(error),
   });
 }

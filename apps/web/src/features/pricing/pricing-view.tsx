@@ -1,16 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import type { SubscriptionResponse } from '@learn/contracts';
-import {
-  usePlans,
-  useSubscription,
-  useCheckout,
-  useCancelSubscription,
-} from '@/features/settings/subscription-api';
 import { useAuth } from '@/features/auth/auth-context';
+import {
+  creditText,
+  dots,
+  ORDER_STATUS,
+  transactionTitle,
+  vnd,
+} from '@/features/credits/credit-text';
+import {
+  useCreateCreditOrder,
+  useCreditOrders,
+  useCreditPricing,
+  useCredits,
+  useCreditTransactions,
+} from '@/features/credits/credits-api';
+import { OrderPanel } from '@/features/credits/order-panel';
 import { Brand } from '@/features/shell/brand';
 import {
   Badge,
@@ -22,71 +29,35 @@ import {
   Icon,
   InlineError,
   PartialNotice,
-  ProgressBar,
   Skeleton,
-  cn,
 } from '@/components/ui';
 import { errorDetail, errorText } from '@/lib/api-client';
-import { humanizeCode } from '@/lib/humanize';
-import { planLabel } from '@/features/settings/plan-label';
+import { formatDate } from '@/lib/format';
 import { usePageTitle } from '@/lib/use-page-title';
-import { planAction } from './plan-action';
 
-const INTERVAL_LABEL: Record<string, string> = {
-  month: 'tháng',
-  year: 'năm',
-  week: 'tuần',
-  day: 'ngày',
-};
-
-const METRIC_LABEL: Record<string, string> = {
-  COURSES_CREATED: 'Khóa học',
-  DOCUMENTS_UPLOADED: 'Tài liệu / tháng',
-  AI_JOBS_RUN: 'Lượt sinh AI / tháng',
-};
-
-/** Trang giá công khai: khách xem gói, người đã đăng nhập thấy thêm hạn mức đã dùng. */
+/** Bảng giá credit công khai: khách xem giá, người đã đăng nhập nạp và xem lịch sử tại chỗ. */
 export function PricingView() {
-  usePageTitle('Bảng giá');
-  const router = useRouter();
+  usePageTitle('Credit');
   const { status } = useAuth();
   const authed = status === 'authed';
-  const plans = usePlans();
-  const subscription = useSubscription(authed);
-  const checkout = useCheckout();
-  const cancelSubscription = useCancelSubscription();
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [upgradingCode, setUpgradingCode] = useState<string | null>(null);
-  // Huỷ gói xác nhận 2 nhịp, cùng mẫu với "Xóa bài học" — cùng mức hậu quả, cùng mẫu.
-  const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const sub = authed ? subscription.data : undefined;
+  const credits = useCredits(authed);
+  const pricing = useCreditPricing(status === 'guest');
+  const create = useCreateCreditOrder();
+  const [orderId, setOrderId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  async function handleUpgrade(planCode: string) {
-    setActionError(null);
-    setNotice(null);
-    setUpgradingCode(planCode);
+  async function buy(code: string) {
+    setError(null);
     try {
-      await checkout.mutateAsync(planCode);
-      setNotice(`Đã chuyển sang gói ${planLabel(planCode)}.`);
+      setOrderId((await create.mutateAsync(code)).id);
     } catch (err) {
-      setActionError(errorText(err, 'Không nâng cấp được gói, vui lòng thử lại.'));
-    } finally {
-      setUpgradingCode(null);
+      setError(errorText(err, 'Không tạo được đơn nạp, vui lòng thử lại.'));
     }
   }
 
-  async function handleCancel() {
-    setActionError(null);
-    setNotice(null);
-    try {
-      await cancelSubscription.mutateAsync();
-      setConfirmingCancel(false);
-    } catch (err) {
-      setActionError(errorText(err, 'Không huỷ được gói, vui lòng thử lại.'));
-    }
-  }
-
+  const own = authed ? credits.data : undefined;
+  const data = own ?? pricing.data;
+  const failed = authed ? credits : pricing;
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
       <header className="mb-10 flex items-center justify-between gap-4">
@@ -106,270 +77,172 @@ export function PricingView() {
         )}
       </header>
 
-      <h1 className="font-display text-3xl font-semibold text-fg sm:text-4xl">Bảng giá</h1>
+      <h1 className="font-display text-3xl font-semibold text-fg sm:text-4xl">Credit</h1>
 
-      {authed && subscription.isLoading && <Skeleton className="mt-8 h-40 rounded-card" />}
-      {authed && !subscription.isLoading && (subscription.isError || !sub) && (
+      {!data && !failed.isError && <Skeleton className="mt-8 h-64 rounded-card" />}
+      {!data && failed.isError && (
         <ErrorState
           className="mt-8"
-          title="Không tải được thông tin gói hiện tại"
-          description={errorText(subscription.error, 'Vui lòng thử lại.')}
-          detail={errorDetail(subscription.error)}
-          onRetry={() => void subscription.refetch()}
+          title="Không tải được bảng giá"
+          description={errorText(failed.error, 'Vui lòng thử lại.')}
+          detail={errorDetail(failed.error)}
+          onRetry={() => void failed.refetch()}
         />
       )}
-      {sub && <UsageCard sub={sub} />}
 
-      {sub?.billingMode === 'demo' && (
-        <PartialNotice className="mt-4">
-          <b>Chế độ demo:</b> nâng cấp không phát sinh giao dịch thật.
-        </PartialNotice>
-      )}
+      {data && (
+        <>
+          <Card className="mt-8">
+            {own && (
+              <p className="mb-5 border-b border-line pb-5 text-3xl font-semibold tabular-nums text-fg">
+                {creditText(own.balance)}
+              </p>
+            )}
+            <dl className="space-y-2 text-sm">
+              <Cost label="Tạo khóa học, gồm chương 1" cost={data.costs.COURSE} />
+              <Cost label="Tạo mỗi chương tiếp theo" cost={data.costs.UNIT} />
+              <Cost label="Tạo một bộ thẻ" cost={data.costs.FLASHCARDS} />
+            </dl>
+          </Card>
 
-      <section aria-label="Các gói" className="mt-8">
-        {plans.isLoading && (
-          <div className="grid gap-4 md:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-80 rounded-card" />
-            ))}
-          </div>
-        )}
-
-        {!plans.isLoading && (plans.isError || !plans.data) && (
-          <ErrorState
-            title="Không tải được danh sách gói"
-            description={errorText(plans.error, 'Vui lòng thử lại.')}
-            detail={errorDetail(plans.error)}
-            onRetry={() => void plans.refetch()}
-          />
-        )}
-
-        {plans.data && plans.data.length === 0 && (
-          <EmptyState
-            title="Chưa có gói dịch vụ nào đang mở"
-            description="Danh sách gói đang được cập nhật. Bạn vẫn có thể tiếp tục học bình thường với tài khoản hiện tại."
-            action={{
-              label: authed ? 'Về trang học' : 'Đăng nhập',
-              onClick: () => router.push(authed ? '/dashboard' : '/login'),
-            }}
-          />
-        )}
-
-        {plans.data && plans.data.length > 0 && (
-          <div className="grid gap-4 md:grid-cols-3">
-            {plans.data.map((plan) => {
-              // Đã đăng nhập mà subscription lỗi/chưa tải: chưa biết gói nào đang dùng, không cho bấm.
-              const action =
-                authed && !sub ? 'none' : planAction(plan, sub?.planCode ?? null, authed);
-              const current = action === 'current' || action === 'cancel';
-              return (
-                <Card
-                  key={plan.code}
-                  className={cn(
-                    'relative flex flex-col',
-                    current && 'border-fg ring-1 ring-fg',
-                    plan.isFutureExtension && 'border-dashed',
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-base font-semibold text-fg">{plan.name}</h2>
-                    {current && (
-                      <Badge tone="info" icon="check">
-                        Đang dùng
-                      </Badge>
-                    )}
-                  </div>
-
-                  {/* Gói "mở rộng tương lai" có priceCents = 0 làm chỗ giữ chỗ, không phải
-                      vì miễn phí — hiện "Miễn phí" là nói sai. */}
-                  <p className="mt-3 text-4xl font-semibold text-fg">
-                    {plan.isFutureExtension ? (
-                      <span className="text-3xl text-fg-subtle">Sắp có</span>
-                    ) : (
-                      <>
-                        {plan.priceCents === 0
-                          ? 'Miễn phí'
-                          : `$${(plan.priceCents / 100).toFixed(0)}`}
-                        {plan.priceCents > 0 && (
-                          <span className="font-sans text-sm font-medium text-fg-muted">
-                            {' '}
-                            / {INTERVAL_LABEL[plan.interval] ?? humanizeCode(plan.interval)}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </p>
-
-                  <ul className="mt-5 space-y-2.5 border-t border-line pt-5 text-sm text-fg-muted">
-                    {plan.features
-                      .map((feature) => feature.replace('AI job', 'lượt sinh AI'))
-                      .map((f) => (
-                        <li key={f} className="flex items-start gap-2.5">
-                          <Icon name="check" size={16} className="mt-0.5 shrink-0 text-ok" />
-                          {f}
-                        </li>
-                      ))}
-                  </ul>
-
-                  <div className="mt-auto pt-6">
-                    {action === 'current' && (
-                      <p className="flex h-10 items-center justify-center gap-1.5 rounded-control bg-accent-soft text-sm font-semibold text-accent">
-                        <Icon name="check" size={15} />
-                        Gói hiện tại
-                      </p>
-                    )}
-                    {action === 'soon' && (
-                      <Button variant="secondary" fullWidth disabled>
-                        Sắp có
-                      </Button>
-                    )}
-                    {action === 'login' && (
-                      <ButtonLink href="/login?next=/pricing" fullWidth>
-                        Nâng cấp
-                      </ButtonLink>
-                    )}
-                    {action === 'upgrade' && (
-                      <Button
-                        fullWidth
-                        onClick={() => void handleUpgrade(plan.code)}
-                        loading={upgradingCode === plan.code}
-                        disabled={upgradingCode !== null && upgradingCode !== plan.code}
-                      >
-                        {upgradingCode === plan.code ? 'Đang xử lý…' : 'Nâng cấp'}
-                      </Button>
-                    )}
-                    {action === 'cancel' && sub && (
-                      <CancelControl
-                        sub={sub}
-                        confirming={confirmingCancel}
-                        setConfirming={setConfirmingCancel}
-                        pending={cancelSubscription.isPending}
-                        onCancel={() => void handleCancel()}
-                      />
-                    )}
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-
-        {notice && (
-          <p role="status" className="mt-4 text-sm font-semibold text-ok">
-            {notice}
-          </p>
-        )}
-        {actionError && <InlineError className="mt-4">{actionError}</InlineError>}
-      </section>
-    </div>
-  );
-}
-
-function CancelControl({
-  sub,
-  confirming,
-  setConfirming,
-  pending,
-  onCancel,
-}: {
-  sub: SubscriptionResponse;
-  confirming: boolean;
-  setConfirming: (v: boolean) => void;
-  pending: boolean;
-  onCancel: () => void;
-}) {
-  if (sub.cancelAtPeriodEnd) {
-    return (
-      <p className="text-center text-sm text-fg-subtle">
-        Huỷ vào{' '}
-        {sub.currentPeriodEnd
-          ? new Date(sub.currentPeriodEnd).toLocaleDateString('vi-VN')
-          : 'cuối kỳ'}
-      </p>
-    );
-  }
-  if (!confirming) {
-    return (
-      <Button variant="ghost" fullWidth onClick={() => setConfirming(true)}>
-        Huỷ gói (hiệu lực cuối kỳ)
-      </Button>
-    );
-  }
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
-      <Button variant="danger" size="sm" onClick={onCancel} loading={pending}>
-        {pending ? 'Đang huỷ…' : 'Xác nhận huỷ'}
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={pending}>
-        Không huỷ
-      </Button>
-    </div>
-  );
-}
-
-function UsageCard({ sub }: { sub: SubscriptionResponse }) {
-  const entries = Object.entries(sub.usage);
-  return (
-    <Card padded={false} className="mt-8 overflow-hidden">
-      <p
-        className={cn(
-          'px-6 py-4 text-sm text-fg-subtle',
-          entries.length > 0 && 'border-b border-line',
-        )}
-      >
-        Bạn đang dùng <b className="text-fg">{planLabel(sub.planCode)}</b>
-      </p>
-      {entries.length > 0 && (
-        <div className="grid gap-5 p-6 sm:grid-cols-2">
-          {entries.map(([metric, u]) => {
-          // Giới hạn theo từng tài liệu, không có số đã dùng để đo.
-          if (u.window === 'per_document') {
-            return (
-              <div key={metric} className="text-sm">
-                <p className="font-semibold text-fg-muted">Số trang mỗi tài liệu</p>
-                <p className="mt-1.5 text-xs text-fg-subtle">
-                  {u.limit !== null ? `Tối đa ${u.limit} trang` : 'Không giới hạn'}
-                </p>
-              </div>
-            );
-          }
-          const atLimit = u.limit !== null && u.used >= u.limit;
-          const name = METRIC_LABEL[metric] ?? humanizeCode(metric);
-          return (
-            <div key={metric}>
-              <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
-                <span className="font-semibold text-fg-muted">{name}</span>
-                <span
-                  className={cn(
-                    'text-xs font-semibold tabular-nums',
-                    atLimit ? 'text-bad' : 'text-fg-subtle',
-                  )}
-                >
-                  {u.used}
-                  {u.limit !== null ? ` / ${u.limit}` : ' · không giới hạn'}
-                </span>
-              </div>
-              {u.limit !== null ? (
-                <ProgressBar
-                  size="sm"
-                  value={u.used}
-                  max={u.limit}
-                  label={`${name}: ${u.used} trên ${u.limit}`}
-                />
+          {orderId ? (
+            <OrderPanel key={orderId} orderId={orderId} onClose={() => setOrderId(null)} />
+          ) : (
+            <section aria-labelledby="packages" className="mt-10">
+              <h2 id="packages" className="text-lg font-semibold text-fg">
+                Nạp credit
+              </h2>
+              {own && !own.topUpEnabled ? (
+                <PartialNotice className="mt-4">Hiện chưa mở nạp credit.</PartialNotice>
               ) : (
-                <div className="h-2 rounded-pill bg-[repeating-linear-gradient(90deg,var(--track)_0_6px,transparent_6px_10px)]" />
+                <>
+                  {own?.mode === 'demo' && (
+                    <PartialNotice className="mt-4">
+                      Chế độ thử nghiệm, không có giao dịch thật.
+                    </PartialNotice>
+                  )}
+                  {error && <InlineError className="mt-4">{error}</InlineError>}
+                  <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {data.packages.map((pack) => (
+                      <li key={pack.code}>
+                        <Card className="flex flex-col gap-4">
+                          <p className="text-2xl font-semibold tabular-nums text-fg">
+                            {creditText(pack.credits)}
+                          </p>
+                          {authed ? (
+                            <Button
+                              fullWidth
+                              aria-label={`Nạp ${creditText(pack.credits)}, giá ${vnd(pack.amountVnd)}`}
+                              loading={create.isPending && create.variables === pack.code}
+                              disabled={create.isPending}
+                              onClick={() => void buy(pack.code)}
+                            >
+                              {vnd(pack.amountVnd)}
+                            </Button>
+                          ) : (
+                            <ButtonLink href="/login?next=/pricing" fullWidth>
+                              {vnd(pack.amountVnd)}
+                            </ButtonLink>
+                          )}
+                        </Card>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
-              {atLimit && (
-                <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-bad">
-                  <Icon name="alert" size={12} />
-                  Đã chạm hạn mức
-                </p>
-              )}
-            </div>
-          );
-          })}
-        </div>
+            </section>
+          )}
+
+          {authed && !orderId && <PendingOrders onOpen={setOrderId} />}
+          {authed && <History />}
+        </>
       )}
-    </Card>
+    </div>
+  );
+}
+
+function Cost({ label, cost }: { label: string; cost: number }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-fg-muted">{label}</dt>
+      <dd className="font-semibold tabular-nums text-fg">{creditText(cost)}</dd>
+    </div>
+  );
+}
+
+function PendingOrders({ onOpen }: { onOpen: (id: string) => void }) {
+  const { data } = useCreditOrders();
+  const pending = data?.orders.filter((o) => o.status === 'PENDING') ?? [];
+  if (pending.length === 0) return null;
+  return (
+    <section aria-labelledby="pending" className="mt-10">
+      <h2 id="pending" className="text-lg font-semibold text-fg">
+        Đang chờ chuyển khoản
+      </h2>
+      <Card padded={false} className="mt-4 divide-y divide-line">
+        {pending.map((o) => (
+          <div key={o.id} className="flex flex-wrap items-center gap-3 px-6 py-3 text-sm">
+            <p className="flex-1 font-medium tabular-nums text-fg">
+              {creditText(o.credits)} · {vnd(o.amountVnd)}
+            </p>
+            <Badge tone="neutral">{ORDER_STATUS[o.status]}</Badge>
+            <Button size="sm" variant="secondary" onClick={() => onOpen(o.id)}>
+              Xem mã QR
+            </Button>
+          </div>
+        ))}
+      </Card>
+    </section>
+  );
+}
+
+function History() {
+  const history = useCreditTransactions();
+  const items = history.data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <section aria-labelledby="history" className="mt-10">
+      <h2 id="history" className="mb-4 text-lg font-semibold text-fg">
+        Lịch sử
+      </h2>
+      {history.isLoading && <Skeleton className="h-32 rounded-card" />}
+      {history.isError && (
+        <ErrorState
+          title="Không tải được lịch sử"
+          description={errorText(history.error, 'Vui lòng thử lại.')}
+          onRetry={() => void history.refetch()}
+        />
+      )}
+      {history.data && items.length === 0 && (
+        <EmptyState size="compact" title="Chưa có giao dịch nào" />
+      )}
+      {items.length > 0 && (
+        <Card padded={false} className="divide-y divide-line">
+          {items.map((t) => (
+            <div key={t.id} className="flex items-center gap-4 px-6 py-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-fg">{transactionTitle(t)}</p>
+                <p className="text-xs text-fg-subtle">
+                  {formatDate(t.createdAt)} · còn {dots(t.balanceAfter)}
+                </p>
+              </div>
+              <p className={`font-semibold tabular-nums ${t.amount > 0 ? 'text-ok' : 'text-fg'}`}>
+                {t.amount > 0 ? `+${dots(t.amount)}` : `−${dots(-t.amount)}`}
+              </p>
+            </div>
+          ))}
+        </Card>
+      )}
+      {history.hasNextPage && (
+        <Button
+          className="mt-4"
+          variant="secondary"
+          loading={history.isFetchingNextPage}
+          onClick={() => void history.fetchNextPage()}
+        >
+          Xem thêm
+          <Icon name="chevron-down" size={15} />
+        </Button>
+      )}
+    </section>
   );
 }

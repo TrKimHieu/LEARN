@@ -54,8 +54,8 @@ const envSchema = z.object({
     .default('Asia/Ho_Chi_Minh')
     .refine(isValidTimeZone, { message: 'Không phải tên múi giờ IANA hợp lệ' }),
   /**
-   * `false` (mặc định) thì không chặn theo hạn mức gói, vẫn ghi số đã dùng.
-   * shortcut: giai đoạn thử nghiệm thả hạn mức; bật `true` trước khi bán gói trả phí.
+   * `false` (mặc định) thì không chặn theo giới hạn chống lạm dụng, vẫn ghi số đã dùng.
+   * shortcut: giai đoạn thử nghiệm thả giới hạn; bật `true` trước khi mở cho người lạ.
    */
   QUOTAS_ENFORCED: z
     .enum(['true', 'false'])
@@ -105,13 +105,17 @@ const envSchema = z.object({
   UPLOAD_MAX_PAGES: z.coerce.number().int().default(300),
   OCR_MAX_PAGES: z.coerce.number().int().default(50),
   BILLING_MODE: z.enum(['demo', 'live']).default('demo'),
-  /** Demo cấp gói trả phí miễn phí nên production chặn, trừ khi bật rõ ràng (vd. máy trình diễn). */
+  /** Demo cấp credit miễn phí nên production chặn, trừ khi bật rõ ràng (vd. máy trình diễn). */
   ALLOW_DEMO_CHECKOUT: z
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
-  STRIPE_SECRET_KEY: z.string().default(''),
-  STRIPE_WEBHOOK_SECRET: z.string().default(''),
+  /** Nạp credit qua chuyển khoản, bắt buộc khi BILLING_MODE=live. Xem docs/CREDIT_DESIGN.md. */
+  SEPAY_API_KEY: z.string().default(''),
+  /** Tên ngắn của ngân hàng theo https://qr.sepay.vn/banks.json, ví dụ `Vietcombank`. */
+  BANK_CODE: z.string().default(''),
+  BANK_ACCOUNT_NUMBER: z.string().default(''),
+  BANK_ACCOUNT_NAME: z.string().default(''),
   LOG_LEVEL: z.string().default('info'),
   /**
    * Gửi thư (đặt lại mật khẩu — FR-AUTH-07). `log`: không gửi, in đường dẫn ra log API — chỉ để
@@ -141,8 +145,14 @@ export function insecureProductionVars(source: Env): string[] {
   for (const [key, devValue] of Object.entries(DEV_ONLY_DEFAULTS)) {
     if (source[key as keyof typeof DEV_ONLY_DEFAULTS] === devValue) bad.push(key);
   }
-  if (source.BILLING_MODE === 'live' && !source.STRIPE_WEBHOOK_SECRET) {
-    bad.push('STRIPE_WEBHOOK_SECRET');
+  if (source.BILLING_MODE === 'live') {
+    for (const key of [
+      'SEPAY_API_KEY',
+      'BANK_CODE',
+      'BANK_ACCOUNT_NUMBER',
+      'BANK_ACCOUNT_NAME',
+    ] as const)
+      if (!source[key]) bad.push(key);
   }
   if (source.MAIL_MODE === 'smtp' && !source.SMTP_URL) bad.push('SMTP_URL');
   return bad;

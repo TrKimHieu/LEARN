@@ -13,7 +13,7 @@ import type {
 import { ApiError } from '../../../core/exceptions/errors';
 import { QueueService, S3Service } from '../../../infra/services';
 import { env } from '../../../environment';
-import { UsageService } from '../../subscriptions/application/usage.service';
+import { UsageService } from '../../credits/application/usage.service';
 import { CourseRepository } from '../../courses/infrastructure/repositories/course.repository';
 import { DocumentRepository } from '../infrastructure/repositories/document.repository';
 
@@ -151,15 +151,7 @@ export class DocumentsService {
     if (!pages.some((p) => p.text.trim().length > 0))
       throw ApiError.badRequest('Tài liệu không có nội dung chữ.');
 
-    // Tài liệu không có trang cố định (TEXT) không bị tính theo hạn mức trang, như worker.
     const paged = input.method !== 'TEXT';
-    if (paged) {
-      const plan = await this.usage.planForUser(userId);
-      const pagesLimit = plan.limits.PAGES_PROCESSED?.limit;
-      if (env.QUOTAS_ENFORCED && pagesLimit != null && pages.length > pagesLimit)
-        throw ApiError.quota(pagesLimit, pages.length, 'PAGES_PROCESSED');
-    }
-
     const checksumSha256 = createHash('sha256')
       .update(pages.map((p) => p.text).join('\n\n'))
       .digest('hex');

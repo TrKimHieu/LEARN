@@ -13,7 +13,13 @@ import { NotificationBell } from '@/features/notifications/notification-bell';
  * Sidebar website (docs/adr/0002): `xl` icon + chữ (240px), `md`–`lg` chỉ icon (72px).
  * Thu gọn chỉ bằng CSS; chữ vẫn có cho trình đọc màn hình (`sr-only`).
  */
-export function Sidebar({ items, badgeFor }: { items: readonly NavItem[]; badgeFor: (href: string) => string | null }) {
+export function Sidebar({
+  items,
+  badgeFor,
+}: {
+  items: readonly NavItem[];
+  badgeFor: (href: string) => string | null;
+}) {
   const pathname = usePathname();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-panel px-3 py-5 md:flex xl:w-60 xl:px-4">
@@ -35,7 +41,12 @@ export function Sidebar({ items, badgeFor }: { items: readonly NavItem[]; badgeF
                       : 'border-transparent text-fg-subtle hover:bg-muted hover:text-fg',
                   )}
                 >
-                  <Icon name={item.icon} size={20} strokeWidth={active ? 2.25 : 1.75} className="shrink-0" />
+                  <Icon
+                    name={item.icon}
+                    size={20}
+                    strokeWidth={active ? 2.25 : 1.75}
+                    className="shrink-0"
+                  />
                   <span className="sr-only xl:not-sr-only xl:truncate">{item.label}</span>
                   {badge && (
                     <span className="absolute right-1 top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[0.75rem] font-semibold leading-5 text-on-brand tabular-nums xl:static xl:ml-auto">

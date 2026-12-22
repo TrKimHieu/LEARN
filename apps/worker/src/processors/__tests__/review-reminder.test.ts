@@ -30,6 +30,12 @@ describe('pickReminders', () => {
     expect(pickReminders(NOW, [{ id: 'u', timezone: 'Asia/Tokyo' }], facts())).toEqual([]);
   });
 
+  it('theo giờ người dùng chọn', () => {
+    const user = { id: 'u', timezone: 'Asia/Tokyo' };
+    expect(pickReminders(NOW, [{ ...user, hour: 21 }], facts())).toHaveLength(1);
+    expect(pickReminders(NOW, [{ ...user, hour: 19 }], facts())).toEqual([]);
+  });
+
   it('bỏ qua khi không có thẻ đến hạn', () => {
     const f = facts({ dueCount: new Map() });
     expect(pickReminders(NOW, [{ id: 'u', timezone: null }], f)).toEqual([]);

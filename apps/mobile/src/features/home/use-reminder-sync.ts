@@ -16,9 +16,9 @@ function reminderLabel(task: TodayTask): string {
 }
 
 /** Đồng bộ thông báo nhắc học theo việc hôm nay (T4-4, T4-5). Dùng ở màn Học cũ và mới. */
-/** `enabled` false: tạm tắt đồng bộ lịch nhắc (để test hoặc màn khác tự lo). */
-export function useReminderSync(t: ReturnType<typeof useTodayPlan>, enabled = true) {
-  // T4-4: nhắc học 19:00 theo việc hôm nay còn dở; xong hết thì huỷ nhắc.
+/** `hour`: giờ nhắc đã chọn; undefined khi chưa tải xong thì dùng giờ mặc định. */
+export function useReminderSync(t: ReturnType<typeof useTodayPlan>, hour?: number) {
+  // T4-4: nhắc học theo việc hôm nay còn dở; xong hết thì huỷ nhắc.
   const remaining = t.plan
     ? t.plan.tasks.filter((task) => !isDone(t.plan!, task, t.liveDue)).map(reminderLabel)
     : null;
@@ -30,7 +30,7 @@ export function useReminderSync(t: ReturnType<typeof useTodayPlan>, enabled = tr
   const streakAtRisk =
     activeStreak > 0 && (lastStudyDay === null || lastStudyDay < t.day) ? activeStreak : 0;
   useEffect(() => {
-    if (enabled && remainingKey !== null)
-      void syncStudyReminder(JSON.parse(remainingKey) as string[], new Date(), streakAtRisk);
-  }, [enabled, remainingKey, streakAtRisk]);
+    if (remainingKey !== null)
+      void syncStudyReminder(JSON.parse(remainingKey) as string[], new Date(), streakAtRisk, hour);
+  }, [remainingKey, streakAtRisk, hour]);
 }

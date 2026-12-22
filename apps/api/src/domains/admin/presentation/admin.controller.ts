@@ -26,12 +26,6 @@ export class AdminController {
     return this.admin.courses(q);
   }
 
-  @Get('subscriptions')
-  @Admin()
-  async subscriptions() {
-    return this.admin.subscriptions();
-  }
-
   @Get('ai-jobs')
   @Admin()
   async aiJobs(@Query('status') status?: string) {

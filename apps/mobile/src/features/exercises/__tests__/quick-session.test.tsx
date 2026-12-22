@@ -10,6 +10,7 @@ let mockChange: ((a: unknown) => void) | null = null;
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'session-key' }));
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+jest.mock('@/features/study/study-api', () => ({ useTermHints: () => undefined }));
 jest.mock('../exercises-api', () => ({
   useCheckAnswer: () => ({ mutateAsync: (...a: unknown[]) => mockCheck(...a), isPending: false }),
   useSubmitExercise: (_c: string, _l: string, key: string) => ({

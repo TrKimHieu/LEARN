@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { Mascot } from '@/components/shared/mascot';
 import { Button, Card, Icon, PartialNotice, ProgressBar } from '@/components/ui';
+import { confirmStopAi } from '@/features/credits/credit-text';
 import { useAiJob, useCancelAiJob } from '@/features/ai/ai-api';
 import { failureReasonText, isOnlyDuplicateFailure } from '@/features/ai/ai-job-outcome';
 import { partialFailuresOf } from '@/features/ai/ai-job-partial';
@@ -96,7 +97,7 @@ export function AiJobProgress({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => cancel.mutate()}
+          onClick={() => confirmStopAi(j.status) && cancel.mutate()}
           disabled={cancel.isPending}
         >
           {cancel.isPending ? 'Đang dừng…' : 'Dừng sinh bài'}
@@ -161,7 +162,7 @@ export function AiJobProgress({
     <Panel>
       <Mascot state={cancelled ? 'idle' : 'alerting'} size={88} />
       <p className="text-sm font-semibold text-fg">
-        {cancelled ? 'Đã dừng sinh bài.' : 'Sinh bài học thất bại.'}
+        {cancelled ? 'Đã dừng sinh bài.' : 'Sinh bài học thất bại. Credit đã được hoàn.'}
       </p>
       {!cancelled && <p className="max-w-sm text-xs text-fg-subtle">{failureText}</p>}
       <div className="flex flex-wrap justify-center gap-2">

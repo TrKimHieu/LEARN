@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { PrismaClient, prisma, newId } from '@learn/db';
 import { requireSandbox } from './safety';
 import { PrismaService } from '../infra/services';
-import { UsageService } from '../domains/subscriptions/application/usage.service';
-import { PlanRepository } from '../domains/subscriptions/infrastructure/repositories/plan.repository';
-import { SubscriptionRepository } from '../domains/subscriptions/infrastructure/repositories/subscription.repository';
-import { UsageCounterRepository } from '../domains/subscriptions/infrastructure/repositories/usage-counter.repository';
+import { UsageService } from '../domains/credits/application/usage.service';
+import { UsageCounterRepository } from '../domains/credits/infrastructure/repositories/usage-counter.repository';
 
 requireSandbox();
 describe('quota with a constrained real database pool', () => {
-  it('reads the plan and consumes quota using the held transaction connection', async () => {
+  it('consumes quota using the held transaction connection', async () => {
     const limited = new PrismaClient({
       datasources: { db: { url: process.env.DATABASE_URL + '&connection_limit=1&pool_timeout=1' } },
     });
@@ -17,12 +15,7 @@ describe('quota with a constrained real database pool', () => {
       override readonly client = limited;
     }
     const database = new LimitedPrisma();
-    const usage = new UsageService(
-      database,
-      new PlanRepository(database),
-      new SubscriptionRepository(database),
-      new UsageCounterRepository(database),
-    );
+    const usage = new UsageService(database, new UsageCounterRepository(database));
     const user = await prisma.user.create({
       data: {
         email: `pool-${newId()}@example.invalid`,

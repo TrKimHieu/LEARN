@@ -9,6 +9,7 @@ let mockImp: Record<string, unknown>;
 let mockTarget: unknown;
 const mockBack = jest.fn();
 let mockParams: Record<string, string> = {};
+jest.mock('@/lib/use-unsaved', () => ({ useUnsavedGuard: () => undefined }));
 jest.mock('expo-router', () => ({
   router: { replace: (...a: unknown[]) => mockReplace(...a), back: () => mockBack() },
   useLocalSearchParams: () => mockParams,
@@ -134,7 +135,10 @@ describe('thêm tài liệu vào khoá có sẵn (?courseId=)', () => {
 describe('PERM-02: quyền bị chặn vĩnh viễn', () => {
   it('hiện nút "Mở Cài đặt" và bấm thì mở Cài đặt hệ thống', () => {
     const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
-    mockImp = { ...base, state: { phase: 'error', message: 'Cần quyền Camera', needsSettings: true } };
+    mockImp = {
+      ...base,
+      state: { phase: 'error', message: 'Cần quyền Camera', needsSettings: true },
+    };
     const r = render();
     press(r, 'Mở Cài đặt');
     expect(open).toHaveBeenCalledTimes(1);

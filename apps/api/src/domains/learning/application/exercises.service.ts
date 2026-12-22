@@ -22,6 +22,7 @@ import {
   isIdempotencyKeyViolation,
   submissionFingerprint,
 } from './submit-idempotency';
+import { GameService } from '../../gamification/application/game.service';
 import { XpService } from '../../gamification/application/xp.service';
 
 export interface GradedAnswer {
@@ -60,6 +61,7 @@ export class ExercisesService {
     private readonly submissions: SubmissionRepository,
     private readonly progress: LearningProgressRepository,
     private readonly xp: XpService,
+    private readonly game: GameService,
   ) {}
 
   /**
@@ -196,6 +198,7 @@ export class ExercisesService {
       attemptNo: number;
       createdAt: Date;
       lessonCompleted: boolean;
+      xpEarned: number;
     }): SubmissionResult => ({
       id: created.id,
       exerciseId: exercise.id,
@@ -205,6 +208,7 @@ export class ExercisesService {
       maxScore: SCORE_SCALE,
       passed,
       createdAt: created.createdAt.toISOString(),
+      xpEarned: created.xpEarned,
       results,
     });
 
@@ -277,6 +281,7 @@ export class ExercisesService {
       attemptNo: number;
       createdAt: Date;
       lessonCompleted: boolean;
+      xpEarned: number;
     }) => SubmissionResult;
   }): Promise<SubmissionResult> {
     for (let retry = 0; ; retry++) {
@@ -329,14 +334,24 @@ export class ExercisesService {
           await recordMastery(tx, args.userId, args.lessonId, args.percent, now);
 
           // XP cho lần nộp đầu trong ngày của bài tập này (khoá duy nhất chặn lần sau).
-          await this.xp.award(tx, {
+          const xpEarned = await this.xp.award(tx, {
             userId: args.userId,
             source: 'SUBMISSION',
             refId: args.exerciseId,
             passed: args.passed,
           });
 
-          const result = args.toResult({ ...created, lessonCompleted: lessonComplete });
+          // Mất tim sau khi tính XP: lượt làm hết tim vẫn được XP đầy đủ, lượt sau mới giảm.
+          const wrong = args.results.filter(
+            (r) => !r.isCorrect && args.answerByQuestion.has(r.questionId),
+          ).length;
+          await this.game.changeHearts(tx, args.userId, -wrong, now);
+
+          const result = args.toResult({
+            ...created,
+            lessonCompleted: lessonComplete,
+            xpEarned,
+          });
           if (args.idempotency) {
             await this.submissions.saveResponse(
               tx,

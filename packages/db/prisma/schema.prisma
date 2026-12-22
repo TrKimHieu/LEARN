@@ -48,6 +48,10 @@ model User {
   lessonMasteries     LessonMastery[]
   streakState         StreakState?
   prefs               UserPrefs?
+  creditAccount       CreditAccount?
+  gameState           GameState?
+  bookmarks           Bookmark[]
+  creditOrders        CreditOrder[]
   decks               Deck[]
   flashcards          Flashcard[]
   flashcardReviews    FlashcardReview[]
@@ -287,6 +291,7 @@ model Lesson {
   unit      Unit?           @relation(fields: [unitId], references: [id], onDelete: SetNull)
   exercises Exercise[]
   masteries LessonMastery[]
+  bookmarks Bookmark[]
 
   @@unique([courseId, orderIndex])
   @@index([unitId])
@@ -400,6 +405,7 @@ model Question {
   cardSchedules     CardSchedule[]
   cardReviews       CardReview[]
   mistakeItems      MistakeItem[]
+  bookmarks         Bookmark[]
 
   @@unique([exerciseId, orderIndex])
   @@index([contentHash])
@@ -574,11 +580,41 @@ model StreakState {
 model UserPrefs {
   userId           String   @id
   dailyGoalMinutes Int      @default(10)
+  /// Giờ nhắc học (0–23) theo múi giờ của người dùng.
+  reminderHour     Int      @default(19)
   /// Khoá đang học; mất quyền đọc thì API trả null.
   activeCourseId   String?
   updatedAt        DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Tim và quà nhân XP (spec §4 4.2). Chưa có dòng = đầy tim. Hồi tim tính lúc đọc từ `heartsAt`.
+model GameState {
+  userId     String    @id
+  hearts     Int       @default(5)
+  heartsAt   DateTime
+  boostUntil DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Bài học hoặc câu hỏi đã lưu kèm ghi chú (spec §4 5.4).
+model Bookmark {
+  id         String   @id @default(uuid())
+  userId     String
+  lessonId   String
+  questionId String?
+  /// questionId ?? lessonId: khoá chống lưu trùng (Postgres coi NULL là khác nhau).
+  refId      String
+  note       String?
+  createdAt  DateTime @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson   Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  question Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, refId])
 }
 
 /// Lịch sử chấm thẻ; `idempotencyKey` cho phép app mobile gửi lại từ hàng chờ offline.
@@ -662,6 +698,67 @@ model Payment {
   createdAt         DateTime  @default(now())
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+}
+
+/// Số dư credit. Chỉ đổi qua `moveCredits` (packages/db/src/credits.ts); DB có CHECK balance >= 0.
+model CreditAccount {
+  userId    String   @id
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions CreditTransaction[]
+}
+
+/// Sổ cái credit, chỉ thêm. `refKey` duy nhất chặn cộng/trừ hai lần cho cùng một job hoặc đơn.
+model CreditTransaction {
+  id           String                @id @default(uuid())
+  userId       String
+  type         CreditTransactionType
+  /// Dương là cộng, âm là trừ.
+  amount       Int
+  balanceAfter Int
+  refKey       String                @unique
+  note         String?
+  createdAt    DateTime              @default(now())
+
+  account CreditAccount @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+enum CreditTransactionType {
+  TOPUP
+  SPEND
+  REFUND
+  ADJUST
+}
+
+/// Đơn nạp credit. `code` là nội dung chuyển khoản để khớp giao dịch ngân hàng.
+model CreditOrder {
+  id          String            @id @default(uuid())
+  userId      String
+  code        String            @unique
+  packageCode String
+  credits     Int
+  amountVnd   Int
+  status      CreditOrderStatus @default(PENDING)
+  /// DEMO | SEPAY | ADMIN, có khi đã thanh toán.
+  paidVia     String?
+  providerRef String?
+  expiresAt   DateTime
+  paidAt      DateTime?
+  createdAt   DateTime          @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+enum CreditOrderStatus {
+  PENDING
+  PAID
 }
 
 model PaymentEvent {
@@ -896,9 +993,9 @@ model Feedback {
 model XpEvent {
   id        String   @id @default(uuid())
   userId    String
-  /// SUBMISSION | CARD_REVIEW | FLASHCARD_REVIEW
+  /// SUBMISSION | CARD_REVIEW | FLASHCARD_REVIEW | QUEST | CHEST | COURSE_MASTERED
   source    String
-  /// exerciseId, questionId hoặc flashcardId
+  /// exerciseId, questionId, flashcardId, mã nhiệm vụ, unitId hoặc courseId
   refId     String
   /// Ngày học YYYY-MM-DD theo APP_TIMEZONE
   day       String

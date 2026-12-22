@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { UserText } from '@/components/ui/user-text';
-import { useSubscription } from '@/features/settings/subscription-api';
 import { useAuth } from '@/features/auth/auth-context';
+import { CreditBalance } from '@/features/shell/credit-balance';
 import { Avatar } from '@/features/shell/user-menu';
 import { ThemeSegmented } from '@/components/shared/theme-toggle';
 import { ReminderSettings } from '@/features/flashcards/reminder-settings';
@@ -13,32 +13,12 @@ import { LeaderboardSettings } from '@/features/friends/leaderboard-settings';
 import { MOBILE_MORE_ITEMS } from '@/features/shell/nav';
 import { Badge, Button, Card, Icon, PageHeader } from '@/components/ui';
 import { humanizeCode } from '@/lib/humanize';
-import { planLabel } from '@/features/settings/plan-label';
 import { usePageTitle } from '@/lib/use-page-title';
 
 const ROLE_LABEL: Record<string, string> = {
   LEARNER: 'Người học',
   ADMIN: 'Quản trị viên',
 };
-
-/** Gói và hạn mức nằm ở `/pricing`; Cài đặt chỉ còn một dòng dẫn tới đó. */
-function PlanRow() {
-  const { data } = useSubscription();
-  return (
-    <Card className="mt-12 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-fg-muted">
-        Gói <b className="text-fg">{data ? planLabel(data.planCode) : '…'}</b>
-      </p>
-      <Link
-        href="/pricing"
-        className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-semibold text-accent underline underline-offset-2 hover:no-underline focus-ring md:min-h-0"
-      >
-        Xem các gói
-        <Icon name="arrow-right" size={15} />
-      </Link>
-    </Card>
-  );
-}
 
 export default function SettingsPage() {
   usePageTitle('Cài đặt');
@@ -114,7 +94,9 @@ export default function SettingsPage() {
         <DeleteAccountForm />
       </div>
 
-      <PlanRow />
+      <Card className="mt-12">
+        <CreditBalance />
+      </Card>
     </div>
   );
 }

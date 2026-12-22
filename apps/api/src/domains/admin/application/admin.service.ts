@@ -17,18 +17,31 @@ export class AdminService {
     today.setUTCHours(0, 0, 0, 0);
     const weekAgo = new Date(today.getTime() - 7 * 86400_000);
 
-    const [users, usersToday, courses, documents, jobs, jobsToday, submissions, cost, runs] =
-      await Promise.all([
-        this.repo.countUsers(false),
-        this.repo.countUsers(false, today),
-        this.repo.countCourses(),
-        this.repo.countDocuments(),
-        this.repo.countAiJobs(),
-        this.repo.countAiJobs(today),
-        this.repo.countSubmissions(),
-        this.repo.sumGenerationCostUsd(),
-        this.repo.recentRuns(weekAgo),
-      ]);
+    const [
+      users,
+      usersToday,
+      courses,
+      documents,
+      jobs,
+      jobsToday,
+      submissions,
+      cost,
+      runs,
+      revenue,
+      outstanding,
+    ] = await Promise.all([
+      this.repo.countUsers(false),
+      this.repo.countUsers(false, today),
+      this.repo.countCourses(),
+      this.repo.countDocuments(),
+      this.repo.countAiJobs(),
+      this.repo.countAiJobs(today),
+      this.repo.countSubmissions(),
+      this.repo.sumGenerationCostUsd(),
+      this.repo.recentRuns(weekAgo),
+      this.repo.sumRevenueVnd(),
+      this.repo.sumCreditBalance(),
+    ]);
 
     // Prisma groupBy trên `createdAt` (timestamp chính xác đến ms) gần như không gộp được dòng nào —
     // phải tự gộp theo ngày (UTC) ở tầng ứng dụng cho đúng "biểu đồ chi phí LLM theo ngày" (checklist admin).
@@ -76,6 +89,8 @@ export class AdminService {
         aiJobsToday: jobsToday,
         submissions,
         totalCostUsd: Number(cost._sum.costUsd ?? 0),
+        revenueVnd: revenue._sum.amountVnd ?? 0,
+        creditsOutstanding: outstanding._sum.balance ?? 0,
       },
       dailyCosts,
     };
@@ -93,7 +108,7 @@ export class AdminService {
         emailVerifiedAt: u.emailVerifiedAt?.toISOString() ?? null,
         createdAt: u.createdAt.toISOString(),
         courseCount: u._count.courses,
-        subscriptionCode: u.subscriptions[0]?.plan.code ?? null,
+        creditBalance: u.creditAccount?.balance ?? 0,
       })),
     };
   }
@@ -112,19 +127,6 @@ export class AdminService {
         lessonCount: c._count.lessons,
         updatedAt: c.updatedAt.toISOString(),
         ownerEmail: c.owner.email,
-      })),
-    };
-  }
-
-  async subscriptions() {
-    const rows = await this.repo.listSubscriptions();
-    return {
-      subscriptions: rows.map((s) => ({
-        userId: s.userId,
-        email: s.user.email,
-        planCode: s.plan.code,
-        status: s.status,
-        currentPeriodEnd: s.currentPeriodEnd?.toISOString() ?? null,
       })),
     };
   }
@@ -182,7 +184,7 @@ export class AdminService {
     };
   }
 
-  /** Chạy lại job thất bại — chỉ hỗ trợ GENERATE_LESSONS (loại duy nhất thật sự tạo bản ghi AIJob;
+  /** Chạy lại job thất bại (credit đã hoàn lúc hỏng, chạy lại không trừ nữa) — chỉ hỗ trợ GENERATE_LESSONS (loại duy nhất thật sự tạo bản ghi AIJob;
    * EXTRACT_DOCUMENT chạy qua queue riêng theo Document.status, không có bản ghi AIJob). Ghi AuditLog. */
   async retryAiJob(id: string, admin: AdminContext) {
     const job = await this.repo.findAiJobDetail(id);

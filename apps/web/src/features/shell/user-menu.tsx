@@ -8,7 +8,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { ThemeSegmented } from '@/components/shared/theme-toggle';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/components/ui/cn';
-import { PlanUsage } from './plan-usage';
+import { CreditBalance } from './credit-balance';
 import { MOBILE_MORE_ITEMS } from './nav';
 
 /** Chữ cái đầu làm avatar — ô vuông bo góc, không có ảnh đại diện thật trong hệ thống. */
@@ -33,7 +33,7 @@ const ITEM =
 /**
  * Menu tài khoản — mẫu **disclosure** (nút `aria-expanded` + khối nội dung), không phải
  * `role="menu"`: bên trong có link, nhóm radio chọn giao diện và nút. Đóng bằng Esc (focus
- * về nút) hoặc bấm ra ngoài. Gói/hạn mức và chọn giao diện ở đây thay vì chiếm chỗ cố
+ * về nút) hoặc bấm ra ngoài. Credit và chọn giao diện ở đây thay vì chiếm chỗ cố
  * định trên màn — xem khi cần, không nhìn thấy mọi lúc.
  */
 export function UserMenu({ placement = 'down' }: { placement?: 'down' | 'up' }) {
@@ -106,7 +106,7 @@ export function UserMenu({ placement = 'down' }: { placement?: 'down' | 'up' }) 
             </div>
 
             <div className="border-t border-line px-2.5 py-3">
-              <PlanUsage onNavigate={close} />
+              <CreditBalance onNavigate={close} />
             </div>
 
             <div className="border-t border-line px-2.5 py-3">

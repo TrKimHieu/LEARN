@@ -23,3 +23,4 @@ export const verifyPassword = (hash: string, password: string): Promise<boolean>
 
 export { PrismaClient, Prisma } from '../generated/client';
 export * from '../generated/client';
+export * from './credits';

@@ -401,6 +401,7 @@ export default function LessonReadPage({
             contentMd={data.contentMd}
             quizQuestions={exercise.data?.questions ?? []}
             exerciseId={exercise.data?.id ?? null}
+            practiceId={exercise.data?.exercises.find((e) => !e.passed)?.id}
             onReachedEnd={markReachedEnd}
             sources={
               data.sourceChunkIds.length > 0 && (

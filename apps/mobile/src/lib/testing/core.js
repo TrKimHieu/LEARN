@@ -5,14 +5,14 @@
  * Chỉ để làm giao diện và thử luồng — KHÔNG phải backend thật, không bảo mật gì cả.
  */
 const { randomUUID } = require('./uuid');
-const { LIMITS, PLANS, createState, addCourse, addDocument, addJob, tick, setProgress, getProgress, iso, DAY } = require('./state');
+const { LIMITS, CREDIT_COSTS, CREDIT_PACKAGES, createState, addCourse, addDocument, addJob, tick, setProgress, getProgress, iso, DAY } = require('./state');
 
 /** Đọc từ workspace `packages/contracts` nên luôn khớp schema hiện tại. Là TS source: chạy bằng `tsx` (`npm run mock`), Metro hoặc Jest, không chạy bằng `node` thuần. */
 const {
   CONTRACTS_HASH, importTextDocumentSchema, submitReviewSchema, REVIEW_QUEUE_LIMIT,
   createDeckSchema, patchDeckSchema, createFlashcardSchema, patchFlashcardSchema, submitFlashcardReviewSchema,
   generateFlashcardsSchema, patchFlashcardDraftSchema, acceptFlashcardDraftsSchema, submitFeedbackSchema, changePasswordSchema,
-  patchMeSchema, updateUserPrefsSchema,
+  patchMeSchema, updateUserPrefsSchema, saveBookmarkSchema,
 } = require('@learn/contracts');
 const MIN_MOBILE_VERSION = '1.0.0';
 const ACCESS_TTL_MS_DEFAULT = 15 * 60_000;
@@ -142,21 +142,27 @@ function createMockApi(options = {}) {
   // ── Hạn mức ──────────────────────────────────────────────────────────────
   const monthStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
   function usageFor(user) {
-    const plan = state.subscriptions.get(user.id)?.planCode ?? 'FREE';
-    const lim = LIMITS[plan] ?? LIMITS.FREE;
     const since = monthStart();
     const used = {
       COURSES_CREATED: [state.courses.filter((c) => c.userId === user.id).length, 'lifetime'],
       DOCUMENTS_UPLOADED: [state.documents.filter((d) => d.userId === user.id && d.confirmedAtMs >= since).length, 'month'],
-      AI_JOBS_RUN: [state.jobs.filter((j) => j.userId === user.id && j.type === 'GENERATE_LESSONS' && j.queuedAtMs >= since).length, 'month'],
     };
-    return Object.fromEntries(Object.entries(used).map(([k, [n, window]]) => [k, { used: n, limit: lim[k], window }]));
+    return Object.fromEntries(Object.entries(used).map(([k, [n, window]]) => [k, { used: n, limit: LIMITS[k], window }]));
   }
   function checkQuota(user, metric) {
     const u = usageFor(user)[metric];
     if (u.limit !== null && u.used >= u.limit) {
-      throw new HttpError(402, 'QUOTA_EXCEEDED', 'Bạn đã dùng hết hạn mức của gói hiện tại.', { metric, limit: u.limit, used: u.used });
+      throw new HttpError(402, 'QUOTA_EXCEEDED', 'Bạn đã chạm giới hạn.', { metric, limit: u.limit, used: u.used });
     }
+  }
+
+  function moveCredits(user, type, amount, note) {
+    const account = state.credits.get(user.id);
+    if (account.balance + amount < 0) {
+      throw new HttpError(402, 'INSUFFICIENT_CREDITS', `Cần ${-amount} credit, bạn còn ${account.balance}.`, { required: -amount, balance: account.balance });
+    }
+    account.balance += amount;
+    account.transactions.unshift({ id: randomUUID(), type, amount, balanceAfter: account.balance, note, createdAt: iso(Date.now()) });
   }
 
   // ── Chấm bài ─────────────────────────────────────────────────────────────
@@ -216,7 +222,8 @@ function createMockApi(options = {}) {
     if ([...state.users.values()].some((u) => u.email === lower)) throw new HttpError(409, 'CONFLICT', 'Email này đã được đăng ký.');
     const user = { id: randomUUID(), email: lower, displayName: displayName.trim(), role: 'LEARNER', locale: 'vi', emailVerifiedAt: null, createdAt: iso(Date.now()), password };
     state.users.set(user.id, user);
-    state.subscriptions.set(user.id, { planCode: 'FREE', status: 'ACTIVE', currentPeriodEnd: null, cancelAtPeriodEnd: false });
+    state.credits.set(user.id, { balance: 0, transactions: [] });
+    moveCredits(user, 'ADJUST', 10000, 'WELCOME'); // máy chủ thật tặng lúc xác minh email
     // Như máy chủ thật: chưa cấp phiên, phải nhập mã OTP. Mã giả luôn là MOCK_OTP.
     return [201, { user: publicUser(user), verificationRequired: true }];
   }, { auth: false });
@@ -363,7 +370,7 @@ function createMockApi(options = {}) {
     }
     const running = state.jobs.find((j) => j.courseId === c.id && (j.status === 'QUEUED' || j.status === 'RUNNING'));
     if (running) return [202, jobSummary(running)];
-    checkQuota(ctx.user, 'AI_JOBS_RUN');
+    moveCredits(ctx.user, 'SPEND', -CREDIT_COSTS.COURSE, 'COURSE');
     const job = addJob(state, c, ctx.user, Date.now());
     job.difficulty = ['EASY', 'MEDIUM', 'HARD'].includes(input.difficulty) ? input.difficulty : 'MEDIUM';
     job.inputParams = { difficulty: job.difficulty, language: input.language ?? c.language };
@@ -378,6 +385,7 @@ function createMockApi(options = {}) {
   route('POST', '/api/v1/ai/jobs/:jobId/cancel', (ctx) => {
     const j = ownJob(ctx);
     if (j.status === 'QUEUED' || j.status === 'RUNNING') {
+      if (j.status === 'QUEUED') moveCredits(ctx.user, 'REFUND', CREDIT_COSTS[j.type === 'GENERATE_FLASHCARDS' ? 'FLASHCARDS' : 'COURSE'], null);
       j.status = 'CANCELLED';
       j.finishedAt = iso(Date.now());
       j.progressLabel = 'Đã hủy';
@@ -539,19 +547,31 @@ function createMockApi(options = {}) {
     return { items, nextCursor: offset + limit < all.length ? String(offset + limit) : null };
   });
 
-  // Gói đăng ký
-  route('GET', '/api/v1/plans', () => PLANS, { auth: false });
-  route('GET', '/api/v1/subscription', (ctx) => ({ ...state.subscriptions.get(ctx.user.id), billingMode: 'demo', usage: usageFor(ctx.user) }));
-  route('POST', '/api/v1/subscription/checkout', (ctx) => {
-    const { planCode } = body(ctx);
-    if (!PLANS.some((p) => p.code === planCode)) throw bad('Gói không tồn tại.');
-    state.subscriptions.set(ctx.user.id, { planCode, status: 'ACTIVE', currentPeriodEnd: planCode === 'FREE' ? null : iso(Date.now() + 30 * DAY), cancelAtPeriodEnd: false });
-    return { url: `${ctx.origin}/mock/checkout-demo`, mode: 'demo' };
+  // Credit
+  route('GET', '/api/v1/credits', (ctx) => ({ balance: state.credits.get(ctx.user.id).balance, costs: CREDIT_COSTS, packages: CREDIT_PACKAGES, topUpEnabled: true, mode: 'demo' }));
+  route('GET', '/api/v1/credits/transactions', (ctx) => ({ items: state.credits.get(ctx.user.id).transactions, nextCursor: null }));
+  route('GET', '/api/v1/credits/orders', (ctx) => ({ orders: state.creditOrders.filter((o) => o.userId === ctx.user.id) }));
+  route('POST', '/api/v1/credits/orders', (ctx) => {
+    const pack = CREDIT_PACKAGES.find((p) => p.code === body(ctx).packageCode);
+    if (!pack) throw notFound('Không có gói credit này.');
+    const order = { id: randomUUID(), userId: ctx.user.id, code: 'LEARNTESTTEST', packageCode: pack.code, credits: pack.credits, amountVnd: pack.amountVnd, status: 'PENDING', expiresAt: iso(Date.now() + DAY), paidAt: null, createdAt: iso(Date.now()), mode: 'demo', transfer: null };
+    state.creditOrders.unshift(order);
+    return [201, order];
   });
-  route('POST', '/api/v1/subscription/cancel', (ctx) => {
-    const sub = state.subscriptions.get(ctx.user.id);
-    if (sub.planCode !== 'FREE') sub.cancelAtPeriodEnd = true;
-    return [204];
+  const ownOrder = (ctx) => {
+    const o = state.creditOrders.find((x) => x.id === ctx.params.id && x.userId === ctx.user.id);
+    if (!o) throw notFound('Không tìm thấy đơn nạp.');
+    return o;
+  };
+  route('GET', '/api/v1/credits/orders/:id', ownOrder);
+  route('POST', '/api/v1/credits/orders/:id/demo-pay', (ctx) => {
+    const o = ownOrder(ctx);
+    if (o.status === 'PENDING') {
+      o.status = 'PAID';
+      o.paidAt = iso(Date.now());
+      moveCredits(ctx.user, 'TOPUP', o.credits, o.code);
+    }
+    return o;
   });
 
   // Quản trị
@@ -567,6 +587,8 @@ function createMockApi(options = {}) {
         courses: state.courses.length, documents: state.documents.length, aiJobs: state.jobs.length,
         aiJobsToday: state.jobs.filter((j) => j.queuedAt.startsWith(today)).length,
         submissions: state.submissions.length, totalCostUsd: Number((state.jobs.length * 0.0312).toFixed(4)),
+        revenueVnd: state.creditOrders.filter((o) => o.status === 'PAID').reduce((sum, o) => sum + o.amountVnd, 0),
+        creditsOutstanding: [...state.credits.values()].reduce((sum, c) => sum + c.balance, 0),
       },
       dailyCosts: days.map((date, i) => ({ date, totalCostUsd: Number((0.02 + i * 0.011).toFixed(4)), jobCount: 1 + (i % 3), totalInputTokens: 2400 * (1 + (i % 3)), totalOutputTokens: 1300 * (1 + (i % 3)) })),
     };
@@ -763,7 +785,7 @@ function createMockApi(options = {}) {
   route('POST', '/api/v1/ai/courses/:id/generate-flashcards', (ctx) => {
     const c = ownCourse(ctx.user, ctx.params.id);
     const input = parse(generateFlashcardsSchema, ctx);
-    checkQuota(ctx.user, 'AI_JOBS_RUN');
+    moveCredits(ctx.user, 'SPEND', -CREDIT_COSTS.FLASHCARDS, 'FLASHCARDS');
     const job = addJob(state, c, ctx.user, Date.now(), 'QUEUED', 'GENERATE_FLASHCARDS');
     job.inputParams = input;
     return [202, jobSummary(job)];
@@ -812,9 +834,93 @@ function createMockApi(options = {}) {
     return [201, { saved: input.answers.length }];
   });
 
+  // Thuật ngữ, thống kê, mục đã lưu, trò chơi: đủ dữ liệu để mở màn; luật thật nằm ở server.
+  const conceptsOf = (c) => {
+    if (!courseLessons(c.id).length) return [];
+    return [
+      ['API', 'Giao diện để hai chương trình nói chuyện với nhau.', ['giao diện lập trình']],
+      ['Kiểu dữ liệu', 'Quy định giá trị nào được phép và làm được gì với nó.', []],
+      ['Từ khóa', 'Từ có ý nghĩa riêng trong ngôn ngữ, không dùng làm tên biến.', []],
+    ].map(([term, definition, aliases], i) => ({ id: `${c.id}-k${i}`, term, definition, aliases, unitId: c.id, unitTitle: c.title }));
+  };
+  route('GET', '/api/v1/courses/:id/concepts', (ctx) => ({ concepts: conceptsOf(ownCourse(ctx.user, ctx.params.id)) }));
+  route('POST', '/api/v1/courses/:id/concepts/deck', (ctx) => {
+    const c = ownCourse(ctx.user, ctx.params.id);
+    const title = `Thuật ngữ · ${c.title}`;
+    let deck = decksOf(ctx.user).find((d) => d.title === title);
+    if (!deck) {
+      const now = iso(Date.now());
+      deck = { id: randomUUID(), userId: ctx.user.id, title, courseId: c.id, createdAt: now, updatedAt: now };
+      state.decks.push(deck);
+    }
+    const have = new Set(cardsOf(deck.id).map((x) => x.front));
+    const missing = conceptsOf(c).filter((k) => !have.has(k.term));
+    missing.forEach((k) => newCard(deck, k.term, k.definition));
+    return { deckId: deck.id, added: missing.length };
+  });
+  route('POST', '/api/v1/documents/article', () => { throw bad('Chế độ Testing không đọc được link.'); });
+  route('GET', '/api/v1/progress/stats', (ctx) => {
+    const subs = mySubs(ctx.user);
+    const days = Array.from({ length: 7 }, (_, i) => iso(Date.now() - (6 - i) * DAY).slice(0, 10));
+    const courses = state.courses.filter((c) => c.userId === ctx.user.id);
+    return {
+      days: days.map((day) => ({ day, minutes: subs.filter((s) => s.createdAt.startsWith(day)).length * 3 })),
+      masteredLessons: courses.flatMap((c) => courseLessons(c.id)).filter((l) => (getProgress(state, ctx.user.id, l.id).bestScore ?? 0) >= 8).length,
+      units: courses.map((c) => {
+        const mine = subs.filter((s) => s.courseId === c.id);
+        return { unitId: c.id, unitTitle: c.title, courseId: c.id, courseTitle: c.title, correct: mine.reduce((n, s) => n + s.score, 0), total: mine.reduce((n, s) => n + s.maxScore, 0) };
+      }).filter((u) => u.total > 0),
+      weakConcepts: [],
+    };
+  });
+  const bookmarksOf = (user) => (state.bookmarks ??= []).filter((b) => b.userId === user.id);
+  const publicBookmark = ({ userId: _u, ...b }) => b;
+  route('GET', '/api/v1/bookmarks', (ctx) => ({ bookmarks: bookmarksOf(ctx.user).map(publicBookmark) }));
+  route('POST', '/api/v1/bookmarks', (ctx) => {
+    const { lessonId, questionId = null, note } = parse(saveBookmarkSchema, ctx);
+    const l = ownLesson(ctx.user, lessonId);
+    const q = questionId && l.exercises.flatMap((e) => e.questions).find((x) => x.id === questionId);
+    if (questionId && !q) throw notFound('Không tìm thấy nội dung cần lưu.');
+    let b = bookmarksOf(ctx.user).find((x) => x.lessonId === lessonId && x.questionId === questionId);
+    if (!b) {
+      const c = ownCourse(ctx.user, l.courseId);
+      b = { id: randomUUID(), userId: ctx.user.id, lessonId, lessonTitle: l.title, courseId: c.id, courseTitle: c.title, questionId, prompt: q ? q.prompt : null, note: null, createdAt: iso(Date.now()) };
+      state.bookmarks.unshift(b);
+    }
+    if (note !== undefined) b.note = note || null;
+    return publicBookmark(b);
+  });
+  route('DELETE', '/api/v1/bookmarks/:id', (ctx) => {
+    state.bookmarks = (state.bookmarks ?? []).filter((b) => b.id !== ctx.params.id || b.userId !== ctx.user.id);
+    return { id: ctx.params.id };
+  });
+  const gameOf = (user) => {
+    const today = iso(Date.now()).slice(0, 10);
+    const subs = mySubs(user).filter((s) => s.createdAt.startsWith(today));
+    const claimed = (state.claimed ??= new Set());
+    const quest = (code, title, target, progress) => ({ code, title, target, progress: Math.min(target, progress), xp: 5, claimed: claimed.has(`${user.id}:${today}:${code}`) });
+    return {
+      hearts: 5, maxHearts: 5, nextHeartAt: null, boostUntil: null,
+      quests: [
+        quest('GOAL', `Học đủ ${prefsOf(user).dailyGoalMinutes} phút`, prefsOf(user).dailyGoalMinutes, subs.length * 3),
+        quest('PASS_1', 'Đạt 1 bài luyện tập', 1, subs.filter((s) => s.passed).length),
+        quest('REVIEW_10', 'Ôn 10 thẻ', 10, 0),
+      ],
+      questsThisMonth: [...claimed].filter((k) => k.startsWith(`${user.id}:${today.slice(0, 7)}`)).length,
+    };
+  };
+  route('GET', '/api/v1/game', (ctx) => gameOf(ctx.user));
+  route('POST', '/api/v1/game/quests/:code/claim', (ctx) => {
+    const q = gameOf(ctx.user).quests.find((x) => x.code === ctx.params.code);
+    if (!q) throw notFound('Không có nhiệm vụ này hôm nay.');
+    if (q.progress < q.target) throw new HttpError(409, 'CONFLICT', 'Nhiệm vụ chưa hoàn thành.');
+    state.claimed.add(`${ctx.user.id}:${iso(Date.now()).slice(0, 10)}:${q.code}`);
+    return gameOf(ctx.user);
+  });
+
   const prefsOf = (user) => {
     const withLessons = state.courses.find((c) => c.userId === user.id && courseLessons(c.id).length > 0);
-    return { dailyGoalMinutes: 10, activeCourseId: withLessons?.id ?? null, ...prefs.get(user.id) };
+    return { dailyGoalMinutes: 10, reminderHour: 19, activeCourseId: withLessons?.id ?? null, ...prefs.get(user.id) };
   };
   route('GET', '/api/v1/auth/me/prefs', (ctx) => prefsOf(ctx.user));
   route('PATCH', '/api/v1/auth/me/prefs', (ctx) => {

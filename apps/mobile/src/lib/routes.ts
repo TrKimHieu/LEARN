@@ -26,6 +26,12 @@ export const routes = {
     pathname: '/course/[courseId]/lesson/[lessonId]/edit',
     params: { courseId, lessonId },
   }),
+  /** Bảng thuật ngữ của khoá. */
+  concepts: (courseId: string): Href => `/course/${courseId}/concepts` as Href,
+  saved: '/saved' as Href,
+  welcome: '/welcome' as Href,
+  credits: '/credits' as Href,
+  creditOrder: (orderId: string): Href => `/credits/${orderId}` as Href,
   storage: '/storage' as Href,
   changePassword: '/settings-password' as Href,
   deleteAccount: '/delete-account' as Href,

@@ -11,7 +11,7 @@ import { ReviewsModule } from './domains/reviews/reviews.module';
 import { FlashcardsModule } from './domains/flashcards/flashcards.module';
 import { FeedbackModule } from './domains/feedback/feedback.module';
 import { GamificationModule } from './domains/gamification/gamification.module';
-import { SubscriptionsModule } from './domains/subscriptions/subscriptions.module';
+import { CreditsModule } from './domains/credits/credits.module';
 import { AiModule } from './domains/ai/ai.module';
 import { AdminModule } from './domains/admin/admin.module';
 import { NotificationsModule } from './domains/notifications/notifications.module';
@@ -33,7 +33,7 @@ import { ModerationModule } from './domains/moderation/moderation.module';
     GamificationModule,
     NotificationsModule,
     ModerationModule,
-    SubscriptionsModule,
+    CreditsModule,
     AiModule,
     AdminModule,
   ],

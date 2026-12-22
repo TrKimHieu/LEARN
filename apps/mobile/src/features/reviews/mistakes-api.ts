@@ -34,6 +34,10 @@ export function usePracticeMistake() {
           headers: { 'Idempotency-Key': key },
         },
       ),
-    onSettled: () => void qc.invalidateQueries({ queryKey: ['mistakes'] }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['mistakes'] });
+      // Đúng thì hồi 1 tim.
+      void qc.invalidateQueries({ queryKey: ['progress', 'game'] });
+    },
   });
 }

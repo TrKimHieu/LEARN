@@ -11,7 +11,7 @@ const ADMIN_NAV: { href: string; label: string; icon: IconName }[] = [
   { href: '/admin/users', label: 'Người dùng', icon: 'users' },
   { href: '/admin/courses', label: 'Khóa học', icon: 'layers' },
   { href: '/admin/ai-jobs', label: 'AI Job', icon: 'cpu' },
-  { href: '/admin/subscriptions', label: 'Gói đăng ký', icon: 'card' },
+  { href: '/admin/credit-orders', label: 'Nạp credit', icon: 'card' },
   { href: '/admin/feedback', label: 'Góp ý', icon: 'star' },
   { href: '/admin/reports', label: 'Báo cáo vi phạm', icon: 'flag' },
 ];

@@ -46,6 +46,8 @@ import {
   isLastItem,
   splitSteps,
 } from '@/features/learning/lesson-steps';
+import { SaveSheet } from '@/features/study/components/save-sheet';
+import { findBookmark, useBookmarks } from '@/features/study/study-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { humanizeCode, relativeTime } from '@/lib/format';
@@ -60,6 +62,9 @@ const STATUS_LABEL: Record<string, string> = {
   IN_PROGRESS: 'Đang học',
   COMPLETED: 'Đã hoàn thành',
 };
+
+/** iOS không mở được Modal mới khi Modal cũ đang trượt xuống. */
+const SHEET_CLOSE_MS = 400;
 
 const stepKey = (lessonId: string) => `lesson-step:${lessonId}`;
 
@@ -89,6 +94,8 @@ export default function LessonScreen() {
   const [tocOpen, setTocOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const savedLesson = findBookmark(useBookmarks().data?.bookmarks, lessonId);
+  const [saving, setSaving] = useState(false);
   const [cite, setCite] = useState<number | null>(null);
   const speech = useSpeak();
   const [deleteError, setDeleteError] = useState<unknown>(null);
@@ -180,14 +187,16 @@ export default function LessonScreen() {
           onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? '')}
         />
       )}
-      {lesson.data && <IconButton
+      {lesson.data && (
+        <IconButton
           icon="more"
           label="Thêm"
           onPress={() => {
             setTocOpen(false);
             setMenuOpen(true);
           }}
-        />}
+        />
+      )}
     </View>
   );
   // Đóng menu trước khi mở bảng, hộp xác nhận hoặc màn khác.
@@ -258,7 +267,9 @@ export default function LessonScreen() {
 
   const practice = () => {
     void markTodayDone(kv, `lesson:${lessonId}`);
-    router.push(routes.practice(courseId, lessonId));
+    // Bài nhiều bài tập: mở thẳng bài chưa đạt đầu tiên, không bắt làm lại bài đã đạt.
+    const open = exercise.data?.exercises.find((e) => !e.passed);
+    router.push(routes.practice(courseId, lessonId, open?.id));
   };
 
   return (
@@ -422,6 +433,13 @@ export default function LessonScreen() {
               />
             )}
             <Button
+              label={savedLesson ? 'Đã lưu bài này' : 'Lưu bài này'}
+              icon="bookmark"
+              variant="secondary"
+              fullWidth
+              onPress={fromMenu(() => setTimeout(() => setSaving(true), SHEET_CLOSE_MS))}
+            />
+            <Button
               label="Tạo thẻ"
               icon="sparkles"
               variant="secondary"
@@ -435,7 +453,9 @@ export default function LessonScreen() {
               icon="info"
               variant="secondary"
               fullWidth
-              onPress={fromMenu(() => router.push(routes.report('LESSON', lessonId, lesson.data?.title)))}
+              onPress={fromMenu(() =>
+                router.push(routes.report('LESSON', lessonId, lesson.data?.title)),
+              )}
             />
             <Button
               label="Sửa bài học"
@@ -455,6 +475,8 @@ export default function LessonScreen() {
           </>
         )}
       </Sheet>
+
+      <SaveSheet target={saving ? { lessonId } : null} onClose={() => setSaving(false)} />
 
       <Modal
         visible={cite !== null}

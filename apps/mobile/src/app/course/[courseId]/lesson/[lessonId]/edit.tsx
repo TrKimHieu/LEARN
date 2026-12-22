@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { Button, ErrorState, Field, InlineError, LoadingState, Screen } from '@/components/ui';
 import { useLesson, usePatchLesson } from '@/features/learning/learning-api';
 import { errorDetail, errorText } from '@/lib/api-client';
+import { useUnsavedGuard } from '@/lib/use-unsaved';
 import { space } from '@/theme/tokens';
 
 /** Ràng buộc của `patchLessonSchema` trong contracts. */
@@ -28,6 +29,19 @@ export default function EditLessonScreen() {
     }
   }, [lesson.data, loaded]);
 
+  const [saved, setSaved] = useState(false);
+  const dirty =
+    loaded &&
+    !saved &&
+    (title !== lesson.data?.title ||
+      summary !== (lesson.data?.summary ?? '') ||
+      content !== lesson.data?.contentMd);
+  useUnsavedGuard(dirty);
+  // Lùi sau khi hộp chặn rời màn đã tắt.
+  useEffect(() => {
+    if (saved) router.back();
+  }, [saved]);
+
   const titleTooShort = title.trim().length < TITLE_MIN;
 
   async function save() {
@@ -37,7 +51,7 @@ export default function EditLessonScreen() {
         summary: summary.trim() || null,
         contentMd: content,
       });
-      router.back();
+      setSaved(true);
     } catch {
       // Lỗi hiện bên dưới qua `patch.error`.
     }

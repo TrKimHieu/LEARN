@@ -8,7 +8,7 @@ import type {
 } from '@/contracts';
 import { randomUUID } from 'expo-crypto';
 import { apiFetch } from '@/lib/api-client';
-import { queueOrSend } from '@/lib/offline/outbox';
+import { QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
 
 /**
  * Cùng endpoint và query key với `useExercise`/`useSubmitExercise` trong
@@ -32,6 +32,7 @@ export function useExercise(lessonId: string, exerciseId = '') {
 export function useSubmitExercise(courseId: string, lessonId: string, sessionKey?: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...QUEUED_MUTATION,
     /**
      * Mỗi lượt bấm "Nộp bài" một key. Mất mạng thì lượt nộp vào hàng chờ với đúng key đó, nên nếu
      * lần đầu thật ra đã tới server, lần gửi lại chỉ nhận lại kết quả cũ. `undefined` = đã xếp hàng.

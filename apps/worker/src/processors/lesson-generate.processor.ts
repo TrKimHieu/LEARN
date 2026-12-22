@@ -1,8 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { Queue } from 'bullmq';
 import { z } from 'zod';
-import { prisma, newId, Prisma } from '@learn/db';
+import { prisma, newId, Prisma, refundJobCredits } from '@learn/db';
 import {
   outlinePrompt,
   outlineCoverage,
@@ -29,9 +28,10 @@ import { RedisPublisher } from '../common/redis';
 import { createLlmProvider, estimateCostUsd } from '../common/llm';
 import { env } from '../environment';
 import { commitGeneration } from './commit-generation';
+import { failJobAndRefund } from '../common/fail-job';
 import { JobCancelledError, JobError } from './job-errors';
 import { notifyAiJobFinished } from '../common/notify';
-import { BACKGROUND_UNITS, chunksNotYetCovered, unitRowsFromOutline } from './unit-plan';
+import { chunksNotYetCovered, unitRowsFromOutline } from './unit-plan';
 
 export interface LessonGenerateJobData {
   aiJobId: string;
@@ -44,12 +44,6 @@ export interface LessonGenerateJobData {
 
 /** Ký tự preview tối đa mỗi lượt gọi outline; tài liệu dài hơn chia batch (spec E1). */
 const OUTLINE_BATCH_CHARS = 60_000;
-
-let unitQueue: Queue | null = null;
-export async function closeLessonQueue(): Promise<void> {
-  await unitQueue?.close();
-  unitQueue = null;
-}
 
 /** Trạng thái chạy chung của một job: chi phí cộng dồn và chương đang GENERATING (để trả về FAILED khi lỗi). */
 interface RunCtx {
@@ -103,7 +97,7 @@ export class LessonGenerateProcessor {
     }
   }
 
-  /** Pha 1: outline theo chương → lưu chương/khái niệm → sinh chương đầu → xếp hàng 2 chương nền. */
+  /** Pha 1: outline theo chương → lưu chương/khái niệm → sinh chương đầu. */
   private async runCourse(data: LessonGenerateJobData, ctx: RunCtx, deadline: number) {
     const { aiJobId, courseId, params } = data;
     const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId } });
@@ -197,14 +191,6 @@ export class LessonGenerateProcessor {
       ctx,
       deadline,
     );
-
-    const next = planned.units.slice(1, 1 + BACKGROUND_UNITS).map((u) => u.id as string);
-    try {
-      await this.enqueueUnits(data, next);
-    } catch (err) {
-      // Khoá học đã có chương 1; chương nền lỗi xếp hàng vẫn PENDING, sinh theo yêu cầu được.
-      this.logger.warn(`AIJob ${aiJobId}: không xếp hàng được chương nền: ${String(err)}`);
-    }
   }
 
   /** Pha 2 cho một chương: sinh bài theo `Unit.plan`. Chương không còn PENDING/FAILED thì bỏ qua. */
@@ -231,14 +217,18 @@ export class LessonGenerateProcessor {
       data: { status: 'GENERATING' },
     });
     if (claimed.count === 0) {
-      await prisma.aIJob.updateMany({
-        where: { id: aiJobId, status: 'RUNNING' },
-        data: {
-          status: 'SUCCEEDED',
-          progress: 100,
-          progressLabel: 'Hoàn tất',
-          finishedAt: new Date(),
-        },
+      // Không sinh gì thì không thu credit.
+      await prisma.$transaction(async (tx) => {
+        const done = await tx.aIJob.updateMany({
+          where: { id: aiJobId, status: 'RUNNING' },
+          data: {
+            status: 'SUCCEEDED',
+            progress: 100,
+            progressLabel: 'Hoàn tất',
+            finishedAt: new Date(),
+          },
+        });
+        if (done.count > 0) await refundJobCredits(tx, aiJobId);
       });
       await this.redis.publishJobEvent(aiJobId, {
         status: 'SUCCEEDED',
@@ -274,30 +264,6 @@ export class LessonGenerateProcessor {
       ctx,
       deadline,
     );
-  }
-
-  /** Tạo AIJob GENERATE_UNIT cho các chương nền rồi đẩy vào cùng hàng đợi. Không trừ hạn mức. */
-  private async enqueueUnits(data: LessonGenerateJobData, unitIds: string[]) {
-    for (const unitId of unitIds) {
-      const id = newId();
-      await prisma.aIJob.create({
-        data: {
-          id,
-          courseId: data.courseId,
-          requestedById: data.userId,
-          type: 'GENERATE_UNIT',
-          unitId,
-          idempotencyKey: `unit-bg-${unitId}`,
-          inputParams: { ...data.params, unitId, background: true },
-        },
-      });
-      unitQueue ??= new Queue('lesson-generate', { connection: { url: env.REDIS_URL } });
-      await unitQueue.add(
-        'GENERATE_UNIT',
-        { ...data, aiJobId: id, unitId },
-        { jobId: `gen-${id}`, attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
-      );
-    }
   }
 
   /** Sinh bài cho các node của một chương (song song có giới hạn) rồi commit cùng trạng thái job. */
@@ -691,19 +657,12 @@ export class LessonGenerateProcessor {
       err instanceof JobError
         ? err
         : new JobError('AI_GENERATION_FAILED', err instanceof Error ? err.message : String(err));
-    const failed = await prisma.aIJob.updateMany({
-      where: { id: aiJobId, status: 'RUNNING' },
-      data: {
-        status: 'FAILED',
-        finishedAt: new Date(),
-        error: {
-          code: jobErr.code,
-          message: jobErr.message,
-          detail: jobErr.detail ?? null,
-        } as never,
-      },
+    const failed = await failJobAndRefund(aiJobId, {
+      code: jobErr.code,
+      message: jobErr.message,
+      detail: jobErr.detail ?? null,
     });
-    if (failed.count === 0) {
+    if (!failed) {
       const current = await prisma.aIJob.findUnique({
         where: { id: aiJobId },
         select: { status: true },
@@ -791,6 +750,8 @@ function shuffled<T>(items: readonly T[]): T[] {
 /** Phần công khai gửi client cho dạng mới (contracts `questionPayloadSchema`). */
 function payloadOf(q: QuestionOut): Prisma.InputJsonValue | undefined {
   switch (q.type) {
+    case 'MULTIPLE_CHOICE':
+      return q.passage ? { passage: q.passage } : undefined;
     case 'MATCHING':
       return { left: q.pairs.map((p) => p.left), right: shuffled(q.pairs.map((p) => p.right)) };
     case 'ORDERING':

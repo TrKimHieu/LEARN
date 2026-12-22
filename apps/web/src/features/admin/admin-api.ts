@@ -3,7 +3,8 @@ import type {
   AdminMetrics,
   AdminUser,
   AdminCourse,
-  AdminSubscription,
+  AdminAdjustCreditsInput,
+  AdminCreditOrder,
   AdminAiJobList,
   AdminAiJobDetail,
   AuditLogEntry,
@@ -38,10 +39,31 @@ export function useAdminCourses(q?: string) {
   });
 }
 
-export function useAdminSubscriptions() {
+export function useAdminCreditOrders(status?: string) {
   return useQuery({
-    queryKey: ['admin', 'subscriptions'],
-    queryFn: () => apiFetch<{ subscriptions: AdminSubscription[] }>('/api/v1/admin/subscriptions'),
+    queryKey: ['admin', 'credit-orders', status ?? ''],
+    queryFn: () =>
+      apiFetch<{ orders: AdminCreditOrder[] }>(
+        `/api/v1/admin/credit-orders${status ? `?status=${status}` : ''}`,
+      ),
+  });
+}
+
+export function useSettleCreditOrder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/api/v1/admin/credit-orders/${id}/settle`, { method: 'POST' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['admin'] }),
+  });
+}
+
+export function useAdjustCredits() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, ...body }: AdminAdjustCreditsInput & { userId: string }) =>
+      apiFetch(`/api/v1/admin/users/${userId}/credits`, { method: 'POST', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['admin'] }),
   });
 }
 

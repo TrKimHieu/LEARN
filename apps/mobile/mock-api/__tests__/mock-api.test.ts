@@ -13,6 +13,12 @@ import {
   adminMetricsSchema,
   aiJobSummarySchema,
   auditLogEntrySchema,
+  bookmarkListSchema,
+  bookmarkSchema,
+  conceptDeckResultSchema,
+  conceptListSchema,
+  gameStateSchema,
+  studyStatsSchema,
   CONTRACTS_HASH,
   courseDetailSchema,
   coursePathSchema,
@@ -31,12 +37,13 @@ import {
   metaResponseSchema,
   nativeAuthResponseSchema,
   registerResponseSchema,
-  planListSchema,
   progressCourseSchema,
   progressOverviewSchema,
   submissionSchema,
   submitExerciseSchema,
-  subscriptionResponseSchema,
+  creditOrderDetailSchema,
+  creditsResponseSchema,
+  creditTransactionPageSchema,
   uploadUrlResponseSchema,
   reviewQueueResponseSchema,
   deckSummarySchema,
@@ -91,7 +98,11 @@ async function call(method: string, path: string, opts: { body?: unknown; token?
   return { status: res.status, json: res.text ? JSON.parse(res.text) : undefined };
 }
 
-function ok<T extends z.ZodTypeAny>(schema: T, res: { status: number; json: unknown }, status = 200) {
+function ok<T extends z.ZodTypeAny>(
+  schema: T,
+  res: { status: number; json: unknown },
+  status = 200,
+) {
   expect(res.status).toBe(status);
   const parsed = schema.safeParse(res.json);
   if (!parsed.success) throw new Error(JSON.stringify(parsed.error.issues, null, 2));
@@ -101,7 +112,10 @@ function ok<T extends z.ZodTypeAny>(schema: T, res: { status: number; json: unkn
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function login(email = 'demo@learn.ai', password = 'Demo@12345') {
-  return ok(nativeAuthResponseSchema, await call('POST', '/api/v1/auth/login', { body: { email, password } }));
+  return ok(
+    nativeAuthResponseSchema,
+    await call('POST', '/api/v1/auth/login', { body: { email, password } }),
+  );
 }
 
 describe('hệ thống và xác thực', () => {
@@ -147,15 +161,23 @@ describe('hệ thống và xác thực', () => {
     const body = { email: 'dkmoi@learn.ai', password: 'Matkhau123', displayName: 'Người Mới' };
     ok(registerResponseSchema, await call('POST', '/api/v1/auth/register', { body }), 201);
     // Chưa xác minh: đăng nhập bị chặn, nhập mã sai không được, mã đúng cấp phiên.
-    const login = await call('POST', '/api/v1/auth/login', { body: { email: body.email, password: body.password } });
+    const login = await call('POST', '/api/v1/auth/login', {
+      body: { email: body.email, password: body.password },
+    });
     expect(login.status).toBe(403);
     expect(login.json.code).toBe('EMAIL_NOT_VERIFIED');
     expect(
-      (await call('POST', '/api/v1/auth/verify-email', { body: { email: body.email, code: '000000' } })).status,
+      (
+        await call('POST', '/api/v1/auth/verify-email', {
+          body: { email: body.email, code: '000000' },
+        })
+      ).status,
     ).toBeGreaterThanOrEqual(400);
     const session = ok(
       nativeAuthResponseSchema,
-      await call('POST', '/api/v1/auth/verify-email', { body: { email: body.email, code: '123456' } }),
+      await call('POST', '/api/v1/auth/verify-email', {
+        body: { email: body.email, code: '123456' },
+      }),
     );
     const ws = await call('GET', '/api/v1/workspace', { token: session.accessToken });
     expect(ws.json.courses).toEqual([]);
@@ -172,14 +194,28 @@ describe('luồng người học với dữ liệu seed', () => {
     const git = courses.find((c) => c.title === 'Lập trình TypeScript')!;
     expect(git.lessonCount).toBe(4);
     ok(courseDetailSchema, await call('GET', `/api/v1/courses/${git.id}`, { token }));
-    const path = ok(coursePathSchema, await call('GET', `/api/v1/courses/${git.id}/path`, { token }));
+    const path = ok(
+      coursePathSchema,
+      await call('GET', `/api/v1/courses/${git.id}/path`, { token }),
+    );
     expect(path.units.map((u) => u.lessonCount)).toEqual([4]);
     const empty = courses.find((c) => c.lessonCount === 0)!;
-    expect(ok(coursePathSchema, await call('GET', `/api/v1/courses/${empty.id}/path`, { token })).units).toEqual([]);
+    expect(
+      ok(coursePathSchema, await call('GET', `/api/v1/courses/${empty.id}/path`, { token })).units,
+    ).toEqual([]);
     // Khoá mở đầu phải có bài, để màn Học của chế độ Testing không trống.
-    expect(ok(userPrefsSchema, await call('GET', '/api/v1/auth/me/prefs', { token })).activeCourseId).toBe(git.id);
-    const patched = await call('PATCH', '/api/v1/auth/me/prefs', { token, body: { dailyGoalMinutes: 15 } });
-    expect(ok(userPrefsSchema, patched)).toEqual({ dailyGoalMinutes: 15, activeCourseId: git.id });
+    expect(
+      ok(userPrefsSchema, await call('GET', '/api/v1/auth/me/prefs', { token })).activeCourseId,
+    ).toBe(git.id);
+    const patched = await call('PATCH', '/api/v1/auth/me/prefs', {
+      token,
+      body: { dailyGoalMinutes: 15 },
+    });
+    expect(ok(userPrefsSchema, patched)).toEqual({
+      dailyGoalMinutes: 15,
+      reminderHour: 19,
+      activeCourseId: git.id,
+    });
     ok(
       z.object({ documents: z.array(documentListSchema) }),
       await call('GET', `/api/v1/courses/${git.id}/documents`, { token }),
@@ -190,21 +226,29 @@ describe('luồng người học với dữ liệu seed', () => {
       await call('GET', `/api/v1/courses/${git.id}/lessons`, { token }),
     ).lessons;
     const lesson = lessons[2]!;
-    ok(lessonReadSchema, await call('GET', `/api/v1/courses/${git.id}/lessons/${lesson.id}`, { token }));
+    ok(
+      lessonReadSchema,
+      await call('GET', `/api/v1/courses/${git.id}/lessons/${lesson.id}`, { token }),
+    );
     const sources = ok(
       z.object({ sources: z.array(lessonSourceSchema) }),
       await call('GET', `/api/v1/courses/${git.id}/lessons/${lesson.id}/sources`, { token }),
     );
     expect(sources.sources.length).toBeGreaterThan(0);
     expect(
-      (await call('POST', `/api/v1/courses/${git.id}/lessons/${lesson.id}/start`, { token })).status,
+      (await call('POST', `/api/v1/courses/${git.id}/lessons/${lesson.id}/start`, { token }))
+        .status,
     ).toBe(204);
 
-    const ex = ok(exerciseReadSchema, await call('GET', `/api/v1/lessons/${lesson.id}/exercise`, { token }));
+    const ex = ok(
+      exerciseReadSchema,
+      await call('GET', `/api/v1/lessons/${lesson.id}/exercise`, { token }),
+    );
     // Đáp án không được rời server trước khi nộp.
     expect(JSON.stringify(ex)).not.toMatch(/"key"|correctAnswer/);
     const answers = ex.questions.map((q) => {
-      if (q.type === 'MULTIPLE_CHOICE') return { type: q.type, questionId: q.id, optionId: q.options[0]!.id };
+      if (q.type === 'MULTIPLE_CHOICE')
+        return { type: q.type, questionId: q.id, optionId: q.options[0]!.id };
       if (q.type === 'TRUE_FALSE') return { type: q.type, questionId: q.id, value: false };
       return { type: q.type, questionId: q.id, text: 'sai' };
     });
@@ -228,8 +272,13 @@ describe('luồng người học với dữ liệu seed', () => {
           exerciseId: ex.id,
           answers: wrong.results.map((r, i) => {
             const q = ex.questions[i]!;
-            const k = r.correctAnswer as { optionId?: string; value?: boolean; acceptable?: string[] };
-            if (q.type === 'MULTIPLE_CHOICE') return { type: q.type, questionId: q.id, optionId: k.optionId };
+            const k = r.correctAnswer as {
+              optionId?: string;
+              value?: boolean;
+              acceptable?: string[];
+            };
+            if (q.type === 'MULTIPLE_CHOICE')
+              return { type: q.type, questionId: q.id, optionId: k.optionId };
             if (q.type === 'TRUE_FALSE') return { type: q.type, questionId: q.id, value: k.value };
             return { type: q.type, questionId: q.id, text: k.acceptable![0] };
           }),
@@ -241,14 +290,20 @@ describe('luồng người học với dữ liệu seed', () => {
     expect(right.lessonCompleted).toBe(true);
     expect(right.attemptNo).toBe(2);
 
-    const overview = ok(progressOverviewSchema, await call('GET', '/api/v1/progress/overview', { token }));
+    const overview = ok(
+      progressOverviewSchema,
+      await call('GET', '/api/v1/progress/overview', { token }),
+    );
     expect(overview.completedLessons).toBe(2);
     expect(overview.activeStreak).toBeGreaterThanOrEqual(3);
     ok(
       z.object({ courses: z.array(progressCourseSchema) }),
       await call('GET', '/api/v1/progress/courses', { token }),
     );
-    const page1 = ok(historyPageSchema, await call('GET', '/api/v1/progress/history?limit=2', { token }));
+    const page1 = ok(
+      historyPageSchema,
+      await call('GET', '/api/v1/progress/history?limit=2', { token }),
+    );
     expect(page1.nextCursor).not.toBeNull();
     const page2 = ok(
       historyPageSchema,
@@ -304,7 +359,12 @@ describe('tạo khóa học → tải tài liệu → sinh bài học bằng AI 
       uploadUrlResponseSchema,
       await call('POST', `/api/v1/courses/${courseId}/documents/upload-url`, {
         token,
-        body: { filename, mimeType: 'text/markdown', sizeBytes: 11, checksumSha256: 'a'.repeat(64) },
+        body: {
+          filename,
+          mimeType: 'text/markdown',
+          sizeBytes: 11,
+          checksumSha256: 'a'.repeat(64),
+        },
       }),
       201,
     );
@@ -334,7 +394,12 @@ describe('tạo khóa học → tải tài liệu → sinh bài học bằng AI 
 
     const exe = await call('POST', `/api/v1/courses/${course.id}/documents/upload-url`, {
       token,
-      body: { filename: 'x.exe', mimeType: 'application/x-msdownload', sizeBytes: 10, checksumSha256: 'a'.repeat(64) },
+      body: {
+        filename: 'x.exe',
+        mimeType: 'application/x-msdownload',
+        sizeBytes: 10,
+        checksumSha256: 'a'.repeat(64),
+      },
     });
     expect(exe.json.code).toBe('UNSUPPORTED_FILE_TYPE');
 
@@ -358,7 +423,8 @@ describe('tạo khóa học → tải tài liệu → sinh bài học bằng AI 
     await wait(1500);
     const done = ok(aiJobSummarySchema, await call('GET', `/api/v1/ai/jobs/${job.id}`, { token }));
     expect(done.status).toBe('SUCCEEDED');
-    const lessons = (await call('GET', `/api/v1/courses/${course.id}/lessons`, { token })).json.lessons;
+    const lessons = (await call('GET', `/api/v1/courses/${course.id}/lessons`, { token })).json
+      .lessons;
     expect(lessons).toHaveLength(4);
   });
 
@@ -377,7 +443,10 @@ describe('tạo khóa học → tải tài liệu → sinh bài học bằng AI 
       202,
     );
     await wait(1500);
-    const failed = ok(aiJobSummarySchema, await call('GET', `/api/v1/ai/jobs/${job.id}`, { token }));
+    const failed = ok(
+      aiJobSummarySchema,
+      await call('GET', `/api/v1/ai/jobs/${job.id}`, { token }),
+    );
     expect(failed.status).toBe('FAILED');
     expect(failed.error?.code).toBe('AI_GENERATION_FAILED');
   });
@@ -406,45 +475,57 @@ describe('tạo khóa học → tải tài liệu → sinh bài học bằng AI 
     expect(after.status).toBe('CANCELLED');
   });
 
-  it('vượt hạn mức gói FREE → 402 QUOTA_EXCEEDED kèm meta', async () => {
+  it('vượt giới hạn khóa học → 402 QUOTA_EXCEEDED kèm meta', async () => {
     const { accessToken: token } = await newUser('quota@learn.ai');
     let last = { status: 201, json: undefined as unknown };
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 51; i++) {
       last = await call('POST', '/api/v1/courses', { token, body: { title: `Khóa ${i}` } });
     }
     expect(last.status).toBe(402);
     const err = errorSchema.parse(last.json);
     expect(err.code).toBe('QUOTA_EXCEEDED');
-    expect(err.meta).toMatchObject({ metric: 'COURSES_CREATED', limit: 5 });
+    expect(err.meta).toMatchObject({ metric: 'COURSES_CREATED', limit: 50 });
   });
 });
 
-describe('gói đăng ký và quản trị', () => {
-  it('plans, subscription, checkout demo, huỷ', async () => {
+describe('credit và quản trị', () => {
+  it('nạp thử, tiêu, và chặn khi hết credit', async () => {
     const { accessToken: token } = await login();
-    ok(planListSchema, await call('GET', '/api/v1/plans'));
-    ok(subscriptionResponseSchema, await call('GET', '/api/v1/subscription', { token }));
-    const checkout = await call('POST', '/api/v1/subscription/checkout', {
+    const before = ok(creditsResponseSchema, await call('GET', '/api/v1/credits', { token }));
+    const made = await call('POST', '/api/v1/credits/orders', {
       token,
-      body: { planCode: 'PRO' },
+      body: { packageCode: 'P20' },
     });
-    expect(checkout.json.mode).toBe('demo');
-    const pro = ok(subscriptionResponseSchema, await call('GET', '/api/v1/subscription', { token }));
-    expect(pro.planCode).toBe('PRO');
-    expect(Object.values(pro.usage).every((u) => u.limit === null)).toBe(true);
-    expect((await call('POST', '/api/v1/subscription/cancel', { token })).status).toBe(204);
+    const order = creditOrderDetailSchema.parse(made.json);
+    for (let i = 0; i < 2; i++)
+      ok(
+        creditOrderDetailSchema,
+        await call('POST', `/api/v1/credits/orders/${order.id}/demo-pay`, { token }),
+      );
+    const after = ok(creditsResponseSchema, await call('GET', '/api/v1/credits', { token }));
+    expect(after.balance).toBe(before.balance + 20_000);
+    const log = ok(
+      creditTransactionPageSchema,
+      await call('GET', '/api/v1/credits/transactions', { token }),
+    );
+    expect(log.items[0]).toMatchObject({ type: 'TOPUP', amount: 20_000 });
   });
 
   it('admin xem số liệu, AI Job, nhật ký, chạy lại; người học bị 403', async () => {
     const learner = await login();
-    expect((await call('GET', '/api/v1/admin/metrics', { token: learner.accessToken })).status).toBe(403);
+    expect(
+      (await call('GET', '/api/v1/admin/metrics', { token: learner.accessToken })).status,
+    ).toBe(403);
 
     const { accessToken: token } = await login('admin@learn.ai', 'Admin@12345');
     ok(adminMetricsSchema, await call('GET', '/api/v1/admin/metrics', { token }));
     const jobList = z.object({ jobs: z.array(adminAiJobListSchema) });
     const jobs = ok(jobList, await call('GET', '/api/v1/admin/ai-jobs', { token })).jobs;
     expect(jobs.length).toBeGreaterThan(0);
-    const failedOnly = ok(jobList, await call('GET', '/api/v1/admin/ai-jobs?status=FAILED', { token })).jobs;
+    const failedOnly = ok(
+      jobList,
+      await call('GET', '/api/v1/admin/ai-jobs?status=FAILED', { token }),
+    ).jobs;
     expect(failedOnly.every((j) => j.status === 'FAILED')).toBe(true);
     const target = failedOnly.find((j) => j.error?.code === 'AI_GENERATION_TIMEOUT')!;
     ok(adminAiJobDetailSchema, await call('GET', `/api/v1/admin/ai-jobs/${target.id}`, { token }));
@@ -471,7 +552,9 @@ describe('XP và bạn học (spec 2026-11-20)', () => {
   it('tổng quan trả XP do máy chủ tính', async () => {
     const { accessToken: token } = await login();
     const res = await call('GET', '/api/v1/progress/overview', { token });
-    expect(res.json).toEqual(expect.objectContaining({ xpToday: expect.any(Number), dailyXpCap: 100 }));
+    expect(res.json).toEqual(
+      expect.objectContaining({ xpToday: expect.any(Number), dailyXpCap: 100 }),
+    );
     expect(res.json.xpToday).toBeLessThanOrEqual(100);
   });
 
@@ -481,69 +564,206 @@ describe('XP và bạn học (spec 2026-11-20)', () => {
     expect(first.myCode).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
 
     // Email luôn cùng một câu; mã lạ thì 404; mã của mình thì 400.
-    const viaEmail = ok(inviteFriendResultSchema, await call('POST', '/api/v1/friends/invite', { token, body: { email: 'ai@do.vn' } }), 201);
+    const viaEmail = ok(
+      inviteFriendResultSchema,
+      await call('POST', '/api/v1/friends/invite', { token, body: { email: 'ai@do.vn' } }),
+      201,
+    );
     expect(viaEmail.message).toMatch(/Nếu email này có tài khoản/);
-    expect((await call('POST', '/api/v1/friends/invite', { token, body: { code: 'ZZZZZZZZ' } })).status).toBe(404);
-    expect((await call('POST', '/api/v1/friends/invite', { token, body: { code: first.myCode } })).status).toBe(400);
-    ok(inviteFriendResultSchema, await call('POST', '/api/v1/friends/invite', { token, body: { code: 'KETBAN22' } }), 201);
+    expect(
+      (await call('POST', '/api/v1/friends/invite', { token, body: { code: 'ZZZZZZZZ' } })).status,
+    ).toBe(404);
+    expect(
+      (await call('POST', '/api/v1/friends/invite', { token, body: { code: first.myCode } }))
+        .status,
+    ).toBe(400);
+    ok(
+      inviteFriendResultSchema,
+      await call('POST', '/api/v1/friends/invite', { token, body: { code: 'KETBAN22' } }),
+      201,
+    );
 
     const req = first.incoming[0]!;
-    expect((await call('POST', `/api/v1/friends/requests/${req.id}/accept`, { token })).status).toBe(201);
+    expect(
+      (await call('POST', `/api/v1/friends/requests/${req.id}/accept`, { token })).status,
+    ).toBe(201);
     const after = ok(friendsOverviewSchema, await call('GET', '/api/v1/friends', { token }));
     expect(after.incoming).toHaveLength(0);
     expect(after.outgoing).toHaveLength(1);
     expect(after.friends.map((f) => f.displayName)).toContain(req.displayName);
 
-    const board = ok(leaderboardSchema, await call('GET', '/api/v1/friends/leaderboard', { token }));
+    const board = ok(
+      leaderboardSchema,
+      await call('GET', '/api/v1/friends/leaderboard', { token }),
+    );
     expect(board.entries.filter((e) => e.me)).toHaveLength(1);
     expect(board.entries.map((e) => e.rank)).toEqual(board.entries.map((_, i) => i + 1));
     // Bạn đã ẩn XP không có trên bảng.
     const hiddenFriend = after.friends.find((f) => f.xpThisWeek === null)!;
     expect(board.entries.some((e) => e.userId === hiddenFriend.userId)).toBe(false);
 
-    expect((await call('PATCH', '/api/v1/friends/settings', { token, body: { leaderboardHidden: true } })).status).toBe(200);
-    expect(ok(friendsOverviewSchema, await call('GET', '/api/v1/friends', { token })).leaderboardHidden).toBe(true);
+    expect(
+      (
+        await call('PATCH', '/api/v1/friends/settings', {
+          token,
+          body: { leaderboardHidden: true },
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      ok(friendsOverviewSchema, await call('GET', '/api/v1/friends', { token })).leaderboardHidden,
+    ).toBe(true);
   });
 });
 
 describe('ôn tập, bộ thẻ, thẻ nháp AI, feedback, đổi mật khẩu', () => {
   it('hàng đợi trộn câu hỏi và thẻ; CRUD bộ thẻ; chấm thẻ', async () => {
     const { accessToken: token } = await login();
-    const queue = ok(reviewQueueResponseSchema, await call('GET', '/api/v1/reviews/queue', { token }));
+    const queue = ok(
+      reviewQueueResponseSchema,
+      await call('GET', '/api/v1/reviews/queue', { token }),
+    );
     expect(queue.items.some((i) => i.kind === 'flashcard')).toBe(true);
     expect(queue.items.some((i) => i.kind === 'question')).toBe(true);
 
-    const deck = ok(deckSummarySchema, await call('POST', '/api/v1/decks', { token, body: { title: 'Bộ thử' } }), 201);
-    const card = ok(flashcardSchema, await call('POST', `/api/v1/decks/${deck.id}/cards`, { token, body: { front: 'A', back: 'B' } }), 201);
-    expect(ok(deckDetailResponseSchema, await call('GET', `/api/v1/decks/${deck.id}/cards`, { token })).cards).toHaveLength(1);
-    const due = ok(dueFlashcardsResponseSchema, await call('GET', `/api/v1/decks/${deck.id}/due`, { token }));
+    const deck = ok(
+      deckSummarySchema,
+      await call('POST', '/api/v1/decks', { token, body: { title: 'Bộ thử' } }),
+      201,
+    );
+    const card = ok(
+      flashcardSchema,
+      await call('POST', `/api/v1/decks/${deck.id}/cards`, {
+        token,
+        body: { front: 'A', back: 'B' },
+      }),
+      201,
+    );
+    expect(
+      ok(deckDetailResponseSchema, await call('GET', `/api/v1/decks/${deck.id}/cards`, { token }))
+        .cards,
+    ).toHaveLength(1);
+    const due = ok(
+      dueFlashcardsResponseSchema,
+      await call('GET', `/api/v1/decks/${deck.id}/due`, { token }),
+    );
     expect(due.dueCount).toBe(1);
-    const graded = ok(flashcardReviewResultSchema, await call('POST', `/api/v1/cards/${card.id}/review`, { token, body: { grade: 'GOOD', reviewedAt: new Date().toISOString() } }));
+    const graded = ok(
+      flashcardReviewResultSchema,
+      await call('POST', `/api/v1/cards/${card.id}/review`, {
+        token,
+        body: { grade: 'GOOD', reviewedAt: new Date().toISOString() },
+      }),
+    );
     expect(graded.intervalDays).toBe(3);
-    expect(ok(dueFlashcardsResponseSchema, await call('GET', `/api/v1/decks/${deck.id}/due`, { token })).dueCount).toBe(0);
-    ok(flashcardSchema, await call('PATCH', `/api/v1/cards/${card.id}`, { token, body: { front: 'A2' } }));
+    expect(
+      ok(dueFlashcardsResponseSchema, await call('GET', `/api/v1/decks/${deck.id}/due`, { token }))
+        .dueCount,
+    ).toBe(0);
+    ok(
+      flashcardSchema,
+      await call('PATCH', `/api/v1/cards/${card.id}`, { token, body: { front: 'A2' } }),
+    );
     expect((await call('DELETE', `/api/v1/decks/${deck.id}`, { token })).status).toBe(204);
-    expect(ok(deckListResponseSchema, await call('GET', '/api/v1/decks', { token })).decks.some((d) => d.id === deck.id)).toBe(false);
+    expect(
+      ok(deckListResponseSchema, await call('GET', '/api/v1/decks', { token })).decks.some(
+        (d) => d.id === deck.id,
+      ),
+    ).toBe(false);
   });
 
   it('sinh thẻ nháp bằng AI giả rồi chấp nhận vào bộ mới', async () => {
     const { accessToken: token } = await login();
     const ws = await call('GET', '/api/v1/workspace', { token });
-    const courseId = ws.json.courses.find((c: { title: string }) => c.title.includes("TypeScript")).id;
+    const courseId = ws.json.courses.find((c: { title: string }) =>
+      c.title.includes('TypeScript'),
+    ).id;
     const lessons = await call('GET', `/api/v1/courses/${courseId}/lessons`, { token });
-    const job = ok(aiJobSummarySchema, await call('POST', `/api/v1/ai/courses/${courseId}/generate-flashcards`, { token, body: { lessonId: lessons.json.lessons[0].id, count: 3 } }), 202);
+    const job = ok(
+      aiJobSummarySchema,
+      await call('POST', `/api/v1/ai/courses/${courseId}/generate-flashcards`, {
+        token,
+        body: { lessonId: lessons.json.lessons[0].id, count: 3 },
+      }),
+      202,
+    );
     await wait(1500);
-    const drafts = ok(flashcardDraftListSchema, await call('GET', `/api/v1/flashcards/drafts?aiJobId=${job.id}`, { token })).drafts;
+    const drafts = ok(
+      flashcardDraftListSchema,
+      await call('GET', `/api/v1/flashcards/drafts?aiJobId=${job.id}`, { token }),
+    ).drafts;
     expect(drafts).toHaveLength(3);
-    const res = ok(acceptFlashcardDraftsResultSchema, await call('POST', '/api/v1/flashcards/drafts/accept', { token, body: { draftIds: drafts.map((d) => d.id), newDeckTitle: 'Từ AI' } }));
+    const res = ok(
+      acceptFlashcardDraftsResultSchema,
+      await call('POST', '/api/v1/flashcards/drafts/accept', {
+        token,
+        body: { draftIds: drafts.map((d) => d.id), newDeckTitle: 'Từ AI' },
+      }),
+    );
     expect(res.accepted).toBe(3);
+  });
+
+  it('thuật ngữ, thống kê, mục đã lưu và trò chơi đúng contracts', async () => {
+    const { accessToken: token } = await login();
+    const courseId = ok(userPrefsSchema, await call('GET', '/api/v1/auth/me/prefs', { token }))
+      .activeCourseId!;
+    const { concepts } = ok(
+      conceptListSchema,
+      await call('GET', `/api/v1/courses/${courseId}/concepts`, { token }),
+    );
+    const deckPath = `/api/v1/courses/${courseId}/concepts/deck`;
+    expect(ok(conceptDeckResultSchema, await call('POST', deckPath, { token })).added).toBe(
+      concepts.length,
+    );
+    expect(ok(conceptDeckResultSchema, await call('POST', deckPath, { token })).added).toBe(0);
+    ok(studyStatsSchema, await call('GET', '/api/v1/progress/stats', { token }));
+    expect(ok(gameStateSchema, await call('GET', '/api/v1/game', { token })).quests).toHaveLength(3);
+
+    const { lessons } = ok(
+      z.object({ lessons: z.array(lessonSummarySchema) }),
+      await call('GET', `/api/v1/courses/${courseId}/lessons`, { token }),
+    );
+    const saved = ok(
+      bookmarkSchema,
+      await call('POST', '/api/v1/bookmarks', {
+        token,
+        body: { lessonId: lessons[0]!.id, note: 'xem lại' },
+      }),
+    );
+    expect(
+      ok(bookmarkListSchema, await call('GET', '/api/v1/bookmarks', { token })).bookmarks,
+    ).toEqual([saved]);
+    await call('DELETE', `/api/v1/bookmarks/${saved.id}`, { token });
+    expect(
+      ok(bookmarkListSchema, await call('GET', '/api/v1/bookmarks', { token })).bookmarks,
+    ).toEqual([]);
   });
 
   it('feedback và đổi mật khẩu', async () => {
     const { accessToken: token } = await login();
-    expect((await call('POST', '/api/v1/feedback', { token, body: { topic: 'POMODORO', answers: [{ question: 'USEFULNESS', score: 5 }] } })).json).toEqual({ saved: 1 });
-    expect((await call('POST', '/api/v1/auth/change-password', { token, body: { currentPassword: 'sai', newPassword: 'Moi@12345' } })).status).toBe(401);
-    ok(nativeAuthResponseSchema, await call('POST', '/api/v1/auth/change-password', { token, body: { currentPassword: 'Demo@12345', newPassword: 'Moi@12345' } }));
+    expect(
+      (
+        await call('POST', '/api/v1/feedback', {
+          token,
+          body: { topic: 'POMODORO', answers: [{ question: 'USEFULNESS', score: 5 }] },
+        })
+      ).json,
+    ).toEqual({ saved: 1 });
+    expect(
+      (
+        await call('POST', '/api/v1/auth/change-password', {
+          token,
+          body: { currentPassword: 'sai', newPassword: 'Moi@12345' },
+        })
+      ).status,
+    ).toBe(401);
+    ok(
+      nativeAuthResponseSchema,
+      await call('POST', '/api/v1/auth/change-password', {
+        token,
+        body: { currentPassword: 'Demo@12345', newPassword: 'Moi@12345' },
+      }),
+    );
     await login('demo@learn.ai', 'Moi@12345');
     await call('POST', '/__mock/reset');
   });

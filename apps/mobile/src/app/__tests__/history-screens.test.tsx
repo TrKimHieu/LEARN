@@ -26,6 +26,11 @@ jest.mock('@/features/learning/learning-api', () => ({
     refetch: jest.fn(),
   }),
 }));
+jest.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: jest.fn() }),
+}));
+jest.mock('@/features/game/components/quests-card', () => ({ QuestsCard: () => null }));
+jest.mock('@/features/study/study-api', () => ({ useStudyStats: () => ({ data: undefined }) }));
 jest.mock('@/features/me/me-card', () => ({ StreakGoal: () => null }));
 jest.mock('@/features/learning/components/weekly-activity-card', () => ({
   WeeklyActivityCard: () => null,
@@ -72,8 +77,12 @@ it('màn lịch sử hiện đủ và tải thêm được', () => {
 
 it('tên bài được 2 dòng và ngày đứng đầu dòng phụ, nên không bị cắt mất', () => {
   const r = render(<ProgressScreen />);
-  const title = r.root.findAll((n) => n.props.children === 'Lượt 0' && n.props.numberOfLines !== undefined)[0]!;
+  const title = r.root.findAll(
+    (n) => n.props.children === 'Lượt 0' && n.props.numberOfLines !== undefined,
+  )[0]!;
   expect(title.props.numberOfLines).toBe(2);
-  const meta = r.root.findAll((n) => Array.isArray(n.props.children) && n.props.children.includes('Sinh'))[0]!;
+  const meta = r.root.findAll(
+    (n) => Array.isArray(n.props.children) && n.props.children.includes('Sinh'),
+  )[0]!;
   expect(meta.props.children.flat().join('')).toMatch(/\d.* · Sinh$/);
 });

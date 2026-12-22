@@ -11,6 +11,7 @@ import type {
 import { ApiError } from '../../../core/exceptions/errors';
 import { idempotencyKeyReused } from '../../../core/srs/idempotency';
 import { nextMistake } from '../../../core/srs/mastery';
+import { GameService } from '../../gamification/application/game.service';
 import { PrismaService } from '../../../infra/services';
 import { readableCourseWhere } from '../../courses/infrastructure/repositories/course.repository';
 import {
@@ -60,7 +61,10 @@ const include = {
 /** Kho lỗi sai (spec §4 3.1). Ghi lỗi sai khi nộp bài/chấm thẻ nằm ở `core/srs/memory-store`. */
 @Injectable()
 export class MistakesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly game: GameService,
+  ) {}
 
   async list(userId: string, courseId?: string): Promise<MistakesResponse> {
     const rows = await this.prisma.client.mistakeItem.findMany({
@@ -149,17 +153,22 @@ export class MistakesService {
       correctStreak: next.correctStreak,
     };
     // Khoá lạc quan: lượt nộp/chấm thẻ/luyện khác ghi dòng này sau lúc đọc thì không ghi đè.
-    const { count } = await this.prisma.client.mistakeItem.updateMany({
-      where: { userId, questionId, updatedAt: m.updatedAt },
-      data: {
-        wrongCount: next.wrongCount,
-        correctStreak: next.correctStreak,
-        lastWrongAt: next.lastWrongAt,
-        resolvedAt: next.resolvedAt,
-        lastAnswerKey: idempotencyKey,
-        lastRequestHash: requestHash,
-        lastResponse: result as unknown as Prisma.InputJsonValue,
-      },
+    const count = await this.prisma.client.$transaction(async (tx) => {
+      const { count: updated } = await tx.mistakeItem.updateMany({
+        where: { userId, questionId, updatedAt: m.updatedAt },
+        data: {
+          wrongCount: next.wrongCount,
+          correctStreak: next.correctStreak,
+          lastWrongAt: next.lastWrongAt,
+          resolvedAt: next.resolvedAt,
+          lastAnswerKey: idempotencyKey,
+          lastRequestHash: requestHash,
+          lastResponse: result as unknown as Prisma.InputJsonValue,
+        },
+      });
+      // Luyện đúng một câu sai thì hồi 1 tim (spec §4 4.2).
+      if (updated > 0 && isCorrect) await this.game.changeHearts(tx, userId, 1, now);
+      return updated;
     });
     if (count === 0) throw ApiError.conflict('Câu này vừa được cập nhật ở nơi khác, hãy thử lại.');
     return result;

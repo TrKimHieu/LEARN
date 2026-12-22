@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Markdown, useMarkdown } from '@/components/markdown';
 import { Mascot, type MascotState } from '@/components/mascot';
 import {
+  Card,
   EmptyState,
   ErrorState,
   InlineError,
@@ -29,7 +30,13 @@ import {
 } from '@/components/ui';
 import { UpdateNotice } from '@/components/update-notice';
 import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
+import { creditText } from '@/features/credits/credit-text';
+import { useCostLabel, useCredits } from '@/features/credits/credits-api';
 import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
+import { totalChunks } from '@/features/ai/length-warning';
+import { HeartsChip } from '@/features/game/components/hearts-chip';
+import { UnitChest } from '@/features/game/components/unit-chest';
+import { useWelcome } from '@/features/onboarding/use-welcome';
 import { useCourseDocuments, useCourses } from '@/features/courses/courses-api';
 import { nodeKind } from '@/features/learning/path/node-look';
 import {
@@ -78,8 +85,9 @@ export function LearnHome() {
   const path = useCoursePath(activeId);
   const patchPrefs = usePatchPrefs();
   const [switching, setSwitching] = useState(false);
-  useReminderSync(t, true);
+  useReminderSync(t, prefs.data?.reminderHour);
   const empty = courses.isSuccess && list.length === 0;
+  useWelcome(empty);
 
   const overview = t.overview.data;
   const active = list.find((c) => c.id === activeId);
@@ -130,6 +138,7 @@ export function LearnHome() {
     <Header
       title={active?.title ?? 'Học'}
       streak={overview?.activeStreak ?? 0}
+      xpToday={overview?.xpToday ?? 0}
       freezes={overview?.streakFreezes ?? 0}
       onSwitch={() => setSwitching(true)}
     />
@@ -241,15 +250,18 @@ export function LearnHome() {
 function Header({
   title,
   streak,
+  xpToday,
   freezes,
   onSwitch,
 }: {
   title: string;
   streak: number;
+  xpToday: number;
   freezes: number;
   onSwitch: () => void;
 }) {
   const p = usePalette();
+  const balance = useCredits().data?.balance;
   return (
     <View style={{ gap: space.sm }}>
       <View style={styles.row}>
@@ -267,13 +279,25 @@ function Header({
         </Pressable>
         <NotificationBell />
       </View>
-      <View style={styles.row}>
+      <View style={[styles.row, { flexWrap: 'wrap' }]}>
+        <HeartsChip />
         {/* Người mới: "0 ngày" chỉ làm nản. */}
         {streak > 0 && (
           <StatChip
             icon="flame"
             value={`${streak} ngày liên tiếp`}
             label={`Chuỗi ${streak} ngày học`}
+          />
+        )}
+        {xpToday > 0 && (
+          <StatChip icon="bolt" value={`${xpToday} XP`} label={`Hôm nay được ${xpToday} XP`} />
+        )}
+        {balance !== undefined && (
+          <StatChip
+            icon="coins"
+            value={creditText(balance)}
+            label={`Còn ${creditText(balance)}. Mở để nạp`}
+            onPress={() => router.push(routes.credits)}
           />
         )}
         {freezes > 0 && (
@@ -322,7 +346,9 @@ function PathView({
   onGuide: (guide: Guide) => void;
   onUnitLayout: (unitId: string, y: number) => void;
 }) {
+  const p = usePalette();
   const generate = useGenerateUnit(path.courseId);
+  const costLabel = useCostLabel();
   const next = nextLessonId(path);
   const fresh = useFreshUnits(path);
   // Số thứ tự bài đánh liên tục qua các chương.
@@ -331,6 +357,18 @@ function PathView({
   );
   return (
     <View style={{ gap: space.xl }}>
+      {path.masteredAt && (
+        <Card emphasis="strong" style={styles.celebrate}>
+          <Mascot state="celebrate" size={MASCOT} />
+          <View style={styles.row}>
+            <Icon name="trophy" size={22} color={p.primary} weight="fill" />
+            <Txt variant="heading">Đã thuộc tài liệu</Txt>
+          </View>
+          <Txt variant="caption" tone="subtle">
+            {new Date(path.masteredAt).toLocaleDateString('vi-VN')}
+          </Txt>
+        </Card>
+      )}
       {path.units.map((u, k) => (
         <View
           key={u.id}
@@ -358,6 +396,7 @@ function PathView({
                 u.guidebookMd ? () => onGuide({ title: u.title, md: u.guidebookMd! }) : undefined
               }
               onGenerate={u.id === 'default' ? undefined : () => generate.mutate(u.id)}
+              generateLabel={costLabel('Tạo chương', 'UNIT')}
               generating={generate.isPending && generate.variables === u.id}
               generation={u.generation}
               error={
@@ -398,6 +437,7 @@ function PathView({
               </PopIn>
             );
           })}
+          <UnitChest courseId={path.courseId} unit={u} />
         </View>
       ))}
     </View>
@@ -440,6 +480,7 @@ function FirstLessons({ courseId, onDone }: { courseId: string; onDone: () => vo
     <GenerateLessonsCard
       courseId={courseId}
       hasExtractedDoc={hasExtractedDoc}
+      chunkCount={totalChunks(docs.data?.documents)}
       documentsLoading={docs.isLoading}
       busy={false}
       onStarted={setJobId}

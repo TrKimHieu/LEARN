@@ -38,9 +38,13 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
-    title: 'Gói dịch vụ',
+    title: 'Credit',
     items: [
-      'Gói miễn phí có hạn mức sử dụng. Hạn mức và quyền lợi của từng gói được nêu ở trang Bảng giá và có thể thay đổi.',
+      'Tạo khóa học, chương và bộ thẻ bằng AI cần credit. Giá từng thao tác và từng gói nạp nằm ở trang Credit và có thể thay đổi, không ảnh hưởng credit đã nạp.',
+      'Credit không hết hạn, không đổi lại thành tiền và không chuyển cho người khác.',
+      'Nếu AI không tạo được nội dung, credit của lượt đó được hoàn lại. Nếu bạn dừng khi AI đã bắt đầu, credit không được hoàn.',
+      'Chuyển khoản sai nội dung hoặc số tiền có thể chưa được cộng tự động. Hãy liên hệ để được xử lý.',
+      'Xóa tài khoản sẽ xóa luôn credit còn lại.',
     ],
   },
   {

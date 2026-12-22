@@ -48,6 +48,7 @@ export function lessonPrompt(ctx: LessonContext): string {
     `- MULTIPLE_CHOICE phải đúng 4 options, đúng một đáp án đúng, không có "Tất cả đáp án trên".`,
     `- Đa dạng dạng câu: bài có từ 3 câu trở lên phải dùng ít nhất 3 "type" khác nhau. Quy trình/các bước → "ORDERING" (3–7 bước, đúng thứ tự); khái niệm–định nghĩa → "MATCHING" (3–5 cặp, không trùng vế).`,
     `- "FILL_BLANK": prompt có "___" ở chỗ trống; "answer" phải là cụm từ xuất hiện nguyên văn trong chunk nguồn; "distractors" là 2–4 từ nhiễu cùng loại, khác đáp án.`,
+    `- Câu đọc hiểu: thêm "passage" vào "MULTIPLE_CHOICE" khi cần đọc một đoạn rồi mới trả lời được. "passage" chép NGUYÊN VĂN 40–600 ký tự liền nhau từ chunk nguồn, không sửa chữ. Mỗi bài tối đa 1 câu như vậy; câu khác bỏ trường này.`,
     `- Mỗi vế phải (right) của "MATCHING" phải dùng từ ngữ có trong chunk nguồn.`,
     `- giải thích (explanation) không được lặp nguyên văn prompt.`,
     `- Độ khó bài tập: "difficulty" của mọi exercise là "${ctx.difficulty ?? 'MEDIUM'}". ${DIFFICULTY_GUIDE[ctx.difficulty ?? 'MEDIUM']}`,

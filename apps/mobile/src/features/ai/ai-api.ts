@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AiJobSummary, GenerateLessonsInput } from '@/contracts';
+import { refreshCredits, useAfterSpend } from '@/features/credits/credits-api';
 import { apiFetch } from '@/lib/api-client';
 import { useAiConsent } from './ai-consent';
 
@@ -8,6 +9,7 @@ const ACTIVE = new Set(['QUEUED', 'RUNNING']);
 export function useGenerateLessons(courseId: string) {
   const queryClient = useQueryClient();
   const consent = useAiConsent();
+  const afterSpend = useAfterSpend();
   return useMutation({
     mutationFn: async (input: GenerateLessonsInput = {}) => {
       await consent();
@@ -19,6 +21,7 @@ export function useGenerateLessons(courseId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['courses', courseId, 'lessons'] });
     },
+    onSettled: (_job, error) => afterSpend(error),
   });
 }
 
@@ -38,6 +41,7 @@ export function useCancelAiJob(jobId: string | null) {
     mutationFn: () => apiFetch<AiJobSummary>(`/api/v1/ai/jobs/${jobId}/cancel`, { method: 'POST' }),
     onSuccess: (data) => {
       queryClient.setQueryData(['ai', 'jobs', jobId], data);
+      void refreshCredits(queryClient);
     },
   });
 }
@@ -66,7 +70,9 @@ export function partialFailuresOf(error: { code: string; detail: unknown } | nul
     return [
       {
         node,
-        errors: Array.isArray(errors) ? errors.filter((e): e is string => typeof e === 'string') : [],
+        errors: Array.isArray(errors)
+          ? errors.filter((e): e is string => typeof e === 'string')
+          : [],
       },
     ];
   });

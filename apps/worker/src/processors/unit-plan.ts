@@ -1,9 +1,6 @@
 import { newId, type Prisma } from '@learn/db';
 import { termKey, unitChunkIds, type UnitOutlineOutputT } from '@learn/ai';
 
-/** Số chương sinh nền ngay sau chương đầu (spec §4 1.1 ⚙). */
-export const BACKGROUND_UNITS = 2;
-
 /**
  * Outline theo chương → dòng Unit (PENDING, kèm kế hoạch bài) và Concept. Hàm thuần.
  * Khái niệm trùng `termKey` trong cả khoá chỉ giữ lần đầu — `@@unique([courseId, termKey])`.

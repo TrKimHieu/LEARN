@@ -1,4 +1,5 @@
 import { prisma } from '@learn/db';
+import { failJobAndRefund } from './fail-job';
 
 const MESSAGE = 'Máy chủ khởi động lại khi đang xử lý. Vui lòng thử lại.';
 
@@ -8,14 +9,12 @@ const MESSAGE = 'Máy chủ khởi động lại khi đang xử lý. Vui lòng t
  * shortcut: giả định chỉ MỘT worker; chạy nhiều worker thì phải lọc theo thời gian hoặc chủ sở hữu.
  */
 export async function failInterruptedWork(): Promise<void> {
-  await prisma.aIJob.updateMany({
+  const running = await prisma.aIJob.findMany({
     where: { status: 'RUNNING' },
-    data: {
-      status: 'FAILED',
-      finishedAt: new Date(),
-      error: { code: 'WORKER_RESTARTED', message: MESSAGE, detail: null },
-    },
+    select: { id: true },
   });
+  for (const { id } of running)
+    await failJobAndRefund(id, { code: 'WORKER_RESTARTED', message: MESSAGE, detail: null });
   await prisma.unit.updateMany({ where: { status: 'GENERATING' }, data: { status: 'FAILED' } });
   await prisma.document.updateMany({
     where: { status: 'EXTRACTING' },

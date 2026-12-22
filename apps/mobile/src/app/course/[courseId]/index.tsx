@@ -16,6 +16,7 @@ import {
 } from '@/components/ui';
 import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
 import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
+import { totalChunks } from '@/features/ai/length-warning';
 import { useCourse, useCourseDocuments, useDeleteCourse } from '@/features/courses/courses-api';
 import { CourseHeader } from '@/features/courses/components/course-header';
 import { DocumentList } from '@/features/documents/components/document-list';
@@ -114,7 +115,8 @@ export default function CourseDetailScreen() {
     });
     if (ok) leaveCourse.mutate(undefined, { onSuccess: () => router.back() });
   };
-  const removeError = deleteCourse.error ?? hideCourse.error ?? unhideCourse.error ?? leaveCourse.error;
+  const removeError =
+    deleteCourse.error ?? hideCourse.error ?? unhideCourse.error ?? leaveCourse.error;
 
   if (course.isLoading) {
     return (
@@ -163,13 +165,24 @@ export default function CourseDetailScreen() {
     setSection(next);
   };
   const lessonsView = (
-    <CourseLessons
-      courseId={courseId}
-      hasExtractedDoc={hasExtractedDoc}
-      canEdit={role?.canEdit ?? false}
-      onOpenDocuments={() => switchSection('documents')}
-      sorting={sorting && lessonList.length > 1}
-    />
+    <>
+      {lessonList.length > 0 && (
+        <Button
+          label="Thuật ngữ"
+          icon="book"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push(routes.concepts(courseId))}
+        />
+      )}
+      <CourseLessons
+        courseId={courseId}
+        hasExtractedDoc={hasExtractedDoc}
+        canEdit={role?.canEdit ?? false}
+        onOpenDocuments={() => switchSection('documents')}
+        sorting={sorting && lessonList.length > 1}
+      />
+    </>
   );
 
   return (
@@ -199,9 +212,7 @@ export default function CourseDetailScreen() {
         }}
       />
 
-      {role?.isViewer && (
-        <Notice icon="users">{`Của ${course.data.ownerName ?? ''}`}</Notice>
-      )}
+      {role?.isViewer && <Notice icon="users">{`Của ${course.data.ownerName ?? ''}`}</Notice>}
       {role?.hidden && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Notice icon="eye-off" style={{ flex: 1 }}>
@@ -268,6 +279,7 @@ export default function CourseDetailScreen() {
               <GenerateLessonsCard
                 courseId={courseId}
                 hasExtractedDoc={hasExtractedDoc}
+                chunkCount={totalChunks(docList)}
                 documentsLoading={documents.isLoading}
                 busy={false}
                 onStarted={setActiveJobId}

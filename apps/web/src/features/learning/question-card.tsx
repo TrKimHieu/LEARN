@@ -100,6 +100,8 @@ export function QuestionCard({
     if (question.type === 'ORDERING' && !value && steps)
       onChange({ type: 'ORDERING', questionId: question.id, order: steps });
   }, [question.id]);
+  const passage =
+    question.payload && 'passage' in question.payload ? question.payload.passage : null;
   return (
     <Card
       id={`question-${question.id}`}
@@ -120,6 +122,11 @@ export function QuestionCard({
           <UserText full>{question.prompt}</UserText>
         </p>
       </div>
+      {passage && (
+        <blockquote className="mt-3 rounded-control border-l-4 border-brand bg-panel-2 p-4 leading-relaxed text-fg">
+          <UserText full>{passage}</UserText>
+        </blockquote>
+      )}
       {missing && (
         <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-bad">
           <Icon name="alert" size={14} />

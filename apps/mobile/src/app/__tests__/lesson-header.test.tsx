@@ -4,6 +4,8 @@ import LessonScreen from '../course/[courseId]/lesson/[lessonId]/index';
 
 const mockReplace = jest.fn();
 let mockHeader: (() => React.ReactNode) | undefined;
+jest.mock('@/features/study/components/save-sheet', () => ({ SaveSheet: () => null }));
+jest.mock('@/features/study/study-api', () => ({ useBookmarks: () => ({ data: undefined }), findBookmark: () => undefined }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: (...a: unknown[]) => mockReplace(...a), back: jest.fn() },
   Stack: {

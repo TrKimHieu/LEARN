@@ -20,6 +20,7 @@ import {
 } from '@/components/ui';
 import { useReport } from '@/features/moderation/moderation-api';
 import { errorText } from '@/lib/api-client';
+import { useUnsavedGuard } from '@/lib/use-unsaved';
 import { space } from '@/theme/tokens';
 
 const TITLE: Record<ReportTargetType, string> = {
@@ -39,6 +40,8 @@ export default function ReportScreen() {
   const report = useReport();
   const [reason, setReason] = useState<ReportReason>();
   const [detail, setDetail] = useState('');
+
+  useUnsavedGuard(!report.isSuccess && detail.trim().length > 0);
 
   if (report.isSuccess) {
     return (
