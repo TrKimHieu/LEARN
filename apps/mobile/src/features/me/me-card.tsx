@@ -26,21 +26,26 @@ export function StreakGoal() {
 
   return (
     <View style={{ gap: space.md }}>
-      <View style={styles.row}>
-        <StatChip
-          icon="flame"
-          value={`${streak} ngày liên tiếp`}
-          label={`Chuỗi ${streak} ngày học. Xem chi tiết`}
-          onPress={() => setStreakOpen(true)}
-        />
-        {freezes > 0 && (
-          <StatChip
-            icon="snowflake"
-            value={`${freezes} ngày nghỉ`}
-            label={`Còn ${freezes} ngày được nghỉ mà không mất chuỗi`}
-          />
-        )}
-      </View>
+      {/* Người mới: "0 ngày" chỉ làm nản, như màn Học. */}
+      {(streak > 0 || freezes > 0) && (
+        <View style={styles.row}>
+          {streak > 0 && (
+            <StatChip
+              icon="flame"
+              value={`${streak} ngày liên tiếp`}
+              label={`Chuỗi ${streak} ngày học. Xem chi tiết`}
+              onPress={() => setStreakOpen(true)}
+            />
+          )}
+          {freezes > 0 && (
+            <StatChip
+              icon="snowflake"
+              value={`${freezes} ngày nghỉ`}
+              label={`Còn ${freezes} ngày được nghỉ mà không mất chuỗi`}
+            />
+          )}
+        </View>
+      )}
 
       <Card>
         <View style={{ gap: space.sm }}>

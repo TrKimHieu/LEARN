@@ -7,7 +7,7 @@ import { AuthLink, AuthShell } from '@/features/auth/components/auth-shell';
 import { useAuth } from '@/features/auth/auth-context';
 import { errorText } from '@/lib/api-client';
 import { config } from '@/lib/config';
-import { authMessage, fieldErrorsFrom } from '@/lib/form-errors';
+import { authMessage, emailError, fieldErrorsFrom } from '@/lib/form-errors';
 import { space } from '@/theme/tokens';
 
 const FIELDS = ['displayName', 'email', 'password'] as const;
@@ -36,7 +36,9 @@ export default function RegisterScreen() {
       locale: 'vi',
     });
     if (!parsed.success) {
-      const errors = fieldErrorsFrom(parsed.error, FIELDS, authMessage);
+      const errors = fieldErrorsFrom(parsed.error, FIELDS, (field, message) =>
+        field === 'email' ? emailError(email) : authMessage(field, message),
+      );
       setFieldError(errors);
       const first = FIELDS.find((f) => errors[f]);
       if (first) refs[first].current?.focus();

@@ -3,7 +3,16 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  View,
+} from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Txt } from '@/components/ui';
 import { LogoMark, Mascot } from '@/components/mascot';
@@ -37,11 +46,16 @@ export default function RootLayout() {
         <ThemeProvider>
           <AuthProvider>
             <OfflineProvider>
-              <View style={{ flex: 1 }}>
+              {/* Android edge-to-edge bỏ qua `adjustResize`, bàn phím che ô nhập ở mọi màn: co cả app
+                  tại đây. iOS do từng màn tự lo. */}
+              <KeyboardAvoidingView
+                style={{ flex: 1 }}
+                behavior={Platform.OS === 'android' ? 'padding' : undefined}
+              >
                 <TestingBanner />
                 <RootNavigator />
                 <ServerConnectionScreen />
-              </View>
+              </KeyboardAvoidingView>
               <OfflineBadge />
             </OfflineProvider>
           </AuthProvider>

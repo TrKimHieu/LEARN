@@ -169,8 +169,8 @@ function Block({ token, s, p }: { token: Token; s: S; p: Palette }): React.React
     case 'table': {
       const t = token as Tokens.Table;
       return (
-        <ScrollView horizontal focusable tabIndex={0} aria-label="Bảng" style={s.table}>
-          <View>
+        <ScrollView horizontal focusable tabIndex={0} aria-label="Bảng" style={s.table} contentContainerStyle={{ flexGrow: 1 }}>
+          <View style={{ flex: 1 }}>
             <View style={[s.tr, { backgroundColor: p.muted }]}>
               {t.header.map((cell, j) => (
                 <Text key={j} style={[s.td, s.th]}>
@@ -291,6 +291,8 @@ function makeStyles(p: Palette) {
     table: { borderWidth: 1, borderColor: p.line, borderRadius: radius.control },
     tr: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: p.line },
     td: {
+      // Bảng ít cột giãn cho đầy khung; nhiều cột giữ 160 và cuộn ngang.
+      flexGrow: 1,
       width: 160,
       padding: space.sm,
       fontFamily: font.regular,

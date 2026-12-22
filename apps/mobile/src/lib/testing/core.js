@@ -12,7 +12,7 @@ const {
   CONTRACTS_HASH, importTextDocumentSchema, submitReviewSchema, REVIEW_QUEUE_LIMIT,
   createDeckSchema, patchDeckSchema, createFlashcardSchema, patchFlashcardSchema, submitFlashcardReviewSchema,
   generateFlashcardsSchema, patchFlashcardDraftSchema, acceptFlashcardDraftsSchema, submitFeedbackSchema, changePasswordSchema,
-  patchMeSchema,
+  patchMeSchema, updateUserPrefsSchema,
 } = require('@learn/contracts');
 const MIN_MOBILE_VERSION = '1.0.0';
 const ACCESS_TTL_MS_DEFAULT = 15 * 60_000;
@@ -37,6 +37,7 @@ const TITLES = {
 function createMockApi(options = {}) {
   let state = createState(options);
   const reviewState = new Map();
+  const prefs = new Map(); // userId → phần người dùng đã đổi
   const accessTtl = options.accessTtlMs ?? ACCESS_TTL_MS_DEFAULT;
   const log = options.log ?? (() => {});
 
@@ -292,6 +293,24 @@ function createMockApi(options = {}) {
     return [201, courseDetail(ctx.user, c)];
   });
   route('GET', '/api/v1/courses/:id', (ctx) => courseDetail(ctx.user, ownCourse(ctx.user, ctx.params.id)));
+  // Server giả không chia chương: cả khoá là một chương; điểm cao nhất thay cho độ thành thạo.
+  route('GET', '/api/v1/courses/:id/path', (ctx) => {
+    const c = ownCourse(ctx.user, ctx.params.id);
+    const lessons = courseLessons(c.id).map((l) => {
+      const { bestScore } = getProgress(state, ctx.user.id, l.id);
+      return { ...lessonSummary(ctx.user, l), strength: bestScore === null ? null : bestScore / 10 };
+    });
+    if (!lessons.length) return { courseId: c.id, units: [] };
+    return {
+      courseId: c.id,
+      units: [{
+        id: c.id, title: c.title, orderIndex: 0, status: 'READY', guidebookMd: null, lessons,
+        completedCount: lessons.filter((l) => l.progressStatus === 'COMPLETED').length,
+        lessonCount: lessons.length,
+        mastered: lessons.every((l) => (l.strength ?? 0) >= 0.8),
+      }],
+    };
+  });
 
   // Tài liệu
   route('GET', '/api/v1/courses/:id/documents', (ctx) => {
@@ -793,6 +812,16 @@ function createMockApi(options = {}) {
     return [201, { saved: input.answers.length }];
   });
 
+  const prefsOf = (user) => {
+    const withLessons = state.courses.find((c) => c.userId === user.id && courseLessons(c.id).length > 0);
+    return { dailyGoalMinutes: 10, activeCourseId: withLessons?.id ?? null, ...prefs.get(user.id) };
+  };
+  route('GET', '/api/v1/auth/me/prefs', (ctx) => prefsOf(ctx.user));
+  route('PATCH', '/api/v1/auth/me/prefs', (ctx) => {
+    prefs.set(ctx.user.id, { ...prefs.get(ctx.user.id), ...parse(updateUserPrefsSchema, ctx) });
+    return prefsOf(ctx.user);
+  });
+
   route('PATCH', '/api/v1/auth/me', (ctx) => {
     Object.assign(ctx.user, parse(patchMeSchema, ctx));
     return [200, { user: publicUser(ctx.user) }];
@@ -960,7 +989,7 @@ function createMockApi(options = {}) {
   });
 
   // Công cụ của mock
-  route('POST', '/__mock/reset', () => { state = createState(options); reviewState.clear(); friendBook.clear(); return [200, { reset: true }]; }, { auth: false });
+  route('POST', '/__mock/reset', () => { state = createState(options); reviewState.clear(); friendBook.clear(); prefs.clear(); return [200, { reset: true }]; }, { auth: false });
 
   // Transport-independent dispatcher, shared by HTTP and in-app testing.
   function request(path, { method = 'GET', body = null, headers = {} } = {}) {
