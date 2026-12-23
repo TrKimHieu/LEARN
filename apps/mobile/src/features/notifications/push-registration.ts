@@ -2,18 +2,17 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { apiFetch } from '@/lib/api-client';
-import { isTesting } from '@/lib/testing-mode';
 import { setServerReviewPush } from '@/features/reviews/server-push';
 
 let registered: string | null = null;
 
 /**
  * Đăng ký nhận push (chia sẻ khoá học, AI xong, nhắc ôn). Expo Go không nhận được push từ xa từ
- * SDK 53, Testing không có máy chủ — các trường hợp đó bỏ qua, hộp thông báo vẫn chạy.
+ * SDK 53 — bỏ qua, hộp thông báo vẫn chạy.
  * Gửi kèm múi giờ IANA để máy chủ nhắc ôn đúng 19h địa phương.
  */
 export async function registerPushToken(): Promise<void> {
-  if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || isTesting()) return;
+  if (Platform.OS !== 'android' && Platform.OS !== 'ios') return;
   if (Constants.executionEnvironment === 'storeClient') return;
   try {
     const current = await Notifications.getPermissionsAsync();

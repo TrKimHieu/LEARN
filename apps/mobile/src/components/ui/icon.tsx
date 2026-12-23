@@ -17,6 +17,7 @@ import { BookOpenIcon } from 'phosphor-react-native/src/icons/BookOpen';
 import { PlayIcon } from 'phosphor-react-native/src/icons/Play';
 import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
+import { DownloadSimpleIcon } from 'phosphor-react-native/src/icons/DownloadSimple';
 import { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
 import { EyeSlashIcon } from 'phosphor-react-native/src/icons/EyeSlash';
 import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText';
@@ -74,6 +75,7 @@ const ICONS = {
   info: InfoIcon,
   sparkles: SparkleIcon,
   upload: UploadSimpleIcon,
+  download: DownloadSimpleIcon,
   file: FileTextIcon,
   clock: ClockIcon,
   star: StarIcon,

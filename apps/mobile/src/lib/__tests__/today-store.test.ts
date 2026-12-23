@@ -26,7 +26,7 @@ it("ignores another day's plan and broken data", async () => {
   await expect(markTodayDone(kv, 'review', now)).resolves.toBeUndefined();
 });
 
-it('falls back to memory without an account DB (Testing mode)', async () => {
+it('falls back to memory without an account DB', async () => {
   await writeToday(null, 'k', 'v');
   expect(await readToday(null, 'k')).toBe('v');
 });

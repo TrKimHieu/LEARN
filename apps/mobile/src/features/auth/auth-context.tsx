@@ -1,6 +1,6 @@
 import { unregisterPushToken } from '@/features/notifications/push-registration';
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type {
   LoginInput,
   NativeAuthResponse,
@@ -19,8 +19,6 @@ import {
   storeSession,
 } from '@/lib/api-client';
 import { readLastUser, writeLastUser } from '@/lib/last-user';
-import { isTesting, startTesting, stopTesting, subscribeTesting } from '@/lib/testing-mode';
-import { setServerDisconnected } from '@/lib/server-connection';
 
 /**
  * `offline`: có phiên đã lưu nhưng không tới được máy chủ lúc mở app — khác `guest` (chưa đăng
@@ -49,9 +47,6 @@ export interface AuthContextValue {
   /** Xoá tài khoản (cần mật khẩu), rồi đăng xuất trên máy. */
   deleteAccount: (password: string) => Promise<void>;
   retry: () => void;
-  testing: boolean;
-  enterTesting: () => Promise<void>;
-  exitTesting: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -62,7 +57,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserPublic | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
-  const testing = useSyncExternalStore(subscribeTesting, isTesting, () => false);
 
   const toGuest = useCallback(() => {
     setUser(null);
@@ -73,7 +67,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   /** Mở app → đổi refresh token trong SecureStore lấy phiên mới. */
   useEffect(() => {
-    if (testing) return;
     let cancelled = false;
     (async () => {
       setStatus('loading');
@@ -106,26 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [attempt, testing]);
-
-  const enterTesting = useCallback(async () => {
-    await queryClient.cancelQueries();
-    // Mode listeners stop real persistence before clearing the shared query cache.
-    const session = startTesting();
-    queryClient.clear();
-    setUser(session.user as UserPublic);
-    setStatus('authed');
-  }, [queryClient]);
-
-  const exitTesting = useCallback(async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    setUser(null);
-    setStatus('loading');
-    setServerDisconnected(false);
-    stopTesting();
-    setAttempt((n) => n + 1);
-  }, [queryClient]);
+  }, [attempt]);
 
   useEffect(() => {
     setSessionExpiredHandler(toGuest);
@@ -135,8 +109,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const start = useCallback(async (data: NativeAuthResponse) => {
     await storeSession(data);
     await writeLastUser(data.user as UserPublic);
-    // A real login response can arrive after the user has entered Testing.
-    if (isTesting()) return;
     setPendingEmail(null);
     setUser(data.user as UserPublic);
     setStatus('authed');
@@ -187,7 +159,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const endSession = useCallback(
     async (path: '/api/v1/auth/logout' | '/api/v1/auth/logout-all') => {
-      if (isTesting()) { await exitTesting(); return; }
       // Gỡ token push trước khi mất access token: máy này thôi nhận push của tài khoản vừa thoát.
       await unregisterPushToken();
       try {
@@ -200,7 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         toGuest();
       }
     },
-    [toGuest, exitTesting],
+    [toGuest],
   );
 
   const setVerifiedUser = useCallback((next: UserPublic) => {
@@ -240,11 +211,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateProfile,
       deleteAccount,
       retry: () => setAttempt((n) => n + 1),
-      testing,
-      enterTesting,
-      exitTesting,
     }),
-    [status, user, login, register, pendingEmail, verifyEmail, cancelVerify, endSession, setVerifiedUser, updateProfile, deleteAccount, testing, enterTesting, exitTesting],
+    [status, user, login, register, pendingEmail, verifyEmail, cancelVerify, endSession, setVerifiedUser, updateProfile, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

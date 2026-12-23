@@ -19,7 +19,6 @@ const mockAuth = {
   logout: jest.fn(),
   pendingEmail: 'ban@vidu.com' as string | null,
   user: null,
-  testing: false,
 };
 jest.mock('@/features/auth/auth-context', () => ({ useAuth: () => mockAuth }));
 const mockResetMutate = jest.fn();
@@ -71,7 +70,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
   mockAuth.pendingEmail = 'ban@vidu.com';
-  mockAuth.testing = false;
 });
 
 describe('Đăng ký', () => {
@@ -248,12 +246,5 @@ describe('Xoá tài khoản', () => {
     await press(r, 'Xoá tài khoản');
     await confirmDialog('Xoá tài khoản');
     expect(text(r)).toContain('Mật khẩu không đúng.');
-  });
-
-  it('chế độ Testing: không có form xoá', () => {
-    mockAuth.testing = true;
-    const r = render(<DeleteAccountScreen />);
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Mật khẩu')).toHaveLength(0);
-    expect(text(r)).toContain('chế độ Testing');
   });
 });

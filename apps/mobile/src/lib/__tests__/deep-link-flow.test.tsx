@@ -49,7 +49,6 @@ jest.mock('@/features/offline/offline-provider', () => ({
 jest.mock('@/components/offline-pill', () => ({ OfflinePill: () => null }));
 jest.mock('@/components/server-connection-screen', () => ({
   ServerConnectionScreen: () => null,
-  TestingBanner: () => null,
 }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/components/mascot', () => ({ Mascot: () => null, LogoMark: () => null }));

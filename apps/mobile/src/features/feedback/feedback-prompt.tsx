@@ -41,7 +41,7 @@ function toRequests(items: FeedbackItem[], scores: Record<string, number>, comme
 
 /**
  * Thẻ hỏi ý kiến nhỏ trong luồng màn hình, port của `apps/web/src/features/feedback/feedback-prompt.tsx`.
- * Chỉ hiện câu chưa hỏi (theo `feedback-policy`). Không có kv (Testing) thì không hỏi.
+ * Chỉ hiện câu chưa hỏi (theo `feedback-policy`). Không có kv thì không hỏi.
  */
 export function FeedbackPrompt({
   title,

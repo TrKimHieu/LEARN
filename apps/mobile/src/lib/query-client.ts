@@ -2,6 +2,7 @@ import { focusManager, MutationCache, QueryCache, QueryClient } from '@tanstack/
 import { AppState, Platform } from 'react-native';
 import { ApiClientError } from './api-client';
 import { reportError, worthReporting } from './monitoring';
+import { PERSIST_MAX_AGE } from './offline/persister';
 
 /**
  * React Query cho React Native: "cửa sổ được focus" = app quay lại foreground (AppState), để dữ
@@ -26,6 +27,8 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
+      // Mặc định 5 phút: màn vừa rời bị bỏ khỏi cache lưu trên máy, mất mạng thì không mở lại được.
+      gcTime: PERSIST_MAX_AGE,
       // Lỗi 4xx là trả lời thật của server (không có quyền, không tồn tại) — thử lại vô ích.
       retry: (count, err) =>
         !(err instanceof ApiClientError && err.status >= 400 && err.status < 500) && count < 2,

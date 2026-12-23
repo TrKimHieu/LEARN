@@ -2,7 +2,7 @@ import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { act, create } from 'react-test-renderer';
 import { ApiClientError } from '@/lib/api-client';
 import { setOutboxSink } from '@/lib/offline/outbox';
-import { useSubmitExercise } from '../exercises-api';
+import { useCheckAnswer, useSubmitExercise } from '../exercises-api';
 
 /**
  * TEST NỘP BÀI TẬP (LRN-03, LRN-04, OFF-01)
@@ -138,4 +138,62 @@ it('máy báo offline: vẫn vào hàng chờ trên máy ngay, không bị tạm
   } finally {
     onlineManager.setOnline(true);
   }
+});
+
+describe('khoá đã tải về máy', () => {
+  const ANSWER = { type: 'TRUE_FALSE' as const, questionId: 'q1', value: true };
+  const offline = () => new ApiClientError(0, 'NETWORK', 'mất mạng');
+  function hooks(withKeys: boolean) {
+    const client = new QueryClient();
+    client.setQueryData(['lessons', 'l1', 'exercise', 'first'], {
+      id: 'e1', passScore: 70, bestSubmission: null, exercises: [{ id: 'e1', passed: false }],
+      questions: [{ id: 'q1', points: 1 }],
+    });
+    if (withKeys)
+      client.setQueryData(['courses', 'c1', 'answer-keys'], {
+        keys: [{ questionId: 'q1', correctAnswer: { value: true }, explanation: null, source: null }],
+      });
+    let out!: { check: ReturnType<typeof useCheckAnswer>; submit: ReturnType<typeof useSubmitExercise> };
+    function Probe() {
+      out = { check: useCheckAnswer('l1'), submit: useSubmitExercise('c1', 'l1', 'k') };
+      return null;
+    }
+    act(() => void create(<QueryClientProvider client={client}><Probe /></QueryClientProvider>));
+    return out;
+  }
+  const run = async (fn: () => Promise<unknown>) => {
+    let r: unknown;
+    await act(async () => { r = await fn().catch((e: unknown) => e); });
+    return r;
+  };
+  beforeEach(() => mockApiFetch.mockRejectedValue(offline()));
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('mất mạng: chấm từng câu ngay trên máy', async () => {
+    onlineManager.setOnline(false);
+    const h = hooks(true);
+    expect(await run(() => h.check.mutateAsync({ exerciseId: 'e1', answer: ANSWER }))).toMatchObject({ isCorrect: true });
+  });
+
+  it('mất mạng, chưa tải khoá: báo lỗi mạng', async () => {
+    onlineManager.setOnline(false);
+    const h = hooks(false);
+    expect(await run(() => h.check.mutateAsync({ exerciseId: 'e1', answer: ANSWER }))).toMatchObject({ status: 0 });
+  });
+
+  it('máy chủ trả lỗi thật: không tự chấm', async () => {
+    mockApiFetch.mockRejectedValue(new ApiClientError(404, 'NOT_FOUND', 'x'));
+    const h = hooks(true);
+    expect(await run(() => h.check.mutateAsync({ exerciseId: 'e1', answer: ANSWER }))).toMatchObject({ status: 404 });
+  });
+
+  it('mất mạng: nộp bài vào hàng chờ và có điểm ngay', async () => {
+    const sink = jest.fn(async () => undefined);
+    setOutboxSink(sink);
+    const h = hooks(true);
+    expect(await run(() => h.submit.mutateAsync({ exerciseId: 'e1', answers: [ANSWER] }))).toMatchObject({
+      score: 100, passed: true, pending: true,
+    });
+    expect(sink).toHaveBeenCalledTimes(1);
+  });
 });

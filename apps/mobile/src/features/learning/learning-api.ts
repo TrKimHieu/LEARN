@@ -9,6 +9,7 @@ import type {
   ProgressOverview,
 } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
+import { patchLessonProgress } from '@/lib/offline/local-grade';
 import { QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
 
 /** Cùng endpoint và query key với `apps/web/src/features/learning/learning-api.ts`. */
@@ -48,6 +49,11 @@ export function useStartLesson(courseId: string, lessonId: string) {
       return queueOrSend({ method: 'POST', path }, () => apiFetch(path, { method: 'POST' }));
     },
     onSuccess: () => {
+      // Đang chờ mạng cũng ghi ngay: màn bài học chỉ gửi khi còn NOT_STARTED, mở lại sẽ không xếp hàng lần nữa.
+      patchLessonProgress(queryClient, courseId, lessonId, (l) => ({
+        ...l,
+        progressStatus: l.progressStatus === 'NOT_STARTED' ? 'IN_PROGRESS' : l.progressStatus,
+      }));
       void queryClient.invalidateQueries({ queryKey: ['courses', courseId, 'lessons'] });
     },
   });

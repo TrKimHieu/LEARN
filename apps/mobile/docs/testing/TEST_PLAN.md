@@ -131,6 +131,9 @@ Cột **Ưu tiên**: P0 = hỏng là không phát hành được; P1 = quan tr�
 | OFF-05 | Server trả 4xx cho mục trong hàng chờ | Bỏ mục, chạy tiếp mục sau | P1 | Unit | Tự động: `outbox.test.ts` |
 | OFF-06 | Đăng xuất khi còn việc chưa gửi | Cố gửi; còn sót thì hỏi người dùng | P0 | Unit | Tự động: `features/offline/__tests__/logout-guard.test.ts` |
 | OFF-07 | Bật chế độ máy bay khi đang dùng | Hiện nhãn "Offline", dữ liệu đã lưu vẫn xem được; tắt thì nhãn biến mất | P0 | Maestro | Tự động: `.maestro/03-offline.yaml` |
+| OFF-10 | Tải khoá về máy, tắt app, mở lại khi mất mạng | Bài học, bài tập, đáp án mở được, không gọi mạng | P0 | Unit | Tự động: `lib/offline/__tests__/course-download.test.ts` |
+| OFF-11 | Tạo, sửa, xoá, ôn thẻ khi mất mạng | Thấy kết quả ngay; có mạng thì gửi đúng thứ tự, không tạo trùng | P0 | Unit | Tự động: `flashcards/__tests__/offline-cards.test.tsx`, `outbox.test.ts` |
+| OFF-12 | Luyện tập và luyện lỗi sai khi mất mạng | Chấm ngay trên máy, lượt làm nằm trong hàng chờ | P0 | Unit | Tự động: `local-grade.test.ts`, `submit-exercise.test.tsx`, `mistakes-api.test.tsx` |
 | NET-01 | Server không trả lời | Timeout 8 giây, không xoá phiên | P0 | Unit | Tự động: `api-client.test.ts` |
 | NET-02 | Server trả 5xx | Hiện màn "không kết nối được máy chủ"; có nút thử lại | P1 | Component | **Cần viết** |
 | NET-03 | Đăng xuất xoá file SQLite theo tài khoản | Đóng và xoá DB + thư mục tệp gốc; đổi tài khoản mở DB khác | P0 | Component | Tự động: `offline/__tests__/discard-db.test.tsx` |
@@ -140,7 +143,7 @@ Cột **Ưu tiên**: P0 = hỏng là không phát hành được; P1 = quan tr�
 | ID | Kịch bản | Kết quả mong đợi | Ưu tiên | Loại | Trạng thái |
 | :--- | :--- | :--- | :---: | :--- | :--- |
 | PERM-01 | Từ chối quyền camera / thư viện ảnh lần đầu | Thông báo rõ, không mở camera | P0 | Component | Tự động: `features/import/__tests__/use-import.test.tsx` |
-| PERM-02 | Từ chối vĩnh viễn (`canAskAgain = false`) | Có nút "Mở Cài đặt" gọi `Linking.openSettings()` | P0 | Component | Tự động: `use-import.test.tsx`, `app/__tests__/course-new.test.tsx`. **Đã sửa code** (`needsSettings` trong `use-import.ts`, nút ở `app/course/new.tsx`). Mic và thông báo chưa có nút này |
+| PERM-02 | Từ chối vĩnh viễn (`canAskAgain = false`) | Có nút "Mở Cài đặt" gọi `Linking.openSettings()` | P0 | Component | Tự động: `use-import.test.tsx`, `app/__tests__/course-new.test.tsx`. **Đã sửa code** (`needsSettings` trong `use-import.ts`, nút ở `app/course/new.tsx`). Mic: hộp thoại có nút này (`dictation.test.tsx`). Thông báo chưa kiểm |
 | PERM-03 | Từ chối quyền thông báo | Mọi tính năng khác vẫn chạy | P1 | Unit | Một phần: `lib/__tests__/notifications.test.ts` |
 | PERM-04 | Thu hồi quyền khi app đang chạy (vào Cài đặt thu hồi rồi quay lại) | Không crash; lần dùng kế hỏi/giải thích lại | P1 | Thủ công | **Thủ công** |
 | PERM-05 | Huỷ giữa chừng khi chụp/chọn ảnh | Về trạng thái ban đầu | P1 | Component | Một phần trong `use-import.ts` (có xử lý `canceled`) |
@@ -153,7 +156,6 @@ Cột **Ưu tiên**: P0 = hỏng là không phát hành được; P1 = quan tr�
 | SEC-02 | Access token | Chỉ ở bộ nhớ, không ghi đĩa | P0 | Rà soát code | Đã rà: `api-client.ts` (xem QA_REPORT) |
 | SEC-03 | Log chứa token/mật khẩu/PII | Không có | P0 | Lint | Tự động: luật `no-console: error` trong `eslint.config.js`; đã thử chèn `console.log` thì lint đỏ |
 | SEC-04 | Production chỉ HTTPS, không trỏ localhost | Cấu hình sai thì build hỏng | P0 | Unit | Tự động: `lib/__tests__/api-origin.test.ts` |
-| SEC-05 | Chế độ Testing không có ở production | Bật sẽ báo lỗi | P0 | Unit | Tự động: `lib/__tests__/testing-mode-production.test.ts` |
 | SEC-06 | Tham số deep link bị giả mạo | Link lạ/độc không mở màn trong app | P1 | Unit | Tự động: `lib/__tests__/deep-link-hostile.test.ts` (`..`, `%2F`, ký tự lạ, mã share sai dạng) |
 | SEC-07 | Push chứa `data.url` lạ | Chỉ nhận đường dẫn trong app | P1 | Unit | Tự động: `deep-link-hostile.test.ts`. **Đã sửa code**: tách `safePushPath` (chặn `//host`, `\\`, scheme, ký tự điều khiển); trước đó chỉ kiểm `startsWith('/')` nên `//host` lọt qua |
 | SEC-08 | Sao lưu hệ điều hành chứa dữ liệu nhạy cảm | Cấu hình loại SecureStore khỏi sao lưu | P1 | Rà soát | **Thủ công** (xem QA_REPORT) |

@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { forwardRef, useEffect, useState } from 'react';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ExerciseRead, SubmissionResult } from '@/contracts';
+import type { ExerciseRead } from '@/contracts';
+import type { LocalSubmission } from '@/lib/offline/local-grade';
 import { Confetti } from '@/components/celebrate';
 import { Mascot } from '@/components/mascot';
 import { useCoursePath } from '@/features/learning/path/path-api';
@@ -56,7 +57,7 @@ export const ResultView = forwardRef<
   ScrollViewInstance,
   {
     data: ExerciseRead;
-    result: SubmissionResult;
+    result: LocalSubmission;
     answers: AnswerState;
     /** Bài học kế tiếp trong khoá — màn quyết định cách điều hướng. */
     nextLesson?: NextLesson;
@@ -101,7 +102,7 @@ export const ResultView = forwardRef<
           <Mascot state={mascot} size={96} />
           <View style={styles.center}>
             <Badge
-              label={`${result.passed ? 'Đạt' : 'Chưa đạt'} · Lần ${result.attemptNo}`}
+              label={`${result.passed ? 'Đạt' : 'Chưa đạt'}${result.pending ? '' : ` · Lần ${result.attemptNo}`}`}
               icon={result.passed ? 'check' : 'alert'}
             />
           </View>
@@ -134,6 +135,7 @@ export const ResultView = forwardRef<
               <Badge label={`+${result.xpEarned} XP`} icon="bolt" tone="success" />
             </View>
           )}
+          {result.pending && <Notice icon="clock">Bài nộp đang chờ mạng</Notice>}
           {summary && (
             <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
               {summary}

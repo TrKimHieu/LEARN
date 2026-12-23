@@ -2,13 +2,21 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import PracticeScreen from '../course/[courseId]/lesson/[lessonId]/practice';
 
+let mockKeys = false;
+let mockExercise: unknown;
+const READY = { data: { id: 'e1', questions: [], exercises: [] } };
+beforeEach(() => {
+  mockKeys = false;
+  mockExercise = READY;
+});
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), setParams: jest.fn() },
   Stack: { Screen: () => null },
   useLocalSearchParams: () => ({ courseId: 'c1', lessonId: 'l1' }),
 }));
 jest.mock('@/features/exercises/exercises-api', () => ({
-  useExercise: () => ({ data: { id: 'e1', questions: [], exercises: [] } }),
+  useExercise: () => mockExercise,
+  useGradesOffline: () => mockKeys,
 }));
 jest.mock('@/features/learning/learning-api', () => ({
   useLessons: () => ({ data: { lessons: [] } }),
@@ -21,10 +29,10 @@ jest.mock('@/features/exercises/components/result-view', () => ({ ResultView: ()
 jest.mock('@/components/ui', () => ({
   Button: () => null,
   EmptyState: () => null,
-  ErrorState: () => null,
+  ErrorState: ({ title }: { title: string }) => title,
   IconButton: () => null,
   LoadingState: () => null,
-  Screen: () => null,
+  Screen: ({ children }: { children: React.ReactNode }) => children,
   Sheet: () => null,
 }));
 
@@ -43,4 +51,23 @@ it.each([
   act(() => onlineManager.setOnline(!online));
   expect(r.toJSON()).toBe(kind);
   act(() => r.unmount());
+});
+
+const renderOffline = () => {
+  onlineManager.setOnline(false);
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<PracticeScreen />);
+  });
+  return r;
+};
+
+it('mất mạng nhưng khoá đã tải: vẫn chấm từng câu', () => {
+  mockKeys = true;
+  expect(renderOffline().toJSON()).toBe('quick');
+});
+
+it('mất mạng, bài tập chưa có trên máy: báo lỗi, không để màn trắng', () => {
+  mockExercise = { data: undefined, isLoading: false, isError: false, error: null };
+  expect(renderOffline().toJSON()).toBe('Không tải được bài tập');
 });

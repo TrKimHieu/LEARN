@@ -22,6 +22,8 @@ import { CourseHeader } from '@/features/courses/components/course-header';
 import { DocumentList } from '@/features/documents/components/document-list';
 import { CourseLessons } from '@/features/learning/components/course-lessons';
 import { useLessons } from '@/features/learning/learning-api';
+import { CourseDownloadButton } from '@/features/offline/course-download-button';
+import { useDownloads, useRemoveDownload } from '@/features/offline/downloads-api';
 import { usePatchPrefs } from '@/features/learning/path/path-api';
 import { courseRole } from '@/features/sharing/course-permissions';
 import { SharePanel } from '@/features/sharing/share-panel';
@@ -85,6 +87,12 @@ export default function CourseDetailScreen() {
   const refresh = () => Promise.all([course.refetch(), documents.refetch(), lessons.refetch()]);
 
   const deleteCourse = useDeleteCourse(courseId);
+  const downloaded = useDownloads().data?.some((d) => d.courseId === courseId) ?? false;
+  const removeDownload = useRemoveDownload();
+  const leave = () => {
+    removeDownload.mutate(courseId);
+    router.back();
+  };
   const memberCount = members.data?.members.length ?? 0;
   const onDeleteCourse = async () => {
     const ok = await confirmAction({
@@ -96,7 +104,7 @@ export default function CourseDetailScreen() {
       }`,
       confirmLabel: 'Xoá khoá học',
     });
-    if (ok) deleteCourse.mutate(undefined, { onSuccess: () => router.back() });
+    if (ok) deleteCourse.mutate(undefined, { onSuccess: leave });
   };
   const onHideCourse = async () => {
     const ok = await confirmAction({
@@ -113,7 +121,7 @@ export default function CourseDetailScreen() {
       message: 'Khoá học gốc không bị xoá. Mở lại link chia sẻ thì khoá quay lại cùng tiến độ.',
       confirmLabel: 'Gỡ',
     });
-    if (ok) leaveCourse.mutate(undefined, { onSuccess: () => router.back() });
+    if (ok) leaveCourse.mutate(undefined, { onSuccess: leave });
   };
   const removeError =
     deleteCourse.error ?? hideCourse.error ?? unhideCourse.error ?? leaveCourse.error;
@@ -211,6 +219,7 @@ export default function CourseDetailScreen() {
           router.navigate('/');
         }}
       />
+      {lessonList.length > 0 && <CourseDownloadButton courseId={courseId} />}
 
       {role?.isViewer && <Notice icon="users">{`Của ${course.data.ownerName ?? ''}`}</Notice>}
       {role?.hidden && (
@@ -306,6 +315,15 @@ export default function CourseDetailScreen() {
               setSection('lessons');
               setSorting(!sorting);
             })}
+          />
+        )}
+        {downloaded && (
+          <Button
+            label="Xoá bản tải trên máy"
+            variant="secondary"
+            icon="trash"
+            fullWidth
+            onPress={fromMenu(() => removeDownload.mutate(courseId))}
           />
         )}
         {role?.isViewer ? (

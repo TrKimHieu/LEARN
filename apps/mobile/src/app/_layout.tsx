@@ -23,8 +23,7 @@ import * as Notifications from 'expo-notifications';
 import { reportError, startMonitoring } from '@/lib/monitoring';
 import { queryClient } from '@/lib/query-client';
 import { OfflinePill } from '@/components/offline-pill';
-import { ServerConnectionScreen, TestingBanner } from '@/components/server-connection-screen';
-import { testingAvailable } from '@/lib/testing-mode';
+import { ServerConnectionScreen } from '@/components/server-connection-screen';
 import { OfflineProvider } from '@/features/offline/offline-provider';
 import { startNetworkSync } from '@/lib/offline/network';
 import { FONT_SOURCES } from '@/theme/fonts';
@@ -59,7 +58,6 @@ export default function RootLayout() {
                 style={{ flex: 1 }}
                 behavior={Platform.OS === 'android' ? 'padding' : undefined}
               >
-                <TestingBanner />
                 <RootNavigator />
                 <ServerConnectionScreen />
               </KeyboardAvoidingView>
@@ -131,14 +129,14 @@ function OfflineBadge() {
 }
 
 function RootNavigator() {
-  const { status, retry, user, enterTesting, testing, pendingEmail } = useAuth();
+  const { status, retry, user, pendingEmail } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const p = usePalette();
   const signedIn = status === 'authed';
-  // Email chưa xác minh: chỉ vào được màn nhập mã. Chế độ Testing dùng dữ liệu giả, bỏ qua.
+  // Email chưa xác minh: chỉ vào được màn nhập mã.
   // `pendingEmail`: vừa đăng ký (hoặc đăng nhập tài khoản chưa xác minh) — chưa có phiên.
   const needsVerify =
-    (signedIn && !testing && !user?.emailVerifiedAt) || (!signedIn && pendingEmail != null);
+    (signedIn && !user?.emailVerifiedAt) || (!signedIn && pendingEmail != null);
   const authed = signedIn && !needsVerify;
 
   const path = usePathname();
@@ -197,9 +195,6 @@ function RootNavigator() {
           Phiên đăng nhập vẫn được giữ trên máy. Kiểm tra kết nối Internet rồi thử lại.
         </Txt>
         <Button label="Thử lại" icon="retry" onPress={retry} />
-        {testingAvailable() && (
-          <Button label="Testing" variant="secondary" onPress={() => void enterTesting()} />
-        )}
       </View>
     );
   }

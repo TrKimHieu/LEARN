@@ -1,7 +1,6 @@
 import * as N from 'expo-notifications';
 import Constants from 'expo-constants';
 import { apiFetch } from '@/lib/api-client';
-import { isTesting } from '@/lib/testing-mode';
 import { Platform } from 'react-native';
 import { setServerReviewPush } from '@/features/reviews/server-push';
 import { registerPushToken } from '../push-registration';
@@ -24,7 +23,6 @@ jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 3 },
 }));
 jest.mock('@/lib/api-client', () => ({ apiFetch: jest.fn(async () => ({})) }));
-jest.mock('@/lib/testing-mode', () => ({ isTesting: jest.fn(() => false) }));
 
 const env = Constants as unknown as { executionEnvironment: string };
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -61,12 +59,6 @@ it('gửi lỗi thì giữ nhắc cục bộ', async () => {
 
 it('bỏ qua trong Expo Go', async () => {
   env.executionEnvironment = 'storeClient';
-  await registerPushToken();
-  expect(apiFetch).not.toHaveBeenCalled();
-});
-
-it('bỏ qua trong chế độ Testing', async () => {
-  (isTesting as jest.Mock).mockReturnValueOnce(true);
   await registerPushToken();
   expect(apiFetch).not.toHaveBeenCalled();
 });

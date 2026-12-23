@@ -9,9 +9,10 @@ import { dbNameFor } from '@/lib/db/scope';
 import { deleteAccountDb, openAccountDb } from '@/lib/db/sqlite';
 import type { KvStore, OutboxStore, SourceFileStore } from '@/lib/db/stores';
 import { deleteSourceDir } from '@/lib/source-files';
+import { warmDecks } from '@/features/flashcards/deck-cache';
+import { refreshDownloads, restoreDownloads } from '@/lib/offline/course-download';
 import { enqueue, flushOutbox, setOutboxSink } from '@/lib/offline/outbox';
 import { createKvPersister, PERSIST_MAX_AGE, persistBuster, shouldPersistQuery } from '@/lib/offline/persister';
-import { isTesting, subscribeTesting } from '@/lib/testing-mode';
 
 type OfflineValue = {
   /** Số thao tác đang chờ gửi lên máy chủ. */
@@ -20,9 +21,9 @@ type OfflineValue = {
   flush: () => Promise<void>;
   /** Đăng xuất hẳn: ngừng lưu cache, xoá DB của tài khoản này khỏi máy. */
   discard: () => Promise<void>;
-  /** Chỉ mục bản sao tệp gốc của tài khoản đang mở; null khi chưa mở DB hoặc đang Testing. */
+  /** Chỉ mục bản sao tệp gốc của tài khoản đang mở; null khi chưa mở DB. */
   sources: { store: SourceFileStore; dbName: string } | null;
-  /** kv của DB tài khoản (thời gian học cục bộ...); null khi chưa mở DB hoặc đang Testing. */
+  /** kv của DB tài khoản (thời gian học cục bộ...); null khi chưa mở DB. */
   kv: KvStore | null;
 };
 
@@ -38,6 +39,7 @@ const OfflineContext = createContext<OfflineValue>({
 type Session = {
   name: string;
   outbox: OutboxStore;
+  kv: KvStore;
   sourceFiles: SourceFileStore;
   close: () => Promise<void>;
   stopPersist: () => void;
@@ -50,9 +52,9 @@ type Session = {
 export function OfflineProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const auth = useAuth();
-  // Demo data never opens a real account's cache or queues writes for later sync.
-  const userId = auth.testing ? null : auth.user?.id ?? null;
+  const userId = auth.user?.id ?? null;
   const session = useRef<Session | null>(null);
+  const warming = useRef(false);
   const [pendingCount, setPendingCount] = useState(0);
   const [sources, setSources] = useState<OfflineValue['sources']>(null);
   const [kv, setKv] = useState<KvStore | null>(null);
@@ -63,9 +65,8 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
 
   const flush = useCallback(async () => {
     const s = session.current;
-    if (!s || isTesting() || !onlineManager.isOnline()) return;
-    const { sent } = await flushOutbox(s.outbox, (item) => {
-      if (isTesting()) return Promise.reject(new Error('Testing: pause real outbox.'));
+    if (!s || !onlineManager.isOnline()) return;
+    const { sent, remaining } = await flushOutbox(s.outbox, (item) => {
       return apiFetch(item.path, {
         method: item.method,
         body: item.body ? JSON.parse(item.body) : undefined,
@@ -76,6 +77,18 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     await refreshCount();
     // Bài nộp / bài bắt đầu từ hàng chờ đã tới server: tiến độ và điểm trên máy đã cũ.
     if (sent > 0) await queryClient.invalidateQueries();
+    // Còn thao tác chưa gửi thì bản trên máy mới hơn máy chủ, chưa được tải đè.
+    if (remaining > 0 || session.current !== s || warming.current) return;
+    warming.current = true;
+    try {
+      await warmDecks(queryClient, apiFetch);
+      await refreshDownloads(queryClient, s.kv);
+      await queryClient.invalidateQueries({ queryKey: ['downloads'], exact: true });
+    } catch {
+      // Tải sẵn hỏng thì lần có mạng sau làm lại.
+    } finally {
+      warming.current = false;
+    }
   }, [refreshCount, queryClient]);
 
   const closeSession = useCallback(async () => {
@@ -91,23 +104,18 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     return s.name;
   }, []);
 
-  // Stop persistence synchronously before any demo query can publish data.
-  useEffect(() => subscribeTesting(() => {
-    if (isTesting()) void closeSession();
-  }), [closeSession]);
-
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
     const name = dbNameFor({ environment: config.environment, origin: config.apiUrl, userId });
     (async () => {
       const db = await openAccountDb(name);
-      if (cancelled || isTesting()) {
+      if (cancelled) {
         await db.close();
         return;
       }
       const current: Session = {
-        name, outbox: db.outbox, sourceFiles: db.sourceFiles, close: db.close, stopPersist: () => {},
+        name, outbox: db.outbox, kv: db.kv, sourceFiles: db.sourceFiles, close: db.close, stopPersist: () => {},
       };
       session.current = current;
       setSources({ store: db.sourceFiles, dbName: name });
@@ -117,7 +125,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       persister.restoreClient = async () => {
         const cached = await restore();
         // Unsubscribing persistence cannot cancel an already-running SQLite read.
-        return !cancelled && !isTesting() && session.current === current ? cached : undefined;
+        return !cancelled && session.current === current ? cached : undefined;
       };
       const [stopPersist] = persistQueryClient({
         queryClient,
@@ -127,11 +135,16 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
         dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
       });
       current.stopPersist = stopPersist;
-      setOutboxSink(async (req) => {
-        await enqueue(db.outbox, req);
-        await refreshCount();
-      });
+      setOutboxSink(
+        async (req) => {
+          await enqueue(db.outbox, req);
+          await refreshCount();
+          void flush();
+        },
+        async () => (await db.outbox.count()) > 0,
+      );
       await refreshCount();
+      await restoreDownloads(queryClient, db.kv, () => !cancelled && session.current === current);
       await flush();
     })().catch(() => {
       // Không mở được DB: app vẫn chạy online như trước, chỉ thiếu cache offline.

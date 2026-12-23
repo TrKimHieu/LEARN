@@ -5,11 +5,8 @@ import { setServerDisconnected } from '@/lib/server-connection';
 import { ServerConnectionScreen } from '../server-connection-screen';
 
 let mockStatus = 'authed';
-jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
 jest.mock('@/features/auth/auth-context', () => ({
   useAuth: () => ({
-    testing: false,
-    enterTesting: jest.fn(),
     status: mockStatus,
     retry: jest.fn(),
   }),
@@ -33,7 +30,7 @@ afterEach(() =>
 
 it.each([
   ['authed', false, false], // chế độ offline: không che màn đang làm
-  ['authed', true, true], // có mạng mà máy chủ hỏng: báo
+  ['authed', true, false], // máy chủ hỏng: vẫn học tiếp bằng dữ liệu trên máy, nhãn nhỏ báo
   ['guest', false, true], // chưa đăng nhập thì không làm được gì khi offline
 ])('%s, online=%s: hiện màn mất kết nối = %s', async (status, online, visible) => {
   mockStatus = status;

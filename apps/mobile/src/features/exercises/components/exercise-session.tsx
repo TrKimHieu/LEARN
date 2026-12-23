@@ -12,7 +12,7 @@ import { space } from '@/theme/tokens';
 import type { Answer, AnswerState } from '../answers';
 import { useOffline } from '@/features/offline/offline-provider';
 import { markTodayDone } from '@/lib/today-store';
-import { useSubmitExercise } from '../exercises-api';
+import { useGradesOffline, useSubmitExercise } from '../exercises-api';
 import { ActionBar } from './action-bar';
 import { ExercisePicker } from './exercise-picker';
 import { QuestionCard } from './question-card';
@@ -45,6 +45,7 @@ export function ExerciseSession({
   const submit = useSubmitExercise(courseId, lessonId);
   const { kv, pendingCount } = useOffline();
   const online = useIsOnline();
+  const gradesOffline = useGradesOffline(courseId);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const questionY = useRef(new Map<string, number>());
   const listY = useRef(0);
@@ -213,7 +214,7 @@ export function ExerciseSession({
                 : 'Đã gửi'
               : submit.isPending
                 ? 'Đang nộp…'
-                : online
+                : online || gradesOffline
                   ? 'Nộp bài'
                   : 'Lưu để nộp sau'
           }

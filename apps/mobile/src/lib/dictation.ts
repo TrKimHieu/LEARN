@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { Alert, Linking } from 'react-native';
 
 // Expo Go không có module native này: import thẳng sẽ ném lỗi và làm crash cả route.
 const speech: typeof import('expo-speech-recognition') | null = (() => {
@@ -33,7 +34,6 @@ function recognitionAvailable(): boolean {
 export function useDictation(onText: (text: string) => void) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string>();
-  const [needsSettings, setNeedsSettings] = useState(false);
   const base = useRef('');
   // Sự kiện nhận dạng là toàn cục: chỉ ô đang nghe mới nhận chữ.
   const mine = useRef(false);
@@ -60,9 +60,15 @@ export function useDictation(onText: (text: string) => void) {
     const { ExpoSpeechRecognitionModule } = speech;
     setError(undefined);
     const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
-    setNeedsSettings(!perm.granted && !perm.canAskAgain);
     if (!perm.granted) {
       setError('Cần quyền micro và nhận dạng giọng nói để trả lời bằng giọng nói.');
+      // Bị chặn hẳn thì hệ điều hành không hỏi lại. Dùng hộp thoại vì nút trong trang có thể nằm dưới thanh chấm thẻ.
+      if (!perm.canAskAgain) {
+        Alert.alert('Chưa được phép dùng micro', undefined, [
+          { text: 'Huỷ', style: 'cancel' },
+          { text: 'Mở Cài đặt', onPress: () => void Linking.openSettings() },
+        ]);
+      }
       return;
     }
     base.current = current;
@@ -73,5 +79,5 @@ export function useDictation(onText: (text: string) => void) {
   }, []);
   const stop = useCallback(() => speech?.ExpoSpeechRecognitionModule.stop(), []);
 
-  return { available, listening, error, needsSettings, start, stop };
+  return { available, listening, error, start, stop };
 }

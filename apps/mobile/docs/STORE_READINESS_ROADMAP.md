@@ -41,7 +41,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Bảng giá | `src/app/pricing.tsx` | [MOCK/PARTIAL] | Chỉ xem, không mua trong app; backend Stripe trả 501 khi không có key |
 | Quản lý dung lượng | `src/app/storage.tsx` | [DONE] | |
 | Admin | `src/app/admin/**` | [DONE] | Ẩn theo role, server chặn bằng RolesGuard |
-| Offline / mất server | `src/components/offline-pill.tsx`, `server-connection-screen.tsx` | [DONE] | Có "Testing" mode dữ liệu mẫu |
+| Offline / mất server | `src/components/offline-pill.tsx`, `server-connection-screen.tsx` | [DONE] | Tải khoá về máy, chấm trên máy, hàng chờ gửi; đã gỡ chế độ Testing |
 | Điều khoản sử dụng (ToS) | `apps/web/src/app/terms/page.tsx`, `src/app/settings.tsx`, `(auth)/register.tsx` | [DONE] | Bản nháp, cần duyệt nội dung pháp lý (2026-12-14) |
 | Consent / analytics | — | N/A | Không thấy SDK tracking |
 
@@ -51,7 +51,6 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | --- | --- | --- |
 | Cả 3 profile đã trỏ `https://learnwebsite.id.vn` (health 200, 2026-12-14) | `eas.json` | P2 |
 | `@expo/ngrok` nằm trong `dependencies` (công cụ dev) | `package.json` | P1 |
-| Testing mode tắt ở production (`testingAvailable()`); mã mock vẫn nằm trong bundle | `src/lib/testing-mode.ts`, `src/lib/testing/` | P2 |
 | Settings hiển thị URL máy chủ cho người dùng cuối | `src/app/settings.tsx` | P2 |
 | `submit.production` rỗng; chưa có ASC App ID / Play service account | `eas.json` | P0 |
 | CI chỉ build APK preview, chưa có job AAB/IPA production | `.github/workflows/mobile-apk.yml` | P1 |
@@ -94,7 +93,6 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | --- | --- | --- |
 | Mất mạng / lỗi server | Có `OfflinePill`, `ServerConnectionScreen`, cache SQLite 7 ngày, outbox | Nghiệm thu máy thật (checklist R2) |
 | Tài khoản demo cho reviewer | Chưa có trên production | Tạo tài khoản seed trên backend production, điền App Review Information / Play App access |
-| Nút "Testing" dữ liệu mẫu khi mất server | Có | Reviewer có thể coi là app placeholder/demo (Apple 2.1, 4.2). Ẩn trong build production hoặc đổi thành chế độ demo rõ ràng |
 | Admin UI | Ẩn theo role | OK |
 
 ## 3. Store-Ready Roadmap
@@ -120,7 +118,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Web URL xoá tài khoản (Google Play) | `apps/web`, `apps/api/src/domains/auth` | P0 | Trang web cho phép yêu cầu xoá; URL điền trong Play Console |
 | Xoá/ẩn nội dung của tài khoản đã xoá | `apps/api/src/domains/auth/application/auth.service.ts` | Đã xong | Ngoài soft delete user: khoá học, bộ thẻ, tài liệu, link chia sẻ bị xoá hoặc ẩn; Privacy Policy nêu rõ thời hạn lưu |
 | UGC: báo cáo + chặn | `src/features/friends`, `src/features/sharing`, `apps/api` | Đã xong | Report nội dung/người dùng, block user, có quy trình xử lý ≤24h |
-| Quyết định Testing mode | `src/lib/testing-mode.ts`, `src/components/server-connection-screen.tsx` | Đã xong | Build production không có nút "Testing" (gate theo `appEnvironment`) hoặc được đổi tên/giải thích rõ là demo |
+| Quyết định Testing mode | `src/components/server-connection-screen.tsx` | Đã xong | Đã gỡ hẳn khỏi app |
 | Pricing tuân thủ 3.1.1 | `src/app/pricing.tsx`, `src/features/pricing` | P0 | Không có nút/link mua ngoài app; hoặc tích hợp IAP/Play Billing |
 | Splash + notifications plugin | `app.json` | Đã xong (code) | `expo-splash-screen`, `expo-notifications` khai trong `plugins`; prebuild sạch |
 | Purpose strings & permissions | `app.json` (`ios.infoPlist`, `android.permissions`/`blockedPermissions`) | Đã xong (code) | Chỉ quyền thật sự dùng; mỗi quyền iOS có mô tả tiếng Việt + Anh |

@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import { CrashTools } from '../crash-tools';
 
 let mockEnabled = true;
-let mockTesting = true;
+let mockEnvironment = 'preview';
 const mockCrash = jest.fn();
 jest.mock('@/lib/monitoring', () => ({
   get monitoringEnabled() {
@@ -12,14 +12,21 @@ jest.mock('@/lib/monitoring', () => ({
   reportError: () => 'event-42',
   crashNatively: () => mockCrash(),
 }));
-jest.mock('@/lib/testing-mode', () => ({ testingAvailable: () => mockTesting }));
+jest.mock('@/lib/config', () => ({
+  config: {
+    get environment() {
+      return mockEnvironment;
+    },
+  },
+}));
 jest.mock('@/theme/theme', () => ({
   usePalette: () => jest.requireActual('@/theme/tokens').light,
 }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 
 beforeEach(() => {
-  mockEnabled = mockTesting = true;
+  mockEnabled = true;
+  mockEnvironment = 'preview';
   mockCrash.mockClear();
 });
 afterEach(() => jest.restoreAllMocks());
@@ -43,11 +50,11 @@ it('crash chỉ chạy sau khi xác nhận', async () => {
 });
 
 it.each([
-  ['bản production', true, false],
-  ['chưa có DSN', false, true],
-])('%s: không hiện nút thử', async (_name, enabled, testing) => {
+  ['bản production', true, 'production'],
+  ['chưa có DSN', false, 'preview'],
+])('%s: không hiện nút thử', async (_name, enabled, environment) => {
   mockEnabled = enabled;
-  mockTesting = testing;
+  mockEnvironment = environment;
   await render(<CrashTools />);
   expect(screen.queryByRole('button')).toBeNull();
 });

@@ -17,7 +17,7 @@ import { queueOrSend } from '@/lib/offline/outbox';
 
 let mockUserId: string | null = 'uA';
 jest.mock('@/features/auth/auth-context', () => ({
-  useAuth: () => ({ testing: false, user: mockUserId ? { id: mockUserId } : null }),
+  useAuth: () => ({ user: mockUserId ? { id: mockUserId } : null }),
 }));
 jest.mock('@/lib/config', () => ({ config: { environment: 'development', apiUrl: 'https://api.test' } }));
 jest.mock('@/lib/server-meta', () => ({ APP_VERSION: '1.0.0' }));
