@@ -1,15 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import {
-  Image,
-  KeyboardAvoidingView,
-  Linking,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
-import { Button, Field, Icon, InlineError, Screen, Sheet, Txt } from '@/components/ui';
+  Button,
+  Field,
+  Icon,
+  IconTile,
+  InlineError,
+  Screen,
+  Sheet,
+  SHEET_CLOSE_MS,
+  TileRow,
+  Txt,
+} from '@/components/ui';
 import { useCreateCourse } from '@/features/courses/courses-api';
 import { ImportReview } from '@/features/import/components/import-review';
 import { useImport } from '@/features/import/use-import';
@@ -24,25 +27,10 @@ import { radius, space } from '@/theme/tokens';
  * `?courseId=`: thêm tài liệu vào khoá có sẵn — mở sẵn bảng chọn nguồn, không đặt tên.
  */
 const SOURCES = [
-  {
-    key: 'file',
-    label: 'Tệp hoặc Google Drive',
-    hint: 'PDF, Word, PowerPoint, văn bản — trong máy, thẻ nhớ hoặc Drive',
-    icon: require('../../../assets/import/document-icon.png'),
-  },
-  {
-    key: 'library',
-    label: 'Thư viện ảnh',
-    hint: 'Ảnh chụp trang sách, slide — đọc chữ bằng OCR',
-    icon: require('../../../assets/import/gallery.png'),
-  },
-  {
-    key: 'camera',
-    label: 'Chụp ảnh',
-    hint: 'Chụp trang tài liệu ngay — đọc chữ bằng OCR',
-    icon: require('../../../assets/import/camera-icon.png'),
-  },
-  { key: 'link', label: 'Link bài viết', hint: 'Bài viết công khai trên web', icon: null },
+  { key: 'file', text: 'Tệp', label: 'Tệp hoặc Google Drive', icon: 'file' },
+  { key: 'library', text: 'Ảnh', label: 'Thư viện ảnh', icon: 'image' },
+  { key: 'camera', text: 'Chụp', label: 'Chụp ảnh', icon: 'camera' },
+  { key: 'link', text: 'Link', label: 'Link bài viết', icon: 'link' },
 ] as const;
 
 /** Dán cả link hay chỉ gõ tên miền đều được; `http://` nâng lên `https://` vì máy chủ chỉ đọc HTTPS. */
@@ -66,18 +54,22 @@ export default function NewCourseScreen() {
 
   // Thêm vào khoá có sẵn: mở sẵn bảng chọn nguồn khi vào màn.
   const [sourceOpen, setSourceOpen] = useState(Boolean(existing));
-  /** Đang gõ link trong bảng chọn nguồn; null = đang ở danh sách nguồn. */
+  /** Đang gõ link; null = chưa chọn nguồn Link. */
   const [link, setLink] = useState<string | null>(null);
   const closeSources = () => {
     setSourceOpen(false);
     setLink(null);
   };
+  /** Đợi bảng đóng hẳn: iOS không mở được bộ chọn tệp hay camera khi bảng còn đang trượt xuống. */
+  const afterClose = (run: () => unknown) => {
+    closeSources();
+    setTimeout(() => void run(), SHEET_CLOSE_MS);
+  };
   const pick = (key: (typeof SOURCES)[number]['key']) => {
-    if (key === 'link') return setLink('');
-    setSourceOpen(false);
-    if (key === 'camera') void imp.startCamera();
-    else if (key === 'library') void imp.startLibrary();
-    else void imp.start();
+    if (key === 'link') return setLink((v) => (v === null ? '' : null));
+    afterClose(
+      key === 'camera' ? imp.startCamera : key === 'library' ? imp.startLibrary : imp.start,
+    );
   };
 
   const reviewing = state.phase === 'review' || state.phase === 'sending';
@@ -158,7 +150,19 @@ export default function NewCourseScreen() {
           </>
         )}
       </Screen>
-      <Sheet open={sourceOpen} onClose={closeSources} title="Thêm tài liệu">
+      <Sheet open={sourceOpen} onClose={closeSources}>
+        <TileRow>
+          {SOURCES.map((src) => (
+            <IconTile
+              key={src.key}
+              icon={src.icon}
+              text={src.text}
+              label={src.label}
+              active={src.key === 'link' && link !== null}
+              onPress={() => pick(src.key)}
+            />
+          ))}
+        </TileRow>
         {link !== null && (
           <>
             <Field
@@ -175,55 +179,16 @@ export default function NewCourseScreen() {
               label="Đọc bài viết"
               fullWidth
               disabled={!articleUrl(link)}
-              onPress={() => {
-                closeSources();
-                void imp.startUrl(articleUrl(link)!);
-              }}
+              onPress={() => afterClose(() => imp.startUrl(articleUrl(link)!))}
             />
           </>
         )}
-        {link === null &&
-          SOURCES.map((src) => (
-            <Pressable
-              key={src.key}
-              onPress={() => pick(src.key)}
-              accessibilityRole="button"
-              accessibilityLabel={src.label}
-              accessibilityHint={src.hint}
-              style={({ pressed }) => [
-                styles.source,
-                { borderColor: p.line, backgroundColor: pressed ? p.brandSoft : p.panel },
-              ]}
-            >
-              {src.icon ? (
-                <Image source={src.icon} style={{ width: 36, height: 36 }} resizeMode="contain" />
-              ) : (
-                <Icon name="link" size={36} color={p.fg} />
-              )}
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt variant="bodyStrong">{src.label}</Txt>
-                <Txt variant="caption" tone="subtle">
-                  {src.hint}
-                </Txt>
-              </View>
-              <Icon name="chevron-right" size={18} color={p.fgSubtle} />
-            </Pressable>
-          ))}
       </Sheet>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  source: {
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    borderWidth: 1,
-    borderRadius: radius.control,
-  },
   drop: {
     alignItems: 'center',
     gap: space.sm,

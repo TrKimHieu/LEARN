@@ -105,16 +105,20 @@ function buildLessonMarkdown({ topic, heading, points }) {
   ].join('\n');
 }
 
-/** Bốn bài học cho một chủ đề. `chunkIds` để nối bài với đoạn tài liệu nguồn. */
-function buildLessons(topic, difficulty, chunkIds) {
-  const heads = [
-    ['Giới thiệu', 'Bức tranh tổng quan và vì sao cần học.'],
-    ['Khái niệm cốt lõi', 'Những thuật ngữ nền tảng cần nắm.'],
-    ['Thực hành từng bước', 'Làm theo ví dụ để quen tay.'],
-    ['Lỗi thường gặp', 'Các lỗi hay mắc và cách tránh.'],
-  ];
+const HEADS = [
+  ['Giới thiệu', 'Bức tranh tổng quan và vì sao cần học.'],
+  ['Khái niệm cốt lõi', 'Những thuật ngữ nền tảng cần nắm.'],
+  ['Thực hành từng bước', 'Làm theo ví dụ để quen tay.'],
+  ['Lỗi thường gặp', 'Các lỗi hay mắc và cách tránh.'],
+];
+
+/**
+ * Bốn bài học cho một chủ đề, hoặc theo `titles` nếu có. `chunkIds` để nối bài với đoạn tài liệu nguồn.
+ */
+function buildLessons(topic, difficulty, chunkIds, titles) {
+  const heads = titles?.map((t) => [t, `Nội dung chính: ${t}.`]) ?? HEADS;
   return heads.map(([head, summary], i) => {
-    const title = `${head} về ${topic}`;
+    const title = titles ? head : `${head} về ${topic}`;
     return {
       id: randomUUID(),
       title,

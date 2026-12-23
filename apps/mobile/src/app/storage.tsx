@@ -15,6 +15,7 @@ import {
   useLocalSources,
   type LocalSource,
 } from '@/features/documents/source-files-api';
+import { confirmRemoveDownload } from '@/features/offline/confirm-remove-download';
 import { useDownloads, useRemoveDownload } from '@/features/offline/downloads-api';
 import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
@@ -31,12 +32,7 @@ export default function StorageScreen() {
   const removeDownload = useRemoveDownload();
 
   const onDeleteDownload = async (courseId: string) => {
-    const ok = await confirmAction({
-      title: 'Xoá bản tải của khoá học?',
-      message: 'Khoá học vẫn còn, nhưng khi mất mạng sẽ không học được.',
-      confirmLabel: 'Xoá',
-    });
-    if (ok) removeDownload.mutate(courseId);
+    if (await confirmRemoveDownload()) removeDownload.mutate(courseId);
   };
 
   const onDelete = async (f: LocalSource) => {

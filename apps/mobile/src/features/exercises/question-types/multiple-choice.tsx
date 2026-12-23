@@ -63,13 +63,13 @@ function Review({ question, given, correct }: QuestionReviewProps) {
             </Txt>
             {right && (
               <View style={styles.inline}>
-                <Icon name="check" size={13} weight="bold" />
+                <Icon name="check" size={13} weight="bold" color={p.ok} />
                 <Txt variant="caption">Đáp án đúng</Txt>
               </View>
             )}
             {chosen && !right && (
               <View style={styles.inline}>
-                <Icon name="x" size={13} weight="bold" />
+                <Icon name="x" size={13} weight="bold" color={p.bad} />
                 <Txt variant="caption">Bạn chọn</Txt>
               </View>
             )}

@@ -56,7 +56,7 @@ export function QuickQuestion({
       {result && (
         <Card style={{ gap: space.xs }}>
           <View style={styles.head} accessibilityLiveRegion="polite">
-            <Icon name={result.isCorrect ? 'check' : 'x'} size={18} color={result.isCorrect ? p.primary : p.fg} />
+            <Icon name={result.isCorrect ? 'check' : 'x'} size={18} color={result.isCorrect ? p.ok : p.bad} />
             <Txt variant="smallStrong">
               {result.isCorrect ? 'Chính xác!' : correctText ? `Đáp án: ${correctText}` : 'Chưa đúng'}
             </Txt>

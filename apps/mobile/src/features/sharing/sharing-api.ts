@@ -29,7 +29,7 @@ export function useShareLink(courseId: string, enabled: boolean) {
 }
 
 /** Mọi thao tác quản lý chia sẻ của chủ: làm mới danh sách người học và link sau khi xong. */
-function useOwnerMutation<T>(courseId: string, run: (input: T) => Promise<unknown>) {
+function useOwnerMutation<T, R>(courseId: string, run: (input: T) => Promise<R>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: run,

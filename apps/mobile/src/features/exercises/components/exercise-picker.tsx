@@ -43,7 +43,7 @@ export function ExercisePicker({
               ]}
             >
               {e.passed && (
-                <Icon name="check" size={14} weight="bold" color={current ? p.primaryFg : p.fg} />
+                <Icon name="check" size={14} weight="bold" color={current ? p.primaryFg : p.ok} />
               )}
               <Txt variant="smallStrong" style={{ color: current ? p.primaryFg : p.fg }}>
                 Bài tập {i + 1}

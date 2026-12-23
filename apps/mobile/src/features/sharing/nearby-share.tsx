@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { isRunningInExpoGo } from 'expo';
 import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
@@ -24,6 +25,7 @@ const START_TIMEOUT_MS = 5000;
 
 /** Xin quyền và kiểm Bluetooth đang bật; trả về module hoặc ném lỗi có lời nhắn cho người dùng. */
 async function readyBle(perms: ('scan' | 'advertise' | 'connect')[]): Promise<Ble> {
+  if (isRunningInExpoGo()) throw new Error('Chia sẻ ở gần cần bản cài đặt đầy đủ của app.');
   const b = ble();
   if (!b || !(await b.requestBluetoothPermission(perms))) throw new Error(OFF_TEXT);
   if (!(await b.isBluetoothEnabled()) && !(await b.requestEnable().catch(() => false)))
@@ -32,10 +34,10 @@ async function readyBle(perms: ('scan' | 'advertise' | 'connect')[]): Promise<Bl
 }
 
 /** Chủ khoá: phát link chia sẻ qua BLE cho máy ở gần (máy kia bấm “Nhận chia sẻ”). */
-export function NearbySendButton({ url }: { url: string }) {
+export function useNearbySend(url: string | null, ensureUrl: () => Promise<string>) {
   const [state, setState] = useState<'off' | 'starting' | 'on'>('off');
   const [error, setError] = useState<string | null>(null);
-  const token = shareTokenFromUrl(url);
+  const token = url ? shareTokenFromUrl(url) : null;
   const wanted = state !== 'off';
 
   useEffect(() => {
@@ -78,23 +80,24 @@ export function NearbySendButton({ url }: { url: string }) {
     };
   }, [wanted, token]);
 
-  if (!token || Platform.OS === 'web') return null;
-  return (
-    <View style={{ gap: space.sm }}>
-      <Button
-        label={wanted ? 'Dừng chia sẻ gần' : 'Chia sẻ gần'}
-        icon={wanted ? 'stop' : 'users'}
-        variant="secondary"
-        loading={state === 'starting'}
-        onPress={() => {
-          setError(null);
-          setState(wanted ? 'off' : 'starting');
-        }}
-        style={{ alignSelf: 'flex-start' }}
-      />
-      {error && <InlineError>{error}</InlineError>}
-    </View>
-  );
+  const stop = () => setState('off');
+  const toggle = () => {
+    setError(null);
+    if (wanted) return stop();
+    setState('starting');
+    // Chưa có link thì tạo; `url` mới về là effect bên trên bắt đầu phát.
+    ensureUrl().catch((e) => {
+      setError(errorText(e, 'Chưa tạo được link chia sẻ, vui lòng thử lại.'));
+      stop();
+    });
+  };
+  return {
+    available: Platform.OS !== 'web' && (!url || token !== null),
+    state,
+    error,
+    toggle,
+    stop,
+  };
 }
 
 /** Dò máy đang "Chia sẻ gần"; trả về các token tìm thấy. */

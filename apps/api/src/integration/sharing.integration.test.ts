@@ -181,6 +181,33 @@ describe('quyền đọc/sửa của thành viên', () => {
     }
   });
 
+  it('tên viết tắt và ảnh: chủ đổi được, thành viên chỉ xem, ảnh lạ bị từ chối', async () => {
+    const coverImage = 'data:image/png;base64,iVBORw0KGgo=';
+    const patch = (s: Session, body: unknown) => call(s, 'PATCH', `/courses/${courseId}`, body);
+    const ok = await patch(owner, { code: ' IE104 ', coverImage });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ code: 'IE104', coverImage });
+    expect((await patch(viewer, { code: 'X' })).status).toBe(404);
+    expect((await patch(owner, { coverImage: 'https://example.com/a.png' })).status).toBe(400);
+
+    const seen = (await (await call(viewer, 'GET', '/workspace')).json()) as {
+      courses: { id: string; code: string | null; coverImage: string | null }[];
+    };
+    expect(seen.courses.find((c) => c.id === courseId)).toMatchObject({
+      code: 'IE104',
+      coverImage,
+    });
+
+    // Đổi thứ khác không làm mất; để trống là quay về mặc định.
+    expect(await (await patch(owner, { description: 'x' })).json()).toMatchObject({
+      code: 'IE104',
+    });
+    expect(await (await patch(owner, { code: '', coverImage: null })).json()).toMatchObject({
+      code: null,
+      coverImage: null,
+    });
+  });
+
   it('workspace của thành viên có khoá với access VIEWER', async () => {
     const body = (await (await call(viewer, 'GET', '/workspace')).json()) as {
       courses: Array<{ id: string; access: string; ownerName: string | null }>;

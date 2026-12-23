@@ -24,18 +24,15 @@ import {
   Screen,
   Sheet,
   Skeleton,
-  StatChip,
   Txt,
+  UnitDivider,
   UnitHeader,
 } from '@/components/ui';
 import { UpdateNotice } from '@/components/update-notice';
 import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
-import { creditText } from '@/features/credits/credit-text';
-import { useCostLabel, useCredits } from '@/features/credits/credits-api';
+import { useCostLabel } from '@/features/credits/credits-api';
 import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
 import { totalChunks } from '@/features/ai/length-warning';
-import { HeartsChip } from '@/features/game/components/hearts-chip';
-import { UnitChest } from '@/features/game/components/unit-chest';
 import { useWelcome } from '@/features/onboarding/use-welcome';
 import { useCourseDocuments, useCourses } from '@/features/courses/courses-api';
 import { nodeKind } from '@/features/learning/path/node-look';
@@ -53,7 +50,6 @@ import {
   pathCurve,
   unitAt,
 } from '@/features/learning/path/path-logic';
-import { NotificationBell } from '@/features/notifications/notification-bell';
 import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { contentWidth, useLayout } from '@/theme/layout';
@@ -62,6 +58,7 @@ import { space } from '@/theme/tokens';
 import { useReminderSync } from '../use-reminder-sync';
 import { useTodayPlan } from '../use-today-plan';
 import { CourseSwitcher } from './course-switcher';
+import { LearnTopBar } from './learn-top-bar';
 import { UnitBanner } from './unit-banner';
 import { UnitList, unitProgress } from './unit-list';
 
@@ -69,11 +66,8 @@ import { UnitList, unitProgress } from './unit-list';
 const SWING = 72;
 const MASCOT = 80;
 
-/** Chương kế tiếp lên banner ngay trước khi tiêu đề của nó khuất khỏi mép trên. */
-const SWITCH_EARLY = 40;
-
 /**
- * Màn Học (G7 §5.1): thanh chỉ số và banner dính đầu màn (đổi theo chương đang cuộn tới), lộ trình. Chưa có khoá thì màn trống mời
+ * Màn Học (G7 §5.1): thanh chỉ số và banner dính đầu màn (đổi tên khi dòng tên chương sau vừa khuất), lộ trình. Chưa có khoá thì màn trống mời
  * chọn tài liệu; lỗi (kể cả máy chủ cũ chưa có `/path`) thì báo lỗi có Thử lại.
  */
 export function LearnHome() {
@@ -100,6 +94,8 @@ export function LearnHome() {
   const scroller = useRef<ScrollViewInstance>(null);
   const pathTop = useRef(0);
   const tops = useRef(new Map<string, number>());
+  // Mép dưới dòng tên chương, tính từ đầu chương đó.
+  const dividers = useRef(new Map<string, number>());
   const [seen, setSeen] = useState<string | null>(null);
   const [listing, setListing] = useState(false);
   const [guide, setGuide] = useState<Guide | null>(null);
@@ -111,35 +107,37 @@ export function LearnHome() {
   const shownIndex = seen === null ? 0 : index;
   const shown = units?.[shownIndex];
 
+  const nameEnd = (id: string) => {
+    const top = tops.current.get(id);
+    return top === undefined ? undefined : top + (dividers.current.get(id) ?? 0);
+  };
   const onScroll = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!units) return;
     const y = e.contentOffset.y;
-    // Chương cuối ngắn không bao giờ chạm mép trên: cuộn hết đáy thì tính là đang xem nó.
-    const atEnd = y > 0 && y + e.layoutMeasurement.height >= e.contentSize.height - 1;
-    const k = atEnd
-      ? units.length - 1
-      : unitAt(
-          units.map((u) => tops.current.get(u.id)),
-          y - space.lg - pathTop.current + SWITCH_EARLY,
-        );
+    // Chương chưa có bài vẫn là thẻ riêng, không lên banner. Cộng 1 vì vị trí cuộn bị làm tròn.
+    const k = unitAt(
+      units.map((u) => (u.status === 'READY' ? nameEnd(u.id) : undefined)),
+      y - space.lg - pathTop.current + 1,
+    );
     setSeen(units[k]!.id);
   };
   const jump = (k: number) => {
     const u = units![k]!;
     setListing(false);
-    setSeen(u.id);
+    const ready = u.status === 'READY';
+    if (ready) setSeen(u.id);
+    const top = ready ? nameEnd(u.id) : tops.current.get(u.id);
     scroller.current?.scrollTo({
-      y: k === 0 ? 0 : space.lg + pathTop.current + (tops.current.get(u.id) ?? 0),
+      y: k === 0 ? 0 : space.lg + pathTop.current + (top ?? 0),
       animated: true,
     });
   };
 
   const header = (
-    <Header
-      title={active?.title ?? 'Học'}
-      streak={overview?.activeStreak ?? 0}
-      xpToday={overview?.xpToday ?? 0}
-      freezes={overview?.streakFreezes ?? 0}
+    <LearnTopBar
+      course={active}
+      streak={overview?.activeStreak}
+      studiedToday={(overview?.lastStudyDay ?? '') >= t.day}
       onSwitch={() => setSwitching(true)}
     />
   );
@@ -171,7 +169,7 @@ export function LearnHome() {
               }
               onOpen={() => setListing(true)}
               onGuide={
-                shown.guidebookMd
+                shown.status === 'READY' && shown.guidebookMd
                   ? () => setGuide({ title: shown.title, md: shown.guidebookMd! })
                   : undefined
               }
@@ -224,8 +222,8 @@ export function LearnHome() {
             <PathView
               path={path.data}
               mascot={pathMascot(overview, t.day)}
-              onGuide={setGuide}
               onUnitLayout={(id, y) => tops.current.set(id, y)}
+              onNameLayout={(id, bottom) => dividers.current.set(id, bottom)}
             />
           </View>
         )}
@@ -243,71 +241,6 @@ export function LearnHome() {
         </Sheet>
         <GuideSheet guide={guide} onClose={() => setGuide(null)} />
       </Screen>
-    </View>
-  );
-}
-
-function Header({
-  title,
-  streak,
-  xpToday,
-  freezes,
-  onSwitch,
-}: {
-  title: string;
-  streak: number;
-  xpToday: number;
-  freezes: number;
-  onSwitch: () => void;
-}) {
-  const p = usePalette();
-  const balance = useCredits().data?.balance;
-  return (
-    <View style={{ gap: space.sm }}>
-      <View style={styles.row}>
-        <Pressable
-          onPress={onSwitch}
-          accessibilityRole="button"
-          accessibilityLabel={`Khoá đang học: ${title}. Đổi khoá`}
-          style={[styles.row, { flex: 1, minHeight: 44 }]}
-        >
-          {/* Tên khoá dài: xuống 2 dòng, cỡ chữ nhỏ hơn title để vẫn đọc được. */}
-          <Txt variant="heading" numberOfLines={2} style={{ flexShrink: 1 }}>
-            {title}
-          </Txt>
-          <Icon name="chevron-down" size={20} color={p.fgMuted} />
-        </Pressable>
-        <NotificationBell />
-      </View>
-      <View style={[styles.row, { flexWrap: 'wrap' }]}>
-        <HeartsChip />
-        {/* Người mới: "0 ngày" chỉ làm nản. */}
-        {streak > 0 && (
-          <StatChip
-            icon="flame"
-            value={`${streak} ngày liên tiếp`}
-            label={`Chuỗi ${streak} ngày học`}
-          />
-        )}
-        {xpToday > 0 && (
-          <StatChip icon="bolt" value={`${xpToday} XP`} label={`Hôm nay được ${xpToday} XP`} />
-        )}
-        {balance !== undefined && (
-          <StatChip
-            icon="coins"
-            value={creditText(balance)}
-            label={`Còn ${creditText(balance)}. Mở để nạp`}
-            onPress={() => router.push(routes.credits)}
-          />
-        )}
-        {freezes > 0 && (
-          <StatChip
-            icon="snowflake"
-            value={`${freezes} ngày nghỉ`}
-            label={`Còn ${freezes} ngày được nghỉ mà không mất chuỗi`}
-          />
-        )}
-      </View>
     </View>
   );
 }
@@ -338,20 +271,20 @@ type Guide = { title: string; md: string };
 function PathView({
   path,
   mascot,
-  onGuide,
   onUnitLayout,
+  onNameLayout,
 }: {
   path: CoursePath;
   mascot: MascotState;
-  onGuide: (guide: Guide) => void;
   onUnitLayout: (unitId: string, y: number) => void;
+  onNameLayout: (unitId: string, bottom: number) => void;
 }) {
   const p = usePalette();
   const generate = useGenerateUnit(path.courseId);
   const costLabel = useCostLabel();
   const next = nextLessonId(path);
   const fresh = useFreshUnits(path);
-  // Số thứ tự bài đánh liên tục qua các chương.
+  // Số thứ tự bài và đường cong chạy liên tục qua các chương.
   const starts = path.units.map((_, k) =>
     path.units.slice(0, k).reduce((n, x) => n + x.lessons.length, 0),
   );
@@ -361,7 +294,7 @@ function PathView({
         <Card emphasis="strong" style={styles.celebrate}>
           <Mascot state="celebrate" size={MASCOT} />
           <View style={styles.row}>
-            <Icon name="trophy" size={22} color={p.primary} weight="fill" />
+            <Icon name="trophy" size={22} color={p.fg} weight="fill" />
             <Txt variant="heading">Đã thuộc tài liệu</Txt>
           </View>
           <Txt variant="caption" tone="subtle">
@@ -376,7 +309,6 @@ function PathView({
           onLayout={(e) => onUnitLayout(u.id, e.nativeEvent.layout.y)}
           style={{ gap: space.lg }}
         >
-          {/* Banner đã là tiêu đề của chương đầu; chương chưa sẵn sàng vẫn cần nút Tạo chương. */}
           {fresh.has(u.id) && (
             <PopIn style={styles.celebrate}>
               <Mascot state="celebrate" size={MASCOT} />
@@ -385,16 +317,21 @@ function PathView({
               </Txt>
             </PopIn>
           )}
-          {!(k === 0 && u.status === 'READY' && !u.generation) && (
+          {u.status === 'READY' ? (
+            (k > 0 || !!u.generation?.missing) && (
+              <UnitDivider
+                testID={`divider-${u.id}`}
+                title={k > 0 ? u.title : undefined}
+                missing={u.generation?.missing}
+                onLayout={({ nativeEvent: { layout } }) =>
+                  onNameLayout(u.id, layout.y + layout.height)
+                }
+              />
+            )
+          ) : (
             <UnitHeader
               title={u.title}
-              done={u.completedCount}
-              total={u.lessonCount}
               status={u.status}
-              mastered={u.mastered}
-              onGuidebook={
-                u.guidebookMd ? () => onGuide({ title: u.title, md: u.guidebookMd! }) : undefined
-              }
               onGenerate={u.id === 'default' ? undefined : () => generate.mutate(u.id)}
               generateLabel={costLabel('Tạo chương', 'UNIT')}
               generating={generate.isPending && generate.variables === u.id}
@@ -408,7 +345,7 @@ function PathView({
           )}
           {u.lessons.map((l, i) => {
             const position = starts[k]! + i + 1;
-            const shift = pathCurve(i) * SWING;
+            const shift = pathCurve(position - 1) * SWING;
             const isNext = l.id === next;
             return (
               <PopIn key={l.id} style={styles.nodeRow} active={fresh.has(u.id)} delay={i * 120}>
@@ -437,7 +374,6 @@ function PathView({
               </PopIn>
             );
           })}
-          <UnitChest courseId={path.courseId} unit={u} />
         </View>
       ))}
     </View>

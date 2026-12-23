@@ -144,7 +144,7 @@ export function AiJobProgress({
       <Panel>
         <Mascot state="celebrate" size={88} />
         <View style={styles.row}>
-          <Icon name="circle-check" size={18} filled />
+          <Icon name="circle-check" size={18} filled color={p.ok} />
           <Txt variant="bodyStrong">Hoàn tất! Bài học đã sẵn sàng.</Txt>
         </View>
       </Panel>

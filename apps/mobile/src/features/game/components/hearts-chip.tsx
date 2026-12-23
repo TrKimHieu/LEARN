@@ -5,7 +5,7 @@ import { routes } from '@/lib/routes';
 import { useGame } from '../game-api';
 import { heartLines } from '../game-text';
 
-/** Số tim ở đầu màn Học; chạm để xem lúc hồi tim và luyện lỗi sai để hồi ngay. */
+/** Số tim ở đầu tab Tiến độ; chạm để xem lúc hồi tim và luyện lỗi sai để hồi ngay. */
 export function HeartsChip() {
   const game = useGame().data;
   const [open, setOpen] = useState(false);

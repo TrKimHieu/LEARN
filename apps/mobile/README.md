@@ -18,7 +18,7 @@ See [store readiness roadmap](docs/STORE_READINESS_ROADMAP.md).
 
 After one sign-in, the app works without a network. Data lives in one SQLite database per account and is removed on sign-out.
 
-- **Tải về máy** on a course saves its lessons, exercises and answer keys. Lessons, practice and mistakes are then graded on the device; the server grades again when the attempt is sent.
+- The download icon next to **Học khoá này** on a course saves its lessons, exercises and answer keys. Lessons, practice and mistakes are then graded on the device; the server grades again when the attempt is sent.
 - Decks and cards are cached whenever the app is online. They can be created, edited, deleted and reviewed offline.
 - Changes wait in an outbox and are sent in order when the network returns. Repeated sends do not duplicate data.
 - First sign-in, AI generation, uploads, sharing and credits need a network.

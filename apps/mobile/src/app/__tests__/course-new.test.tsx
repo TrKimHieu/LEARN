@@ -9,6 +9,9 @@ let mockImp: Record<string, unknown>;
 let mockTarget: unknown;
 const mockBack = jest.fn();
 let mockParams: Record<string, string> = {};
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 jest.mock('@/lib/use-unsaved', () => ({ useUnsavedGuard: () => undefined }));
 jest.mock('expo-router', () => ({
   router: { replace: (...a: unknown[]) => mockReplace(...a), back: () => mockBack() },
@@ -51,6 +54,7 @@ const base = {
   start: jest.fn(),
   startCamera: jest.fn(),
   startLibrary: jest.fn(),
+  startUrl: jest.fn(),
   send: jest.fn(),
   cancel: jest.fn(),
   courseId: null,
@@ -68,6 +72,8 @@ beforeEach(() => {
   mockParams = {};
 });
 
+const sources = (r: ReactTestRenderer) =>
+  r.root.findAll((n) => n.props.accessibilityLabel === 'Chụp ảnh' && n.props.onPress);
 const press = (r: ReactTestRenderer, label: string) =>
   act(() =>
     r.root
@@ -79,11 +85,18 @@ it.each([
   ['Tệp hoặc Google Drive', 'start'],
   ['Thư viện ảnh', 'startLibrary'],
   ['Chụp ảnh', 'startCamera'],
-] as const)('Chọn tệp mở bảng nguồn; %s gọi %s', (label, fn) => {
+] as const)('Chọn tệp mở bảng nguồn; %s đóng bảng rồi mới gọi %s', (label, fn) => {
   mockImp = { ...base, state: { phase: 'idle' } };
   const r = render();
+  expect(sources(r)).toHaveLength(0);
   press(r, 'Chọn tệp');
+  jest.useFakeTimers();
   press(r, label);
+  expect(sources(r)).toHaveLength(0);
+  // iOS không mở được bộ chọn tệp khi bảng còn đang trượt xuống.
+  expect(base[fn]).not.toHaveBeenCalled();
+  jest.runAllTimers();
+  jest.useRealTimers();
   expect(base[fn]).toHaveBeenCalledTimes(1);
 });
 
@@ -114,8 +127,7 @@ describe('thêm tài liệu vào khoá có sẵn (?courseId=)', () => {
     const r = render();
     expect(mockTarget).toBe('c1');
     expect(base.start).not.toHaveBeenCalled();
-    press(r, 'Chụp ảnh');
-    expect(base.startCamera).toHaveBeenCalledTimes(1);
+    expect(sources(r).length).toBeGreaterThan(0);
   });
 
   it('không có ô Tên khoá', () => {
@@ -150,4 +162,27 @@ describe('PERM-02: quyền bị chặn vĩnh viễn', () => {
     const r = render();
     expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Mở Cài đặt')).toHaveLength(0);
   });
+});
+
+it('Link: chạm thì ra ô dán link, dán xong mới đọc được', () => {
+  mockImp = { ...base, state: { phase: 'idle' } };
+  const r = render();
+  const field = () =>
+    r.root.findAll((n) => n.props.label === 'Link bài viết' && n.props.onChangeText);
+  press(r, 'Chọn tệp');
+  expect(field()).toHaveLength(0);
+  press(r, 'Link bài viết');
+  act(() => field()[0]!.props.onChangeText('vi.wikipedia.org/wiki/HTML'));
+  jest.useFakeTimers();
+  press(r, 'Đọc bài viết');
+  jest.runAllTimers();
+  jest.useRealTimers();
+  expect(base.startUrl).toHaveBeenCalledWith('https://vi.wikipedia.org/wiki/HTML');
+});
+
+it('đang đọc tệp: khung Chọn tệp báo trạng thái', () => {
+  mockImp = { ...base, state: { phase: 'extracting', label: 'Đang đọc trang 2' } };
+  const r = render();
+  expect(JSON.stringify(r.toJSON())).toContain('Đang đọc trang 2');
+  expect(JSON.stringify(r.toJSON())).not.toContain('Chụp ảnh');
 });

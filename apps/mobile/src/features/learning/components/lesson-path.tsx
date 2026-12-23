@@ -41,7 +41,7 @@ export function LessonPath({
           <View key={lesson.id} style={styles.item}>
             <View style={styles.rail}>
               {state === 'COMPLETED' ? (
-                <Icon name="circle-check" size={32} filled color={p.fgMuted} />
+                <Icon name="circle-check" size={32} filled color={p.ok} />
               ) : (
                 <View
                   style={[

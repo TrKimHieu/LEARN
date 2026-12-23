@@ -21,6 +21,7 @@ import {
 import { useReport } from '@/features/moderation/moderation-api';
 import { errorText } from '@/lib/api-client';
 import { useUnsavedGuard } from '@/lib/use-unsaved';
+import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
 const TITLE: Record<ReportTargetType, string> = {
@@ -37,6 +38,7 @@ export default function ReportScreen() {
     id: string;
     label?: string;
   }>();
+  const p = usePalette();
   const report = useReport();
   const [reason, setReason] = useState<ReportReason>();
   const [detail, setDetail] = useState('');
@@ -72,7 +74,7 @@ export default function ReportScreen() {
                 <Txt variant={reason === r ? 'smallStrong' : 'small'} style={{ flex: 1 }}>
                   {REPORT_REASON_LABEL[r]}
                 </Txt>
-                {reason === r && <Icon name="check" size={18} />}
+                {reason === r && <Icon name="check" size={18} color={p.primary} />}
               </Pressable>
             </View>
           ))}

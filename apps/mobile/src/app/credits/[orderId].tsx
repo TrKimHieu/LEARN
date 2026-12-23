@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { Image, Linking, StyleSheet, View } from 'react-native';
 import { Mascot } from '@/components/mascot';
+import { OncePopup } from '@/components/once-popup';
 import {
   Button,
   Card,
@@ -10,7 +11,6 @@ import {
   ErrorState,
   InlineError,
   LoadingState,
-  Notice,
   Screen,
   Txt,
 } from '@/components/ui';
@@ -95,7 +95,13 @@ export default function CreditOrderScreen() {
             <Detail label="Chủ tài khoản" value={t.accountName} />
             <Detail label="Số tiền" value={vnd(o.amountVnd)} />
             <Detail label="Nội dung" value={t.content} />
-            <Notice icon="alert">Giữ đúng nội dung chuyển khoản để được cộng credit.</Notice>
+            {/* Liên quan tới tiền: mỗi đơn nhắc lại một lần. */}
+            <OncePopup
+              id={`credit-transfer.${o.id}`}
+              icon="alert"
+              title="Giữ đúng nội dung chuyển khoản"
+              message={`Ghi đúng "${t.content}". Sai nội dung thì credit không được cộng tự động.`}
+            />
             <Txt
               variant="small"
               tone="subtle"
@@ -107,7 +113,12 @@ export default function CreditOrderScreen() {
           </>
         ) : (
           <>
-            <Notice>Chế độ thử nghiệm, không có giao dịch thật.</Notice>
+            <OncePopup
+              id="credit-demo"
+              icon="coins"
+              title="Chế độ thử nghiệm"
+              message="Nạp credit ở đây không có giao dịch thật, bạn không bị trừ tiền."
+            />
             {demo.isError && (
               <InlineError>
                 {errorText(demo.error, 'Không nạp được, vui lòng thử lại.')}

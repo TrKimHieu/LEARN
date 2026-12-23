@@ -11,6 +11,9 @@ import {
   LoadingState,
   ListScreen,
   SearchField,
+  MenuGroup,
+  MenuItem,
+  SHEET_CLOSE_MS,
   Sheet,
   Txt,
 } from '@/components/ui';
@@ -43,7 +46,8 @@ export default function DecksScreen() {
   };
   const newDeck = () => {
     setMenu(false);
-    setCreating(true);
+    // Đợi bảng ⋯ đóng hẳn (iOS).
+    setTimeout(() => setCreating(true), menu ? SHEET_CLOSE_MS : 0);
   };
 
   return (
@@ -68,7 +72,7 @@ export default function DecksScreen() {
               >
                 <Card>
                   <View style={styles.row}>
-                    <Icon name="sparkles" size={20} color={p.primary} />
+                    <Icon name="sparkles" size={20} color={p.fg} />
                     <Txt variant="bodyStrong" style={{ flex: 1 }}>
                       {`${draftCount} thẻ AI đang chờ duyệt`}
                     </Txt>
@@ -108,8 +112,8 @@ export default function DecksScreen() {
           >
             <Card>
               <View style={styles.row}>
-                <View style={[styles.badge, { backgroundColor: p.brandSoft }]}>
-                  <Icon name="layers" size={22} color={p.primary} />
+                <View style={[styles.badge, { backgroundColor: p.muted }]}>
+                  <Icon name="layers" size={22} color={p.fg} />
                 </View>
                 <View style={{ flex: 1, gap: space.xs }}>
                   <Txt variant="bodyStrong" numberOfLines={2}>
@@ -127,9 +131,11 @@ export default function DecksScreen() {
         )}
       />
 
-      <Sheet open={menu} onClose={() => setMenu(false)} title="Thêm">
-        <Button label="Bộ thẻ mới" icon="plus" variant="secondary" fullWidth onPress={newDeck} />
-        <Button label="Sinh thẻ bằng AI" icon="sparkles" fullWidth onPress={goGenerate} />
+      <Sheet open={menu} onClose={() => setMenu(false)}>
+        <MenuGroup>
+          <MenuItem icon="plus" label="Bộ thẻ mới" onPress={newDeck} />
+          <MenuItem icon="sparkles" label="Sinh thẻ bằng AI" onPress={goGenerate} />
+        </MenuGroup>
       </Sheet>
       <NewDeckSheet open={creating} onClose={() => setCreating(false)} />
     </>

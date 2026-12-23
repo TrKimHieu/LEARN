@@ -117,7 +117,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Cho phép LEARN truy cập thư viện ảnh để chọn ảnh và trích chữ.",
+          "photosPermission": "Cho phép LEARN truy cập thư viện ảnh để chọn ảnh tài liệu, ảnh khoá học.",
           "cameraPermission": "Cho phép LEARN dùng camera để chụp ảnh và trích chữ.",
           "microphonePermission": "LEARN dùng micro khi bạn bấm nút micro để trả lời câu hỏi bằng giọng nói."
         }

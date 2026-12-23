@@ -18,59 +18,56 @@ export function UnitBanner({
 }) {
   const p = usePalette();
   return (
-    <View
-      style={[styles.box, { backgroundColor: p.primary, borderBottomColor: p.primaryEdge }]}
-      accessibilityRole="summary"
-    >
-      <Pressable
-        onPress={onOpen}
-        disabled={!onOpen}
-        accessibilityRole={onOpen ? 'button' : undefined}
-        accessibilityLabel={
-          onOpen ? `Chương ${unit.unitIndex}: ${unit.title}. Xem các chương` : undefined
-        }
-        style={{ flex: 1, gap: 2 }}
-      >
-        <Txt variant="caption" style={{ color: p.primaryFg, opacity: 0.85 }}>
-          {status ??
-            `${unit.title === `Chương ${unit.unitIndex}` ? '' : `Chương ${unit.unitIndex} · `}Bài ${unit.lessonIndex}/${unit.lessonCount} trong chương`}
-        </Txt>
-        <View style={styles.title}>
-          <Txt variant="heading" numberOfLines={2} style={{ color: p.primaryFg, flexShrink: 1 }}>
-            {unit.title}
-          </Txt>
-          {onOpen && <Icon name="chevron-down" size={18} color={p.primaryFg} />}
-        </View>
-      </Pressable>
-      {onGuide && (
+    <View style={[styles.shell, { backgroundColor: p.primaryEdge }]} accessibilityRole="summary">
+      <View style={[styles.box, { backgroundColor: p.primary }]}>
         <Pressable
-          onPress={onGuide}
-          accessibilityRole="button"
-          accessibilityLabel={`Tóm tắt: ${unit.title}`}
-          hitSlop={8}
-          style={[styles.guide, { borderLeftColor: p.primaryFg }]}
+          onPress={onOpen}
+          disabled={!onOpen}
+          accessibilityRole={onOpen ? 'button' : undefined}
+          accessibilityLabel={
+            onOpen ? `Chương ${unit.unitIndex}: ${unit.title}. Xem các chương` : undefined
+          }
+          style={styles.main}
         >
-          <Icon name="book" size={24} color={p.primaryFg} />
+          <Txt variant="smallStrong" style={[styles.over, { color: p.primaryFg }]}>
+            {status ??
+              `${unit.title === `Chương ${unit.unitIndex}` ? '' : `Chương ${unit.unitIndex} · `}Bài ${unit.lessonIndex}/${unit.lessonCount}`}
+          </Txt>
+          <View style={styles.title}>
+            <Txt variant="heading" numberOfLines={2} style={{ color: p.primaryFg, flexShrink: 1 }}>
+              {unit.title}
+            </Txt>
+            {onOpen && <Icon name="chevron-down" size={18} color={p.primaryFg} />}
+          </View>
         </Pressable>
-      )}
+        {onGuide && (
+          <Pressable
+            onPress={onGuide}
+            accessibilityRole="button"
+            accessibilityLabel={`Tóm tắt: ${unit.title}`}
+            style={[styles.guide, { borderLeftColor: p.primaryEdge }]}
+          >
+            <Icon name="book" size={28} color={p.primaryFg} weight="fill" />
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  shell: { borderRadius: radius.card, paddingBottom: 4 },
   box: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
     borderRadius: radius.card,
-    borderBottomWidth: 4,
   },
+  main: { flex: 1, gap: 2, padding: space.lg },
+  over: { textTransform: 'uppercase', opacity: 0.85 },
   title: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   guide: {
-    paddingLeft: space.md,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    minHeight: 44,
+    width: 64,
+    borderLeftWidth: 2,
+    alignItems: 'center',
     justifyContent: 'center',
   },
 });

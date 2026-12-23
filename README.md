@@ -198,7 +198,7 @@ Mỗi app có `AGENTS.md` và `README.md` riêng với quy ước chi tiết.
 
 - **Web**: mở địa chỉ staging của nhóm, đăng ký bằng email thật, nhập mã trong thư.
 - **Android**: cài bản thử nghiệm qua link Closed Testing trên Google Play (nhóm gửi), hoặc file APK từ workflow `mobile-apk`.
-- **Không có mạng**: cần đăng nhập một lần khi có mạng. Sau đó vào khoá học, bấm **Tải về máy** để học, luyện tập và chấm bài offline; bộ thẻ tạo, sửa, ôn được ngay. Có mạng lại thì app tự gửi.
+- **Không có mạng**: cần đăng nhập một lần khi có mạng. Sau đó vào khoá học, bấm biểu tượng tải về cạnh nút **Học khoá này** để học, luyện tập và chấm bài offline; bộ thẻ tạo, sửa, ôn được ngay. Có mạng lại thì app tự gửi.
 
 ### Chạy để phát triển
 

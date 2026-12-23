@@ -16,6 +16,31 @@ const courseDescriptionSchema = z
   .optional()
   .nullable();
 
+/** Tên viết tắt trên thanh đầu màn Học: đủ chỗ cho mã môn như "IE104". */
+export const COURSE_CODE_MAX = 8;
+
+/** Tên viết tắt tự rút: mã môn trong tên nếu có (IE104), không thì chữ đầu của tối đa 4 từ. */
+export function courseCode(title: string): string {
+  const code = /(?<![\p{L}\d])\p{L}{2,4}\d{1,4}(?![\p{L}\d])/u.exec(title)?.[0];
+  if (code) return code.toLocaleUpperCase('vi');
+  const words = title.match(/\p{L}[\p{L}\d]*/gu) ?? [];
+  const short =
+    words.length === 1
+      ? words[0]!.slice(0, 4)
+      : words
+          .slice(0, 4)
+          .map((w) => w[0])
+          .join('');
+  return short.toLocaleUpperCase('vi') || 'KH';
+}
+
+// shortcut: ảnh bìa là data URL nằm thẳng trong DB (app thu về 192px, khoảng 10 KB) để xem được
+// khi mất mạng; cần ảnh lớn hơn thì chuyển sang object storage.
+const coverImageSchema = z
+  .string()
+  .max(50_000, { message: 'Ảnh quá lớn.' })
+  .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/, { message: 'Ảnh không hợp lệ.' });
+
 export const createCourseSchema = z
   .object({
     title: courseTitleSchema,
@@ -33,6 +58,16 @@ export const patchCourseSchema = z
       .nullable()
       .optional(),
     status: courseStatusSchema.optional(),
+    /** Tên viết tắt; null hoặc để trống = tự rút từ tên khoá. */
+    code: z
+      .string()
+      .trim()
+      .max(COURSE_CODE_MAX, { message: `Tên viết tắt tối đa ${COURSE_CODE_MAX} ký tự.` })
+      .transform((v) => v || null)
+      .nullable()
+      .optional(),
+    /** Ảnh khoá; null = dùng bìa mặc định. */
+    coverImage: coverImageSchema.nullable().optional(),
   })
   .strict();
 
@@ -52,6 +87,8 @@ export const courseSummarySchema = z.object({
   documentCount: z.number().int(),
   lessonCount: z.number().int(),
   updatedAt: z.string(),
+  code: z.string().nullable().optional(),
+  coverImage: z.string().nullable().optional(),
   access: courseAccessSchema,
   /** Tên chủ khoá học; null khi người xem là chủ. */
   ownerName: z.string().nullable(),
@@ -65,6 +102,8 @@ export const courseDetailSchema = z.object({
   status: courseStatusSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
+  code: z.string().nullable().optional(),
+  coverImage: z.string().nullable().optional(),
   stats: z.object({
     completedLessons: z.number().int(),
     totalLessons: z.number().int(),

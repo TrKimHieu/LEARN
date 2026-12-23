@@ -144,7 +144,7 @@ export function Notice({
   const p = usePalette();
   return (
     <View style={[styles.inline, { borderColor: p.line, backgroundColor: p.muted }, style]}>
-      <Icon name={icon} size={18} color={p.fgMuted} />
+      <Icon name={icon} size={18} color={p.fg} />
       {/* Chữ trần trong View là lỗi trên web; bọc chuỗi bằng Txt. */}
       <View style={{ flex: 1 }}>
         {typeof children === 'string' ? <Txt variant="small">{children}</Txt> : children}

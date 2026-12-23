@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Button, Card, Field, Icon, InlineError, Notice, Txt } from '@/components/ui';
+import { OncePopup } from '@/components/once-popup';
+import { Button, Card, Field, Icon, InlineError, Txt } from '@/components/ui';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import type { ExtractedPage } from '../extract/types';
@@ -35,11 +36,11 @@ export function ImportReview({
     <View style={{ gap: space.md }}>
       <Field label="Tên tài liệu" value={filename} onChangeText={onFilename} maxLength={255} />
       {skippedPages > 0 && (
-        <Notice icon="alert">
-          <Txt variant="small">
-            Bỏ qua {skippedPages} trang quét vì bản này chưa có nhận dạng chữ. Cài bản đầy đủ để nhập các trang đó.
-          </Txt>
-        </Notice>
+        <OncePopup
+          icon="alert"
+          title={`Bỏ qua ${skippedPages} trang quét`}
+          message="Bản này chưa có nhận dạng chữ. Cài bản đầy đủ để nhập các trang đó."
+        />
       )}
       {pages.map((p, i) => (
         <PageEditor key={`${p.page ?? 'all'}-${i}`} page={p} initialOpen={pages.length === 1} onChange={(t) => onPageText(i, t)} />

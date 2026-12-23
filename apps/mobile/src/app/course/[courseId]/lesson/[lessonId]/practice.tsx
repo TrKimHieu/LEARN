@@ -2,12 +2,13 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import type { SubmissionResult } from '@/contracts';
 import {
-  Button,
   EmptyState,
   ErrorState,
   IconButton,
   LoadingState,
   Screen,
+  MenuGroup,
+  MenuItem,
   Sheet,
 } from '@/components/ui';
 import type { AnswerState } from '@/features/exercises/answers';
@@ -157,16 +158,17 @@ export default function PracticeScreen() {
             setQuick({ exerciseId: data.id, result, answers, summary })
           }
         />
-        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Bài tập">
-          <Button
-            label="Làm kiểu kiểm tra"
-            variant="secondary"
-            fullWidth
-            onPress={() => {
-              setMenuOpen(false);
-              examMode();
-            }}
-          />
+        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)}>
+          <MenuGroup>
+            <MenuItem
+              icon="book-check"
+              label="Làm kiểu kiểm tra"
+              onPress={() => {
+                setMenuOpen(false);
+                examMode();
+              }}
+            />
+          </MenuGroup>
         </Sheet>
       </>
     );

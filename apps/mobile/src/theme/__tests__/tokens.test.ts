@@ -17,7 +17,7 @@ it('uses current website base and primary roles', () => {
   expect(radius).toMatchObject({ control: 14, card: 20, panel: 24 });
 });
 it.each([light, dark])('keeps readable body, secondary and button text in $scheme', (p) => {
-  for (const foreground of [p.fg, p.fgMuted, p.fgSubtle]) {
+  for (const foreground of [p.fg, p.fgMuted, p.fgSubtle, p.flame, p.warn]) {
     for (const bg of [p.app, p.panel]) expect(contrast(foreground, bg)).toBeGreaterThanOrEqual(4.5);
   }
   expect(contrast(p.primaryFg, p.primary)).toBeGreaterThanOrEqual(4.5);
