@@ -10,6 +10,7 @@ export * from './document-types';
 export * from './lesson';
 export * from './path';
 export * from './exercise';
+export * from './grading';
 export * from './progress';
 export * from './credits';
 export * from './ai';

@@ -1,3 +1,5 @@
+import { fuzzyMatch, normalize } from '@learn/contracts';
+
 /**
  * So câu trả lời tự do (gõ hoặc đọc chính tả) với đáp án, hai lớp:
  * 1. So chuỗi gần đúng sau khi chuẩn hoá: chịu được lỗi nhận giọng nhỏ, không tốn gì.
@@ -13,51 +15,8 @@ export type EmbedFn = (texts: string[]) => Promise<number[][] | null>;
 /** shortcut: ngưỡng ước lượng, chưa dò trên dữ liệu tiếng Việt thật; chỉnh khi có log câu trả lời. */
 export const MATCH_SIMILARITY = 0.85;
 export const CLOSE_SIMILARITY = 0.6;
-/** Tỉ lệ ký tự giống nhau tối thiểu ở lớp 1. */
-const FUZZY_RATIO = 0.85;
-/** Đáp án ngắn hơn ngần này phải khớp đúng: sửa 1 ký tự ở từ ngắn là ra từ khác. */
-const FUZZY_MIN_LENGTH = 6;
 
-export function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[.,;:!?)]+$/g, '');
-}
-
-function levenshtein(a: string, b: string): number {
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const cur = [i];
-    for (let j = 1; j <= b.length; j++) {
-      cur[j] = Math.min(
-        prev[j]! + 1,
-        cur[j - 1]! + 1,
-        prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
-    }
-    prev = cur;
-  }
-  return prev[b.length]!;
-}
-
-/** Lớp 1: khớp một trong các đáp án chấp nhận sau chuẩn hoá, cho phép sai lệch nhỏ ở câu dài. */
-export function fuzzyMatch(given: string, accepted: string[]): boolean {
-  const g = normalize(given);
-  if (!g) return false;
-  return accepted.some((raw) => {
-    const a = normalize(raw);
-    if (a === g) return true;
-    const len = Math.max(a.length, g.length);
-    if (Math.min(a.length, g.length) < FUZZY_MIN_LENGTH) return false;
-    return 1 - levenshtein(a, g) / len >= FUZZY_RATIO;
-  });
-}
+export { fuzzyMatch, normalize };
 
 export function cosine(a: number[], b: number[]): number {
   let dot = 0;

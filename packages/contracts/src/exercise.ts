@@ -134,6 +134,14 @@ export const checkResultSchema = z.object({
     .default(null),
 });
 
+/**
+ * Đáp án mọi câu của một khoá, tải kèm khi người học lưu khoá về máy để chấm được lúc mất mạng. Điểm
+ * chính thức vẫn do máy chủ chấm lại khi nhận bài.
+ */
+export const courseAnswerKeysSchema = z.object({
+  keys: z.array(checkResultSchema.omit({ isCorrect: true })),
+});
+
 export const submissionSchema = z.object({
   id: z.string(),
   exerciseId: z.string(),
@@ -163,4 +171,5 @@ export type SubmitExerciseInput = z.infer<typeof submitExerciseSchema>;
 export type SubmissionResult = z.infer<typeof submissionSchema>;
 export type CheckAnswerInput = z.infer<typeof checkAnswerSchema>;
 export type CheckResult = z.infer<typeof checkResultSchema>;
+export type CourseAnswerKeys = z.infer<typeof courseAnswerKeysSchema>;
 export type QuestionPayload = z.infer<typeof questionPayloadSchema>;

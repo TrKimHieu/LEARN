@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { matchAnswer } from '../../../core/answer-match';
 import { EmbeddingService } from '../../../infra/embedding/embedding.service';
 import { Injectable } from '@nestjs/common';
-import { newId } from '@learn/db';
-import type { Deck, Flashcard, FlashcardDraft, Prisma } from '@learn/db';
+import { newId, Prisma } from '@learn/db';
+import type { Deck, Flashcard, FlashcardDraft } from '@learn/db';
 import type {
   AcceptFlashcardDraftsInput,
   AcceptFlashcardDraftsResult,
@@ -35,6 +35,25 @@ const NO_DECK = 'Không tìm thấy bộ thẻ.';
 const NO_CARD = 'Không tìm thấy thẻ.';
 const NO_COURSE = 'Không tìm thấy khóa học.';
 const NO_DRAFT = 'Không tìm thấy thẻ nháp.';
+
+/**
+ * Tạo với id do máy đặt (hàng chờ offline gửi lại được): id đã có của chính người dùng thì trả bản đó;
+ * id của người khác hoặc bản đã xoá thì 409.
+ */
+async function createOnce<T>(
+  create: () => Promise<T>,
+  findOwn: (() => Promise<T | null>) | null,
+): Promise<T> {
+  try {
+    return await create();
+  } catch (e) {
+    if (!findOwn || !(e instanceof Prisma.PrismaClientKnownRequestError) || e.code !== 'P2002')
+      throw e;
+    const own = await findOwn();
+    if (!own) throw ApiError.conflict('Mã này đã được dùng.');
+    return own;
+  }
+}
 
 /** Dấu vân tay body, để cùng key nhưng khác thẻ/mức nhớ/giờ chấm thì trả 409. */
 const reviewFingerprint = (cardId: string, input: SubmitFlashcardReviewInput): string =>
@@ -95,7 +114,11 @@ export class FlashcardsService {
 
   async createDeck(userId: string, input: CreateDeckInput): Promise<DeckSummary> {
     if (input.courseId) await this.assertCourse(userId, input.courseId);
-    const deck = await this.repo.createDeck(userId, input.title, input.courseId ?? null);
+    const { id } = input;
+    const deck = await createOnce(
+      () => this.repo.createDeck(userId, input.title, input.courseId ?? null, id),
+      id ? () => this.repo.findDeck(userId, id) : null,
+    );
     return this.summary(userId, deck);
   }
 
@@ -133,7 +156,13 @@ export class FlashcardsService {
     input: CreateFlashcardInput,
   ): Promise<FlashcardDto> {
     if (!(await this.repo.findDeck(userId, deckId))) throw ApiError.notFound(NO_DECK);
-    return toFlashcard(await this.repo.createCard(userId, deckId, input.front, input.back));
+    const { id } = input;
+    return toFlashcard(
+      await createOnce(
+        () => this.repo.createCard(userId, deckId, input.front, input.back, id),
+        id ? () => this.repo.findCard(userId, id) : null,
+      ),
+    );
   }
 
   async patchCard(

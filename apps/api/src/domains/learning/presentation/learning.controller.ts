@@ -63,6 +63,15 @@ export class LearningController {
     return this.lessons.coursePath(user.userId, courseId);
   }
 
+  @Get('courses/:courseId/answer-keys')
+  @Auth()
+  async answerKeys(
+    @CurrentUser() user: UserContext,
+    @Param('courseId', zodParam(idSchema)) courseId: string,
+  ) {
+    return this.lessons.answerKeys(user.userId, courseId);
+  }
+
   @Get('courses/:courseId/lessons/:lessonId')
   @Auth()
   async lessonRead(

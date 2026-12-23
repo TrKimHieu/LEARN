@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  CourseAnswerKeys,
   CoursePath,
   LessonSource,
   LessonSummary,
@@ -17,6 +18,7 @@ import { ExerciseRepository } from '../infrastructure/repositories/exercise.repo
 import { XpService } from '../../gamification/application/xp.service';
 import { strengthAt } from '../../../core/srs/mastery';
 import { buildCoursePath, type PathLessonRow } from './course-path';
+import { publicCorrectAnswer, sourceOf } from './exercises.service';
 
 /** Đủ để đối chiếu một ý trong bài; chunk đầy đủ ~1200 token (~4800 ký tự). */
 const SOURCE_EXCERPT_MAX = 1500;
@@ -36,6 +38,24 @@ export class LessonsService {
     const course = await this.readableCourse(courseId, userId);
     const rows = await this.lessonRows(userId, course.id);
     return { lessons: rows.map(({ unitId: _u, orderInUnit: _o, ...summary }) => summary) };
+  }
+
+  /** Đáp án cả khoá cho bản tải về máy (chấm khi mất mạng). */
+  async answerKeys(userId: string, courseId: string): Promise<CourseAnswerKeys> {
+    const course = await this.readableCourse(courseId, userId);
+    const questions = await this.exercises.listQuestionsForCourse(course.id);
+    const chunkIds = new Set(questions.flatMap((q) => q.sourceChunkId ?? []));
+    const chunks = new Map(
+      (await this.exercises.findChunks([...chunkIds])).map((c) => [c.id, c] as const),
+    );
+    return {
+      keys: questions.map((q) => ({
+        questionId: q.id,
+        correctAnswer: publicCorrectAnswer(q),
+        explanation: q.explanation,
+        source: sourceOf(chunks.get(q.sourceChunkId ?? '') ?? null),
+      })),
+    };
   }
 
   /** Lộ trình chương → bài (không khoá bài nào: được nhảy tự do). */

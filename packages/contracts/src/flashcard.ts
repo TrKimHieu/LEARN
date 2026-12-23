@@ -23,8 +23,15 @@ const cardBackSchema = z
   .min(1, { message: 'Vui lòng nhập mặt sau của thẻ.' })
   .max(1000, { message: 'Mặt sau tối đa 1000 ký tự.' });
 
+/** `id` do máy tự đặt khi tạo lúc mất mạng: gửi lại cùng id trả về bản đã tạo, không tạo thêm. */
+const clientIdSchema = z.string().uuid().optional();
+
 export const createDeckSchema = z
-  .object({ title: deckTitleSchema, courseId: z.string().uuid().nullable().optional() })
+  .object({
+    id: clientIdSchema,
+    title: deckTitleSchema,
+    courseId: z.string().uuid().nullable().optional(),
+  })
   .strict();
 
 export const patchDeckSchema = z
@@ -32,7 +39,7 @@ export const patchDeckSchema = z
   .strict();
 
 export const createFlashcardSchema = z
-  .object({ front: cardFrontSchema, back: cardBackSchema })
+  .object({ id: clientIdSchema, front: cardFrontSchema, back: cardBackSchema })
   .strict();
 
 /** `deckId` chuyển thẻ sang bộ khác (giữ nguyên lịch ôn). */

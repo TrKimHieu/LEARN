@@ -27,8 +27,8 @@ export class FlashcardRepository {
     });
   }
 
-  createDeck(userId: string, title: string, courseId: string | null) {
-    return this.prisma.client.deck.create({ data: { id: newId(), userId, title, courseId } });
+  createDeck(userId: string, title: string, courseId: string | null, id = newId()) {
+    return this.prisma.client.deck.create({ data: { id, userId, title, courseId } });
   }
 
   listDecks(userId: string) {
@@ -89,9 +89,9 @@ export class FlashcardRepository {
     });
   }
 
-  createCard(userId: string, deckId: string, front: string, back: string) {
+  createCard(userId: string, deckId: string, front: string, back: string, id = newId()) {
     return this.prisma.client.flashcard.create({
-      data: { id: newId(), userId, deckId, front, back, dueAt: new Date() },
+      data: { id, userId, deckId, front, back, dueAt: new Date() },
     });
   }
 
