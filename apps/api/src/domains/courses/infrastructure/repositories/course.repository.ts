@@ -72,6 +72,8 @@ export class CourseRepository {
       title?: string;
       description?: string | null;
       status?: CourseStatus;
+      code?: string | null;
+      coverImage?: string | null;
     },
     db: Db = this.prisma.client,
   ) {

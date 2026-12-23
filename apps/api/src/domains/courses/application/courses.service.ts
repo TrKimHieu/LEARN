@@ -17,6 +17,8 @@ interface CourseRow {
   description: string | null;
   language: string;
   status: string;
+  code: string | null;
+  coverImage: string | null;
   createdAt: Date;
   updatedAt: Date;
   ownerId: string;
@@ -69,6 +71,8 @@ export class CoursesService {
           documentCount: documents.get(c.id) ?? 0,
           lessonCount,
           updatedAt: c.updatedAt.toISOString(),
+          code: c.code,
+          coverImage: c.coverImage,
           access: c.ownerId === userId ? ('OWNER' as const) : ('VIEWER' as const),
           ownerName: c.ownerId === userId ? null : c.owner.displayName,
         };
@@ -103,6 +107,8 @@ export class CoursesService {
       title: input.title,
       description: input.description,
       status: input.status as CourseStatus | undefined,
+      code: input.code,
+      coverImage: input.coverImage,
     });
     return this.toDetail(userId, updated);
   }
@@ -142,6 +148,8 @@ export class CoursesService {
       status: course.status as CourseStatus,
       createdAt: course.createdAt.toISOString(),
       updatedAt: course.updatedAt.toISOString(),
+      code: course.code,
+      coverImage: course.coverImage,
       stats: { completedLessons, totalLessons, averageScore: round1(scores._avg.score) },
       access: course.ownerId === userId ? 'OWNER' : 'VIEWER',
       ownerName: course.ownerId === userId ? null : (ownerName ?? null),

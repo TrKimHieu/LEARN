@@ -118,6 +118,10 @@ model Course {
   description   String?
   language      String       @default("vi")
   status        CourseStatus @default(DRAFT)
+  /// Tên viết tắt chủ tự đặt; null = rút từ `title`.
+  code          String?
+  /// Ảnh bìa nhỏ dạng data URL; null = bìa mặc định.
+  coverImage    String?      @db.Text
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   deletedAt     DateTime?
