@@ -188,7 +188,7 @@ Cách chạy chi tiết: build `npm run build:apk` → cài lên máy → mở `
 
 1. Chạy Maestro trên thiết bị: 4 luồng cũ và 2 luồng mới (`05`, `06`); ghi kết quả vào QA_REPORT.
 2. Test cho màn *quên mật khẩu* (gửi email) và `features/sharing` (coverage 30%), `features/documents` (3%).
-3. Nút mở Cài đặt cho quyền micro (`lib/dictation.ts`) và thông báo.
+3. Nút mở Cài đặt cho quyền thông báo.
 4. Test hiển thị lỗi 5xx (NET-02) ở `app/_layout.tsx` (màn "Không kết nối được máy chủ" nằm trong `RootNavigator`, chưa tách ra).
 5. Test từng loại câu hỏi (LRN-05): `answers.test.ts` và `arrange.test.ts` đã có; các component `question-types/*` chưa.
 6. Toàn bộ mục **Thủ công** và PERF.

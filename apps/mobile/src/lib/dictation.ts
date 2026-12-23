@@ -33,6 +33,7 @@ function recognitionAvailable(): boolean {
 export function useDictation(onText: (text: string) => void) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string>();
+  const [needsSettings, setNeedsSettings] = useState(false);
   const base = useRef('');
   // Sự kiện nhận dạng là toàn cục: chỉ ô đang nghe mới nhận chữ.
   const mine = useRef(false);
@@ -59,6 +60,7 @@ export function useDictation(onText: (text: string) => void) {
     const { ExpoSpeechRecognitionModule } = speech;
     setError(undefined);
     const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    setNeedsSettings(!perm.granted && !perm.canAskAgain);
     if (!perm.granted) {
       setError('Cần quyền micro và nhận dạng giọng nói để trả lời bằng giọng nói.');
       return;
@@ -71,5 +73,5 @@ export function useDictation(onText: (text: string) => void) {
   }, []);
   const stop = useCallback(() => speech?.ExpoSpeechRecognitionModule.stop(), []);
 
-  return { available, listening, error, start, stop };
+  return { available, listening, error, needsSettings, start, stop };
 }
