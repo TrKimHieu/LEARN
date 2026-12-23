@@ -11,13 +11,17 @@ import {
   Notice,
   Screen,
   Segmented,
+  MenuGroup,
+  MenuItem,
   Sheet,
+  SHEET_CLOSE_MS,
   Skeleton,
 } from '@/components/ui';
 import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
 import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
 import { totalChunks } from '@/features/ai/length-warning';
 import { useCourse, useCourseDocuments, useDeleteCourse } from '@/features/courses/courses-api';
+import { CourseLookSheet } from '@/features/courses/components/course-look-sheet';
 import { CourseHeader } from '@/features/courses/components/course-header';
 import { DocumentList } from '@/features/documents/components/document-list';
 import { CourseLessons } from '@/features/learning/components/course-lessons';
@@ -65,6 +69,7 @@ export default function CourseDetailScreen() {
   const [askGeneration, setAskGeneration] = useState(false);
   const [section, setSection] = useState<Section>('lessons');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [editingLook, setEditingLook] = useState(false);
   const [sorting, setSorting] = useState(false);
 
   const docList = documents.data?.documents;
@@ -193,6 +198,19 @@ export default function CourseDetailScreen() {
     </>
   );
 
+  const study = (
+    <Button
+      label="Học khoá này"
+      icon="play"
+      size="lg"
+      fullWidth
+      onPress={() => {
+        patchPrefs.mutate({ activeCourseId: courseId });
+        router.navigate('/');
+      }}
+    />
+  );
+
   return (
     <Screen onRefresh={refresh}>
       <Stack.Screen
@@ -209,17 +227,11 @@ export default function CourseDetailScreen() {
         lessonCount={lessonList.length}
         completedCount={completedCount}
       />
-      <Button
-        label="Học khoá này"
-        icon="play"
-        size="lg"
-        fullWidth
-        onPress={() => {
-          patchPrefs.mutate({ activeCourseId: courseId });
-          router.navigate('/');
-        }}
-      />
-      {lessonList.length > 0 && <CourseDownloadButton courseId={courseId} />}
+      {lessonList.length > 0 ? (
+        <CourseDownloadButton courseId={courseId}>{study}</CourseDownloadButton>
+      ) : (
+        study
+      )}
 
       {role?.isViewer && <Notice icon="users">{`Của ${course.data.ownerName ?? ''}`}</Notice>}
       {role?.hidden && (
@@ -305,78 +317,83 @@ export default function CourseDetailScreen() {
         lessonsView
       )}
 
-      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Khoá học">
-        {role?.canEdit && lessonList.length > 1 && (
-          <Button
-            label={sorting ? 'Xong sắp xếp' : 'Sắp xếp bài'}
-            variant="secondary"
-            fullWidth
-            onPress={fromMenu(() => {
-              setSection('lessons');
-              setSorting(!sorting);
-            })}
-          />
-        )}
-        {downloaded && (
-          <Button
-            label="Xoá bản tải trên máy"
-            variant="secondary"
-            icon="trash"
-            fullWidth
-            onPress={fromMenu(() => removeDownload.mutate(courseId))}
-          />
-        )}
-        {role?.isViewer ? (
-          <>
-            <Button
-              label="Rời khoá học"
-              variant="secondary"
-              icon="x"
-              fullWidth
-              loading={leaveCourse.isPending}
-              onPress={fromMenu(() => void onLeaveCourse())}
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)}>
+        <MenuGroup>
+          {role?.canEdit && (
+            <MenuItem
+              icon="edit"
+              label="Đổi ảnh, tên viết tắt"
+              onPress={fromMenu(() => setTimeout(() => setEditingLook(true), SHEET_CLOSE_MS))}
             />
-            <Button
-              label="Báo cáo vi phạm"
-              variant="ghost"
+          )}
+          {role?.canEdit && lessonList.length > 1 && (
+            <MenuItem
+              icon={sorting ? 'check' : 'list'}
+              label={sorting ? 'Xong sắp xếp' : 'Sắp xếp bài'}
+              onPress={fromMenu(() => {
+                setSection('lessons');
+                setSorting(!sorting);
+              })}
+            />
+          )}
+          {downloaded && (
+            <MenuItem
+              icon="x"
+              label="Xoá bản tải trên máy"
+              onPress={fromMenu(() => removeDownload.mutate(courseId))}
+            />
+          )}
+          {role?.isViewer && (
+            <MenuItem
               icon="flag"
-              fullWidth
+              label="Báo cáo vi phạm"
               onPress={fromMenu(() =>
                 router.push(routes.report('COURSE', courseId, course.data.title)),
               )}
             />
-          </>
-        ) : (
-          <>
-            {role?.hidden ? (
-              <Button
+          )}
+          {!role?.isViewer &&
+            (role?.hidden ? (
+              <MenuItem
+                icon="eye"
                 label="Hiện lại"
-                variant="secondary"
-                fullWidth
-                loading={unhideCourse.isPending}
+                disabled={unhideCourse.isPending}
                 onPress={fromMenu(() => unhideCourse.mutate())}
               />
             ) : (
-              <Button
-                label="Ẩn khoá"
-                variant="secondary"
+              <MenuItem
                 icon="eye-off"
-                fullWidth
-                loading={hideCourse.isPending}
+                label="Ẩn khoá"
+                disabled={hideCourse.isPending}
                 onPress={fromMenu(() => void onHideCourse())}
               />
-            )}
-            <Button
-              label="Xoá khoá học"
-              variant="danger"
+            ))}
+        </MenuGroup>
+        <MenuGroup>
+          {role?.isViewer ? (
+            <MenuItem
+              icon="logout"
+              label="Rời khoá học"
+              tone="bad"
+              disabled={leaveCourse.isPending}
+              onPress={fromMenu(() => void onLeaveCourse())}
+            />
+          ) : (
+            <MenuItem
               icon="trash"
-              fullWidth
-              loading={deleteCourse.isPending}
+              label="Xoá khoá học"
+              tone="bad"
+              disabled={deleteCourse.isPending}
               onPress={fromMenu(() => void onDeleteCourse())}
             />
-          </>
-        )}
+          )}
+        </MenuGroup>
       </Sheet>
+      <CourseLookSheet
+        open={editingLook}
+        onClose={() => setEditingLook(false)}
+        course={course.data}
+      />
     </Screen>
   );
 }

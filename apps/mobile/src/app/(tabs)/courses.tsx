@@ -82,6 +82,7 @@ export default function CoursesScreen() {
           <CourseCover
             id={c.id}
             title={c.title}
+            image={c.coverImage}
             style={{ width: 52, height: 52, borderRadius: radius.control }}
             initialSize={22}
           />

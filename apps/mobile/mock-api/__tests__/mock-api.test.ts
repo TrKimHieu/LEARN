@@ -207,10 +207,11 @@ describe('luồng người học với dữ liệu seed', () => {
     expect(
       ok(coursePathSchema, await call('GET', `/api/v1/courses/${empty.id}/path`, { token })).units,
     ).toEqual([]);
+    const first = courses.find((c) => c.title.startsWith('IE104'))!;
     // Khoá mở đầu phải có bài, để màn Học không trống.
     expect(
       ok(userPrefsSchema, await call('GET', '/api/v1/auth/me/prefs', { token })).activeCourseId,
-    ).toBe(git.id);
+    ).toBe(first.id);
     const patched = await call('PATCH', '/api/v1/auth/me/prefs', {
       token,
       body: { dailyGoalMinutes: 15 },
@@ -218,7 +219,7 @@ describe('luồng người học với dữ liệu seed', () => {
     expect(ok(userPrefsSchema, patched)).toEqual({
       dailyGoalMinutes: 15,
       reminderHour: 19,
-      activeCourseId: git.id,
+      activeCourseId: first.id,
     });
     ok(
       z.object({ documents: z.array(documentListSchema) }),
@@ -298,7 +299,8 @@ describe('luồng người học với dữ liệu seed', () => {
       progressOverviewSchema,
       await call('GET', '/api/v1/progress/overview', { token }),
     );
-    expect(overview.completedLessons).toBe(2);
+    // Khoá IE104 mẫu có sẵn 6 bài xong; cộng 2 bài của khoá này.
+    expect(overview.completedLessons).toBe(8);
     expect(overview.activeStreak).toBeGreaterThanOrEqual(3);
     ok(
       z.object({ courses: z.array(progressCourseSchema) }),
@@ -829,5 +831,63 @@ describe('ôn tập, bộ thẻ, thẻ nháp AI, feedback, đổi mật khẩu',
     );
     await login('demo@learn.ai', 'Moi@12345');
     await call('POST', '/__mock/reset');
+  });
+});
+
+describe('khoá mẫu nhiều chương', () => {
+  const pathOf = async (token: string, id: string) =>
+    ok(coursePathSchema, await call('GET', `/api/v1/courses/${id}/path`, { token }));
+  const web = async (token: string) => {
+    const ws = await call('GET', '/api/v1/workspace', { token });
+    return ws.json.courses.find((c: { title: string }) => c.title.startsWith('IE104'));
+  };
+
+  it('có đủ trạng thái chương và là khoá đang học', async () => {
+    const { accessToken: token } = await login();
+    const course = await web(token);
+    const { units } = await pathOf(token, course.id);
+    expect(units.map((u) => [u.status, u.lessons.length > 0])).toEqual([
+      ['READY', true],
+      ['READY', true],
+      ['READY', true],
+      ['PENDING', false],
+      ['FAILED', false],
+      ['GENERATING', false],
+      ['PENDING', false],
+    ]);
+    expect(units[0]).toMatchObject({ mastered: true, completedCount: units[0]!.lessonCount });
+    expect(units.every((u) => u.guidebookMd)).toBe(true);
+    expect(units[4]!.generation!.error).toBeTruthy();
+    expect(units[5]!.generation!.stuck).toBe(true);
+    const prefs = await call('GET', '/api/v1/auth/me/prefs', { token });
+    expect(prefs.json.activeCourseId).toBe(course.id);
+  });
+
+  it('Tạo chương: trừ credit, đang tạo rồi có bài; bấm lại lúc đang tạo không trừ lần hai', async () => {
+    const { accessToken: token } = await login();
+    const course = await web(token);
+    const unit = (await pathOf(token, course.id)).units[3]!;
+    const balance = async () => (await call('GET', '/api/v1/credits', { token })).json.balance;
+    const before = await balance();
+    const gen = () => call('POST', `/api/v1/ai/units/${unit.id}/generate`, { token });
+    ok(aiJobSummarySchema, await gen(), 202);
+    ok(aiJobSummarySchema, await gen(), 202);
+    expect(before - (await balance())).toBe(3000);
+    expect((await pathOf(token, course.id)).units[3]!.status).toBe('GENERATING');
+    await wait(1400);
+    const done = (await pathOf(token, course.id)).units[3]!;
+    expect(done.status).toBe('READY');
+    expect(done.lessons.length).toBeGreaterThan(0);
+  });
+
+  it('đổi ảnh và tên viết tắt', async () => {
+    const { accessToken: token } = await login();
+    const course = await web(token);
+    const patch = (body: unknown) => call('PATCH', `/api/v1/courses/${course.id}`, { token, body });
+    const coverImage = 'data:image/png;base64,AAAA';
+    expect(ok(courseDetailSchema, await patch({ code: 'WEB', coverImage }))).toMatchObject({ code: 'WEB', coverImage });
+    expect(await web(token)).toMatchObject({ code: 'WEB', coverImage });
+    expect((await patch({ code: 'QUÁDÀIQUÁ' })).status).toBe(422);
+    await patch({ code: null, coverImage: null });
   });
 });

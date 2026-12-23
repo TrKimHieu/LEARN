@@ -165,7 +165,7 @@ export function QuickSession({
           </View>
           {streak >= 2 && (
             <View style={styles.streak} accessible accessibilityLabel={`Chuỗi đúng ${streak} câu`}>
-              <Icon name="flame" size={16} color={p.primary} />
+              <Icon name="flame" size={16} color={p.flameIcon} weight="fill" />
               <Txt variant="smallStrong">{streak}</Txt>
             </View>
           )}

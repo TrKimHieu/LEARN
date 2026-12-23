@@ -2,9 +2,26 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { DocumentList as DocumentItem } from '@/contracts';
-import { Badge, Button, Card, Divider, ErrorState, Icon, InlineError, LoadingState, Sheet, Txt } from '@/components/ui';
+import {
+  Badge,
+  Card,
+  Divider,
+  ErrorState,
+  Icon,
+  InlineError,
+  LoadingState,
+  MenuGroup,
+  MenuItem,
+  Sheet,
+  Txt,
+} from '@/components/ui';
 import { confirmAction } from '@/lib/dialog';
-import { useDeleteDocument, useLocalSources, useReattachSource, type LocalSource } from '../source-files-api';
+import {
+  useDeleteDocument,
+  useLocalSources,
+  useReattachSource,
+  type LocalSource,
+} from '../source-files-api';
 import { errorText } from '@/lib/api-client';
 import { formatSize, humanizeCode, relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -38,7 +55,13 @@ export function DocumentList({
 }) {
   if (isLoading) return <LoadingState rows={2} height={56} label="Đang tải tài liệu" />;
   if (error) {
-    return <ErrorState title="Không tải được tài liệu" description={errorText(error, 'Vui lòng thử lại.')} onRetry={onRetry} />;
+    return (
+      <ErrorState
+        title="Không tải được tài liệu"
+        description={errorText(error, 'Vui lòng thử lại.')}
+        onRetry={onRetry}
+      />
+    );
   }
   if (!documents) return null;
   if (documents.length === 0) {
@@ -103,7 +126,7 @@ function DocumentRow({
         style={({ pressed }) => ({ padding: space.md, gap: space.sm, opacity: pressed ? 0.6 : 1 })}
       >
         <View style={styles.row}>
-          <Icon name="file" size={20} color={failed ? p.fg : p.fgSubtle} />
+          <Icon name="file" size={20} color={p.fg} />
           <View style={{ flex: 1 }}>
             <Txt variant="smallStrong" numberOfLines={1}>
               {doc.filename}
@@ -137,39 +160,42 @@ function DocumentRow({
           </InlineError>
         )}
       </Pressable>
-      <Sheet open={open} onClose={() => setOpen(false)} title={doc.filename}>
-        {doc.status === 'EXTRACTED' && (
-          <Button
-            label="Tạo thẻ"
-            icon="sparkles"
-            fullWidth
-            onPress={() => {
-              setOpen(false);
-              router.push(routes.generateCardsFrom(courseId, 'document', doc.id));
-            }}
+      <Sheet open={open} onClose={() => setOpen(false)}>
+        <Txt variant="small" tone="subtle" numberOfLines={1} style={{ textAlign: 'center' }}>
+          {doc.filename}
+        </Txt>
+        <MenuGroup>
+          {doc.status === 'EXTRACTED' && (
+            <MenuItem
+              icon="sparkles"
+              label="Tạo thẻ"
+              onPress={() => {
+                setOpen(false);
+                router.push(routes.generateCardsFrom(courseId, 'document', doc.id));
+              }}
+            />
+          )}
+          {missing && (
+            <MenuItem
+              icon="upload"
+              label="Gắn lại tệp"
+              disabled={reattach.isPending}
+              onPress={() => {
+                setOpen(false);
+                reattach.mutate(missing);
+              }}
+            />
+          )}
+        </MenuGroup>
+        <MenuGroup>
+          <MenuItem
+            icon="trash"
+            label="Xoá tài liệu"
+            tone="bad"
+            disabled={remove.isPending}
+            onPress={() => void onDelete()}
           />
-        )}
-        {missing && (
-          <Button
-            label="Gắn lại tệp"
-            variant="secondary"
-            icon="upload"
-            fullWidth
-            loading={reattach.isPending}
-            onPress={() => {
-              setOpen(false);
-              reattach.mutate(missing);
-            }}
-          />
-        )}
-        <Button
-          label="Xoá tài liệu"
-          variant="ghost"
-          icon="trash"
-          fullWidth
-          loading={remove.isPending}
-          onPress={() => void onDelete()}
-        />
+        </MenuGroup>
       </Sheet>
     </>
   );

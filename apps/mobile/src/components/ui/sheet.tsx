@@ -1,6 +1,10 @@
+import { useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,7 +16,27 @@ import { radius, space } from '@/theme/tokens';
 import { IconButton } from './button';
 import { Txt } from './text';
 
-/** Bảng trượt từ đáy (cùng kiểu `CreateSheet`): tiêu đề, nút đóng, nội dung cuộn được. */
+/** iOS không mở được Modal mới khi Modal cũ đang trượt xuống. */
+export const SHEET_CLOSE_MS = 400;
+
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    // Android không có sự kiện "Will".
+    const when = Platform.OS === 'ios' ? 'Will' : 'Did';
+    const subs = [
+      Keyboard.addListener(`keyboard${when}Show`, () => setOpen(true)),
+      Keyboard.addListener(`keyboard${when}Hide`, () => setOpen(false)),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
+  return open;
+}
+
+/**
+ * Bảng trượt từ đáy: tiêu đề, nút đóng, nội dung cuộn được. Bỏ `title` là bảng ⋯: chỉ có thanh kéo,
+ * nền chìm để các `MenuGroup` nổi lên.
+ */
 export function Sheet({
   open,
   onClose,
@@ -21,11 +45,12 @@ export function Sheet({
 }: {
   open: boolean;
   onClose: () => void;
-  title: string;
+  title?: string;
   children: React.ReactNode;
 }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardOpen();
   return (
     <Modal
       visible={open}
@@ -48,18 +73,23 @@ export function Sheet({
           style={[
             styles.sheet,
             {
-              backgroundColor: p.panel,
+              backgroundColor: title ? p.panel : p.app,
               borderColor: p.line,
-              paddingBottom: insets.bottom + space.lg,
+              // Android tính cả bàn phím vào `insets.bottom`, mà KeyboardAvoidingView đã đẩy bảng lên rồi.
+              paddingBottom: (keyboardOpen ? 0 : insets.bottom) + space.lg,
             },
           ]}
         >
-          <View style={styles.head}>
-            <Txt variant="heading" style={{ flex: 1 }}>
-              {title}
-            </Txt>
-            <IconButton icon="x" label="Đóng" onPress={onClose} size={44} />
-          </View>
+          {title ? (
+            <View style={styles.head}>
+              <Txt variant="heading" style={{ flex: 1 }}>
+                {title}
+              </Txt>
+              <IconButton icon="x" label="Đóng" onPress={onClose} size={44} />
+            </View>
+          ) : (
+            <Handle onClose={onClose} />
+          )}
           <ScrollView
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ gap: space.md }}
@@ -69,6 +99,33 @@ export function Sheet({
         </View>
       </KeyboardAvoidingView>
     </Modal>
+  );
+}
+
+/** Thanh kéo: chạm hoặc vuốt xuống để đóng. */
+function Handle({ onClose }: { onClose: () => void }) {
+  const p = usePalette();
+  const close = useRef(onClose);
+  close.current = onClose;
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) => g.dy > 6,
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 24) close.current();
+      },
+    }),
+  ).current;
+  return (
+    <View {...pan.panHandlers}>
+      <Pressable
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Đóng"
+        style={styles.handle}
+      >
+        <View style={[styles.grip, { backgroundColor: p.lineStrong }]} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -84,4 +141,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
   },
   head: { flexDirection: 'row', alignItems: 'center' },
+  handle: { height: 44, marginTop: -space.lg, marginBottom: -space.md, alignItems: 'center', justifyContent: 'center' },
+  grip: { width: 40, height: 4, borderRadius: 2 },
 });

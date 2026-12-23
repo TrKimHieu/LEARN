@@ -20,7 +20,10 @@ import {
   InlineError,
   ProgressBar,
   Screen,
+  MenuGroup,
+  MenuItem,
   Sheet,
+  SHEET_CLOSE_MS,
   Skeleton,
   Txt,
 } from '@/components/ui';
@@ -62,9 +65,6 @@ const STATUS_LABEL: Record<string, string> = {
   IN_PROGRESS: 'Đang học',
   COMPLETED: 'Đã hoàn thành',
 };
-
-/** iOS không mở được Modal mới khi Modal cũ đang trượt xuống. */
-const SHEET_CLOSE_MS = 400;
 
 const stepKey = (lessonId: string) => `lesson-step:${lessonId}`;
 
@@ -399,79 +399,68 @@ export default function LessonScreen() {
       <Sheet
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        title={tocOpen ? 'Các bước' : 'Bài học'}
+        title={tocOpen ? 'Các bước' : undefined}
       >
         {tocOpen ? (
           <View>{stepList(true)}</View>
         ) : (
           <>
-            {titled.length > 1 && !tocSide && (
-              <Button
-                label="Mục lục"
-                icon="list"
-                variant="secondary"
-                fullWidth
-                onPress={() => setTocOpen(true)}
-              />
-            )}
-            {position?.prev && (
-              <Button
-                label="Bài trước"
-                icon="arrow-left"
-                variant="secondary"
-                fullWidth
-                onPress={fromMenu(() => openLesson(position.prev!.id))}
-              />
-            )}
-            {position?.next && (
-              <Button
-                label="Bài sau"
-                icon="arrow-right"
-                variant="secondary"
-                fullWidth
-                onPress={fromMenu(() => openLesson(position.next!.id))}
-              />
-            )}
-            <Button
-              label={savedLesson ? 'Đã lưu bài này' : 'Lưu bài này'}
-              icon="bookmark"
-              variant="secondary"
-              fullWidth
-              onPress={fromMenu(() => setTimeout(() => setSaving(true), SHEET_CLOSE_MS))}
-            />
-            <Button
-              label="Tạo thẻ"
-              icon="sparkles"
-              variant="secondary"
-              fullWidth
-              onPress={fromMenu(() =>
-                router.push(routes.generateCardsFrom(courseId, 'lesson', lessonId)),
+            <View style={styles.pair}>
+              <MenuGroup style={{ flex: 1 }}>
+                <MenuItem
+                  icon="arrow-left"
+                  label="Bài trước"
+                  disabled={!position?.prev}
+                  onPress={fromMenu(() => openLesson(position!.prev!.id))}
+                />
+              </MenuGroup>
+              <MenuGroup style={{ flex: 1 }}>
+                <MenuItem
+                  icon="arrow-right"
+                  label="Bài sau"
+                  disabled={!position?.next}
+                  onPress={fromMenu(() => openLesson(position!.next!.id))}
+                />
+              </MenuGroup>
+            </View>
+            <MenuGroup>
+              {titled.length > 1 && !tocSide && (
+                <MenuItem icon="list" label="Mục lục" onPress={() => setTocOpen(true)} />
               )}
-            />
-            <Button
-              label="Báo cáo nội dung"
-              icon="info"
-              variant="secondary"
-              fullWidth
-              onPress={fromMenu(() =>
-                router.push(routes.report('LESSON', lessonId, lesson.data?.title)),
-              )}
-            />
-            <Button
-              label="Sửa bài học"
-              icon="edit"
-              variant="secondary"
-              fullWidth
-              onPress={fromMenu(() => router.push(routes.editLesson(courseId, lessonId)))}
-            />
-            <Button
-              label="Xoá bài học"
-              icon="trash"
-              variant="danger"
-              fullWidth
-              disabled={del.isPending}
-              onPress={fromMenu(() => void confirmDelete())}
-            />
+              <MenuItem
+                icon="bookmark"
+                label={savedLesson ? 'Đã lưu bài này' : 'Lưu bài này'}
+                onPress={fromMenu(() => setTimeout(() => setSaving(true), SHEET_CLOSE_MS))}
+              />
+              <MenuItem
+                icon="sparkles"
+                label="Tạo thẻ"
+                onPress={fromMenu(() =>
+                  router.push(routes.generateCardsFrom(courseId, 'lesson', lessonId)),
+                )}
+              />
+            </MenuGroup>
+            <MenuGroup>
+              <MenuItem
+                icon="edit"
+                label="Sửa bài học"
+                onPress={fromMenu(() => router.push(routes.editLesson(courseId, lessonId)))}
+              />
+              <MenuItem
+                icon="flag"
+                label="Báo cáo nội dung"
+                onPress={fromMenu(() =>
+                  router.push(routes.report('LESSON', lessonId, lesson.data?.title)),
+                )}
+              />
+              <MenuItem
+                icon="trash"
+                label="Xoá bài học"
+                tone="bad"
+                disabled={del.isPending}
+                onPress={fromMenu(() => void confirmDelete())}
+              />
+            </MenuGroup>
           </>
         )}
       </Sheet>
@@ -533,6 +522,7 @@ function Meta({ icon, text }: { icon: 'clock' | 'star' | 'edit'; text: string })
 const styles = StyleSheet.create({
   body: { flex: 1, flexDirection: 'row' },
   side: { width: 280, flexGrow: 0, borderLeftWidth: StyleSheet.hairlineWidth * 2 },
+  pair: { flexDirection: 'row', gap: space.md },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
   meta: {
     flexDirection: 'row',

@@ -14,6 +14,7 @@ jest.mock('@/features/learning/path/path-api', () => ({
     isError: false,
   }),
 }));
+jest.mock('@/features/game/components/hearts-chip', () => ({ HeartsChip: () => 'TIM' }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/theme/theme', () => ({
   usePalette: () => jest.requireActual('@/theme/tokens').light,
@@ -54,4 +55,5 @@ it('chuỗi 0 ngày thì không hiện', () => {
     r = create(<StreakGoal />);
   });
   expect(JSON.stringify(r.toJSON())).not.toContain('ngày liên tiếp');
+  expect(JSON.stringify(r.toJSON())).toContain('TIM');
 });

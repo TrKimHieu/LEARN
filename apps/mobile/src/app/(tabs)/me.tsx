@@ -106,7 +106,7 @@ function Row({
       accessibilityLabel={note ? `${label}, ${note}` : label}
       style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}
     >
-      <Icon name={icon} size={22} color={p.primary} />
+      <Icon name={icon} size={22} color={p.fg} />
       <Txt variant="bodyStrong" style={{ flex: 1 }}>
         {label}
       </Txt>

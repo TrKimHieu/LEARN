@@ -1,4 +1,6 @@
-import { UnitHeader } from '@/components/ui/unit-header';
+import { UnitDivider, UnitHeader } from '@/components/ui/unit-header';
+import { StyleSheet } from 'react-native';
+import { pathCurve } from '@/features/learning/path/path-logic';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { LearnHome } from '../components/learn-home';
 
@@ -10,8 +12,6 @@ jest.mock('@/features/credits/credits-api', () => ({
   useCredits: () => ({ data: undefined }),
   useCostLabel: () => (label: string) => label,
 }));
-jest.mock('@/features/game/components/hearts-chip', () => ({ HeartsChip: () => null }));
-jest.mock('@/features/game/components/unit-chest', () => ({ UnitChest: () => null }));
 jest.mock('@/features/onboarding/use-welcome', () => ({ useWelcome: () => undefined }));
 jest.mock('expo-router', () => ({
   router: { push: (...a: unknown[]) => mockPush(...a), navigate: jest.fn() },
@@ -149,11 +149,13 @@ it('banner unit: chương và bài đang học', () => {
   expect(text(render())).toContain('Chương 1 · Bài 2/2');
 });
 
-it('chương của banner không vẽ thêm tiêu đề chương thứ hai', () => {
-  const headers = render()
-    .root.findAllByType(UnitHeader)
-    .map((n) => n.props.title);
-  expect(headers).toEqual(['u2']);
+it('chỉ banner nổi bật: chương có bài phía dưới là dòng kẻ, chương chưa tạo vẫn là thẻ', () => {
+  const units = (mockPath.data as { units: object[] }).units;
+  units.push({ ...unit('u3', []), status: 'PENDING' });
+  const r = render();
+  const titles = (type: React.ElementType) => r.root.findAllByType(type).map((n) => n.props.title);
+  expect(titles(UnitDivider)).toEqual(['u2']);
+  expect(titles(UnitHeader)).toEqual(['u3']);
 });
 
 it('máy chủ cũ chưa có /path (404): báo lỗi có Thử lại, không còn màn Hôm nay', () => {
@@ -198,19 +200,6 @@ it('khoá chưa có bài nào: hiện thẻ sinh bài học thay vì lộ trình
   );
 });
 
-it('người mới chuỗi 0 ngày: không hiện chip chuỗi', () => {
-  const json = () =>
-    render()
-      .root.findAll((n) => typeof n.props.children === 'string')
-      .map((n) => n.props.children as string)
-      .join('|');
-  mockStreak = 0;
-  const zero = json();
-  mockStreak = 3;
-  expect(zero).not.toContain('ngày liên tiếp');
-  expect(json()).toContain('3 ngày liên tiếp');
-});
-
 it('chương vừa tạo xong khi đang xem: ăn mừng một lần', () => {
   const done = mockPath;
   const units = (done.data as { units: { status: string }[] }).units;
@@ -237,6 +226,10 @@ const scrollTo = (r: ReactTestRenderer, y: number) => {
     at('unit-u1', 0);
     at('unit-u2', 500);
     r.root
+      .findAll((n) => n.props.testID === 'divider-u2' && n.props.onLayout)
+      .slice(0, 1)
+      .forEach((n) => n.props.onLayout({ nativeEvent: { layout: { y: 0, height: 40 } } }));
+    r.root
       .find((n) => typeof n.props.onScroll === 'function')
       .props.onScroll({
         nativeEvent: {
@@ -248,9 +241,12 @@ const scrollTo = (r: ReactTestRenderer, y: number) => {
   });
 };
 
-it('cuộn tới chương nào thì banner dính đầu màn đổi theo chương đó', () => {
+it('banner đổi tên đúng lúc dòng tên chương sau vừa khuất, cuộn ngược thì đổi lại', () => {
   const r = render();
-  scrollTo(r, 520);
+  // Dòng "u2" nằm ở 516–556 (lề trên 16): còn thấy một phần thì chưa đổi.
+  scrollTo(r, 550);
+  expect(text(r)).toContain('Chương 1 · Bài 2/2');
+  scrollTo(r, 556);
   expect(text(r)).toContain('Chương 2 · 1/1 bài');
   scrollTo(r, 0);
   expect(text(r)).toContain('Chương 1 · Bài 2/2');
@@ -271,4 +267,25 @@ it('chạm banner: danh sách chương kèm tiến độ, chọn chương thì �
   open('Chương 2: u2, 1/1 bài');
   expect(text(r)).not.toContain('Các chương');
   expect(text(r)).toContain('Chương 2 · 1/1 bài');
+});
+
+it('chương chưa tạo không lên banner: banner giữ chương có bài gần nhất', () => {
+  const units = (mockPath.data as { units: object[] }).units;
+  units[0] = { ...units[0], guidebookMd: '# a' };
+  units[1] = { ...units[1], guidebookMd: '# b', status: 'PENDING', lessons: [], lessonCount: 0 };
+  const r = render();
+  scrollTo(r, 2400);
+  expect(labels(r).filter((l) => l.startsWith('Tóm tắt'))).toEqual(['Tóm tắt: u1']);
+  expect(text(r)).toContain('Chương 1 · Bài 2/2');
+});
+
+it('đường cong chạy liền qua các chương, không bắt đầu lại', () => {
+  const r = render();
+  const shift = (label: string) => {
+    let n = r.root.find((x) => x.props.accessibilityLabel === label && x.props.onPress).parent;
+    while (n && !StyleSheet.flatten(n.props.style)?.transform) n = n.parent;
+    return StyleSheet.flatten(n!.props.style).transform[0].translateX;
+  };
+  // Bài 3 là bài đầu của chương 2: lệch theo vị trí thứ 3 của cả lộ trình.
+  expect(shift('Bài 3: c, chưa học')).toBe(pathCurve(2) * 72);
 });

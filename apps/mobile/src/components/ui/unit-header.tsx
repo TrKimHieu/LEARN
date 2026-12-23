@@ -1,27 +1,55 @@
 import type { UnitGeneration, UnitStatus } from '@learn/contracts';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { Mascot } from '@/components/mascot';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { Button } from './button';
-import { Icon } from './icon';
 import { PopIn } from './pop-in';
 import { ProgressBar } from './surface';
 import { Txt } from './text';
 
 const EDGE = 4;
 
-/**
- * Đầu chương trên lộ trình (spec G6). READY: thẻ xanh có gờ, tiến độ, nút bí kíp. Chưa có bài: thẻ
- * trung tính — nút "Tạo chương này", đang sinh (linh vật + tiến độ), hoặc "Thử lại".
- */
+/** Tên chương đã có bài, giữa hai nét kẻ mờ: chỉ banner đầu màn Học mới là khối nổi. */
+export function UnitDivider({
+  title,
+  missing = 0,
+  onLayout,
+  testID,
+}: {
+  /** Bỏ trống ở chương đầu: banner đã là tiêu đề của nó. */
+  title?: string;
+  /** Số phần AI chưa sinh được. */
+  missing?: number;
+  onLayout?: (e: LayoutChangeEvent) => void;
+  testID?: string;
+}) {
+  const p = usePalette();
+  const line = <View style={[styles.line, { backgroundColor: p.line }]} />;
+  return (
+    <View style={styles.divider} onLayout={onLayout} testID={testID}>
+      {line}
+      <View style={styles.dividerText}>
+        {title && (
+          <Txt variant="heading" tone="subtle" style={styles.center} accessibilityRole="header">
+            {title}
+          </Txt>
+        )}
+        {missing > 0 && (
+          <Txt variant="small" tone="subtle" style={styles.center}>
+            {`Còn ${missing} phần chưa sinh được`}
+          </Txt>
+        )}
+      </View>
+      {line}
+    </View>
+  );
+}
+
+/** Thẻ chương chưa có bài: nút "Tạo chương này", đang sinh (linh vật + tiến độ), hoặc "Thử lại". */
 export function UnitHeader({
   title,
-  done,
-  total,
   status,
-  mastered,
-  onGuidebook,
   onGenerate,
   generateLabel = 'Tạo chương này',
   generating = false,
@@ -29,11 +57,7 @@ export function UnitHeader({
   generation,
 }: {
   title: string;
-  done: number;
-  total: number;
   status: UnitStatus;
-  mastered: boolean;
-  onGuidebook?: () => void;
   onGenerate?: () => void;
   /** Nhãn nút kèm giá credit. */
   generateLabel?: string;
@@ -44,35 +68,25 @@ export function UnitHeader({
   generation?: UnitGeneration | null;
 }) {
   const p = usePalette();
-  const ready = status === 'READY';
-  const stuck = !ready && !!generation?.stuck;
-  const busy = !ready && !stuck && (generating || status === 'GENERATING');
+  const stuck = !!generation?.stuck;
+  const busy = !stuck && (generating || status === 'GENERATING');
   const waiting = status !== 'GENERATING' || !!generation?.queued;
-  const reason = ready ? null : (error ?? generation?.error);
+  const reason = error ?? generation?.error;
   // Nhãn kèm giá dài: nút nằm dưới tên chương, không ép tên xuống nhiều dòng.
-  const askGenerate = !ready && !busy && !!onGenerate;
+  const askGenerate = !busy && !!onGenerate;
   const retry = stuck || status === 'FAILED' || !!reason;
   return (
-    <View style={[styles.shell, { backgroundColor: ready ? p.primaryEdge : p.lineStrong }]}>
+    <View style={[styles.shell, { backgroundColor: p.lineStrong }]}>
       <View
         style={[
           styles.face,
           askGenerate && styles.stacked,
-          ready
-            ? { backgroundColor: p.primary }
-            : { backgroundColor: p.panel, borderColor: p.line, borderWidth: 2 },
+          { backgroundColor: p.panel, borderColor: p.line, borderWidth: 2 },
         ]}
       >
         <View style={[{ gap: 2 }, !askGenerate && { flex: 1 }]}>
-          <View style={styles.row}>
-            <Txt variant="heading" style={{ color: ready ? p.primaryFg : p.fg, flexShrink: 1 }}>
-              {title}
-            </Txt>
-            {mastered && ready && <Icon name="star" size={18} color={p.primaryFg} weight="fill" />}
-          </View>
-          {ready ? (
-            <Txt variant="small" style={{ color: p.primaryFg }}>{`${done}/${total} bài`}</Txt>
-          ) : busy ? (
+          <Txt variant="heading">{title}</Txt>
+          {busy ? (
             <>
               <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
                 {waiting ? 'Đang chờ đến lượt…' : 'Đang tạo bài…'}
@@ -93,28 +107,12 @@ export function UnitHeader({
               Tạo lỗi
             </Txt>
           ) : null}
-          {ready && !!generation?.missing && (
-            <Txt variant="small" style={{ color: p.primaryFg }}>
-              {`Còn ${generation.missing} phần chưa sinh được`}
-            </Txt>
-          )}
           {reason && !busy && (
             <Txt variant="small" style={{ color: p.bad }}>
               {reason}
             </Txt>
           )}
         </View>
-        {ready && onGuidebook && (
-          <Pressable
-            onPress={onGuidebook}
-            accessibilityRole="button"
-            accessibilityLabel="Tóm tắt chương"
-            hitSlop={6}
-            style={[styles.guide, { borderColor: p.primaryFg }]}
-          >
-            <Icon name="book" size={20} color={p.primaryFg} />
-          </Pressable>
-        )}
         {busy && (
           <PopIn>
             <Mascot state={waiting ? 'thinking' : 'working'} size={64} />
@@ -145,13 +143,9 @@ const styles = StyleSheet.create({
     transform: [{ translateY: -EDGE }],
   },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  guide: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.control,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  // Nét kẻ luôn còn chỗ khi tên chương dài.
+  dividerText: { flexShrink: 1, maxWidth: '70%', gap: 2 },
+  center: { textAlign: 'center' },
+  line: { flex: 1, height: 2, borderRadius: 1 },
 });

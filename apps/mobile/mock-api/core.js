@@ -12,7 +12,7 @@ const {
   CONTRACTS_HASH, importTextDocumentSchema, submitReviewSchema, REVIEW_QUEUE_LIMIT,
   createDeckSchema, patchDeckSchema, createFlashcardSchema, patchFlashcardSchema, submitFlashcardReviewSchema,
   generateFlashcardsSchema, patchFlashcardDraftSchema, acceptFlashcardDraftsSchema, submitFeedbackSchema, changePasswordSchema,
-  patchMeSchema, updateUserPrefsSchema, saveBookmarkSchema, practiceMistakeSchema,
+  patchMeSchema, updateUserPrefsSchema, saveBookmarkSchema, patchCourseSchema, practiceMistakeSchema,
 } = require('@learn/contracts');
 const MIN_MOBILE_VERSION = '1.0.0';
 const ACCESS_TTL_MS_DEFAULT = 15 * 60_000;
@@ -107,7 +107,7 @@ function createMockApi(options = {}) {
       status: lessons.length ? 'READY' : 'DRAFT',
       progress: { completed: done, total: lessons.length },
       documentCount: state.documents.filter((d) => d.courseId === c.id).length,
-      lessonCount: lessons.length, updatedAt: c.updatedAt,
+      lessonCount: lessons.length, updatedAt: c.updatedAt, code: c.code ?? null, coverImage: c.coverImage ?? null,
       access: 'OWNER', ownerName: null,
     };
   };
@@ -116,7 +116,7 @@ function createMockApi(options = {}) {
     const scores = lessons.map((l) => getProgress(state, user.id, l.id).bestScore).filter((s) => s !== null);
     return {
       id: c.id, title: c.title, description: c.description, language: c.language,
-      status: lessons.length ? 'READY' : 'DRAFT', createdAt: c.createdAt, updatedAt: c.updatedAt,
+      status: lessons.length ? 'READY' : 'DRAFT', createdAt: c.createdAt, updatedAt: c.updatedAt, code: c.code ?? null, coverImage: c.coverImage ?? null,
       stats: {
         completedLessons: done, totalLessons: lessons.length,
         averageScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
@@ -310,23 +310,50 @@ function createMockApi(options = {}) {
     return [201, courseDetail(ctx.user, c)];
   });
   route('GET', '/api/v1/courses/:id', (ctx) => courseDetail(ctx.user, ownCourse(ctx.user, ctx.params.id)));
-  // Server giả không chia chương: cả khoá là một chương; điểm cao nhất thay cho độ thành thạo.
+  route('PATCH', '/api/v1/courses/:id', (ctx) => {
+    const c = ownCourse(ctx.user, ctx.params.id);
+    Object.assign(c, parse(patchCourseSchema, ctx), { updatedAt: iso(Date.now()) });
+    return courseDetail(ctx.user, c);
+  });
+  // Điểm cao nhất thay cho độ thành thạo. Khoá không có chương (sinh kiểu cũ) là một chương.
   route('GET', '/api/v1/courses/:id/path', (ctx) => {
     const c = ownCourse(ctx.user, ctx.params.id);
-    const lessons = courseLessons(c.id).map((l) => {
-      const { bestScore } = getProgress(state, ctx.user.id, l.id);
-      return { ...lessonSummary(ctx.user, l), strength: bestScore === null ? null : bestScore / 10 };
+    const all = courseLessons(c.id);
+    const units = state.units.filter((u) => u.courseId === c.id);
+    if (!units.length && !all.length) return { courseId: c.id, units: [] };
+    const shown = units.length ? units : [{ id: c.id, title: c.title, orderIndex: 0, status: 'READY', guidebookMd: null }];
+    return { courseId: c.id, units: shown.map((u) => pathUnit(ctx.user, u, units.length ? all.filter((l) => l.unitId === u.id) : all)) };
+  });
+  function pathUnit(user, u, own) {
+    const lessons = own.map((l) => {
+      const { bestScore } = getProgress(state, user.id, l.id);
+      return { ...lessonSummary(user, l), strength: bestScore === null ? null : bestScore / 10 };
     });
-    if (!lessons.length) return { courseId: c.id, units: [] };
+    const completedCount = lessons.filter((l) => l.progressStatus === 'COMPLETED').length;
+    const job = state.jobs.find((j) => j.unitId === u.id && (j.status === 'QUEUED' || j.status === 'RUNNING'));
     return {
-      courseId: c.id,
-      units: [{
-        id: c.id, title: c.title, orderIndex: 0, status: 'READY', guidebookMd: null, lessons,
-        completedCount: lessons.filter((l) => l.progressStatus === 'COMPLETED').length,
-        lessonCount: lessons.length,
-        mastered: lessons.every((l) => (l.strength ?? 0) >= 0.8),
-      }],
+      id: u.id, title: u.title, orderIndex: u.orderIndex, guidebookMd: u.guidebookMd, lessons, completedCount,
+      status: job ? 'GENERATING' : u.status,
+      lessonCount: lessons.length,
+      mastered: lessons.length > 0 && lessons.every((l) => (l.strength ?? 0) >= 0.8),
+      generation: job ? { progress: job.progress, queued: job.status === 'QUEUED', stuck: false, error: null, missing: 0 } : (u.generation ?? null),
     };
+  }
+  const ownUnit = (user, id) => {
+    const u = state.units.find((x) => x.id === id);
+    if (!u) throw notFound('Không tìm thấy chương.');
+    ownCourse(user, u.courseId);
+    return u;
+  };
+  route('POST', '/api/v1/ai/units/:id/generate', (ctx) => {
+    const u = ownUnit(ctx.user, ctx.params.id);
+    const running = state.jobs.find((j) => j.unitId === u.id && (j.status === 'QUEUED' || j.status === 'RUNNING'));
+    if (running) return [202, jobSummary(running)];
+    if (u.status === 'READY') throw new HttpError(409, 'CONFLICT', 'Chương này đã có bài.');
+    moveCredits(ctx.user, 'SPEND', -CREDIT_COSTS.UNIT, 'UNIT');
+    const job = addJob(state, ownCourse(ctx.user, u.courseId), ctx.user, Date.now(), 'QUEUED', 'GENERATE_UNIT');
+    job.unitId = u.id;
+    return [202, jobSummary(job)];
   });
 
   // Tài liệu
@@ -542,6 +569,7 @@ function createMockApi(options = {}) {
       totalLessons: all.length,
       averageScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
       activeStreak: streak,
+      lastStudyDay: [...days].sort().at(-1) ?? null,
       ...xpSummary(ctx.user),
     };
   });
@@ -649,7 +677,8 @@ function createMockApi(options = {}) {
           questionId: question.id, prompt: question.prompt, type: question.type,
           answerText, explanation: question.explanation ?? null,
           courseId: course.id, courseTitle: course.title, lessonId: lesson.id, lessonTitle: lesson.title,
-          dueAt: saved?.dueAt ?? iso(Date.now() - DAY),
+          // Mỗi khoá đến hạn bài đầu tiên, các bài sau vào ngày mai: hàng ôn không bị câu hỏi chiếm hết.
+          dueAt: saved?.dueAt ?? iso(Date.now() + (lesson.orderIndex === 0 ? -DAY : DAY)),
           intervalDays: saved?.intervalDays ?? 0, repetitions: saved?.repetitions ?? 0,
         };
       }));

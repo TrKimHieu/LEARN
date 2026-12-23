@@ -29,7 +29,6 @@ import { ListIcon } from 'phosphor-react-native/src/icons/List';
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
 import { BookmarkSimpleIcon } from 'phosphor-react-native/src/icons/BookmarkSimple';
 import { HeartIcon } from 'phosphor-react-native/src/icons/Heart';
-import { TreasureChestIcon } from 'phosphor-react-native/src/icons/TreasureChest';
 import { CoinsIcon } from 'phosphor-react-native/src/icons/Coins';
 import { CopyIcon } from 'phosphor-react-native/src/icons/Copy';
 import { LinkSimpleIcon } from 'phosphor-react-native/src/icons/LinkSimple';
@@ -45,6 +44,11 @@ import { StackIcon } from 'phosphor-react-native/src/icons/Stack';
 import { StarIcon } from 'phosphor-react-native/src/icons/Star';
 import { TargetIcon } from 'phosphor-react-native/src/icons/Target';
 import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
+import { ArrowCircleDownIcon } from 'phosphor-react-native/src/icons/ArrowCircleDown';
+import { BluetoothIcon } from 'phosphor-react-native/src/icons/Bluetooth';
+import { CameraIcon } from 'phosphor-react-native/src/icons/Camera';
+import { ContactlessPaymentIcon } from 'phosphor-react-native/src/icons/ContactlessPayment';
+import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
 import { DotsThreeIcon } from 'phosphor-react-native/src/icons/DotsThree';
 import { TrendUpIcon } from 'phosphor-react-native/src/icons/TrendUp';
 import { TrophyIcon } from 'phosphor-react-native/src/icons/Trophy';
@@ -76,6 +80,11 @@ const ICONS = {
   sparkles: SparkleIcon,
   upload: UploadSimpleIcon,
   download: DownloadSimpleIcon,
+  'download-circle': ArrowCircleDownIcon,
+  camera: CameraIcon,
+  image: ImageIcon,
+  bluetooth: BluetoothIcon,
+  nfc: ContactlessPaymentIcon,
   file: FileTextIcon,
   clock: ClockIcon,
   star: StarIcon,
@@ -100,7 +109,6 @@ const ICONS = {
   coins: CoinsIcon,
   heart: HeartIcon,
   bookmark: BookmarkSimpleIcon,
-  chest: TreasureChestIcon,
   link: LinkSimpleIcon,
   share: ShareNetworkIcon,
   users: UsersIcon,

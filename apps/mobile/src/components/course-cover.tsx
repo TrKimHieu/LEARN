@@ -1,4 +1,4 @@
-import { View, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Ellipse, Line, Path, Rect } from 'react-native-svg';
 import { usePalette } from '@/theme/theme';
 import { font } from '@/theme/tokens';
@@ -28,12 +28,15 @@ const MOTIFS: Motif[] = ['rings', 'waves', 'grid', 'orbit'];
 export function CourseCover({
   id,
   title,
+  image,
   style,
   initialSize = 40,
   showInitial = true,
 }: {
   id: string;
   title: string;
+  /** Ảnh người dùng chọn; có thì thay cho bìa sinh tự động. */
+  image?: string | null;
   style?: ViewStyle;
   initialSize?: number;
   showInitial?: boolean;
@@ -44,6 +47,14 @@ export function CourseCover({
   const accent = p.coverAccent[h % 4]!;
   const motif = MOTIFS[(h >>> 5) % MOTIFS.length]!;
   const initial = coverInitial(title);
+
+  if (image) {
+    return (
+      <View aria-hidden style={[{ backgroundColor: bg, overflow: 'hidden' }, style]}>
+        <Image source={{ uri: image }} resizeMode="cover" style={StyleSheet.absoluteFill} />
+      </View>
+    );
+  }
 
   return (
     <View

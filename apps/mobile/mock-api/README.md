@@ -27,10 +27,11 @@ gọi được. Sau đó chạy app như bình thường (`npm start`) — khôn
 
 | Gì | Có sẵn |
 | --- | --- |
+| Khóa **IE104 - Internet và công nghệ Web** (demo, đang học) | 7 chương: 1 đã xong, 1 đang học, 1 chưa học và thiếu bài, 2 chưa tạo, 1 tạo lỗi, 1 tạo quá lâu. Bấm **Tạo chương** thì khoảng 7 giây sau có bài |
 | Khóa **Lập trình TypeScript** (demo) | 1 tài liệu đã trích xuất, 4 bài học, bài 1 hoàn thành, bài 2 đang học, có lịch sử làm bài 3 ngày liên tiếp (chuỗi ngày học = 3), 1 bài có độ tin cậy thấp |
 | Khóa **Tiếng Anh giao tiếp** (demo) | 1 tài liệu đã trích xuất, **chưa có bài học** — dùng để thử "Sinh bài học" |
 | AI Job | 1 thành công, 1 **thất bại** (`AI_GENERATION_TIMEOUT`) để thử màn quản trị và "chạy lại" |
-| Gói | Demo và admin ở gói **FREE** |
+| Credit | Demo và admin có 30.000 |
 
 Đặt lại về seed mà không tắt server: `curl -X POST http://localhost:4000/__mock/reset`.
 

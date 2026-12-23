@@ -2,8 +2,10 @@ import { File } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { Button, InlineError, LoadingState, Notice, Screen, Txt } from '@/components/ui';
+import { OncePopup } from '@/components/once-popup';
+import { Button, InlineError, LoadingState, Screen, Txt } from '@/components/ui';
 import { useLocalSources, useReattachSource } from '@/features/documents/source-files-api';
 import {
   PDFJS_LIB_SOURCE,
@@ -14,6 +16,7 @@ import { useLessonSources } from '@/features/learning/learning-api';
 import { buildPdfViewerHtml } from '@/features/learning/pdf-viewer-html';
 import { searchableQuote, viewerMode } from '@/features/learning/source-viewer-logic';
 import { errorText } from '@/lib/api-client';
+import { contentWidth, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
@@ -55,12 +58,13 @@ export default function SourceViewerScreen() {
     );
   if (!source)
     return (
-      <Screen>
-        <Txt tone="subtle">
-          Không còn đoạn nguồn này. Tài liệu gốc có thể đã bị xoá khỏi khoá học.
-        </Txt>
-        <Button label="Quay lại bài học" onPress={() => router.back()} />
-      </Screen>
+      <Frame>
+        <Screen>
+          <Txt tone="subtle">
+            Không còn đoạn nguồn này. Tài liệu gốc có thể đã bị xoá khỏi khoá học.
+          </Txt>
+        </Screen>
+      </Frame>
     );
 
   if (mode === 'pdf' && rec)
@@ -74,40 +78,80 @@ export default function SourceViewerScreen() {
     );
   if (mode === 'image' && rec)
     return (
-      <Image
-        source={{ uri: rec.uri }}
-        style={{ flex: 1 }}
-        resizeMode="contain"
-        accessibilityLabel={source.filename}
-      />
+      <Frame>
+        <Image
+          source={{ uri: rec.uri }}
+          style={{ flex: 1 }}
+          resizeMode="contain"
+          accessibilityLabel={source.filename}
+        />
+      </Frame>
     );
 
   return (
-    <Screen width="reading">
-      <SourceCard source={source} />
-      {rec?.status === 'missing' && (
-        <>
-          <Notice icon="info">
-            Tệp gốc không còn trên máy này. Chọn lại đúng tệp đã nhập để mở tại chỗ trích.
-          </Notice>
-          {reattach.isError && (
-            <InlineError>{errorText(reattach.error, 'Không gắn lại được tệp.')}</InlineError>
-          )}
-          <Button
-            label="Gắn lại tệp"
-            variant="secondary"
-            loading={reattach.isPending}
-            onPress={() => reattach.mutate(rec)}
+    <Frame>
+      <Screen width="reading">
+        <SourceCard source={source} />
+        {rec?.status === 'missing' && (
+          <>
+            <OncePopup
+              id="source-missing"
+              icon="file"
+              title="Tệp gốc không còn trên máy"
+              message="Chọn lại đúng tệp đã nhập để mở tài liệu tại chỗ trích."
+            />
+            {reattach.isError && (
+              <InlineError>{errorText(reattach.error, 'Không gắn lại được tệp.')}</InlineError>
+            )}
+            <Button
+              label="Gắn lại tệp"
+              variant="secondary"
+              loading={reattach.isPending}
+              onPress={() => reattach.mutate(rec)}
+            />
+          </>
+        )}
+        {!rec && (
+          <OncePopup
+            id="source-excerpt-only"
+            icon="file"
+            title="Chỉ xem được đoạn trích"
+            message="Tệp gốc chỉ có trên máy đã nhập tài liệu. Mở bài học trên máy đó để xem cả tệp."
           />
-        </>
-      )}
-      {!rec && (
-        <Txt variant="small" tone="subtle">
-          Tệp gốc chỉ có trên máy đã nhập tài liệu, nên ở đây chỉ hiện đoạn trích.
-        </Txt>
-      )}
-      <Button label="Quay lại bài học" variant="ghost" onPress={() => router.back()} />
-    </Screen>
+        )}
+      </Screen>
+    </Frame>
+  );
+}
+
+/** Nút quay lại luôn ở dưới cùng, không trôi theo nội dung. */
+function Frame({ children }: { children: React.ReactNode }) {
+  const p = usePalette();
+  const insets = useSafeAreaInsets();
+  const layout = useLayout();
+  return (
+    <View style={{ flex: 1, backgroundColor: p.app }}>
+      {children}
+      <View
+        style={[
+          styles.footer,
+          {
+            backgroundColor: p.panel,
+            borderColor: p.line,
+            paddingBottom: insets.bottom + space.sm,
+            paddingLeft: insets.left + layout.gutter,
+            paddingRight: insets.right + layout.gutter,
+          },
+        ]}
+      >
+        <Button
+          label="Quay lại bài học"
+          fullWidth
+          onPress={() => router.back()}
+          style={{ maxWidth: contentWidth.reading }}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -173,22 +217,26 @@ function PdfView({
 
   if (status === 'error')
     return (
-      <Screen>
-        <InlineError>Không mở được tệp PDF trên máy.</InlineError>
-        <Button label="Quay lại bài học" onPress={() => router.back()} />
-      </Screen>
+      <Frame>
+        <Screen>
+          <InlineError>Không mở được tệp PDF trên máy.</InlineError>
+        </Screen>
+      </Frame>
     );
   return (
-    <View style={{ flex: 1, backgroundColor: p.app }}>
+    <Frame>
       {status === 'loading' && (
         <Txt variant="small" tone="subtle" style={styles.banner}>
           Đang mở tới trang {page ?? 1}…
         </Txt>
       )}
       {status === 'notFound' && (
-        <Txt variant="small" tone="subtle" style={styles.banner}>
-          Đã mở trang {page ?? 1}; không tìm thấy đúng đoạn trích để tô sáng.
-        </Txt>
+        <OncePopup
+          id="source-no-highlight"
+          icon="file"
+          title="Không tô sáng được đoạn trích"
+          message="Tài liệu đã mở đúng trang, nhưng không tìm thấy nguyên văn đoạn trích."
+        />
       )}
       <WebView
         ref={web}
@@ -201,13 +249,15 @@ function PdfView({
         onMessage={onMessage}
         style={{ flex: 1, backgroundColor: p.app }}
       />
-      <View style={{ padding: space.md }}>
-        <Button label="Xong, quay lại bài học" onPress={() => router.back()} />
-      </View>
-    </View>
+    </Frame>
   );
 }
 
 const styles = StyleSheet.create({
+  footer: {
+    alignItems: 'center',
+    paddingTop: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+  },
   banner: { paddingHorizontal: space.md, paddingVertical: space.sm },
 });

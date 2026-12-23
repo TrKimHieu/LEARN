@@ -1,14 +1,18 @@
+import { isRunningInExpoGo } from 'expo';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Button, InlineError, Txt } from '@/components/ui';
+import { errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
 import { nfcErrorText, nfcShareUri, nfcTagProblem, shareTokenFromUris } from './nfc-packet';
 
 type Nfc = typeof import('react-native-nfc-manager');
 // Nạp muộn: web và Jest không có module native. iOS cần entitlement riêng nên chỉ bật Android.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const nfc = (): Nfc | null => (Platform.OS === 'android' ? require('react-native-nfc-manager') : null);
+// Expo Go không có module này: nạp vào là văng cả màn Khoá học.
+const nfc = (): Nfc | null =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  Platform.OS === 'android' && !isRunningInExpoGo() ? require('react-native-nfc-manager') : null;
 
 async function writeUri(uri: string): Promise<void> {
   const { default: NfcManager, NfcTech, Ndef } = nfc()!;
@@ -32,17 +36,29 @@ async function writeUri(uri: string): Promise<void> {
 }
 
 /** Chủ khoá: ghi link chia sẻ vào thẻ NFC; ai chạm thẻ là mở khoá học. */
-export function NfcWriteButton({ url }: { url: string }) {
+export function useNfcWrite(url: string | null, ensureUrl: () => Promise<string>) {
   const [state, setState] = useState<'idle' | 'waiting' | 'done'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const uri = nfcShareUri(url);
-  if (!uri || !nfc()) return null;
 
-  const start = async () => {
+  const toggle = async () => {
+    if (state === 'waiting') {
+      await nfc()!
+        .default.cancelTechnologyRequest()
+        .catch(() => {});
+      return;
+    }
     setError(null);
     setState('waiting');
+    let uri: string | null;
     try {
-      await writeUri(uri);
+      uri = nfcShareUri(await ensureUrl());
+    } catch (e) {
+      setError(errorText(e, 'Chưa tạo được link chia sẻ, vui lòng thử lại.'));
+      setState('idle');
+      return;
+    }
+    try {
+      await writeUri(uri!);
       setState('done');
     } catch (e) {
       setError(nfcErrorText(e));
@@ -50,29 +66,12 @@ export function NfcWriteButton({ url }: { url: string }) {
     }
   };
 
-  return (
-    <View style={{ gap: space.sm }}>
-      <Button
-        label={state === 'waiting' ? 'Huỷ ghi thẻ' : 'Ghi vào thẻ NFC'}
-        icon={state === 'waiting' ? 'stop' : 'link'}
-        variant="secondary"
-        onPress={() =>
-          state === 'waiting'
-            ? void nfc()!.default.cancelTechnologyRequest().catch(() => {})
-            : void start()
-        }
-        style={{ alignSelf: 'flex-start' }}
-      />
-      {state !== 'idle' && (
-        <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
-          {state === 'waiting'
-            ? 'Chạm thẻ NFC vào mặt sau máy và giữ yên.'
-            : 'Đã ghi. Ai chạm thẻ này bằng máy Android có LEARN sẽ mở khoá học.'}
-        </Txt>
-      )}
-      {error && <InlineError>{error}</InlineError>}
-    </View>
-  );
+  return {
+    available: nfc() !== null && (!url || nfcShareUri(url) !== null),
+    state,
+    error,
+    toggle: () => void toggle(),
+  };
 }
 
 async function readUris(): Promise<string[]> {
@@ -118,7 +117,11 @@ export function NfcReceiveButton() {
         icon={waiting ? 'stop' : undefined}
         variant="secondary"
         onPress={() =>
-          waiting ? void nfc()!.default.cancelTechnologyRequest().catch(() => {}) : void start()
+          waiting
+            ? void nfc()!
+                .default.cancelTechnologyRequest()
+                .catch(() => {})
+            : void start()
         }
         style={{ alignSelf: 'flex-start' }}
       />

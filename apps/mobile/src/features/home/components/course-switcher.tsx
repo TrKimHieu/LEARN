@@ -1,9 +1,12 @@
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { CourseCover } from '@/components/course-cover';
 import { Button, Icon, Sheet, Txt } from '@/components/ui';
+import { courseCode } from '@/contracts';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import type { BarCourse } from './learn-top-bar';
 
 /**
  * Bảng đổi khoá: chỉ đổi khoá đang học và "Thêm tài liệu" vào khoá đó (2 chạm từ màn Học).
@@ -18,7 +21,7 @@ export function CourseSwitcher({
 }: {
   open: boolean;
   onClose: () => void;
-  courses: readonly { id: string; title: string; updatedAt: string }[];
+  courses: readonly (BarCourse & { updatedAt: string })[];
   activeId: string | null;
   onPick: (courseId: string) => void;
 }) {
@@ -51,9 +54,21 @@ export function CourseSwitcher({
                 },
               ]}
             >
-              <Txt variant="bodyStrong" style={{ flex: 1 }} numberOfLines={2}>
-                {c.title}
-              </Txt>
+              <CourseCover
+                id={c.id}
+                title={c.title}
+                image={c.coverImage}
+                style={{ width: 40, height: 40, borderRadius: radius.control - 4 }}
+                initialSize={18}
+              />
+              <View style={{ flex: 1 }}>
+                <Txt variant="bodyStrong" numberOfLines={2}>
+                  {c.title}
+                </Txt>
+                <Txt variant="caption" tone="subtle">
+                  {c.code ?? courseCode(c.title)}
+                </Txt>
+              </View>
               {on && <Icon name="check" size={18} color={p.primary} />}
             </Pressable>
           </View>
@@ -81,6 +96,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.sm,
     paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderWidth: 2,
     borderRadius: radius.control,
   },

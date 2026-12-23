@@ -43,6 +43,7 @@ function createState(options = {}) {
     courses: [],
     documents: [],
     lessons: [],
+    units: [], // chương của khoá; khoá không có chương nào thì cả khoá là một chương
     submissions: [],
     progress: new Map(), // `${userId}:${lessonId}` → { status, bestScore }
     jobs: [],
@@ -58,6 +59,8 @@ function createState(options = {}) {
     state.users.set(u.id, u);
     state.credits.set(u.id, { balance: 30000, transactions: [] });
   }
+
+  seedWebCourse(state, demo, now);
 
   // Khóa 1 (cùng tên với dữ liệu seed của backend thật, để e2e chạy được trên mock): đủ bài học, bài tập và lịch sử làm bài.
   const git = addCourse(state, demo.id, 'Lập trình TypeScript', 'Từ kiểu dữ liệu cơ bản tới generics.', now - 10 * DAY);
@@ -132,6 +135,77 @@ function createState(options = {}) {
 
   return state;
 }
+
+/** Chương của khoá mẫu: đủ mọi trạng thái mà lộ trình có thể gặp. `scores[i]`: điểm bài i, null = đang học. */
+const WEB_UNITS = [
+  { title: 'Tổng quan về Web', status: 'READY', scores: [9, 10, 8], lessons: ['Internet và World Wide Web', 'Trình duyệt và máy chủ', 'Tên miền và DNS'] },
+  { title: 'HTML', status: 'READY', scores: [9, 6, 3, null], lessons: ['Cấu trúc một trang HTML', 'Thẻ văn bản và liên kết', 'Hình ảnh và bảng', 'Biểu mẫu', 'HTML ngữ nghĩa'] },
+  { title: 'CSS: bố cục Flexbox, Grid và thiết kế đáp ứng', status: 'READY', missing: 1, lessons: ['Bộ chọn và độ ưu tiên', 'Mô hình hộp', 'Flexbox', 'Grid'] },
+  { title: 'JavaScript cơ bản', status: 'PENDING', lessons: ['Biến và kiểu dữ liệu', 'Hàm', 'Mảng và đối tượng', 'Vòng lặp'] },
+  { title: 'DOM và sự kiện', status: 'FAILED', error: 'AI chưa tạo được bài cho chương này.', lessons: ['Cây DOM', 'Bắt sự kiện', 'Biểu mẫu và kiểm tra dữ liệu'] },
+  { title: 'HTTP và API', status: 'GENERATING', stuck: true, lessons: ['Yêu cầu và phản hồi', 'REST', 'Gọi API bằng fetch'] },
+  { title: 'Bảo mật Web', status: 'PENDING', lessons: ['XSS', 'CSRF', 'HTTPS'] },
+];
+
+function seedWebCourse(state, user, now) {
+  const course = addCourse(state, user.id, 'IE104 - Internet và công nghệ Web', 'Từ HTML, CSS tới JavaScript và bảo mật.', now - 60 * MIN);
+  const doc = addDocument(state, course, 'ie104-giao-trinh.pdf', 'application/pdf', 4_200_000, now - DAY);
+  doc.status = 'EXTRACTED';
+  doc.pageCount = 14;
+  doc.chunks = buildChunks(doc.id, doc.filename, 14);
+  doc.chunkCount = doc.chunks.length;
+  WEB_UNITS.forEach((u, orderIndex) => {
+    const unit = {
+      id: randomUUID(),
+      courseId: course.id,
+      title: u.title,
+      orderIndex,
+      status: u.status,
+      guidebookMd: guidebook(u),
+      lessonTitles: u.lessons,
+      generation:
+        u.error || u.stuck || u.missing
+          ? { progress: u.stuck ? 40 : 0, queued: false, stuck: Boolean(u.stuck), error: u.error ?? null, missing: u.missing ?? 0 }
+          : null,
+    };
+    state.units.push(unit);
+    if (u.status !== 'READY') return;
+    const lessons = addUnitLessons(state, unit, 'MEDIUM');
+    u.scores?.forEach((score, i) =>
+      setProgress(state, user.id, lessons[i].id, score === null ? 'IN_PROGRESS' : 'COMPLETED', score),
+    );
+  });
+}
+
+const guidebook = (u) =>
+  [`## ${u.title}`, '', 'Các ý cần nhớ:', '', ...u.lessons.map((t) => `- **${t}**`)].join('\n');
+
+/** Thêm bài cho chương; `orderIndex` theo chương để bài luôn đúng thứ tự dù chương nào tạo trước. */
+function addUnitLessons(state, unit, difficulty) {
+  const chunkIds = state.documents.filter((d) => d.courseId === unit.courseId).flatMap((d) => d.chunks.map((c) => c.id));
+  const from = unit.orderIndex * 2;
+  const lessons = buildLessons(unit.title, difficulty, chunkIds.slice(from, from + 2), unit.lessonTitles).map((l, i) => ({
+    ...l,
+    courseId: unit.courseId,
+    unitId: unit.id,
+    orderIndex: unit.orderIndex * 100 + i,
+  }));
+  state.lessons.push(...lessons);
+  return lessons;
+}
+
+function materializeUnit(state, job) {
+  const unit = state.units.find((u) => u.id === job.unitId);
+  addUnitLessons(state, unit, job.difficulty);
+  Object.assign(unit, { status: 'READY', generation: null });
+  job.materialized = true;
+}
+
+const MATERIALIZE = {
+  GENERATE_LESSONS: materializeLessons,
+  GENERATE_FLASHCARDS: materializeDrafts,
+  GENERATE_UNIT: materializeUnit,
+};
 
 function addCourse(state, userId, title, description, now) {
   const course = {
@@ -273,7 +347,7 @@ function tick(state, now = Date.now()) {
           createdAt: job.finishedAt,
         },
       ];
-      if (!job.materialized && course) (job.type === 'GENERATE_FLASHCARDS' ? materializeDrafts : materializeLessons)(state, job, course);
+      if (!job.materialized && course) MATERIALIZE[job.type](state, job, course);
     }
   }
 }

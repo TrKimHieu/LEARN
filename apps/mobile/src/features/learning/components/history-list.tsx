@@ -4,10 +4,12 @@ import type { HistoryPage } from '@/contracts';
 import { Badge, Card, Divider, Icon, Txt } from '@/components/ui';
 import { relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
+import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
 /** Một lần làm bài, chạm để mở lại bài học. */
 export function HistoryRow({ item }: { item: HistoryPage['items'][number] }) {
+  const p = usePalette();
   return (
     <Card
       padded={false}
@@ -17,7 +19,7 @@ export function HistoryRow({ item }: { item: HistoryPage['items'][number] }) {
     >
       {/* Chưa đạt ghi bằng chữ: mũi tên vòng trông như nút làm lại. */}
       <View style={{ width: 20 }}>
-        {item.passed && <Icon name="circle-check" size={20} filled />}
+        {item.passed && <Icon name="circle-check" size={20} filled color={p.ok} />}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Txt variant="smallStrong" numberOfLines={2}>

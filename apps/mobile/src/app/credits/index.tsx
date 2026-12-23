@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { OncePopup } from '@/components/once-popup';
 import {
   Badge,
   Button,
@@ -84,7 +85,7 @@ export default function CreditsScreen() {
           accessibilityLabel={`Còn ${creditText(balance)}`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
         >
-          <Icon name="coins" size={28} color={p.primary} weight="fill" />
+          <Icon name="coins" size={28} color={p.coinIcon} weight="fill" />
           <Txt variant="title">{creditText(balance)}</Txt>
         </View>
         <Divider />
@@ -127,7 +128,14 @@ export default function CreditsScreen() {
           <Notice>Hiện chưa mở nạp credit.</Notice>
         ) : (
           <View style={{ gap: space.sm }}>
-            {mode === 'demo' && <Notice>Chế độ thử nghiệm, không có giao dịch thật.</Notice>}
+            {mode === 'demo' && (
+              <OncePopup
+                id="credit-demo"
+                icon="coins"
+                title="Chế độ thử nghiệm"
+                message="Nạp credit ở đây không có giao dịch thật, bạn không bị trừ tiền."
+              />
+            )}
             {error && <InlineError>{error}</InlineError>}
             {packages.map((pack) => (
               <View

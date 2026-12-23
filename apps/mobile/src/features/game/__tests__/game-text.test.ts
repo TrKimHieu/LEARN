@@ -1,4 +1,4 @@
-import { heartLines, rewardText } from '../game-text';
+import { heartLines } from '../game-text';
 
 const base = {
   hearts: 5,
@@ -15,10 +15,4 @@ it('nói rõ hết tim vẫn học được và giờ hồi tim', () => {
   const lines = heartLines({ ...base, hearts: 0, nextHeartAt: at });
   expect(lines[0]).toMatch(/vẫn học được/);
   expect(lines[1]).toBe('Hồi 1 tim lúc 09:05.');
-});
-
-it('tên quà trong rương', () => {
-  expect(rewardText({ kind: 'XP', xp: 15 })).toBe('+15 XP');
-  expect(rewardText({ kind: 'FREEZE', xp: 0 })).toMatch(/ngày nghỉ/);
-  expect(rewardText({ kind: 'BOOST', xp: 0 })).toMatch(/nhân đôi/);
 });

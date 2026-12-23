@@ -42,6 +42,11 @@ export type Palette = {
   warn: string;
   warnSoft: string;
   warnLine: string;
+  /** Chuỗi ngày học hôm nay đã giữ: ngọn lửa sáng, và số cùng tông đủ tương phản để đọc. */
+  flameIcon: string;
+  /** Đồng xu credit. */
+  coinIcon: string;
+  flame: string;
   /** Four course-cover surfaces using website semantic colors. */
   cover: readonly [string, string, string, string];
   coverAccent: readonly [string, string, string, string];
@@ -83,6 +88,9 @@ export const light: Palette = {
   warn: '#8a6100',
   warnSoft: '#fff4d6',
   warnLine: '#ddae3c',
+  flameIcon: '#ff8a00',
+  coinIcon: '#ddae3c',
+  flame: '#c2410c',
   cover: ['#e7eefd', '#fff4d6', '#e6f4ec', '#fde8ed'],
   coverAccent: ['#c5c9d6', '#ddae3c', '#5cb88a', '#ef476f'],
   coverInk: 'rgba(43,43,43,0.22)',
@@ -123,6 +131,9 @@ export const dark: Palette = {
   warn: '#ffd166',
   warnSoft: '#3a3220',
   warnLine: '#8a7430',
+  flameIcon: '#ff8a00',
+  coinIcon: '#ffd166',
+  flame: '#ff9a3c',
   cover: ['#1c2a4d', '#3a3220', '#16332a', '#3a1d2a'],
   coverAccent: ['#3a5aa8', '#8a7430', '#2f7a55', '#ef476f'],
   coverInk: 'rgba(227,227,227,0.2)',

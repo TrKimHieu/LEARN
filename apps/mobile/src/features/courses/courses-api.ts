@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CourseDetail, CourseSummary, CreateCourseInput, DocumentList } from '@/contracts';
+import type { CourseDetail, CourseSummary, CreateCourseInput, DocumentList, PatchCourseInput } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
 
 /** Query key trùng với web (`apps/web/src/features/courses/courses-api.ts`) để dễ đối chiếu. */
@@ -43,6 +43,19 @@ export function useCreateCourse() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['courses'] });
       void queryClient.invalidateQueries({ queryKey: ['progress'] });
+    },
+  });
+}
+
+/** Đổi ảnh, tên viết tắt của khoá. */
+export function useUpdateCourse(courseId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PatchCourseInput) =>
+      apiFetch<CourseDetail>(`/api/v1/courses/${encodeURIComponent(courseId)}`, { method: 'PATCH', body: input }),
+    onSuccess: (course) => {
+      queryClient.setQueryData(['courses', courseId], course);
+      void queryClient.invalidateQueries({ queryKey: ['courses'], exact: true });
     },
   });
 }

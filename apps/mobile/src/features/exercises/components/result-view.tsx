@@ -143,7 +143,7 @@ export const ResultView = forwardRef<
           )}
           {result.lessonCompleted ? (
             <View style={styles.inline}>
-              <Icon name="book-check" size={16} />
+              <Icon name="book-check" size={16} color={p.ok} />
               <Txt variant="smallStrong">Bạn đã hoàn thành cả bài học.</Txt>
             </View>
           ) : (

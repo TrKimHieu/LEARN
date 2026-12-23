@@ -14,6 +14,8 @@ import {
   LoadingState,
   Screen,
   SearchField,
+  MenuGroup,
+  MenuItem,
   Sheet,
   Txt,
 } from '@/components/ui';
@@ -146,15 +148,33 @@ export default function DeckScreen() {
         onClose={() => setEditing(null)}
       />
 
-      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Bộ thẻ">
+      <Sheet
+        open={menuOpen}
+        onClose={() => {
+          setMenuOpen(false);
+          setRenaming(null);
+        }}
+        title={renaming === null ? undefined : 'Đổi tên bộ thẻ'}
+      >
         {renaming === null ? (
-          <Button
-            label="Đổi tên"
-            variant="secondary"
-            icon="edit"
-            fullWidth
-            onPress={() => setRenaming(d.title)}
-          />
+          <>
+            <MenuGroup>
+              <MenuItem icon="edit" label="Đổi tên" onPress={() => setRenaming(d.title)} />
+            </MenuGroup>
+            <CourseChips
+              value={d.courseId ?? null}
+              onChange={(courseId) => patchDeck.mutate({ courseId })}
+            />
+            <MenuGroup>
+              <MenuItem
+                icon="trash"
+                label="Xoá bộ thẻ"
+                tone="bad"
+                disabled={deleteDeck.isPending}
+                onPress={() => void onDeleteDeck()}
+              />
+            </MenuGroup>
+          </>
         ) : (
           <>
             <Field
@@ -175,23 +195,11 @@ export default function DeckScreen() {
             />
           </>
         )}
-        <CourseChips
-          value={d.courseId ?? null}
-          onChange={(courseId) => patchDeck.mutate({ courseId })}
-        />
         {patchDeck.error && (
           <InlineError>
             {errorText(patchDeck.error, 'Không lưu được, vui lòng thử lại.')}
           </InlineError>
         )}
-        <Button
-          label="Xoá bộ thẻ"
-          variant="danger"
-          icon="trash"
-          fullWidth
-          loading={deleteDeck.isPending}
-          onPress={() => void onDeleteDeck()}
-        />
         {deleteDeck.error && (
           <InlineError>
             {errorText(deleteDeck.error, 'Không xoá được bộ thẻ, vui lòng thử lại.')}

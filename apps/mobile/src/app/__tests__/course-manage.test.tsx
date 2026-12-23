@@ -72,6 +72,10 @@ const mockJob = jest.fn((_: { jobId: string }) => null);
 jest.mock('@/features/ai/components/ai-job-progress', () => ({
   AiJobProgress: (p: { jobId: string }) => mockJob(p),
 }));
+const mockLook = jest.fn((_: { open: boolean }) => null);
+jest.mock('@/features/courses/components/course-look-sheet', () => ({
+  CourseLookSheet: (p: { open: boolean }) => mockLook(p),
+}));
 jest.mock('@/features/sharing/share-panel', () => ({ SharePanel: () => null }));
 jest.mock('@/features/feedback/feedback-prompt', () => ({ FeedbackPrompt: () => null }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
@@ -224,4 +228,20 @@ it('khoá đã tải: menu có nút xoá bản tải', () => {
   press(r, 'Thêm');
   press(r, 'Xoá bản tải trên máy');
   expect(mockRemoveDownload).toHaveBeenCalledWith('c1');
+});
+
+it('menu mở bảng đổi ảnh và tên viết tắt; người được chia sẻ thì không có', () => {
+  const r = render();
+  press(r, 'Thêm');
+  // Đợi bảng ⋯ đóng hẳn: iOS không mở được hai bảng chồng nhau.
+  jest.useFakeTimers();
+  press(r, 'Đổi ảnh, tên viết tắt');
+  expect(mockLook.mock.calls.at(-1)![0].open).toBe(false);
+  act(() => jest.runAllTimers());
+  jest.useRealTimers();
+  expect(mockLook.mock.calls.at(-1)![0].open).toBe(true);
+  mockRole = { canEdit: false, isViewer: true, hidden: false };
+  const v = render();
+  press(v, 'Thêm');
+  expect(texts(v)).not.toContain('Đổi ảnh, tên viết tắt');
 });

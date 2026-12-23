@@ -157,7 +157,7 @@ function Entry({
     >
       <Card>
         <View style={styles.row}>
-          <Icon name={icon} size={24} color={p.primary} />
+          <Icon name={icon} size={24} color={p.fg} />
           <View style={{ flex: 1 }}>
             <Txt variant="bodyStrong">{title}</Txt>
             <Txt variant="small" tone="subtle">

@@ -177,7 +177,7 @@ export function IconButton({
         },
       ]}
     >
-      <Icon name={icon} size={18} color={p.fgMuted} />
+      <Icon name={icon} size={18} color={p.fg} />
     </Pressable>
   );
 }

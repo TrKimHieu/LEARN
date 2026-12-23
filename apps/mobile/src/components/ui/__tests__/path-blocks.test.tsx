@@ -1,7 +1,7 @@
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { LessonNode } from '../lesson-node';
 import { StatChip } from '../stat-chip';
-import { UnitHeader } from '../unit-header';
+import { UnitDivider, UnitHeader } from '../unit-header';
 
 jest.mock('@/theme/theme', () => ({
   usePalette: () => jest.requireActual('@/theme/tokens').light,
@@ -44,24 +44,13 @@ describe('LessonNode', () => {
 
 describe('UnitHeader', () => {
   it('đang sinh: "Đang tạo bài…", không có nút tạo', () => {
-    const r = render(
-      <UnitHeader title="Chương 2" done={0} total={0} status="GENERATING" mastered={false} />,
-    );
+    const r = render(<UnitHeader title="Chương 2" status="GENERATING" />);
     expect(texts(r)).toContain('Đang tạo bài…');
     expect(texts(r)).not.toContain('Tạo chương này');
   });
   it('chưa sinh: nút "Tạo chương này" gọi onGenerate', () => {
     const fn = jest.fn();
-    const r = render(
-      <UnitHeader
-        title="Chương 2"
-        done={0}
-        total={0}
-        status="PENDING"
-        mastered={false}
-        onGenerate={fn}
-      />,
-    );
+    const r = render(<UnitHeader title="Chương 2" status="PENDING" onGenerate={fn} />);
     act(() => byText(r, 'Tạo chương này').props.onPress());
     expect(fn).toHaveBeenCalledTimes(1);
   });
@@ -69,10 +58,7 @@ describe('UnitHeader', () => {
     const r = render(
       <UnitHeader
         title="Chương 2"
-        done={0}
-        total={0}
         status="PENDING"
-        mastered={false}
         onGenerate={() => undefined}
         error="Mất kết nối"
       />,
@@ -82,15 +68,7 @@ describe('UnitHeader', () => {
   const gen = { progress: 40, queued: false, stuck: false, error: null, missing: 0 };
   const header = (props: Partial<React.ComponentProps<typeof UnitHeader>>) =>
     render(
-      <UnitHeader
-        title="Chương 2"
-        done={0}
-        total={0}
-        status="GENERATING"
-        mastered={false}
-        onGenerate={() => undefined}
-        {...props}
-      />,
+      <UnitHeader title="Chương 2" status="GENERATING" onGenerate={() => undefined} {...props} />,
     );
   const json = (r: ReactTestRenderer) => JSON.stringify(r.toJSON());
 
@@ -113,15 +91,10 @@ describe('UnitHeader', () => {
     const r = header({ status: 'FAILED', generation: { ...gen, error: 'Hết giờ.' } });
     expect(texts(r)).toEqual(expect.arrayContaining(['Hết giờ.', 'Thử lại']));
   });
-  it('xong một phần: báo số phần thiếu', () => {
-    const r = header({ status: 'READY', generation: { ...gen, missing: 2 } });
-    expect(texts(r)).toContain('Còn 2 phần chưa sinh được');
-  });
-  it('sẵn sàng: hiện tiến độ', () => {
-    const r = render(
-      <UnitHeader title="Chương 1" done={4} total={5} status="READY" mastered={false} />,
-    );
-    expect(texts(r)).toContain('4/5 bài');
+  it('chương đã có bài: chỉ là dòng tên giữa hai nét kẻ, báo phần còn thiếu', () => {
+    const r = render(<UnitDivider title="Chương 2" missing={1} />);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Chương 2', 'Còn 1 phần chưa sinh được']));
+    expect(r.root.findAll((n) => typeof n.props.onPress === 'function')).toEqual([]);
   });
 });
 

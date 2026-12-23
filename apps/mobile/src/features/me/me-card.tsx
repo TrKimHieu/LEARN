@@ -2,6 +2,7 @@ import type { UserPrefs } from '@learn/contracts';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, InlineError, Sheet, StatChip, Txt } from '@/components/ui';
+import { HeartsChip } from '@/features/game/components/hearts-chip';
 import { useProgressOverview } from '@/features/learning/learning-api';
 import { usePatchPrefs, usePrefs } from '@/features/learning/path/path-api';
 import { usePalette } from '@/theme/theme';
@@ -21,26 +22,25 @@ export function StreakGoal() {
 
   return (
     <View style={{ gap: space.md }}>
-      {/* Người mới: "0 ngày" chỉ làm nản, như màn Học. */}
-      {(streak > 0 || freezes > 0) && (
-        <View style={styles.row}>
-          {streak > 0 && (
-            <StatChip
-              icon="flame"
-              value={`${streak} ngày liên tiếp`}
-              label={`Chuỗi ${streak} ngày học. Xem chi tiết`}
-              onPress={() => setStreakOpen(true)}
-            />
-          )}
-          {freezes > 0 && (
-            <StatChip
-              icon="snowflake"
-              value={`${freezes} ngày nghỉ`}
-              label={`Còn ${freezes} ngày được nghỉ mà không mất chuỗi`}
-            />
-          )}
-        </View>
-      )}
+      <View style={[styles.row, { flexWrap: 'wrap' }]}>
+        <HeartsChip />
+        {/* Người mới: "0 ngày" chỉ làm nản, như màn Học. */}
+        {streak > 0 && (
+          <StatChip
+            icon="flame"
+            value={`${streak} ngày liên tiếp`}
+            label={`Chuỗi ${streak} ngày học. Xem chi tiết`}
+            onPress={() => setStreakOpen(true)}
+          />
+        )}
+        {freezes > 0 && (
+          <StatChip
+            icon="snowflake"
+            value={`${freezes} ngày nghỉ`}
+            label={`Còn ${freezes} ngày được nghỉ mà không mất chuỗi`}
+          />
+        )}
+      </View>
 
       <GoalCard />
 
