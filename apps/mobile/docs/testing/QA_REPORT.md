@@ -136,14 +136,14 @@ Nguồn bằng chứng là rà soát mã nguồn ngày 2026-12-19 (không phải
 | NETWORK | Có timeout và xử lý lỗi mạng | Đạt | Timeout 8 giây (`api-client.ts`); test NET-01 |
 | PLATFORM | Quyền tối thiểu, lý do rõ ràng | Đạt | Mô tả quyền trong `app.json` (camera, ảnh, micro, NFC); `blockedPermissions` chặn quyền lưu trữ rộng |
 | PLATFORM | Deep link và đường dẫn push được kiểm tra đầu vào | Đạt | App Links / Universal Links `autoVerify` (`app.config.js`); `contentPath` chỉ nhận mã `[\w-]`; `safePushPath` chặn `//host`, scheme, ký tự điều khiển. Test `deep-link-hostile.test.ts` (37 ca) |
-| PLATFORM | Quyền bị chặn có hướng dẫn mở Cài đặt | Một phần | Camera và thư viện ảnh: có nút "Mở Cài đặt" (có test). Micro (`lib/dictation.ts`) và thông báo chưa có |
+| PLATFORM | Quyền bị chặn có hướng dẫn mở Cài đặt | Một phần | Camera, thư viện ảnh và micro: có nút "Mở Cài đặt" (có test). Thông báo chưa kiểm |
 | CODE | Không ghi log dữ liệu nhạy cảm | Đạt | Không có `console.*` trong `src`; luật ESLint `no-console: error` giữ lại (đã thử chèn thì lint đỏ) |
 | CODE | Chế độ debug/Testing không lọt vào production | Đạt | `testingAvailable()` false ở production; test `testing-mode-production.test.ts` |
 | CODE | Dependencies được theo dõi | Một phần | Có `docs/dependencies.md`. `npm audit --omit=dev` 2026-12-23: 0 nghiêm trọng, 27 cao, 30 vừa |
 | RESILIENCE | Che nội dung ở màn hình đa nhiệm / chặn chụp màn hình | Không có | Chưa triển khai; chỉ cần nếu hiển thị dữ liệu nhạy cảm |
 | PRIVACY | Khai báo dữ liệu thu thập | Một phần | `privacyManifests` iOS đã khai; Dữ liệu crash (Sentry) đã khai trong `app.json` và trang `/privacy` của web |
 
-Việc còn lại để đóng các dòng chưa đạt: nút mở Cài đặt cho micro và thông báo và đọc quy tắc sao lưu hệ điều hành.
+Việc còn lại để đóng các dòng chưa đạt: kiểm nút mở Cài đặt cho thông báo và đọc quy tắc sao lưu hệ điều hành.
 
 ## 6. Danh sách bug
 
@@ -151,7 +151,7 @@ Chưa có bug nào được ghi nhận từ lần chạy thủ công/E2E (các m
 
 | ID | Mức đề xuất | Mô tả | Trạng thái |
 | :--- | :--- | :--- | :--- |
-| B-01 | Trung bình | Quyền camera/thư viện ảnh bị chặn vĩnh viễn: không có nút mở Cài đặt | **Đã sửa** + test. Còn lại cho micro và thông báo |
+| B-01 | Trung bình | Quyền camera/thư viện ảnh bị chặn vĩnh viễn: không có nút mở Cài đặt | **Đã sửa** + test, gồm cả micro. Còn lại cho thông báo |
 | B-04 | Trung bình | Đường dẫn push dạng `//host` lọt qua kiểm `startsWith('/')` | **Đã sửa** (`safePushPath`) + test |
 | B-02 | Thấp | `onSubmit` ở `login.tsx` không có cờ chặn riêng; chống bấm đúp dựa vào việc nút bị khoá sau khi render lại | Mới (cân nhắc thêm `useRef`) |
 | B-03 | Trung bình | Danh sách dài dùng `ScrollView` + `.map()`, không ảo hoá | **Đã sửa** (`ListScreen` dùng `FlatList`), số đo ở mục 4 |

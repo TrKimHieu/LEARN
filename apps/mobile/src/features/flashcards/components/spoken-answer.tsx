@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { DictationError } from '@/components/dictation-error';
 import { Button, InlineError, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { useDictation } from '@/lib/dictation';
@@ -53,7 +54,7 @@ export function SpokenAnswer({ cardId, back }: { cardId: string; back: string })
           {verdictText(verdict, back)}
         </Txt>
       )}
-      {d.error && <InlineError>{d.error}</InlineError>}
+      <DictationError dictation={d} />
       {check.error && <InlineError>{errorText(check.error, 'Chưa so được đáp án.')}</InlineError>}
     </View>
   );
