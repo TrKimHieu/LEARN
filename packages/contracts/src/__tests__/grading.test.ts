@@ -22,17 +22,29 @@ describe('gradeWithKey: chấm bằng đáp án công khai, dùng chung máy ch�
 
   it('đúng/sai, nối cặp, sắp thứ tự', () => {
     expect(
-      gradeWithKey('TRUE_FALSE', { value: false }, { type: 'TRUE_FALSE', questionId: Q, value: false }),
+      gradeWithKey(
+        'TRUE_FALSE',
+        { value: false },
+        { type: 'TRUE_FALSE', questionId: Q, value: false },
+      ),
     ).toBe(true);
     const pairs = [
       { left: 'a', right: '1' },
       { left: 'b', right: '2' },
     ];
     expect(
-      gradeWithKey('MATCHING', { pairs }, { type: 'MATCHING', questionId: Q, pairs: [...pairs].reverse() }),
+      gradeWithKey(
+        'MATCHING',
+        { pairs },
+        { type: 'MATCHING', questionId: Q, pairs: [...pairs].reverse() },
+      ),
     ).toBe(true);
     const order = (o: string[]) =>
-      gradeWithKey('ORDERING', { order: ['x', 'y'] }, { type: 'ORDERING', questionId: Q, order: o });
+      gradeWithKey(
+        'ORDERING',
+        { order: ['x', 'y'] },
+        { type: 'ORDERING', questionId: Q, order: o },
+      );
     expect(order(['x', 'y'])).toBe(true);
     expect(order(['y', 'x'])).toBe(false);
   });
