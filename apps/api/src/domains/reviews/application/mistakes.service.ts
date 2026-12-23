@@ -123,7 +123,7 @@ export class MistakesService {
       include,
     });
     if (!m) throw ApiError.notFound('Không có câu này trong kho lỗi sai.');
-    // shortcut: chỉ nhớ key cuối; gửi lại key cũ hơn sau key mới sẽ chấm lại — cần bảng riêng nếu hàng chờ offline dùng endpoint này.
+    // shortcut: chỉ nhớ key cuối. Hàng chờ offline gửi lần lượt nên đủ dùng; cần bảng riêng nếu có hai máy cùng luyện một câu.
     const requestHash = idempotencyKey ? practiceFingerprint(questionId, input) : null;
     if (idempotencyKey && m.lastAnswerKey === idempotencyKey && m.lastResponse) {
       if (m.lastRequestHash !== requestHash) throw idempotencyKeyReused();

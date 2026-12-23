@@ -42,7 +42,7 @@ gọi được. Sau đó chạy app như bình thường (`npm start`) — khôn
 | Trích xuất tài liệu | `UPLOADED` → `EXTRACTING` (sau 1 giây) → `EXTRACTED` (sau ~3 giây) |
 | Sinh bài học | `QUEUED` (1 giây) → `RUNNING` (tiến độ tăng dần trong 6 giây, đổi nhãn theo bước) → `SUCCEEDED`, rồi tạo 4 bài học kèm bài tập |
 | Phiên đăng nhập | Access token sống 15 phút; refresh token **xoay vòng**, dùng lại token cũ sẽ thu hồi cả họ token (giống máy chủ thật) |
-| Chấm bài | Chấm thật theo đáp án trong mock; đáp án đúng chỉ trả về **sau khi nộp** |
+| Chấm bài | Chấm thật theo đáp án trong mock; đáp án đúng chỉ trả về **sau khi nộp**, hoặc qua `/courses/:id/answer-keys` khi app tải khoá về máy |
 | Hạn mức | Gói FREE: 5 khóa học, 10 tài liệu/tháng, 5 lượt sinh bài/tháng. Vượt → `402 QUOTA_EXCEEDED` kèm `{metric, limit, used}`. Đổi sang gói PRO (Cài đặt) để bỏ giới hạn |
 | Lỗi | Dạng `{type, title, status, code, detail, requestId, meta?}` như máy chủ thật |
 

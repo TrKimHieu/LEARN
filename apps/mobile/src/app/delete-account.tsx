@@ -7,7 +7,7 @@ import { space } from '@/theme/tokens';
 
 /** Xoá tài khoản — App Store và Google Play bắt buộc có trong app. */
 export default function DeleteAccountScreen() {
-  const { deleteAccount, testing } = useAuth();
+  const { deleteAccount } = useAuth();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
@@ -44,37 +44,29 @@ export default function DeleteAccountScreen() {
   return (
     <Screen width="reading">
       <View style={{ gap: space.lg }}>
-        {testing ? (
-          <Txt variant="small" tone="subtle">
-            Đang ở chế độ Testing, không có tài khoản thật để xoá.
-          </Txt>
-        ) : (
-          <>
-            <PasswordField
-              label="Mật khẩu"
-              value={password}
-              onChangeText={setPassword}
-              error={error ?? undefined}
-              autoComplete="current-password"
-              textContentType="password"
-              returnKeyType="go"
-              onSubmitEditing={onSubmit}
-            />
-            {Boolean(failure) && (
-              <InlineError>
-                {errorText(failure, 'Chưa xoá được tài khoản, vui lòng thử lại.')}
-              </InlineError>
-            )}
-            <Button
-              label="Xoá tài khoản"
-              icon="trash"
-              size="lg"
-              fullWidth
-              loading={pending}
-              onPress={onSubmit}
-            />
-          </>
+        <PasswordField
+          label="Mật khẩu"
+          value={password}
+          onChangeText={setPassword}
+          error={error ?? undefined}
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={onSubmit}
+        />
+        {Boolean(failure) && (
+          <InlineError>
+            {errorText(failure, 'Chưa xoá được tài khoản, vui lòng thử lại.')}
+          </InlineError>
         )}
+        <Button
+          label="Xoá tài khoản"
+          icon="trash"
+          size="lg"
+          fullWidth
+          loading={pending}
+          onPress={onSubmit}
+        />
       </View>
     </Screen>
   );

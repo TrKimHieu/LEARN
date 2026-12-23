@@ -32,6 +32,21 @@ export class ExerciseRepository {
     });
   }
 
+  /** Câu hỏi kèm đáp án của mọi bài còn sống trong khoá; người gọi phải tự kiểm quyền đọc khoá. */
+  listQuestionsForCourse(courseId: string, db: Db = this.prisma.client) {
+    return db.question.findMany({
+      where: { exercise: { lesson: { courseId, deletedAt: null } } },
+      include: { options: { orderBy: { orderIndex: 'asc' } } },
+    });
+  }
+
+  findChunks(ids: string[], db: Db = this.prisma.client) {
+    return db.documentChunk.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, pageFrom: true, content: true },
+    });
+  }
+
   /** Mọi bài tập của một bài học — tổng quan cho điều hướng và luật hoàn thành bài học. */
   listForLesson(lessonId: string, db: Db = this.prisma.client) {
     return db.exercise.findMany({

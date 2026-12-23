@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { act, create } from 'react-test-renderer';
 
 const handlers: Record<string, ((e: unknown) => void)[]> = {};
@@ -60,20 +60,20 @@ describe('SpokenAnswer: quyền micro', () => {
     await screen.findByText(/Cần quyền micro/);
   };
 
-  it('bị chặn vĩnh viễn: có nút mở Cài đặt; cấp quyền rồi bấm nói lại thì nút mất', async () => {
+  it('bị chặn vĩnh viễn: hộp thoại có nút mở Cài đặt, không bị thanh dưới che', async () => {
     const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await deny(false);
-    await fireEvent.press(screen.getByText('Mở Cài đặt'));
+    expect(alert).toHaveBeenCalledTimes(1);
+    alert.mock.calls[0]![2]!.find((b) => b.text === 'Mở Cài đặt')!.onPress!();
     expect(open).toHaveBeenCalledTimes(1);
-
-    await fireEvent.press(screen.getByText('Nói đáp án'));
-    await screen.findByText('Dừng nghe');
-    expect(screen.queryByText('Mở Cài đặt')).toBeNull();
   });
 
-  it('còn hỏi lại được: không có nút mở Cài đặt', async () => {
+  it('còn hỏi lại được: không hiện hộp thoại', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    alert.mockClear();
     await deny(true);
-    expect(screen.queryByText('Mở Cài đặt')).toBeNull();
+    expect(alert).not.toHaveBeenCalled();
   });
 });
 

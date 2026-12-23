@@ -16,6 +16,8 @@ jest.mock('@/features/courses/courses-api', () => ({
 jest.mock('@/features/learning/path/path-api', () => ({
   usePrefs: () => ({ data: { activeCourseId: 'c1' } }),
 }));
+let mockDownloads: unknown[] = [];
+jest.mock('@/features/offline/downloads-api', () => ({ useDownloads: () => ({ data: mockDownloads }) }));
 jest.mock('@/components/course-cover', () => ({ CourseCover: () => null }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/components/mascot', () => ({ Mascot: () => null }));
@@ -89,4 +91,10 @@ it('chưa có khoá: màn trống có nút tạo khoá', () => {
   mockCourses = [];
   const r = render();
   expect(texts(r)).toContain('Chưa có khoá học nào');
+});
+
+it('khoá đã tải về máy có nhãn', () => {
+  expect(texts(render())).not.toContain('Đã tải');
+  mockDownloads = [{ courseId: 'c2' }];
+  expect(texts(render())).toContain('Đã tải');
 });

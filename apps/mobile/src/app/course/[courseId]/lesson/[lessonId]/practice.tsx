@@ -14,7 +14,7 @@ import type { AnswerState } from '@/features/exercises/answers';
 import { ExerciseSession } from '@/features/exercises/components/exercise-session';
 import { QuickSession, type QuickSummary } from '@/features/exercises/components/quick-session';
 import { ResultView } from '@/features/exercises/components/result-view';
-import { useExercise } from '@/features/exercises/exercises-api';
+import { useExercise, useGradesOffline } from '@/features/exercises/exercises-api';
 import { useLessons } from '@/features/learning/learning-api';
 import { errorDetail, errorText, isNotFound } from '@/lib/api-client';
 import { useIsOnline } from '@/lib/offline/network';
@@ -37,7 +37,8 @@ export default function PracticeScreen() {
   const online = useIsOnline();
   // Mặc định chấm từng câu (spec web 4.4); "Làm kiểu kiểm tra" giữ giao diện làm hết rồi nộp.
   // Chốt lúc mở màn: mạng chập chờn giữa chừng không được thay phiên, mất câu trả lời.
-  const [mode, setMode] = useState<'quick' | 'exam'>(online ? 'quick' : 'exam');
+  const gradesOffline = useGradesOffline(courseId);
+  const [mode, setMode] = useState<'quick' | 'exam'>(online || gradesOffline ? 'quick' : 'exam');
   const [run, setRun] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [quick, setQuick] = useState<{
@@ -67,7 +68,8 @@ export default function PracticeScreen() {
     );
   }
 
-  if (exercise.isError) {
+  // Mất mạng mà bài chưa có trên máy: React Query tạm dừng, không báo lỗi cũng không có dữ liệu.
+  if (exercise.isError || !exercise.data) {
     return (
       <Screen width="reading">
         {isNotFound(exercise.error) && exerciseParam ? (
@@ -96,7 +98,6 @@ export default function PracticeScreen() {
     );
   }
 
-  if (!exercise.data) return null;
   const data = exercise.data;
 
   // Phiên chấm từng câu xong: màn kết quả chung, "Làm lại" mở một phiên chấm từng câu mới.

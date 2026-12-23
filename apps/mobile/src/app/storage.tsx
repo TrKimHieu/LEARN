@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   Button,
   Card,
@@ -15,17 +15,29 @@ import {
   useLocalSources,
   type LocalSource,
 } from '@/features/documents/source-files-api';
+import { useDownloads, useRemoveDownload } from '@/features/offline/downloads-api';
 import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { formatSize } from '@/lib/format';
 import { totalBytes } from '@/lib/source-files';
 import { space } from '@/theme/tokens';
 
-/** T1-9: bản sao tệp gốc trên máy. Xoá bản sao không xoá tài liệu hay bài học trên server. */
+/** Khoá đã tải và bản sao tệp gốc (T1-9). Xoá ở đây không xoá gì trên server. */
 export default function StorageScreen() {
   const local = useLocalSources();
   const remove = useDeleteSource();
   const list = local.data ?? [];
+  const downloads = useDownloads().data ?? [];
+  const removeDownload = useRemoveDownload();
+
+  const onDeleteDownload = async (courseId: string) => {
+    const ok = await confirmAction({
+      title: 'Xoá bản tải của khoá học?',
+      message: 'Khoá học vẫn còn, nhưng khi mất mạng sẽ không học được.',
+      confirmLabel: 'Xoá',
+    });
+    if (ok) removeDownload.mutate(courseId);
+  };
 
   const onDelete = async (f: LocalSource) => {
     const ok = await confirmAction({
@@ -38,6 +50,36 @@ export default function StorageScreen() {
 
   return (
     <Screen width="reading" onRefresh={() => local.refetch()}>
+      {downloads.length > 0 && (
+        <>
+          <Txt variant="heading">Khoá học đã tải</Txt>
+          <Card padded={false}>
+            {downloads.map((d, i) => (
+              <View key={d.courseId}>
+                {i > 0 && <Divider />}
+                <View style={styles.row}>
+                  <View style={{ flex: 1 }}>
+                    <Txt variant="smallStrong" numberOfLines={1}>
+                      {d.title}
+                    </Txt>
+                    <Txt variant="caption" tone="subtle">
+                      {formatSize(d.bytes)}
+                    </Txt>
+                  </View>
+                  <Button
+                    label="Xoá"
+                    variant="ghost"
+                    size="sm"
+                    icon="trash"
+                    accessibilityLabel={`Xoá bản tải ${d.title}`}
+                    onPress={() => void onDeleteDownload(d.courseId)}
+                  />
+                </View>
+              </View>
+            ))}
+          </Card>
+        </>
+      )}
       {local.isLoading ? (
         <LoadingState rows={3} height={56} label="Đang đọc dung lượng" />
       ) : local.error ? (
@@ -47,13 +89,11 @@ export default function StorageScreen() {
           onRetry={() => local.refetch()}
         />
       ) : list.length === 0 ? (
-        <EmptyState
-          title="Chưa có tệp gốc nào trên máy"
-        />
+        downloads.length === 0 && <EmptyState title="Chưa có gì trên máy" />
       ) : (
         <>
           <Txt variant="heading">
-            Tổng {formatSize(totalBytes(list))} · {list.length} tệp
+            Tệp gốc {formatSize(totalBytes(list))} · {list.length} tệp
           </Txt>
           {remove.error && (
             <InlineError>
@@ -64,14 +104,7 @@ export default function StorageScreen() {
             {list.map((f, i) => (
               <View key={f.documentId}>
                 {i > 0 && <Divider />}
-                <View
-                  style={{
-                    padding: space.md,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.md,
-                  }}
-                >
+                <View style={styles.row}>
                   <View style={{ flex: 1 }}>
                     <Txt variant="smallStrong" numberOfLines={1}>
                       {f.filename}
@@ -99,3 +132,7 @@ export default function StorageScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md },
+});

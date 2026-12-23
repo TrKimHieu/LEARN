@@ -12,7 +12,7 @@ const {
   CONTRACTS_HASH, importTextDocumentSchema, submitReviewSchema, REVIEW_QUEUE_LIMIT,
   createDeckSchema, patchDeckSchema, createFlashcardSchema, patchFlashcardSchema, submitFlashcardReviewSchema,
   generateFlashcardsSchema, patchFlashcardDraftSchema, acceptFlashcardDraftsSchema, submitFeedbackSchema, changePasswordSchema,
-  patchMeSchema, updateUserPrefsSchema, saveBookmarkSchema,
+  patchMeSchema, updateUserPrefsSchema, saveBookmarkSchema, practiceMistakeSchema,
 } = require('@learn/contracts');
 const MIN_MOBILE_VERSION = '1.0.0';
 const ACCESS_TTL_MS_DEFAULT = 15 * 60_000;
@@ -175,13 +175,23 @@ function createMockApi(options = {}) {
     if (!t) return false;
     return q.key.acceptable.some((k) => (q.type === 'FILL_BLANK' ? t === norm(k) : t.includes(norm(k))));
   }
+  // Như `nextMistake` của server: sai thì mở lại và xoá chuỗi, đúng 2 lần liên tiếp thì khép.
+  function recordAnswer(user, questionId, isCorrect) {
+    const id = `${user.id}:${questionId}`;
+    const m = state.mistakes.get(id);
+    if (!isCorrect) state.mistakes.set(id, { wrongCount: (m?.wrongCount ?? 0) + 1, correctStreak: 0, lastWrongAt: iso(Date.now()), resolved: false });
+    else if (m && !m.resolved) state.mistakes.set(id, { ...m, correctStreak: m.correctStreak + 1, resolved: m.correctStreak + 1 >= 2 });
+    return state.mistakes.get(id);
+  }
+  // Đề bài không kèm đáp án.
+  const publicQuestion = ({ id, orderIndex, type, prompt, points, options }) => ({ id, orderIndex, type, prompt, points, options });
   const exerciseRead = (user, lesson, ex) => {
     const subs = state.submissions.filter((s) => s.userId === user.id && s.exerciseId === ex.id);
     const best = subs.reduce((m, s) => (!m || s.score > m.score ? s : m), null);
     return {
       id: ex.id, title: ex.title, instruction: ex.instruction, difficulty: ex.difficulty,
       passScore: ex.passScore, orderIndex: ex.orderIndex,
-      questions: ex.questions.map(({ id, orderIndex, type, prompt, points, options }) => ({ id, orderIndex, type, prompt, points, options })),
+      questions: ex.questions.map(publicQuestion),
       bestSubmission: best ? { attemptNo: best.attemptNo, score: best.score, maxScore: best.maxScore, createdAt: best.createdAt } : null,
       exercises: lesson.exercises.map((e) => {
         const bs = state.submissions.filter((s) => s.userId === user.id && s.exerciseId === e.id);
@@ -406,6 +416,12 @@ function createMockApi(options = {}) {
     ids.forEach((id, i) => { state.lessons.find((l) => l.id === id).orderIndex = i; });
     return { lessons: courseLessons(c.id).map((l) => lessonSummary(ctx.user, l)) };
   });
+  // Đáp án của cả khoá, để app chấm khi mất mạng.
+  route('GET', '/api/v1/courses/:id/answer-keys', (ctx) => {
+    const c = ownCourse(ctx.user, ctx.params.id);
+    const questions = courseLessons(c.id).flatMap((l) => l.exercises).flatMap((e) => e.questions);
+    return { keys: questions.map((q) => ({ questionId: q.id, correctAnswer: q.key, explanation: q.explanation ?? null, source: null })) };
+  });
   route('GET', '/api/v1/courses/:id/lessons/:lessonId', (ctx) => lessonRead(ctx.user, ownLesson(ctx.user, ctx.params.lessonId, ctx.params.id)));
   route('PATCH', '/api/v1/courses/:id/lessons/:lessonId', (ctx) => {
     const l = ownLesson(ctx.user, ctx.params.lessonId, ctx.params.id);
@@ -444,7 +460,7 @@ function createMockApi(options = {}) {
     if (!ex) throw notFound('Không tìm thấy bài tập.');
     return exerciseRead(ctx.user, l, ex);
   });
-  // Chấm một câu, không lưu gì (contracts 1.8.0), để chế độ Testing luyện tập từng câu được.
+  // Chấm một câu, không lưu gì (contracts 1.8.0).
   route('POST', '/api/v1/lessons/:lessonId/exercise/check', (ctx) => {
     const l = ownLesson(ctx.user, ctx.params.lessonId);
     const { exerciseId, answer } = body(ctx);
@@ -463,6 +479,7 @@ function createMockApi(options = {}) {
     const byQ = new Map(answers.map((a) => [a.questionId, a]));
     const results = ex.questions.map((q) => {
       const ok = gradeQuestion(q, byQ.get(q.id));
+      recordAnswer(ctx.user, q.id, ok);
       return { questionId: q.id, isCorrect: ok, correctAnswer: q.key, explanation: q.explanation, pointsEarned: ok ? q.points : 0 };
     });
     const score = results.reduce((s, r) => s + r.pointsEarned, 0);
@@ -651,6 +668,7 @@ function createMockApi(options = {}) {
     const card = reviewCards(ctx.user).find((item) => item.questionId === ctx.params.questionId);
     if (!card) throw notFound('Không tìm thấy thẻ ôn tập.');
     const intervalDays = { AGAIN: 0, HARD: 1, GOOD: 3, EASY: 7 }[parsed.data.grade];
+    recordAnswer(ctx.user, card.questionId, parsed.data.grade !== 'AGAIN');
     const result = {
       questionId: card.questionId, dueAt: iso(Date.now() + intervalDays * DAY),
       intervalDays, repetitions: intervalDays ? card.repetitions + 1 : 0,
@@ -658,6 +676,36 @@ function createMockApi(options = {}) {
     };
     reviewState.set(`${ctx.user.id}:${card.questionId}`, result);
     return result;
+  });
+
+  // Kho lỗi sai: câu của khoá đang có, sai nhiều rồi sai gần đây trước.
+  const mistakesOf = (user) => state.courses.filter((c) => c.userId === user.id).flatMap((course) =>
+    courseLessons(course.id).flatMap((lesson) => lesson.exercises.flatMap((exercise) =>
+      exercise.questions.flatMap((question) => {
+        const m = state.mistakes.get(`${user.id}:${question.id}`);
+        return m ? [{ m, question, exercise, lesson, course }] : [];
+      }))));
+  route('GET', '/api/v1/reviews/mistakes', (ctx) => {
+    const courseId = ctx.query.get('courseId');
+    return {
+      items: mistakesOf(ctx.user)
+        .filter((x) => !x.m.resolved && (!courseId || x.course.id === courseId))
+        .sort((a, b) => b.m.wrongCount - a.m.wrongCount || b.m.lastWrongAt.localeCompare(a.m.lastWrongAt))
+        .map(({ m, question, exercise, lesson, course }) => ({
+          question: publicQuestion(question), exerciseId: exercise.id,
+          lessonId: lesson.id, lessonTitle: lesson.title, courseId: course.id, courseTitle: course.title,
+          wrongCount: m.wrongCount, correctStreak: m.correctStreak, lastWrongAt: m.lastWrongAt,
+        })),
+    };
+  });
+  route('POST', '/api/v1/reviews/mistakes/:questionId', (ctx) => {
+    const parsed = practiceMistakeSchema.safeParse(body(ctx));
+    if (!parsed.success || parsed.data.answer.questionId !== ctx.params.questionId) throw bad('Câu trả lời không hợp lệ.');
+    const q = mistakesOf(ctx.user).find((x) => x.question.id === ctx.params.questionId)?.question;
+    if (!q) throw notFound('Không có câu này trong kho lỗi sai.');
+    const isCorrect = gradeQuestion(q, parsed.data.answer);
+    const { resolved, correctStreak } = recordAnswer(ctx.user, q.id, isCorrect);
+    return { questionId: q.id, isCorrect, correctAnswer: q.key, explanation: q.explanation ?? null, resolved, correctStreak };
   });
 
   // Bộ thẻ tự tạo (W1) và Thẻ nháp AI (W2). Lưu trong `state` để /__mock/reset xoá luôn.
@@ -672,9 +720,9 @@ function createMockApi(options = {}) {
     }
     return all.filter((d) => d.userId === user.id);
   };
-  function newCard(deck, front, back) {
+  function newCard(deck, front, back, id = randomUUID()) {
     const now = iso(Date.now());
-    const card = { id: randomUUID(), deckId: deck.id, front, back, dueAt: now, intervalDays: 0, repetitions: 0, lastReviewedAt: null, createdAt: now, updatedAt: now };
+    const card = { id, deckId: deck.id, front, back, dueAt: now, intervalDays: 0, repetitions: 0, lastReviewedAt: null, createdAt: now, updatedAt: now };
     (state.cards ??= []).push(card);
     return card;
   }
@@ -717,9 +765,10 @@ function createMockApi(options = {}) {
   route('POST', '/api/v1/decks', (ctx) => {
     const input = parse(createDeckSchema, ctx);
     if (input.courseId) ownCourse(ctx.user, input.courseId);
-    decksOf(ctx.user);
+    const existing = input.id && decksOf(ctx.user).find((d) => d.id === input.id);
+    if (existing) return [201, deckSummary(existing)];
     const now = iso(Date.now());
-    const deck = { id: randomUUID(), userId: ctx.user.id, title: input.title, courseId: input.courseId ?? null, createdAt: now, updatedAt: now };
+    const deck = { id: input.id ?? randomUUID(), userId: ctx.user.id, title: input.title, courseId: input.courseId ?? null, createdAt: now, updatedAt: now };
     state.decks.push(deck);
     return [201, deckSummary(deck)];
   });
@@ -743,8 +792,10 @@ function createMockApi(options = {}) {
   route('POST', '/api/v1/decks/:id/cards', (ctx) => {
     const deck = ownDeck(ctx);
     const input = parse(createFlashcardSchema, ctx);
+    const existing = input.id && cardsOf(deck.id).find((c) => c.id === input.id);
+    if (existing) return [201, existing];
     deck.updatedAt = iso(Date.now());
-    return [201, newCard(deck, input.front, input.back)];
+    return [201, newCard(deck, input.front, input.back, input.id)];
   });
   route('GET', '/api/v1/decks/:id/due', (ctx) => dueResponse(cardsOf(ownDeck(ctx).id), ctx));
   route('GET', '/api/v1/flashcards/due', (ctx) => dueResponse(myCards(ctx.user), ctx));
@@ -858,7 +909,7 @@ function createMockApi(options = {}) {
     missing.forEach((k) => newCard(deck, k.term, k.definition));
     return { deckId: deck.id, added: missing.length };
   });
-  route('POST', '/api/v1/documents/article', () => { throw bad('Chế độ Testing không đọc được link.'); });
+  route('POST', '/api/v1/documents/article', () => { throw bad('API mock không đọc được link.'); });
   route('GET', '/api/v1/progress/stats', (ctx) => {
     const subs = mySubs(ctx.user);
     const days = Array.from({ length: 7 }, (_, i) => iso(Date.now() - (6 - i) * DAY).slice(0, 10));
@@ -979,7 +1030,7 @@ function createMockApi(options = {}) {
       outgoing: b.outgoing,
     };
   });
-  // Chia sẻ khoá học. Testing chỉ có một người dùng nên chỉ mô phỏng phía chủ khoá.
+  // Chia sẻ khoá học. Chỉ mô phỏng phía chủ khoá.
   const shareLinks = new Map();
   const courseMembers = new Map();
   const membersOf = (id) => courseMembers.get(id) ?? [];
@@ -1097,10 +1148,9 @@ function createMockApi(options = {}) {
   // Công cụ của mock
   route('POST', '/__mock/reset', () => { state = createState(options); reviewState.clear(); friendBook.clear(); prefs.clear(); return [200, { reset: true }]; }, { auth: false });
 
-  // Transport-independent dispatcher, shared by HTTP and in-app testing.
   function request(path, { method = 'GET', body = null, headers = {} } = {}) {
     const requestId = randomUUID();
-    const url = new URL(path, 'http://testing.local');
+    const url = new URL(path, 'http://mock.local');
     try {
       tick(state);
       const found = routes.find((r) => r.method === method && r.re.test(url.pathname));

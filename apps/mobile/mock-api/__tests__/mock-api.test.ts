@@ -4,6 +4,7 @@
  * Chạy API mock thật trên cổng ngẫu nhiên và kiểm MỌI response bằng Zod schema của app
  * (`src/contracts`) — nếu contracts đổi mà mock lệch, test này đỏ.
  */
+import { randomUUID } from 'node:crypto';
 import http, { type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { z } from 'zod';
@@ -20,6 +21,7 @@ import {
   gameStateSchema,
   studyStatsSchema,
   CONTRACTS_HASH,
+  courseAnswerKeysSchema,
   courseDetailSchema,
   coursePathSchema,
   courseSummarySchema,
@@ -54,6 +56,8 @@ import {
   flashcardReviewResultSchema,
   flashcardDraftListSchema,
   acceptFlashcardDraftsResultSchema,
+  mistakesResponseSchema,
+  practiceMistakeResultSchema,
 } from '@/contracts';
 
 const { createApp } = require('../app') as { createApp: (o: object) => { server: Server } };
@@ -203,7 +207,7 @@ describe('luồng người học với dữ liệu seed', () => {
     expect(
       ok(coursePathSchema, await call('GET', `/api/v1/courses/${empty.id}/path`, { token })).units,
     ).toEqual([]);
-    // Khoá mở đầu phải có bài, để màn Học của chế độ Testing không trống.
+    // Khoá mở đầu phải có bài, để màn Học không trống.
     expect(
       ok(userPrefsSchema, await call('GET', '/api/v1/auth/me/prefs', { token })).activeCourseId,
     ).toBe(git.id);
@@ -670,6 +674,65 @@ describe('ôn tập, bộ thẻ, thẻ nháp AI, feedback, đổi mật khẩu',
         (d) => d.id === deck.id,
       ),
     ).toBe(false);
+  });
+
+  it('tải khoá offline: đáp án đủ cho mọi câu; tạo bộ và thẻ bằng id của máy, gửi lại không tạo thêm', async () => {
+    const { accessToken: token } = await login();
+    const { courses } = (await call('GET', '/api/v1/workspace', { token })).json as { courses: { id: string; lessonCount: number }[] };
+    const courseId = courses.find((c) => c.lessonCount > 0)!.id;
+    const { keys } = ok(courseAnswerKeysSchema, await call('GET', `/api/v1/courses/${courseId}/answer-keys`, { token }));
+    const { lessons } = (await call('GET', `/api/v1/courses/${courseId}/lessons`, { token })).json as { lessons: { id: string }[] };
+    const first = ok(exerciseReadSchema, await call('GET', `/api/v1/lessons/${lessons[0]!.id}/exercise`, { token }));
+    expect(keys.map((k) => k.questionId)).toEqual(expect.arrayContaining(first.questions.map((q) => q.id)));
+
+    const id = randomUUID();
+    const cardId = randomUUID();
+    for (let i = 0; i < 2; i++) {
+      expect((await call('POST', '/api/v1/decks', { token, body: { id, title: 'Offline' } })).json).toMatchObject({ id });
+      expect(
+        (await call('POST', `/api/v1/decks/${id}/cards`, { token, body: { id: cardId, front: 'A', back: 'B' } })).json,
+      ).toMatchObject({ id: cardId });
+    }
+    expect(ok(deckDetailResponseSchema, await call('GET', `/api/v1/decks/${id}/cards`, { token })).cards).toHaveLength(1);
+  });
+
+  it('luyện lỗi sai: có câu mẫu, đúng 2 lần liên tiếp thì khép, làm sai thì mở lại', async () => {
+    const { accessToken: token } = await login();
+    const list = async () =>
+      ok(mistakesResponseSchema, await call('GET', '/api/v1/reviews/mistakes', { token })).items;
+    const items = await list();
+    expect(items.length).toBeGreaterThan(0);
+    const { question, lessonId, exerciseId } = items[0]!;
+    expect(question).not.toHaveProperty('key');
+
+    const practice = async (answer: object) =>
+      ok(
+        practiceMistakeResultSchema,
+        await call('POST', `/api/v1/reviews/mistakes/${question.id}`, {
+          token,
+          body: { answer: { type: 'MULTIPLE_CHOICE', questionId: question.id, ...answer } },
+        }),
+      );
+    const other = question.options.at(-1)!.id;
+    const { correctAnswer } = await practice({ optionId: other });
+    const right = correctAnswer as { optionId: string };
+    const wrong = { optionId: question.options.find((o) => o.id !== right.optionId)!.id };
+
+    expect(await practice(wrong)).toMatchObject({ isCorrect: false, resolved: false, correctStreak: 0 });
+    expect(await practice(right)).toMatchObject({ isCorrect: true, resolved: false, correctStreak: 1 });
+    expect(await practice(right)).toMatchObject({ isCorrect: true, resolved: true, correctStreak: 2 });
+    expect((await list()).some((i) => i.question.id === question.id)).toBe(false);
+
+    await call('POST', `/api/v1/lessons/${lessonId}/exercise/submit`, {
+      token,
+      body: { exerciseId, answers: [{ type: 'MULTIPLE_CHOICE', questionId: question.id, ...wrong }] },
+    });
+    expect((await list()).some((i) => i.question.id === question.id)).toBe(true);
+    const elsewhere = ok(
+      mistakesResponseSchema,
+      await call('GET', `/api/v1/reviews/mistakes?courseId=${randomUUID()}`, { token }),
+    );
+    expect(elsewhere.items).toEqual([]);
   });
 
   it('sinh thẻ nháp bằng AI giả rồi chấp nhận vào bộ mới', async () => {

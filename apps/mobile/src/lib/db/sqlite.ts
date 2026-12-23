@@ -68,7 +68,7 @@ export async function openAccountDb(
       ));
     },
     list: async () =>
-      (await track(db.getAllAsync<OutboxRow>('SELECT * FROM outbox ORDER BY created_at ASC'))).map((r) => ({
+      (await track(db.getAllAsync<OutboxRow>('SELECT * FROM outbox ORDER BY created_at ASC, rowid ASC'))).map((r) => ({
         eventId: r.event_id, method: r.method, path: r.path, body: r.body,
         createdAt: r.created_at, attempts: r.attempts, lastError: r.last_error,
       })),

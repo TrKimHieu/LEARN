@@ -8,22 +8,27 @@ export type OutboxRequest = {
   body?: unknown;
   /** Key đã dùng cho lần gửi trực tiếp — giữ nguyên khi xếp hàng để server nhận ra lần gửi lại. */
   eventId?: string;
+  /** Thao tác nối tiếp nhau (tạo rồi sửa thẻ): còn mục chờ gửi thì xếp sau, không gửi vượt. */
+  ordered?: boolean;
 };
 
 /**
  * Chỉ request server xử lý idempotent mới được xếp hàng: bắt đầu bài (idempotent sẵn) và nộp bài
  * (server nhận `Idempotency-Key` = `eventId`, LEARN_backend#7), chấm thẻ ôn tập (R5, cùng cơ chế key),
- * chấm thẻ tự tạo (W1; spec flashcards: idempotency key phát lại phản hồi đã lưu).
+ * chấm thẻ tự tạo (W1; spec flashcards: idempotency key phát lại phản hồi đã lưu), luyện lỗi sai (cùng cơ
+ * chế key), tạo bộ thẻ và thẻ (`id` do máy đặt), sửa và xoá (lặp lại không đổi kết quả).
  */
-const QUEUEABLE = [
-  /^\/api\/v1\/courses\/[^/]+\/lessons\/[^/]+\/start$/,
-  /^\/api\/v1\/lessons\/[^/]+\/exercise\/submit$/,
-  /^\/api\/v1\/reviews\/[^/]+$/,
-  /^\/api\/v1\/cards\/[^/]+\/review$/,
+const QUEUEABLE: readonly [methods: string, path: RegExp][] = [
+  ['POST', /^\/api\/v1\/courses\/[^/]+\/lessons\/[^/]+\/start$/],
+  ['POST', /^\/api\/v1\/lessons\/[^/]+\/exercise\/submit$/],
+  ['POST', /^\/api\/v1\/reviews\/(mistakes\/)?[^/]+$/],
+  ['POST', /^\/api\/v1\/cards\/[^/]+\/review$/],
+  ['POST', /^\/api\/v1\/decks(\/[^/]+\/cards)?$/],
+  ['PATCH DELETE', /^\/api\/v1\/(decks|cards)\/[^/]+$/],
 ];
 
 export function isQueueable(method: string, path: string): boolean {
-  return method === 'POST' && QUEUEABLE.some((re) => re.test(path));
+  return QUEUEABLE.some(([methods, re]) => methods.split(' ').includes(method) && re.test(path));
 }
 
 /** Không tới được server: lỗi ném thẳng từ fetch, hoặc `ApiClientError` status 0 do `apiFetch` bọc lại. */
@@ -63,7 +68,8 @@ async function runFlush(
 ): Promise<FlushResult> {
   let sent = 0;
   let dropped = 0;
-  for (const item of await store.list()) {
+  // Đọc lại đầu hàng sau mỗi mục: thao tác thêm vào lúc đang gửi cũng đi trong lượt này.
+  for (let item = (await store.list())[0]; item; item = (await store.list())[0]) {
     try {
       await send(item);
       await store.remove(item.eventId);
@@ -96,9 +102,11 @@ export function flushOutbox(
 
 type Sink = (req: OutboxRequest) => Promise<void>;
 let sink: Sink | null = null;
+let hasPending: () => Promise<boolean> = async () => false;
 
-export function setOutboxSink(next: Sink | null): void {
+export function setOutboxSink(next: Sink | null, pending: () => Promise<boolean> = async () => false): void {
   sink = next;
+  hasPending = pending;
 }
 
 /**
@@ -112,6 +120,10 @@ export async function queueOrSend<T>(
   req: OutboxRequest,
   sendNow: () => Promise<T>,
 ): Promise<T | undefined> {
+  if (req.ordered && sink && (await hasPending())) {
+    await sink(req);
+    return undefined;
+  }
   try {
     return await sendNow();
   } catch (err) {

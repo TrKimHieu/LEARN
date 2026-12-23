@@ -15,6 +15,7 @@ import {
   Txt,
 } from '@/components/ui';
 import { useCourses } from '@/features/courses/courses-api';
+import { useDownloads } from '@/features/offline/downloads-api';
 import { usePrefs } from '@/features/learning/path/path-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
@@ -28,6 +29,7 @@ export default function CoursesScreen() {
   const list = [...(courses.data?.courses ?? [])].sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
   );
+  const downloaded = new Set(useDownloads().data?.map((d) => d.courseId));
   const [query, setQuery] = useState('');
   const shown = list.filter((c) => matchesSearch(c.title, query));
   const create = () => router.push(routes.newCourse);
@@ -90,7 +92,12 @@ export default function CoursesScreen() {
             <Txt variant="caption" tone="subtle">
               {`${c.progress.completed}/${c.progress.total} bài · ${c.documentCount} tài liệu`}
             </Txt>
-            {c.id === activeId && <Badge label="Đang học" />}
+            {(c.id === activeId || downloaded.has(c.id)) && (
+              <View style={styles.badges}>
+                {c.id === activeId && <Badge label="Đang học" />}
+                {downloaded.has(c.id) && <Badge label="Đã tải" icon="download" />}
+              </View>
+            )}
           </View>
         </Card>
       )}
@@ -100,5 +107,6 @@ export default function CoursesScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  badges: { flexDirection: 'row', gap: space.xs },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

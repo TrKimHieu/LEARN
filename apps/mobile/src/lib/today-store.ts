@@ -2,7 +2,7 @@ import type { KvStore } from './db/stores';
 
 /**
  * "Việc hôm nay" lưu theo tài khoản (kv trong DB SQLite của tài khoản), khác web dùng localStorage:
- * đổi tài khoản trên cùng máy không lẫn danh sách. Chế độ Testing không có DB thì dùng bộ nhớ.
+ * đổi tài khoản trên cùng máy không lẫn danh sách. Không mở được DB thì dùng bộ nhớ.
  */
 export const TODAY_KEY = 'learn.today';
 export const MOOD_KEY = 'learn.mood';

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { DictationError } from '@/components/dictation-error';
 import { Button, InlineError, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { useDictation } from '@/lib/dictation';
@@ -23,7 +22,7 @@ export function SpokenAnswer({ cardId, back }: { cardId: string; back: string })
 
   // Nghe xong một câu thì gửi đi so.
   useEffect(() => {
-    if (wasListening.current && !d.listening && heard.trim()) check.mutate({ cardId, text: heard });
+    if (wasListening.current && !d.listening && heard.trim()) check.mutate({ cardId, text: heard, back });
     wasListening.current = d.listening;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.listening]);
@@ -54,7 +53,7 @@ export function SpokenAnswer({ cardId, back }: { cardId: string; back: string })
           {verdictText(verdict, back)}
         </Txt>
       )}
-      <DictationError dictation={d} />
+      {d.error && <InlineError>{d.error}</InlineError>}
       {check.error && <InlineError>{errorText(check.error, 'Chưa so được đáp án.')}</InlineError>}
     </View>
   );

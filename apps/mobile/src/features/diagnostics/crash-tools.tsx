@@ -1,12 +1,12 @@
 import { Alert } from 'react-native';
 import { Button } from '@/components/ui';
+import { config } from '@/lib/config';
 import { confirmAction } from '@/lib/dialog';
 import { crashNatively, monitoringEnabled, reportError } from '@/lib/monitoring';
-import { testingAvailable } from '@/lib/testing-mode';
 
 /** Kiểm tra đường gửi lỗi tới Sentry. Không có trong bản production. */
 export function CrashTools() {
-  if (!monitoringEnabled || !testingAvailable()) return null;
+  if (!monitoringEnabled || config.environment === 'production') return null;
   return (
     <>
       <Button

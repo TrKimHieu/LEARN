@@ -31,6 +31,38 @@ describe('isQueueable', () => {
     expect(isQueueable('POST', `${START}/x`)).toBe(false);
     expect(isQueueable('POST', '/api/v1/courses')).toBe(false);
   });
+  it.each([
+    ['POST', '/api/v1/reviews/mistakes/q1'],
+    ['POST', '/api/v1/decks'],
+    ['PATCH', '/api/v1/decks/d1'],
+    ['DELETE', '/api/v1/decks/d1'],
+    ['POST', '/api/v1/decks/d1/cards'],
+    ['PATCH', '/api/v1/cards/c1'],
+    ['DELETE', '/api/v1/cards/c1'],
+  ])('nhận %s %s (luyện lỗi sai, tạo và sửa thẻ khi mất mạng)', (method, path) => {
+    expect(isQueueable(method, path)).toBe(true);
+  });
+  it('không nhận POST lên bộ thẻ đã có hay PUT', () => {
+    expect(isQueueable('POST', '/api/v1/decks/d1')).toBe(false);
+    expect(isQueueable('PUT', '/api/v1/cards/c1')).toBe(false);
+  });
+});
+
+describe('queueOrSend ordered', () => {
+  const patch = { method: 'PATCH', path: '/api/v1/cards/c1', ordered: true } as const;
+  afterEach(() => setOutboxSink(null));
+  it('còn thao tác chờ gửi thì xếp sau chúng, không gửi vượt', async () => {
+    const sink = jest.fn(async () => undefined);
+    setOutboxSink(sink, async () => true);
+    const send = jest.fn(async () => 'ok');
+    expect(await queueOrSend(patch, send)).toBeUndefined();
+    expect(send).not.toHaveBeenCalled();
+    expect(sink).toHaveBeenCalledTimes(1);
+  });
+  it('hàng chờ rỗng thì gửi ngay', async () => {
+    setOutboxSink(async () => undefined, async () => false);
+    expect(await queueOrSend(patch, async () => 'ok')).toBe('ok');
+  });
 });
 
 describe('enqueue', () => {
@@ -101,6 +133,15 @@ describe('flushOutbox', () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(r.remaining).toBe(2);
     expect((await store.list())[0]?.attempts).toBe(1);
+  });
+
+  it('mục thêm vào lúc đang gửi cũng được gửi trong lượt đó', async () => {
+    const store = memoryOutbox();
+    await store.add(item('a', 1));
+    const send = jest.fn(async (i: OutboxItem) => {
+      if (i.eventId === 'a') await store.add(item('b', 2));
+    });
+    expect(await flushOutbox(store, send)).toEqual({ sent: 2, dropped: 0, remaining: 0 });
   });
 
   it('flush đồng thời chỉ gửi mỗi mục một lần', async () => {

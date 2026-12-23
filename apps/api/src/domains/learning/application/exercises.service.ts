@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { fuzzyMatch, normalize } from '../../../core/answer-match';
 import type { Prisma } from '@learn/db';
+import { gradeWithKey, normalize } from '@learn/contracts';
 import type {
   CheckAnswerInput,
   CheckResult,
@@ -458,50 +458,15 @@ export function gradeAnswer(
   },
   answer: SubmittedAnswer,
 ): { isCorrect: boolean } {
-  const correct = q.correctAnswer as { optionId?: string; value?: boolean; acceptable?: string[] };
-  switch (q.type) {
-    case 'MULTIPLE_CHOICE':
-      if (answer.type !== 'MULTIPLE_CHOICE') return { isCorrect: false };
-      return { isCorrect: q.options.some((o) => o.id === answer.optionId && o.isCorrect) };
-    case 'TRUE_FALSE':
-      if (answer.type !== 'TRUE_FALSE') return { isCorrect: false };
-      return { isCorrect: correct.value === answer.value };
-    case 'SHORT_ANSWER':
-    case 'FILL_BLANK':
-      if (answer.type !== 'SHORT_ANSWER' && answer.type !== 'FILL_BLANK')
-        return { isCorrect: false };
-      return {
-        isCorrect:
-          q.type === 'FILL_BLANK'
-            ? (correct.acceptable ?? []).map(normalize).includes(normalize(answer.text))
-            : fuzzyMatch(answer.text, correct.acceptable ?? []),
-      };
-    case 'MATCHING': {
-      if (answer.type !== 'MATCHING') return { isCorrect: false };
-      // shortcut: đúng hết mới tính đúng (spec muốn điểm theo tỉ lệ cặp); nâng cấp khi chấm có điểm từng phần.
-      const truth =
-        (q.correctAnswer as { pairs?: Array<{ left: string; right: string }> }).pairs ?? [];
-      const given = new Map(answer.pairs.map((p) => [normalize(p.left), normalize(p.right)]));
-      return {
-        isCorrect:
-          truth.length > 0 &&
-          answer.pairs.length === truth.length &&
-          truth.every((p) => given.get(normalize(p.left)) === normalize(p.right)),
-      };
-    }
-    case 'ORDERING': {
-      if (answer.type !== 'ORDERING') return { isCorrect: false };
-      const order = (q.correctAnswer as { order?: string[] }).order ?? [];
-      return {
-        isCorrect:
-          order.length > 0 &&
-          order.length === answer.order.length &&
-          order.every((step, i) => normalize(step) === normalize(answer.order[i] ?? '')),
-      };
-    }
-    default:
-      return { isCorrect: false };
+  // Trắc nghiệm so thẳng `AnswerOption.isCorrect`: cột `correctAnswer` của dạng này không đáng tin.
+  if (q.type === 'MULTIPLE_CHOICE') {
+    return {
+      isCorrect:
+        answer.type === 'MULTIPLE_CHOICE' &&
+        q.options.some((o) => o.id === answer.optionId && o.isCorrect),
+    };
   }
+  return { isCorrect: gradeWithKey(q.type, q.correctAnswer, answer) };
 }
 
 /** Căn cứ của đáp án cho màn kiểm tra (spec 2.3): trích ≤300 ký tự đầu chunk, trang bắt đầu. */

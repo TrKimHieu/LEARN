@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   requireSandbox,
   deleteFixtureCourses,
@@ -1144,3 +1145,30 @@ afterAll(async () => {
     });
   });
 }
+
+describe('tạo khi mất mạng: máy tự đặt id, gửi lại không tạo trùng', () => {
+  it('bộ thẻ và thẻ', async () => {
+    const deckId = randomUUID();
+    const make = (s: Session) => call(s, 'POST', '/decks', { id: deckId, title: 'Offline' });
+    expect(((await (await make(owner)).json()) as DeckSummary).id).toBe(deckId);
+    expect(((await (await make(owner)).json()) as DeckSummary).id).toBe(deckId);
+    expect(await prisma.deck.count({ where: { id: deckId } })).toBe(1);
+
+    const cardId = randomUUID();
+    const add = (s: Session, deck: string) =>
+      call(s, 'POST', `/decks/${deck}/cards`, { id: cardId, front: 'a', back: 'b' });
+    expect(((await (await add(owner, deckId)).json()) as Flashcard).id).toBe(cardId);
+    expect(((await (await add(owner, deckId)).json()) as Flashcard).id).toBe(cardId);
+    expect(await prisma.flashcard.count({ where: { id: cardId } })).toBe(1);
+
+    // Id của người khác: báo trùng, không lộ và không đổi dữ liệu của họ.
+    expect((await make(other)).status).toBe(409);
+    const theirs = (await (
+      await call(other, 'POST', '/decks', { title: 'Của tôi' })
+    ).json()) as DeckSummary;
+    expect((await add(other, theirs.id)).status).toBe(409);
+    expect((await prisma.flashcard.findUniqueOrThrow({ where: { id: cardId } })).userId).toBe(
+      owner.userId,
+    );
+  });
+});

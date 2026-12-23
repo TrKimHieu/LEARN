@@ -138,7 +138,7 @@ Nguồn bằng chứng là rà soát mã nguồn ngày 2026-12-19 (không phải
 | PLATFORM | Deep link và đường dẫn push được kiểm tra đầu vào | Đạt | App Links / Universal Links `autoVerify` (`app.config.js`); `contentPath` chỉ nhận mã `[\w-]`; `safePushPath` chặn `//host`, scheme, ký tự điều khiển. Test `deep-link-hostile.test.ts` (37 ca) |
 | PLATFORM | Quyền bị chặn có hướng dẫn mở Cài đặt | Một phần | Camera, thư viện ảnh và micro: có nút "Mở Cài đặt" (có test). Thông báo chưa kiểm |
 | CODE | Không ghi log dữ liệu nhạy cảm | Đạt | Không có `console.*` trong `src`; luật ESLint `no-console: error` giữ lại (đã thử chèn thì lint đỏ) |
-| CODE | Chế độ debug/Testing không lọt vào production | Đạt | `testingAvailable()` false ở production; test `testing-mode-production.test.ts` |
+| CODE | Chế độ debug/Testing không lọt vào production | Đạt | Đã gỡ hẳn chế độ Testing; dữ liệu mẫu chỉ còn trong `mock-api/`, không vào bundle |
 | CODE | Dependencies được theo dõi | Một phần | Có `docs/dependencies.md`. `npm audit --omit=dev` 2026-12-23: 0 nghiêm trọng, 27 cao, 30 vừa |
 | RESILIENCE | Che nội dung ở màn hình đa nhiệm / chặn chụp màn hình | Không có | Chưa triển khai; chỉ cần nếu hiển thị dữ liệu nhạy cảm |
 | PRIVACY | Khai báo dữ liệu thu thập | Một phần | `privacyManifests` iOS đã khai; Dữ liệu crash (Sentry) đã khai trong `app.json` và trang `/privacy` của web |

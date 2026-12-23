@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { courseAnswerKeysSchema } from '@learn/contracts';
 import { newId, prisma } from '@learn/db';
 import { deleteFixtureCourses, registerVerified, requireSandbox } from './safety';
 
@@ -90,6 +91,34 @@ describe('Học tập và trò chơi', () => {
       prisma.course.deleteMany({ where: { ownerId } }),
     );
     await prisma.user.deleteMany({ where: { email } });
+  });
+
+  it('đáp án cả khoá để chấm lúc mất mạng; người ngoài khoá nhận 404', async () => {
+    const mine = await call('GET', `/courses/${courseId}/answer-keys`);
+    expect(mine.status).toBe(200);
+    expect(courseAnswerKeysSchema.parse(mine.body).keys).toEqual([
+      expect.objectContaining({ questionId, correctAnswer: { value: true } }),
+    ]);
+
+    const strangerId = newId();
+    const theirs = newId();
+    await prisma.user.create({
+      data: {
+        id: strangerId,
+        email: `study-stranger-${Date.now()}@learn.ai`,
+        passwordHash: 'x',
+        displayName: 'Khác',
+      },
+    });
+    await prisma.course.create({
+      data: { id: theirs, ownerId: strangerId, title: 'Của người khác', language: 'vi' },
+    });
+    try {
+      expect((await call('GET', `/courses/${theirs}/answer-keys`)).status).toBe(404);
+    } finally {
+      await prisma.course.delete({ where: { id: theirs } });
+      await prisma.user.delete({ where: { id: strangerId } });
+    }
   });
 
   it('tạo bộ thẻ thuật ngữ hai lần song song: một bộ, không trùng thẻ', async () => {

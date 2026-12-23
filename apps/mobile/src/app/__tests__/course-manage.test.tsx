@@ -32,6 +32,13 @@ jest.mock('@/features/courses/courses-api', () => ({
   useCourseDocuments: () => q({ documents: [{ id: 'd1', status: 'EXTRACTED' }] }),
   useDeleteCourse: () => m(),
 }));
+const mockRemoveDownload = jest.fn();
+let mockDownloads: unknown[] = [];
+jest.mock('@/features/offline/downloads-api', () => ({
+  useDownloads: () => ({ data: mockDownloads }),
+  useRemoveDownload: () => ({ mutate: (...a: unknown[]) => mockRemoveDownload(...a) }),
+}));
+jest.mock('@/features/offline/course-download-button', () => ({ CourseDownloadButton: () => null }));
 jest.mock('@/features/sharing/sharing-api', () => ({
   useCourseMembers: () => q({ members: [] }),
   useHideCourse: () => m(),
@@ -113,6 +120,7 @@ beforeEach(() => {
   mockLessons = [];
   mockRole = { canEdit: true, isViewer: false, hidden: false };
   mockStart = null;
+  mockDownloads = [];
 });
 
 it('mặc định Bài học; chưa thấy tài liệu', () => {
@@ -208,4 +216,12 @@ it('còn 1 bài thì tự thoát sắp xếp', () => {
   mockLessons = [{ id: 'l1' }];
   press(r, 'Thêm');
   expect(lastSorting()).toBe(false);
+});
+
+it('khoá đã tải: menu có nút xoá bản tải', () => {
+  mockDownloads = [{ courseId: 'c1' }];
+  const r = render();
+  press(r, 'Thêm');
+  press(r, 'Xoá bản tải trên máy');
+  expect(mockRemoveDownload).toHaveBeenCalledWith('c1');
 });

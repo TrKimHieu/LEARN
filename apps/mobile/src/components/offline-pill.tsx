@@ -2,14 +2,16 @@ import { StyleSheet, View } from 'react-native';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { useIsOnline } from '@/lib/offline/network';
+import { useServerDisconnected } from '@/lib/server-connection';
 import { Icon } from './ui/icon';
 import { Txt } from './ui/text';
 
-/** Viên nhỏ báo đang offline; chỉ hiện khi mất mạng. */
+/** Viên nhỏ báo mất mạng hoặc không tới được máy chủ. */
 export function OfflinePill() {
   const p = usePalette();
   const online = useIsOnline();
-  if (online) return null;
+  const disconnected = useServerDisconnected();
+  if (online && !disconnected) return null;
   return (
     <View
       accessibilityLiveRegion="polite"
@@ -17,7 +19,7 @@ export function OfflinePill() {
     >
       <Icon name="alert" size={14} color={p.fgMuted} />
       <Txt variant="caption" tone="muted">
-        Offline
+        {online ? 'Mất kết nối máy chủ' : 'Offline'}
       </Txt>
     </View>
   );

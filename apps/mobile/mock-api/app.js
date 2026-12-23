@@ -1,7 +1,7 @@
 'use strict';
 const http = require('node:http');
 const { randomUUID } = require('node:crypto');
-const { createMockApi } = require('../src/lib/testing/core');
+const { createMockApi } = require('./core');
 function createApp(options = {}) {
   const api = createMockApi(options);
   const server = http.createServer(async (req, res) => {

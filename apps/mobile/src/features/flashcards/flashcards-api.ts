@@ -1,4 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
+import { fuzzyMatch } from '@/contracts';
 import type {
   AcceptFlashcardDraftsInput,
   AcceptFlashcardDraftsResult,
@@ -25,7 +27,16 @@ import type {
 import { apiFetch } from '@/lib/api-client';
 import { useAiConsent } from '@/features/ai/ai-consent';
 import { refreshCredits, useAfterSpend } from '@/features/credits/credits-api';
-import { QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
+import { isNetworkError, QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
+import {
+  addCardLocally,
+  addDeckLocally,
+  patchCardLocally,
+  patchDeckLocally,
+  removeCardLocally,
+  removeDeckLocally,
+  reviewCardLocally,
+} from './deck-cache';
 
 /**
  * Bộ thẻ tự tạo (W1, ADR 005): tách khỏi ôn câu hỏi bài tập (`features/reviews`).
@@ -46,74 +57,88 @@ export function useDeck(deckId: string) {
   });
 }
 
-function useInvalidateDecks() {
-  const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: DECKS });
-}
-
-export function useCreateDeck() {
-  const done = useInvalidateDecks();
-  return useMutation({
-    mutationFn: (input: CreateDeckInput) =>
-      apiFetch<DeckSummary>('/api/v1/decks', { method: 'POST', body: input }),
-    onSuccess: done,
-  });
-}
-
-export function usePatchDeck(deckId: string) {
-  const done = useInvalidateDecks();
-  return useMutation({
-    mutationFn: (input: PatchDeckInput) =>
-      apiFetch<DeckSummary>(`/api/v1/decks/${encodeURIComponent(deckId)}`, {
-        method: 'PATCH',
-        body: input,
-      }),
-    onSuccess: done,
-  });
-}
-
-export function useDeleteDeck(deckId: string) {
+/**
+ * Thao tác trên bộ thẻ: gửi ngay, mất mạng thì vào hàng chờ và `local` áp luôn lên cache. Còn thao tác chờ
+ * gửi thì xếp sau chúng, vì có thể đang sửa thẻ mà máy chủ chưa biết.
+ */
+function useDeckMutation<V, T, P = V>(
+  prepare: (input: V) => P,
+  request: (input: P) => { method: 'POST' | 'PATCH' | 'DELETE'; path: string; body?: unknown },
+  local: (client: QueryClient, input: P) => T,
+) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => apiFetch(`/api/v1/decks/${encodeURIComponent(deckId)}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      client.removeQueries({ queryKey: [...DECKS, deckId] });
-      return client.invalidateQueries({ queryKey: DECKS });
+    ...QUEUED_MUTATION,
+    mutationFn: async (raw: V): Promise<T> => {
+      const input = prepare(raw);
+      const req = request(input);
+      let queued = true;
+      const sent = await queueOrSend({ ...req, ordered: true }, async () => {
+        const res = await apiFetch<T>(req.path, { method: req.method, body: req.body });
+        queued = false;
+        return res;
+      });
+      if (queued) return local(client, input);
+      // Bỏ khỏi cache trước, để lượt làm mới bên dưới không hỏi lại bộ vừa xoá.
+      if (req.method === 'DELETE') local(client, input);
+      void client.invalidateQueries({ queryKey: DECKS });
+      return sent as T;
     },
   });
 }
 
+const same = <V,>(input: V) => input;
+/** `id` đặt trên máy: gửi lại từ hàng chờ không tạo bản thứ hai, và sửa tiếp được trước khi có mạng. */
+const withId = <V extends object>(input: V) => ({ id: randomUUID(), ...input });
+const deckPath = (id: string) => `/api/v1/decks/${encodeURIComponent(id)}`;
+const cardPath = (id: string) => `/api/v1/cards/${encodeURIComponent(id)}`;
+
+export function useCreateDeck() {
+  return useDeckMutation(
+    (input: CreateDeckInput) => withId(input),
+    (body) => ({ method: 'POST', path: '/api/v1/decks', body }),
+    addDeckLocally,
+  );
+}
+
+export function usePatchDeck(deckId: string) {
+  return useDeckMutation<PatchDeckInput, unknown>(
+    same,
+    (body) => ({ method: 'PATCH', path: deckPath(deckId), body }),
+    (client, input) => patchDeckLocally(client, deckId, input),
+  );
+}
+
+export function useDeleteDeck(deckId: string) {
+  return useDeckMutation<void, unknown>(
+    same,
+    () => ({ method: 'DELETE', path: deckPath(deckId) }),
+    (client) => removeDeckLocally(client, deckId),
+  );
+}
+
 export function useCreateCard(deckId: string) {
-  const done = useInvalidateDecks();
-  return useMutation({
-    mutationFn: (input: CreateFlashcardInput) =>
-      apiFetch<Flashcard>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`, {
-        method: 'POST',
-        body: input,
-      }),
-    onSuccess: done,
-  });
+  return useDeckMutation(
+    (input: CreateFlashcardInput) => withId(input),
+    (body) => ({ method: 'POST', path: `${deckPath(deckId)}/cards`, body }),
+    (client, input) => addCardLocally(client, deckId, input),
+  );
 }
 
 export function usePatchCard() {
-  const done = useInvalidateDecks();
-  return useMutation({
-    mutationFn: ({ cardId, ...input }: PatchFlashcardInput & { cardId: string }) =>
-      apiFetch<Flashcard>(`/api/v1/cards/${encodeURIComponent(cardId)}`, {
-        method: 'PATCH',
-        body: input,
-      }),
-    onSuccess: done,
-  });
+  return useDeckMutation<PatchFlashcardInput & { cardId: string }, unknown>(
+    same,
+    ({ cardId, ...body }) => ({ method: 'PATCH', path: cardPath(cardId), body }),
+    (client, { cardId, ...input }) => patchCardLocally(client, cardId, input),
+  );
 }
 
 export function useDeleteCard() {
-  const done = useInvalidateDecks();
-  return useMutation({
-    mutationFn: (cardId: string) =>
-      apiFetch(`/api/v1/cards/${encodeURIComponent(cardId)}`, { method: 'DELETE' }),
-    onSuccess: done,
-  });
+  return useDeckMutation<string, unknown>(
+    same,
+    (cardId) => ({ method: 'DELETE', path: cardPath(cardId) }),
+    removeCardLocally,
+  );
 }
 
 /** Khoá học để gắn bộ thẻ; khoá cache riêng vì feature này không import feature courses. */
@@ -167,7 +192,7 @@ export function useSubmitCardReview() {
       ...body
     }: SubmitFlashcardReviewInput & { cardId: string; key: string }) => {
       const path = `/api/v1/cards/${encodeURIComponent(cardId)}/review`;
-      return queueOrSend<FlashcardReviewResult>({ method: 'POST', path, body, eventId: key }, () =>
+      return queueOrSend<FlashcardReviewResult>({ method: 'POST', path, body, eventId: key, ordered: true }, () =>
         apiFetch<FlashcardReviewResult>(path, {
           method: 'POST',
           body,
@@ -175,7 +200,11 @@ export function useSubmitCardReview() {
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: (result, { cardId, grade, reviewedAt }) => {
+      if (!result) {
+        reviewCardLocally(client, cardId, grade, reviewedAt);
+        return;
+      }
       // Trên stack native, danh sách bộ và chi tiết bộ vẫn mount dưới phiên ôn: làm tươi ngay để số đếm
       // đúng khi quay lại. Danh sách thẻ đến hạn chỉ đánh dấu cũ; phiên đang mở đã chụp danh sách riêng.
       void client.invalidateQueries({
@@ -192,13 +221,17 @@ export function useSubmitCardReview() {
   });
 }
 
-/** So đáp án nói/gõ với mặt sau thẻ; chỉ là gợi ý, không ghi gì lên server. */
+/** So đáp án nói/gõ với mặt sau thẻ; chỉ là gợi ý, không ghi gì lên server. Mất mạng thì so chữ trên máy. */
 export function useCheckCardAnswer() {
   return useMutation({
-    mutationFn: ({ cardId, text }: { cardId: string; text: string }) =>
+    ...QUEUED_MUTATION,
+    mutationFn: ({ cardId, text, back }: { cardId: string; text: string; back: string }) =>
       apiFetch<FlashcardAnswerCheck>(`/api/v1/cards/${encodeURIComponent(cardId)}/check`, {
         method: 'POST',
         body: { text },
+      }).catch((err: unknown): FlashcardAnswerCheck => {
+        if (!isNetworkError(err)) throw err;
+        return { verdict: fuzzyMatch(text, [back]) ? 'match' : 'miss', similarity: null };
       }),
   });
 }

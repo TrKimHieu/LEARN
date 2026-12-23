@@ -1,6 +1,5 @@
 import { StyleSheet, TextInput, View } from 'react-native';
-import { DictationError } from '@/components/dictation-error';
-import { IconButton, Txt } from '@/components/ui';
+import { IconButton, InlineError, Txt } from '@/components/ui';
 import { useDictation } from '@/lib/dictation';
 import { langOf } from '@/lib/speech';
 import { usePalette } from '@/theme/theme';
@@ -94,7 +93,7 @@ function Dictated({
           onPress={() => (d.listening ? d.stop() : void d.start(text, lang))}
         />
       </View>
-      <DictationError dictation={d} />
+      {d.error && <InlineError>{d.error}</InlineError>}
     </View>
   );
 }
