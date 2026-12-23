@@ -94,6 +94,9 @@
     "setupFiles": [
       "<rootDir>/jest.setup.js"
     ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest.setup-after-env.js"
+    ],
     "testMatch": [
       "**/src/**/__tests__/**/*.test.ts?(x)",
       "**/mock-api/__tests__/**/*.test.ts"
