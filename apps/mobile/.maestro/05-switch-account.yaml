@@ -3,7 +3,7 @@ name: Đăng xuất rồi đăng nhập tài khoản khác, không thấy dữ l
 ---
 # Cần: -e EMAIL -e PASSWORD (tài khoản A, có khoá học tên COURSE_A)
 #      -e EMAIL_B -e PASSWORD_B (tài khoản B, KHÔNG có khoá học đó)
-#      -e COURSE_A=<tên khoá học riêng của A>
+#      -e COURSE_A=<tên khoá học riêng của A, là regex; trên Windows thay chữ có dấu bằng "." vì maestro.bat làm mất dấu>
 - launchApp
 - runFlow: subflows/login.yaml
 - tapOn: "Khoá"
@@ -33,5 +33,9 @@ name: Đăng xuất rồi đăng nhập tài khoản khác, không thấy dữ l
     visible: "Học"
     timeout: 60000
 - tapOn: "Khoá"
+# Chờ danh sách của B tải xong rồi mới kiểm, nếu không sẽ đạt giả khi màn còn trống.
+- extendedWaitUntil:
+    visible: ".*Quản lý|Chưa có khoá học nào"
+    timeout: 20000
 # Điều quan trọng nhất: dữ liệu của A không còn.
 - assertNotVisible: ${COURSE_A}

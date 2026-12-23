@@ -79,6 +79,18 @@ export class ApiError extends Error {
     });
   }
 
+  static credits(required: number, balance: number) {
+    return new ApiError(
+      402,
+      'INSUFFICIENT_CREDITS',
+      `Cần ${required.toLocaleString('vi-VN')} credit, bạn còn ${balance.toLocaleString('vi-VN')}.`,
+      {
+        required,
+        balance,
+      },
+    );
+  }
+
   static payloadTooLarge(detail = 'Dữ liệu gửi lên vượt giới hạn cho phép.') {
     return new ApiError(413, 'PAYLOAD_TOO_LARGE', detail);
   }

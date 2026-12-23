@@ -20,6 +20,7 @@ import { type Answer, describeCorrect } from '@/features/exercises/answers';
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { QuestionCard } from '@/features/exercises/components/question-card';
 import { canCheck } from '@/features/exercises/quick-queue';
+import { useTermHints } from '@/features/study/study-api';
 import { errorText } from '@/lib/api-client';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
@@ -49,6 +50,7 @@ export function MistakesSession({
   const [error, setError] = useState<string | null>(null);
 
   const item = items[index];
+  const concepts = useTermHints(item?.courseId);
   if (!item) {
     return (
       <Screen width="reading">
@@ -106,6 +108,7 @@ export function MistakesSession({
             question={item.question}
             value={answer}
             missing={false}
+            concepts={concepts}
             onChange={(a) => {
               setAnswer(a);
               // Đáp án đổi sau lỗi mạng là lượt mới: khoá cũ gắn với đáp án cũ.

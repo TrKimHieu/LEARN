@@ -69,12 +69,7 @@ export class AdminRepository {
       orderBy: { createdAt: 'desc' },
       take: 100,
       include: {
-        subscriptions: {
-          where: { status: { in: ['ACTIVE', 'TRIALING'] } },
-          orderBy: { updatedAt: 'desc' },
-          take: 1,
-          include: { plan: true },
-        },
+        creditAccount: { select: { balance: true } },
         _count: { select: { courses: { where: { deletedAt: null } } } },
       },
     });
@@ -95,13 +90,16 @@ export class AdminRepository {
     });
   }
 
-  listSubscriptions(db: Db = this.prisma.client) {
-    return db.subscription.findMany({
-      where: { status: { in: ['ACTIVE', 'TRIALING', 'PAST_DUE'] } },
-      orderBy: { updatedAt: 'desc' },
-      take: 100,
-      include: { plan: true, user: { select: { email: true } } },
+  sumRevenueVnd(db: Db = this.prisma.client) {
+    // Đơn thử nghiệm không phải tiền thật.
+    return db.creditOrder.aggregate({
+      where: { status: 'PAID', paidVia: { not: 'DEMO' } },
+      _sum: { amountVnd: true },
     });
+  }
+
+  sumCreditBalance(db: Db = this.prisma.client) {
+    return db.creditAccount.aggregate({ _sum: { balance: true } });
   }
 
   listAiJobs(status: string | undefined, db: Db = this.prisma.client) {

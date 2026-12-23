@@ -42,7 +42,6 @@ interface AuthResponseBody {
 }
 interface MeResponseBody {
   user: { email: string };
-  plan: { code: string };
 }
 
 describe('Auth (integration thật, server + DB/Redis thật)', () => {
@@ -75,11 +74,6 @@ describe('Auth (integration thật, server + DB/Redis thật)', () => {
 
     const dbUser = await prisma.user.findUnique({ where: { email: testEmail } });
     expect(dbUser).not.toBeNull();
-    const sub = await prisma.subscription.findFirst({
-      where: { userId: dbUser!.id },
-      include: { plan: true },
-    });
-    expect(sub?.plan.code).toBe('FREE');
   });
 
   it('đăng ký trùng email → 409', async () => {
@@ -121,14 +115,13 @@ describe('Auth (integration thật, server + DB/Redis thật)', () => {
     expect(res.status).toBe(401);
   });
 
-  it('/auth/me có access token hợp lệ (tái dùng từ lần đăng nhập trên) → trả đúng hồ sơ + gói', async () => {
+  it('/auth/me có access token hợp lệ (tái dùng từ lần đăng nhập trên) → trả đúng hồ sơ', async () => {
     const res = await fetch(`${API_URL}/api/v1/auth/me`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const body = (await res.json()) as MeResponseBody;
     expect(res.status).toBe(200);
     expect(body.user.email).toBe(testEmail);
-    expect(body.plan.code).toBe('FREE');
   });
 
   it('refresh không có cookie → 401', async () => {

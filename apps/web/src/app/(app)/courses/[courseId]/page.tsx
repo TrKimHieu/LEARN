@@ -36,6 +36,8 @@ import {
   useLeaveCourse,
   useUnhideCourse,
 } from '@/features/sharing/sharing-api';
+import { GenerateError } from '@/components/shared/generate-error';
+import { useCostLabel } from '@/features/credits/credits-api';
 import { QuotaNotice } from '@/components/shared/quota-notice';
 import { ColorBlock, courseTone } from '@/components/shared/color-block';
 import { Mascot } from '@/components/shared/mascot';
@@ -109,6 +111,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
   const upload = useUploadDocument(courseId);
   const lessons = useLessons(courseId);
   const generateLessons = useGenerateLessons(courseId);
+  const costLabel = useCostLabel();
   const courseJobs = useCourseJobs(courseId);
   const finishAiJob = useFinishAiJob(courseId);
   const [askGeneration, setAskGeneration] = useState(false);
@@ -361,7 +364,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
           aria-describedby={hasExtractedDoc ? undefined : 'generate-blocked'}
         >
           {!generateLessons.isPending && <Icon name="sparkles" size={16} />}
-          {generateLessons.isPending ? 'Đang bắt đầu…' : 'Sinh bài học bằng AI'}
+          {generateLessons.isPending ? 'Đang bắt đầu…' : costLabel('Sinh bài học bằng AI', 'COURSE')}
         </Button>
       </div>
 
@@ -372,7 +375,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         >
           <p className="font-medium">Khóa học đã có {lessonList.length} bài. Vẫn sinh thêm?</p>
           <p className="mt-1 text-fg-subtle">
-            Lượt này dùng 1 lượt AI. Bài có tiêu đề trùng bài đã có sẽ bị bỏ qua, nên nếu không
+            Bài có tiêu đề trùng bài đã có sẽ bị bỏ qua, nên nếu không
             có tài liệu mới thì có thể không tạo thêm được bài nào.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -386,18 +389,12 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         </div>
       )}
 
-      {isQuotaExceededError(generateError) && (
-        <QuotaNotice
+      {Boolean(generateError) && (
+        <GenerateError
           className="mb-4"
-          metric={generateError.meta.metric}
-          limit={generateError.meta.limit}
-          used={generateError.meta.used}
+          error={generateError}
+          fallback="Không sinh được bài học, vui lòng thử lại."
         />
-      )}
-      {Boolean(generateError) && !isQuotaExceededError(generateError) && (
-        <InlineError className="mb-4">
-          {errorText(generateError, 'Không sinh được bài học, vui lòng thử lại.')}
-        </InlineError>
       )}
     </div>
   );

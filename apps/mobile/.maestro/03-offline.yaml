@@ -9,7 +9,7 @@ name: Mất mạng vẫn mở được app, hiện nhãn Offline
     timeout: 15000
 # Dữ liệu đã lưu trên máy vẫn hiện khi đổi tab.
 - tapOn: "Thẻ"
-- assertVisible: "Bộ thẻ của bạn"
+- assertVisible: "Mở bộ thẻ .*"
 - setAirplaneMode: disabled
 - extendedWaitUntil:
     notVisible: "Offline"

@@ -9,6 +9,7 @@ function setup(row: unknown, readable: boolean) {
       findUnique: vi.fn(async (_a?: unknown) => row),
       upsert: vi.fn(async (a: { create: object }) => ({
         dailyGoalMinutes: 10,
+        reminderHour: 19,
         activeCourseId: null,
         ...a.create,
       })),
@@ -22,12 +23,20 @@ describe('PrefsService', () => {
   it('chưa có: mặc định 10 phút, chưa chọn khoá', async () => {
     expect(await setup(null, true).svc.get('u')).toEqual({
       dailyGoalMinutes: 10,
+      reminderHour: 19,
       activeCourseId: null,
     });
   });
   it('khoá đang học mất quyền đọc: trả null', async () => {
-    const { svc, prisma } = setup({ dailyGoalMinutes: 15, activeCourseId: C }, false);
-    expect(await svc.get('u')).toEqual({ dailyGoalMinutes: 15, activeCourseId: null });
+    const { svc, prisma } = setup(
+      { dailyGoalMinutes: 15, reminderHour: 21, activeCourseId: C },
+      false,
+    );
+    expect(await svc.get('u')).toEqual({
+      dailyGoalMinutes: 15,
+      reminderHour: 21,
+      activeCourseId: null,
+    });
     expect(JSON.stringify(prisma.course.findFirst.mock.calls[0]![0])).toContain('"ownerId":"u"');
   });
   it('đặt khoá không đọc được: 404, không ghi', async () => {
@@ -39,6 +48,7 @@ describe('PrefsService', () => {
     const { svc } = setup(null, true);
     expect(await svc.update('u', { dailyGoalMinutes: 20, activeCourseId: C })).toEqual({
       dailyGoalMinutes: 20,
+      reminderHour: 19,
       activeCourseId: C,
     });
     expect(await svc.update('u', { activeCourseId: null })).toMatchObject({ activeCourseId: null });

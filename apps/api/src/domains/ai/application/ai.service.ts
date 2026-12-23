@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { AIJob, Prisma } from '@learn/db';
+import type { JobsOptions } from 'bullmq';
 import type { GenerateFlashcardsInput, GenerateLessonsInput } from '@learn/contracts';
 import { env } from '../../../environment';
 import { ApiError } from '../../../core/exceptions/errors';
 import { QueueService } from '../../../infra/services';
-import { UsageService } from '../../subscriptions/application/usage.service';
+import { CreditsService } from '../../credits/application/credits.service';
 import { CourseRepository } from '../../courses/infrastructure/repositories/course.repository';
 import { DocumentRepository } from '../../documents/infrastructure/repositories/document.repository';
 import {
@@ -31,7 +32,7 @@ interface JobLike {
   finishedAt: Date | null;
 }
 
-/** Thoát transaction (rollback, không trừ hạn mức) khi đã có job cùng tham số đang chạy. */
+/** Thoát transaction (rollback, không trừ credit) khi đã có job cùng tham số đang chạy. */
 class PendingJob extends Error {
   constructor(readonly job: AIJob) {
     super('PENDING_JOB');
@@ -41,7 +42,7 @@ class PendingJob extends Error {
 @Injectable()
 export class AiService {
   constructor(
-    private readonly usage: UsageService,
+    private readonly credits: CreditsService,
     private readonly queue: QueueService,
     private readonly courses: CourseRepository,
     private readonly documents: DocumentRepository,
@@ -65,7 +66,7 @@ export class AiService {
     }
 
     // Từ chối ngay ở API khi không có tài liệu nào đã trích xuất xong: nếu để worker phát hiện
-    // thì AIJob vẫn được tạo và hạn mức vẫn bị trừ cho một job chắc chắn thất bại.
+    // thì AIJob vẫn được tạo và credit vẫn bị trừ cho một job chắc chắn thất bại.
     if (!(await this.documents.countExtractedInCourse(userId, courseId, input.documentIds)))
       throw ApiError.conflict('Chưa có tài liệu nào sẵn sàng trong khóa học này để sinh bài học.');
 
@@ -80,7 +81,7 @@ export class AiService {
     const existing = await this.jobs.findPendingGenerate(courseId, userId, params);
     if (existing) return this.summary(existing);
 
-    // Tạo job và trừ hạn mức trong cùng một transaction. Đẩy vào BullMQ **sau** khi commit:
+    // Tạo job và trừ credit trong cùng một transaction. Đẩy vào BullMQ **sau** khi commit:
     // một job trong queue trỏ tới AIJob vừa bị rollback sẽ chạy rồi tự bỏ qua, nhưng vẫn tốn
     // một vòng worker và một dòng log khó hiểu.
     const { job, fresh } = await this.createOnce(
@@ -107,7 +108,8 @@ export class AiService {
     );
 
     if (!fresh) return this.summary(job);
-    await this.queue.lessonGenerate.add(
+    await this.enqueue(
+      this.queue.lessonGenerate,
       'GENERATE_LESSONS',
       { aiJobId: job.id, courseId, userId, params },
       { jobId: `gen-${job.id}`, attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
@@ -118,7 +120,7 @@ export class AiService {
 
   /**
    * Sinh một chương theo yêu cầu (spec §4 1.1, E5): chương PENDING/FAILED → job GENERATE_UNIT, trừ
-   * `UNITS_GENERATED` (hạn mức theo ngày). Đang có job cho chương thì trả job đó, không trừ thêm.
+   * credit. Đang có job cho chương thì trả job đó, không trừ thêm.
    */
   async generateUnit(userId: string, unitId: string) {
     const unit = await this.jobs.findWritableUnit(unitId, userId);
@@ -132,10 +134,10 @@ export class AiService {
 
     const params = { documentIds: [], language: unit.course.language, difficulty: 'MEDIUM' };
     // Khoá cố định theo lần cập nhật chương: hai POST đồng thời thì lượt sau đụng unique, transaction
-    // hạn mức rollback (không trừ hai lần) và trả job của lượt trước.
+    // rollback (không trừ credit hai lần) và trả job của lượt trước.
     let job;
     try {
-      job = await this.usage.consume(userId, 'UNITS_GENERATED', (tx) =>
+      job = await this.credits.charge(userId, 'UNIT', (tx) =>
         this.jobs.create(
           {
             courseId: unit.courseId,
@@ -155,7 +157,8 @@ export class AiService {
       if (winner) return this.summary(winner);
       throw err;
     }
-    await this.queue.lessonGenerate.add(
+    await this.enqueue(
+      this.queue.lessonGenerate,
       'GENERATE_UNIT',
       { aiJobId: job.id, courseId: unit.courseId, userId, params, unitId },
       { jobId: `gen-${job.id}`, attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
@@ -164,53 +167,9 @@ export class AiService {
   }
 
   /**
-   * Người học mở một bài: chương ngay sau còn PENDING thì sinh ngầm trước để học tới nơi là có bài.
-   * Không trừ hạn mức, không push (`background`). Cùng khoá idempotency với `generateUnit`, nên bấm
-   * tay "Tạo chương này" cùng lúc không tạo job thứ hai. Chương FAILED để người dùng tự bấm lại.
-   */
-  async prefetchNextUnit(unitId: string): Promise<void> {
-    const next = await this.jobs.findNextUnit(unitId);
-    if (!next || next.status !== 'PENDING') return;
-    if (await this.jobs.findActiveUnitJob(next.id)) return;
-    const params = {
-      documentIds: [],
-      language: next.course.language,
-      difficulty: 'MEDIUM',
-      unitId: next.id,
-      background: true,
-    };
-    let job;
-    try {
-      job = await this.jobs.create({
-        courseId: next.courseId,
-        requestedById: next.course.ownerId,
-        type: 'GENERATE_UNIT',
-        unitId: next.id,
-        idempotencyKey: `unit:${next.id}:${next.updatedAt.getTime()}`,
-        params,
-        queuedAt: new Date(),
-      });
-    } catch (err) {
-      if ((err as { code?: string }).code === 'P2002') return;
-      throw err;
-    }
-    await this.queue.lessonGenerate.add(
-      'GENERATE_UNIT',
-      {
-        aiJobId: job.id,
-        courseId: next.courseId,
-        userId: next.course.ownerId,
-        params,
-        unitId: next.id,
-      },
-      { jobId: `gen-${job.id}`, attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
-    );
-  }
-
-  /**
    * Tạo job sinh Thẻ nháp từ một bài học hoặc một tài liệu đã trích xuất của khóa học. Cùng khuôn với
-   * `generateLessons`: kiểm chủ sở hữu, từ chối ngay khi nguồn không dùng được (không trừ hạn mức cho
-   * job chắc chắn hỏng), chống nộp trùng, trừ hạn mức cùng transaction rồi mới đẩy vào hàng đợi.
+   * `generateLessons`: kiểm chủ sở hữu, từ chối ngay khi nguồn không dùng được (không trừ credit cho
+   * job chắc chắn hỏng), chống nộp trùng, trừ credit cùng transaction rồi mới đẩy vào hàng đợi.
    */
   async generateFlashcards(userId: string, courseId: string, input: GenerateFlashcardsInput) {
     // Thành viên được sinh bộ thẻ của riêng mình từ bài học (chia sẻ khoá học); tài liệu vẫn chỉ của chủ.
@@ -264,7 +223,8 @@ export class AiService {
     );
 
     if (!fresh) return this.summary(job);
-    await this.queue.flashcardGenerate.add(
+    await this.enqueue(
+      this.queue.flashcardGenerate,
       'GENERATE_FLASHCARDS',
       { aiJobId: job.id, courseId, userId, params },
       { jobId: `flash-${job.id}`, attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
@@ -273,9 +233,9 @@ export class AiService {
   }
 
   /**
-   * Tạo job và trừ hạn mức trong một transaction, khoá theo (loại, khoá, người dùng) rồi kiểm lại job
+   * Tạo job và trừ credit trong một transaction, khoá theo (loại, khoá, người dùng) rồi kiểm lại job
    * đang chạy cùng tham số. Bước kiểm ngoài transaction không chặn được hai POST đồng thời: lượt sau
-   * trả job của lượt trước, rollback nên không trừ hạn mức hai lần.
+   * trả job của lượt trước, rollback nên không trừ credit hai lần.
    */
   private async createOnce(
     userId: string,
@@ -285,15 +245,33 @@ export class AiService {
     create: (tx: Prisma.TransactionClient) => Promise<AIJob>,
   ): Promise<{ job: AIJob; fresh: boolean }> {
     try {
-      const job = await this.usage.consume(userId, 'AI_JOBS_RUN', async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ai:${type}:${courseId}:${userId}`}))`;
-        const dup = await this.jobs.findPendingGenerate(courseId, userId, params, tx, type);
-        if (dup) throw new PendingJob(dup);
-        return create(tx);
-      });
+      const job = await this.credits.charge(
+        userId,
+        type === 'GENERATE_LESSONS' ? 'COURSE' : 'FLASHCARDS',
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ai:${type}:${courseId}:${userId}`}))`;
+          const dup = await this.jobs.findPendingGenerate(courseId, userId, params, tx, type);
+          if (dup) throw new PendingJob(dup);
+          return create(tx);
+        },
+      );
       return { job, fresh: true };
     } catch (e) {
       if (e instanceof PendingJob) return { job: e.job, fresh: false };
+      throw e;
+    }
+  }
+
+  private async enqueue(
+    queue: QueueService['lessonGenerate'],
+    name: string,
+    data: { aiJobId: string } & Record<string, unknown>,
+    options: JobsOptions,
+  ): Promise<void> {
+    try {
+      await queue.add(name, data, options);
+    } catch (e) {
+      await this.credits.failUnqueuedJob(data.aiJobId);
       throw e;
     }
   }
@@ -310,8 +288,7 @@ export class AiService {
    * không giết tiến trình worker giữa chừng, tránh ghi dở dữ liệu.
    */
   async cancelJob(userId: string, jobId: string) {
-    // Một câu UPDATE có điều kiện thay cho find → update → findUniqueOrThrow (3 lượt).
-    // Lọc `requestedById` ngay trong `where` nên vẫn chống IDOR ở tầng truy vấn.
+    // Còn xếp hàng: huỷ và hoàn credit cùng transaction. Đang chạy: chỉ huỷ, chi phí AI đã phát sinh.
     const cancelled = await this.jobs.cancelIfQueuedOrRunning(jobId, userId);
 
     if (!cancelled) {

@@ -31,8 +31,6 @@ function setup(stored: Stored, familyActive = true) {
   const service = new AuthService(
     { findById: vi.fn(async () => user) } as never,
     refreshTokens as never,
-    none,
-    none,
     prisma as never,
     { signAccessToken: vi.fn(async () => 'access') } as never,
     none,
@@ -41,6 +39,7 @@ function setup(stored: Stored, familyActive = true) {
     none,
     none,
     none,
+    {} as never,
   );
   return { service, refreshTokens };
 }

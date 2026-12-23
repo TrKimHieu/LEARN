@@ -71,10 +71,10 @@ export function CreateMenu({ variant }: { variant: 'bar' | 'dock' | 'side' }) {
             : side
               ? 'flex size-11 cursor-pointer items-center justify-center gap-2 rounded-control bg-brand text-sm font-semibold text-on-brand focus-ring xl:w-auto xl:px-4'
               : buttonClasses({
-                variant: 'secondary',
-                size: 'sm',
-                className: 'cursor-pointer',
-              })
+                  variant: 'secondary',
+                  size: 'sm',
+                  className: 'cursor-pointer',
+                })
         }
       >
         <Icon name="plus" size={dock ? 24 : 15} />

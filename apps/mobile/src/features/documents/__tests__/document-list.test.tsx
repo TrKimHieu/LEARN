@@ -1,4 +1,4 @@
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { render, screen, userEvent } from '@testing-library/react-native';
 import { DocumentList } from '../components/document-list';
 
 const mockPush = jest.fn();
@@ -26,40 +26,30 @@ const doc = (id: string, status: string) => ({
   createdAt: '',
   errorMessage: null,
 });
-const open = (id: string, status: string) => {
-  let r!: ReactTestRenderer;
-  act(() => {
-    r = create(
-      <DocumentList
-        courseId="c1"
-        documents={[doc(id, status) as never]}
-        isLoading={false}
-        error={null}
-        onRetry={jest.fn()}
-      />,
-    );
-  });
-  act(() =>
-    r.root
-      .findAll((n) => n.props.accessibilityLabel === `Tài liệu ${id}.pdf` && !!n.props.onPress)[0]!
-      .props.onPress(),
+async function open(id: string, status: string) {
+  await render(
+    <DocumentList
+      courseId="c1"
+      documents={[doc(id, status) as never]}
+      isLoading={false}
+      error={null}
+      onRetry={jest.fn()}
+    />,
   );
-  return r;
-};
-const button = (r: ReactTestRenderer, label: string) =>
-  r.root.findAll((n) => n.props.label === label && !!n.props.onPress);
+  await userEvent.press(screen.getByLabelText(`Tài liệu ${id}.pdf`));
+}
 
-it('tài liệu đã trích: Tạo thẻ mở màn sinh thẻ kèm nguồn', () => {
-  const r = open('d1', 'EXTRACTED');
-  act(() => button(r, 'Tạo thẻ')[0]!.props.onPress());
+it('tài liệu đã trích: Tạo thẻ mở màn sinh thẻ kèm nguồn', async () => {
+  await open('d1', 'EXTRACTED');
+  await userEvent.press(screen.getByRole('button', { name: 'Tạo thẻ' }));
   expect(mockPush).toHaveBeenCalledWith({
     pathname: '/flashcards-generate',
     params: { courseId: 'c1', kind: 'document', sourceId: 'd1' },
   });
 });
 
-it('tài liệu chưa EXTRACTED không có Tạo thẻ', () => {
-  const r = open('d2', 'EXTRACTING');
-  expect(button(r, 'Tạo thẻ')).toHaveLength(0);
-  expect(button(r, 'Xoá tài liệu').length).toBeGreaterThan(0);
+it('tài liệu chưa EXTRACTED không có Tạo thẻ', async () => {
+  await open('d2', 'EXTRACTING');
+  expect(screen.queryByRole('button', { name: 'Tạo thẻ' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Xoá tài liệu' })).toBeOnTheScreen();
 });

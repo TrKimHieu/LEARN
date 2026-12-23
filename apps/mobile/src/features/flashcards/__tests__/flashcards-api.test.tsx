@@ -55,7 +55,7 @@ it('refreshes deck counts after grading but leaves the open session list alone',
   qc.setQueryData(['decks', 'd1', 'due'], { cards: [], dueCount: 0, nextDueAt: null });
   const spy = jest.spyOn(qc, 'invalidateQueries');
   await act(async () => { await api.mutateAsync(input); });
-  const refetched = spy.mock.calls.find(([f]) => f?.refetchType !== 'none')![0]!;
+  const refetched = spy.mock.calls.find(([f]) => f?.predicate && f.refetchType !== 'none')![0]!;
   const pick = (key: unknown[]) => refetched.predicate!({ queryKey: key } as never);
   expect(pick(['decks'])).toBe(true);
   expect(pick(['decks', 'd1'])).toBe(true);

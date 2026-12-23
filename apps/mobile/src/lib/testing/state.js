@@ -13,33 +13,12 @@ const iso = (ms) => new Date(ms).toISOString();
 /** Tên chứa các từ này → tài liệu trích xuất thất bại / AI Job thất bại (để thử trạng thái lỗi). */
 const FAIL_PATTERN = /l[oỗ]i|loi|fail|error/i;
 
-const PLANS = [
-  {
-    code: 'FREE',
-    name: 'Miễn phí',
-    description: 'Đủ để thử LEARN với vài khóa học.',
-    priceCents: 0,
-    currency: 'USD',
-    interval: 'month',
-    features: ['5 khóa học', '10 tài liệu mỗi tháng', '5 lượt sinh bài bằng AI mỗi tháng'],
-    isFutureExtension: false,
-  },
-  {
-    code: 'PRO',
-    name: 'Pro',
-    description: 'Không giới hạn cho người học nghiêm túc.',
-    priceCents: 900,
-    currency: 'USD',
-    interval: 'month',
-    features: ['Không giới hạn khóa học', 'Không giới hạn tài liệu', 'Không giới hạn lượt sinh bài'],
-    isFutureExtension: false,
-  },
+const LIMITS = { COURSES_CREATED: 50, DOCUMENTS_UPLOADED: 100 };
+const CREDIT_COSTS = { COURSE: 5000, UNIT: 3000, FLASHCARDS: 2000 };
+const CREDIT_PACKAGES = [
+  { code: 'P20', credits: 20000, amountVnd: 20000 },
+  { code: 'P50', credits: 55000, amountVnd: 50000 },
 ];
-
-const LIMITS = {
-  FREE: { COURSES_CREATED: 5, DOCUMENTS_UPLOADED: 10, AI_JOBS_RUN: 5 },
-  PRO: { COURSES_CREATED: null, DOCUMENTS_UPLOADED: null, AI_JOBS_RUN: null },
-};
 
 function makeUser(email, displayName, role, password, now) {
   return {
@@ -68,19 +47,15 @@ function createState(options = {}) {
     progress: new Map(), // `${userId}:${lessonId}` → { status, bestScore }
     jobs: [],
     audit: [],
-    subscriptions: new Map(),
+    credits: new Map(), // userId → { balance, transactions }
+    creditOrders: [],
   };
 
   const demo = makeUser('demo@learn.ai', 'Học viên Demo', 'LEARNER', 'Demo@12345', now);
   const admin = makeUser('admin@learn.ai', 'Quản trị viên', 'ADMIN', 'Admin@12345', now);
   for (const u of [demo, admin]) {
     state.users.set(u.id, u);
-    state.subscriptions.set(u.id, {
-      planCode: 'FREE',
-      status: 'ACTIVE',
-      currentPeriodEnd: null,
-      cancelAtPeriodEnd: false,
-    });
+    state.credits.set(u.id, { balance: 30000, transactions: [] });
   }
 
   // Khóa 1 (cùng tên với dữ liệu seed của backend thật, để e2e chạy được trên mock): đủ bài học, bài tập và lịch sử làm bài.
@@ -327,7 +302,8 @@ function materializeLessons(state, job, course) {
 }
 
 module.exports = {
-  PLANS,
+  CREDIT_COSTS,
+  CREDIT_PACKAGES,
   LIMITS,
   FAIL_PATTERN,
   createState,

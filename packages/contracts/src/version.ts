@@ -2,4 +2,4 @@
  * Dấu vân tay nội dung contracts — SINH bởi `scripts/contracts-hash.mjs`, không sửa tay.
  * Đổi bất kỳ file nào trong `src/` thì chạy lại script (test `version.test.ts` sẽ nhắc).
  */
-export const CONTRACTS_HASH = '44b11b5e372c';
+export const CONTRACTS_HASH = '6cc2199a0642';

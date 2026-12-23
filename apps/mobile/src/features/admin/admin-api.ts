@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
-  AdminAiJobDetail, AdminAiJobList, AdminCourse, AdminMetrics, AdminSubscription, AdminUser, AuditLogEntry,
+  AdminAiJobDetail,
+  AdminAiJobList,
+  AdminCourse,
+  AdminMetrics,
+  AdminCreditOrder,
+  AdminUser,
+  AuditLogEntry,
 } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
 import { humanizeCode } from '@/lib/format';
@@ -12,22 +18,25 @@ import { humanizeCode } from '@/lib/format';
 export function useAdminMetrics() {
   return useQuery({
     queryKey: ['admin', 'metrics'],
-    queryFn: () => apiFetch<AdminMetrics>('/api/v1/admin/metrics'),
+    queryFn: ({ signal }) => apiFetch<AdminMetrics>('/api/v1/admin/metrics', { signal }),
   });
 }
 
 export function useAdminAiJobs(status?: string) {
   return useQuery({
     queryKey: ['admin', 'ai-jobs', status ?? ''],
-    queryFn: () =>
-      apiFetch<{ jobs: AdminAiJobList[] }>(`/api/v1/admin/ai-jobs${status ? `?status=${status}` : ''}`),
+    queryFn: ({ signal }) =>
+      apiFetch<{ jobs: AdminAiJobList[] }>(
+        `/api/v1/admin/ai-jobs${status ? `?status=${status}` : ''}`,
+        { signal },
+      ),
   });
 }
 
 export function useAdminAiJobDetail(jobId: string) {
   return useQuery({
     queryKey: ['admin', 'ai-jobs', jobId],
-    queryFn: () => apiFetch<AdminAiJobDetail>(`/api/v1/admin/ai-jobs/${jobId}`),
+    queryFn: ({ signal }) => apiFetch<AdminAiJobDetail>(`/api/v1/admin/ai-jobs/${jobId}`, { signal }),
     enabled: Boolean(jobId),
   });
 }
@@ -35,7 +44,8 @@ export function useAdminAiJobDetail(jobId: string) {
 export function useAiJobAuditLog(jobId: string) {
   return useQuery({
     queryKey: ['admin', 'ai-jobs', jobId, 'audit-log'],
-    queryFn: () => apiFetch<{ entries: AuditLogEntry[] }>(`/api/v1/admin/ai-jobs/${jobId}/audit-log`),
+    queryFn: ({ signal }) =>
+      apiFetch<{ entries: AuditLogEntry[] }>(`/api/v1/admin/ai-jobs/${jobId}/audit-log`, { signal }),
     enabled: Boolean(jobId),
   });
 }
@@ -43,7 +53,8 @@ export function useAiJobAuditLog(jobId: string) {
 export function useRetryAiJob(jobId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => apiFetch<AdminAiJobList>(`/api/v1/admin/ai-jobs/${jobId}/retry`, { method: 'POST' }),
+    mutationFn: () =>
+      apiFetch<AdminAiJobList>(`/api/v1/admin/ai-jobs/${jobId}/retry`, { method: 'POST' }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'ai-jobs'] });
     },
@@ -77,20 +88,37 @@ export function jobTypeLabel(type: string) {
 export function useAdminUsers(q?: string) {
   return useQuery({
     queryKey: ['admin', 'users', q ?? ''],
-    queryFn: () => apiFetch<{ users: AdminUser[] }>(`/api/v1/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+    queryFn: ({ signal }) =>
+      apiFetch<{ users: AdminUser[] }>(
+        `/api/v1/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`,
+        { signal },
+      ),
   });
 }
 
 export function useAdminCourses(q?: string) {
   return useQuery({
     queryKey: ['admin', 'courses', q ?? ''],
-    queryFn: () => apiFetch<{ courses: AdminCourse[] }>(`/api/v1/admin/courses${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+    queryFn: ({ signal }) =>
+      apiFetch<{ courses: AdminCourse[] }>(
+        `/api/v1/admin/courses${q ? `?q=${encodeURIComponent(q)}` : ''}`,
+        { signal },
+      ),
   });
 }
 
-export function useAdminSubscriptions() {
+export function useAdminCreditOrders() {
   return useQuery({
-    queryKey: ['admin', 'subscriptions'],
-    queryFn: () => apiFetch<{ subscriptions: AdminSubscription[] }>('/api/v1/admin/subscriptions'),
+    queryKey: ['admin', 'credit-orders'],
+    queryFn: ({ signal }) => apiFetch<{ orders: AdminCreditOrder[] }>('/api/v1/admin/credit-orders', { signal }),
+  });
+}
+
+export function useSettleCreditOrder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/api/v1/admin/credit-orders/${id}/settle`, { method: 'POST' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['admin'] }),
   });
 }

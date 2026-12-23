@@ -19,7 +19,7 @@ export function DeleteAccountForm() {
     e.preventDefault();
     setFailure(null);
     if (!password) return setError('Nhập mật khẩu để xác nhận.');
-    if (!window.confirm('Xóa vĩnh viễn tài khoản LEARN? Không thể hoàn tác.')) return;
+    if (!window.confirm('Xóa vĩnh viễn tài khoản LEARN và credit còn lại? Không thể hoàn tác.')) return;
     setPending(true);
     try {
       await apiFetch('/api/v1/auth/me', { method: 'DELETE', body: { password } });

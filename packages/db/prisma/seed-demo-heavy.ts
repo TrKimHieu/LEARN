@@ -513,31 +513,6 @@ async function main() {
   await prisma.course.deleteMany({ where: { ownerId: demo.id } });
   await prisma.usageCounter.deleteMany({ where: { userId: demo.id } });
 
-  // Nâng demo lên gói PRO — người dùng dùng nhiều tuần thường đã nâng cấp.
-  const proPlan = await prisma.plan.findUniqueOrThrow({ where: { code: 'PRO' } });
-  await prisma.subscription.updateMany({
-    where: { userId: demo.id },
-    data: { status: 'CANCELED', cancelAtPeriodEnd: true },
-  });
-  await prisma.subscription.upsert({
-    where: { id: `${demo.id}-pro` },
-    update: {
-      status: 'ACTIVE',
-      planId: proPlan.id,
-      cancelAtPeriodEnd: false,
-      currentPeriodStart: offsetToDate(20, 9),
-      currentPeriodEnd: offsetToDate(-10, 9),
-    },
-    create: {
-      id: `${demo.id}-pro`,
-      userId: demo.id,
-      planId: proPlan.id,
-      status: 'ACTIVE',
-      currentPeriodStart: offsetToDate(20, 9),
-      currentPeriodEnd: offsetToDate(-10, 9),
-    },
-  });
-
   const pendingByCourse = new Map<string, PendingAttempt[]>();
   const archivedAttempts: Array<PendingAttempt & { fixedOffset: number }> = [];
   let aiJobCount = 0;

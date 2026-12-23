@@ -162,11 +162,11 @@ Cột **Ưu tiên**: P0 = hỏng là không phát hành được; P1 = quan tr�
 
 | ID | Kịch bản | Cách đo | Ngưỡng đề xuất | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- |
-| PERF-01 | Khởi động nguội đến màn chính | Đồng hồ bấm giờ 5 lần, lấy trung vị | Dưới 3 giây trên máy tầm trung | Thủ công |
+| PERF-01 | Khởi động nguội đến màn chính | `adb shell am start -W` trên bản cài sạch, 6 lần, lấy trung vị | Dưới 3 giây trên máy tầm trung | Đã đo trên máy ảo; điện thoại thật chưa |
 | PERF-02 | Cuộn danh sách dài (100+ khoá/lịch sử) | React Native DevTools → Performance; xem số khung hình rớt | Không giật rõ rệt; so sánh trước/sau khi đổi `FlatList` | Thủ công, **làm cùng việc đổi `FlatList`** |
 | PERF-03 | Re-render thừa ở màn Khoá học, Tiến độ | DevTools → Profiler, ghi thao tác kéo làm mới | Mỗi item không render lại khi dữ liệu không đổi | Thủ công |
 | PERF-04 | Rò rỉ bộ nhớ khi vào/ra màn hình 20 lần | DevTools → Memory → Heap snapshot trước/sau | Bộ nhớ trở về xấp xỉ ban đầu | Thủ công |
-| PERF-05 | Ảnh bìa/ảnh trích chữ | Kích thước ảnh tải so với kích thước hiển thị | Dùng thumbnail (`expo-image`) | **Cần sửa code** rồi đo |
+| PERF-05 | Ảnh bìa/ảnh trích chữ | Kích thước ảnh tải so với kích thước hiển thị | Dùng thumbnail (`expo-image`) nếu có lưới ảnh | Chưa cần: app chưa có lưới ảnh |
 | PERF-06 | Kích thước bundle | `npx expo export` rồi xem dung lượng | Ghi lại làm mốc, không đặt ngưỡng cứng | Thủ công |
 
 Cách chạy chi tiết: build `npm run build:apk` → cài lên máy → mở `npx expo start` không cần; mở Hermes bằng React Native DevTools

@@ -8,7 +8,7 @@ const KEY = ['notifications'] as const;
 export function useNotifications() {
   return useQuery({
     queryKey: KEY,
-    queryFn: () => apiFetch<NotificationList>('/api/v1/notifications'),
+    queryFn: ({ signal }) => apiFetch<NotificationList>('/api/v1/notifications', { signal }),
     refetchInterval: 60_000,
     refetchOnWindowFocus: true, // app quay lại foreground (focusManager)
   });

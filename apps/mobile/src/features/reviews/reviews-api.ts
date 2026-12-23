@@ -7,7 +7,7 @@ import type {
 } from '@/contracts';
 import { randomUUID } from 'expo-crypto';
 import { apiFetch } from '@/lib/api-client';
-import { queueOrSend } from '@/lib/offline/outbox';
+import { QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
 
 export const QUEUE_KEY = ['reviews', 'queue'] as const;
 
@@ -18,7 +18,7 @@ export const QUEUE_KEY = ['reviews', 'queue'] as const;
 export function useReviewQueue() {
   return useQuery({
     queryKey: QUEUE_KEY,
-    queryFn: () => apiFetch<ReviewQueueResponse>('/api/v1/reviews/queue'),
+    queryFn: ({ signal }) => apiFetch<ReviewQueueResponse>('/api/v1/reviews/queue', { signal }),
   });
 }
 
@@ -29,6 +29,7 @@ export type GradeInput = { kind: ReviewQueueItem['kind']; id: string; grade: Rev
 export function useSubmitReview() {
   const queryClient = useQueryClient();
   return useMutation({
+    ...QUEUED_MUTATION,
     /**
      * Mỗi lượt chấm một key, giữ nguyên khi xếp hàng offline: outbox gửi lại đúng key nên server
      * chỉ ghi một lần. `reviewedAt` lấy lúc chấm, không phải lúc gửi. `undefined` = đã xếp hàng.

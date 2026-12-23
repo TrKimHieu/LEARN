@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, create } from 'react-test-renderer';
 import { ApiClientError } from '@/lib/api-client';
 import { setOutboxSink } from '@/lib/offline/outbox';
@@ -123,4 +123,19 @@ it('server từ chối (4xx): ném lỗi thật, không xếp hàng', async () =
   expect(await submit()).toMatchObject({ status: 422 });
   expect(queued).toHaveLength(0);
   unmount();
+});
+
+it('máy báo offline: vẫn vào hàng chờ trên máy ngay, không bị tạm dừng trong RAM', async () => {
+  onlineManager.setOnline(false);
+  try {
+    mockApiFetch.mockRejectedValue(new ApiClientError(0, 'NETWORK', 'mất mạng'));
+    const queued: unknown[] = [];
+    setOutboxSink(async (req) => void queued.push(req));
+    const { submit, unmount } = await setup('phien-3');
+    expect(await submit()).toBeUndefined();
+    expect(queued).toHaveLength(1);
+    unmount();
+  } finally {
+    onlineManager.setOnline(true);
+  }
 });

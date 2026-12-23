@@ -32,8 +32,6 @@ async function setup() {
   const service = new AuthService(
     users as never,
     refreshTokens as never,
-    none,
-    none,
     prisma as never,
     security as never,
     none,
@@ -42,6 +40,7 @@ async function setup() {
     none,
     none,
     none,
+    {} as never,
   );
   return { service, users, refreshTokens, calls };
 }

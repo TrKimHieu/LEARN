@@ -57,5 +57,10 @@
     "prisma": true,
     "esbuild": true,
     "msgpackr-extract": true
+  },
+  "overrides": {
+    "concurrently": {
+      "shell-quote": "^1.11.0"
+    }
   }
 }

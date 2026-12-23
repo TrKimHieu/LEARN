@@ -19,13 +19,13 @@ const job = (id: string) => ({
 
 /**
  * Hai POST song song: cả hai qua bước kiểm ngoài transaction (chưa thấy job nào), lượt sau vào
- * transaction khi lượt trước đã tạo job. Lượt sau phải trả job cũ, không tạo thêm, không trừ hạn mức.
+ * transaction khi lượt trước đã tạo job. Lượt sau phải trả job cũ, không tạo thêm, không trừ credit.
  */
 function setup() {
   const recorded: string[] = [];
   const tx = { $executeRaw: vi.fn(async () => 0) };
-  const usage = {
-    consume: vi.fn(async (_u: string, m: string, work: (tx: unknown) => unknown) => {
+  const credits = {
+    charge: vi.fn(async (_u: string, m: string, work: (tx: unknown) => unknown) => {
       const r = await work(tx);
       recorded.push(m);
       return r;
@@ -53,7 +53,7 @@ function setup() {
   };
   const lessons = { findOwned: vi.fn(async () => ({ id: 'l1' })) };
   const svc = new AiService(
-    usage as never,
+    credits as never,
     queue as never,
     courses as never,
     documents as never,
@@ -64,7 +64,7 @@ function setup() {
 }
 
 describe('AiService chống tạo job trùng khi bấm hai lần cùng lúc', () => {
-  it('generateLessons: trả job đang chạy, không tạo job mới, không trừ hạn mức', async () => {
+  it('generateLessons: trả job đang chạy, không tạo job mới, không trừ credit', async () => {
     const { svc, recorded, jobs, queue, tx } = setup();
     const res = await svc.generateLessons('me', 'c1', {} as never);
     expect(res.id).toBe('first');
@@ -74,7 +74,7 @@ describe('AiService chống tạo job trùng khi bấm hai lần cùng lúc', ()
     expect(tx.$executeRaw).toHaveBeenCalled();
   });
 
-  it('generateFlashcards: cũng trả job đang chạy, không trừ hạn mức', async () => {
+  it('generateFlashcards: cũng trả job đang chạy, không trừ credit', async () => {
     const { svc, recorded, jobs, queue } = setup();
     const res = await svc.generateFlashcards('me', 'c1', { lessonId: 'l1', count: 10 } as never);
     expect(res.id).toBe('first');

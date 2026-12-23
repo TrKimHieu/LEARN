@@ -24,6 +24,16 @@ Application uploads use internal MinIO; its S3_REGION=us-east-1 is independent o
 
 Migration does not reset the database or seed accounts. Seed initial plans/admin separately once after migration if needed. AI mock, mail log and demo billing settings do not establish live feature acceptance.
 
+## Backup
+
+The release uploads `backup.sh` with the compose files. Set `BACKUP_S3_URI` in the host `.env` to a private bucket that is not the deploy bucket, allow the host role `s3:PutObject` there, add a lifecycle rule for retention, then schedule it (`crontab -e`):
+
+```
+15 19 * * * bash /opt/learn/backup.sh >> /opt/learn/backup.log 2>&1
+```
+
+19:15 UTC is 02:15 in Vietnam. A run that cannot copy off the host exits non-zero. Restore (overwrites data): `CONFIRM=yes bash backup.sh restore backups/<time>`. The host `.env` is not included; keep it elsewhere. Database and files are copied one after the other, so an upload made during the run may be missing its file.
+
 ## Rollback and limits
 
 Run deploy manually on main with previous tested API/worker ECR digest references. Leave migrate_image and bundle empty for image-only rollback. Database changes are not reverted; migrations must remain compatible with the previous app.
@@ -32,4 +42,4 @@ The host attempts service-level image rollback after a failed health check, prov
 
 ECR tags are immutable: rebuilding an already-published commit tag may fail on rerun. Reuse known digests through deploy, or publish a new reviewed commit. Preserve deployed images and rollback candidates in registry retention rules.
 
-Backups, restore drills, monitoring, vulnerability blocking and end-to-end staging acceptance remain pending. The deploy bucket is not a DB/document backup. Production requires a separate host/data/secrets and an actual approval gate; it promotes the same tested image digests.
+Scheduling backups on the host, restore drills, monitoring, vulnerability blocking and end-to-end staging acceptance remain pending. The deploy bucket is not a DB/document backup. Production requires a separate host/data/secrets and an actual approval gate; it promotes the same tested image digests.

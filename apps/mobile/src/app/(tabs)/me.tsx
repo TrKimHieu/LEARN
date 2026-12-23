@@ -2,6 +2,8 @@ import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Icon, Screen, Txt, type IconName } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
+import { dots } from '@/features/credits/credit-text';
+import { useCredits } from '@/features/credits/credits-api';
 import { useEndSession } from '@/features/auth/use-end-session';
 import { useNotifications } from '@/features/notifications/notifications-api';
 import { ReminderToggle } from '@/features/reviews/components/review-entry';
@@ -16,6 +18,7 @@ export default function MeScreen() {
   const { user, logout } = useAuth();
   const endSession = useEndSession();
   const unread = useNotifications().data?.unread ?? 0;
+  const credits = useCredits().data;
   const { meta, contractsDiffer } = useServerMeta();
 
   return (
@@ -38,6 +41,13 @@ export default function MeScreen() {
           note={unread > 0 ? `${unread} chưa đọc` : undefined}
           href={'/notifications' as Href}
         />
+        <Row
+          icon="coins"
+          label="Credit"
+          note={credits ? `Còn ${dots(credits.balance)}` : undefined}
+          href={routes.credits}
+        />
+        <Row icon="bookmark" label="Đã lưu" href={routes.saved} />
         <Row icon="user" label="Tài khoản và bảo mật" href={routes.account} />
       </Card>
 

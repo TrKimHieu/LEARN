@@ -4,6 +4,10 @@
  */
 export type XpSource = 'SUBMISSION' | 'CARD_REVIEW' | 'FLASHCARD_REVIEW';
 
+/** Nguồn thưởng, không tính vào trần XP mỗi ngày của việc học. */
+export const BONUS_SOURCES = ['QUEST', 'CHEST', 'COURSE_MASTERED'] as const;
+export type BonusSource = (typeof BONUS_SOURCES)[number];
+
 /** Trần XP mỗi ngày học; vượt trần thì tiến độ vẫn lưu, chỉ không cộng XP. */
 export const DAILY_XP_CAP = 100;
 

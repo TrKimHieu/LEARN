@@ -1,6 +1,12 @@
-import { requireSandbox, deleteFixtureCourses, registerVerified } from './safety';
+import {
+  requireSandbox,
+  deleteFixtureCourses,
+  grantCredits,
+  registerVerified,
+  resetRateWindow,
+} from './safety';
 import Redis from 'ioredis';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { prisma } from '@learn/db';
 import { env } from '../environment';
 import { localDayKey } from '../domains/learning/application/progress.service';
@@ -569,7 +575,11 @@ afterAll(async () => {
     beforeAll(async () => {
       mine = await courseWithSources(owner, 'Khóa sinh thẻ');
       theirs = await courseWithSources(other, 'Khóa người khác');
+      await grantCredits(owner.userId, 100_000);
+      await grantCredits(other.userId, 100_000);
     });
+
+    beforeEach(() => resetRateWindow('generate-flashcards'));
 
     it('từ một bài học: 201, job GENERATE_FLASHCARDS đang xếp hàng', async () => {
       const res = await generate(owner, mine.courseId, { lessonId: mine.lesson.id, count: 5 });
@@ -644,17 +654,19 @@ afterAll(async () => {
       expect(res.status).toBe(401);
     });
 
-    it('hết hạn mức AI của gói: 402 QUOTA_EXCEEDED và không tạo thêm job', async () => {
-      // Gói FREE cho 10 lượt AI mỗi tháng; đổi `count` để mỗi lượt là một job khác nhau.
-      let rejected: Response | null = null;
-      for (let n = 1; n <= 12 && !rejected; n++) {
-        const body = { lessonId: theirs.lesson.id, count: n };
-        const res = await generate(other, theirs.courseId, body);
-        if (res.status !== 201) rejected = res;
-      }
-      expect(rejected?.status).toBe(402);
-      expect(JSON.stringify(await rejected!.json())).toContain('QUOTA_EXCEEDED');
-      expect(await jobCount(theirs.courseId)).toBe(10);
+    it('hết credit: 402 INSUFFICIENT_CREDITS và không tạo thêm job', async () => {
+      const { balance } = await prisma.creditAccount.findUniqueOrThrow({
+        where: { userId: other.userId },
+      });
+      await grantCredits(other.userId, 2_000 - balance); // còn đúng một lượt
+      // Đổi `count` để mỗi lượt là một job khác nhau.
+      const ask = (count: number) =>
+        generate(other, theirs.courseId, { lessonId: theirs.lesson.id, count });
+      expect((await ask(1)).status).toBe(201);
+      const rejected = await ask(2);
+      expect(rejected.status).toBe(402);
+      expect(await rejected.json()).toMatchObject({ code: 'INSUFFICIENT_CREDITS' });
+      expect(await jobCount(theirs.courseId)).toBe(1);
     });
   });
 }

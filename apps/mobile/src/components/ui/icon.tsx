@@ -26,6 +26,10 @@ import { HouseIcon } from 'phosphor-react-native/src/icons/House';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
 import { ListIcon } from 'phosphor-react-native/src/icons/List';
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
+import { BookmarkSimpleIcon } from 'phosphor-react-native/src/icons/BookmarkSimple';
+import { HeartIcon } from 'phosphor-react-native/src/icons/Heart';
+import { TreasureChestIcon } from 'phosphor-react-native/src/icons/TreasureChest';
+import { CoinsIcon } from 'phosphor-react-native/src/icons/Coins';
 import { CopyIcon } from 'phosphor-react-native/src/icons/Copy';
 import { LinkSimpleIcon } from 'phosphor-react-native/src/icons/LinkSimple';
 import { ShareNetworkIcon } from 'phosphor-react-native/src/icons/ShareNetwork';
@@ -91,6 +95,10 @@ const ICONS = {
   list: ListIcon,
   bell: BellIcon,
   copy: CopyIcon,
+  coins: CoinsIcon,
+  heart: HeartIcon,
+  bookmark: BookmarkSimpleIcon,
+  chest: TreasureChestIcon,
   link: LinkSimpleIcon,
   share: ShareNetworkIcon,
   users: UsersIcon,

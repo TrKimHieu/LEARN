@@ -92,7 +92,7 @@ jobs:
           cache-from: type=gha,scope=api
       - name: Upload the files the host runs from
         run: |
-          for file in infra/onebox/compose.yml infra/onebox/Caddyfile infra/aws/learn-release.sh; do
+          for file in infra/onebox/compose.yml infra/onebox/Caddyfile infra/onebox/backup.sh infra/aws/learn-release.sh; do
             aws s3 cp "$file" "s3://${DEPLOY_BUCKET}/onebox/${GITHUB_SHA}/$(basename "$file")"
           done
         env:

@@ -1,6 +1,6 @@
 # Báo cáo QA — LEARN Mobile
 
-Phiên bản đo: `apps/mobile` 1.0.0 (Expo SDK 58, React Native 0.88). Ngày đo: 2026-12-20.
+Phiên bản đo: `apps/mobile` 1.0.0 (Expo SDK 58, React Native 0.88). Ngày đo: 2026-12-23.
 Kế hoạch gốc: [TEST_PLAN.md](./TEST_PLAN.md).
 
 Quy ước: **Đã đo** = có số liệu chạy thật ở thời điểm lập báo cáo. **Chưa thực hiện** = chưa có kết quả, ô để trống cho người test điền.
@@ -10,10 +10,12 @@ Báo cáo này không ghi kết quả cho mục nào chưa chạy.
 
 | Hạng mục | Lệnh | Kết quả |
 | :--- | :--- | :--- |
-| Unit + component | `npm test` | 106 suite pass, 634 test pass, 0 lỗi |
+| Unit + component | `npm test` | 129 suite pass, 718 test pass, 0 lỗi |
 | Kiểm tra kiểu | `npx tsc --noEmit` | Không báo lỗi |
 | Lint | `npx eslint src --quiet` | Sạch, gồm luật `no-console` |
-| Coverage | `npm run test:coverage` | Statements 48,06% · Branches 42,73% · Functions 38,38% · Lines 47,88% (đạt ngưỡng 47/42/38/47; trước Giai đoạn 6 là 44,65%) |
+| Coverage | `npm run test:coverage` | Statements 55,06% · Branches 50,69% · Functions 44,24% · Lines 55,14% (đạt ngưỡng 47/42/38/47) |
+
+Test thêm ngày 2026-12-23, đều đã thấy đỏ trước khi có mã hoặc khi phá mã: `use-unsaved`, `monitoring`, `query-client-reporting`, `error-boundary`, `crash-tools`, huỷ request trong `api-client` và `stale-response`. Bốn test giao diện (`login-double-tap`, `button-a11y`, `document-list`, `stale-response`) chuyển sang React Native Testing Library; test mới dùng thư viện này, các test cũ còn dùng `react-test-renderer`.
 
 Test bổ sung trong Giai đoạn 6. Cột cuối là kết quả của **phép thử phá code**: sửa tạm code nguồn để làm hỏng hành vi, test phải đỏ, rồi khôi phục và test xanh lại.
 
@@ -48,14 +50,24 @@ Ghi chú trung thực về quá trình:
 
 | Luồng | File | Kết quả | Thiết bị / build | Ngày |
 | :--- | :--- | :--- | :--- | :--- |
-| Đăng nhập + đi qua 5 tab | `.maestro/01-login-tabs.yaml` | Chưa thực hiện | | |
-| Vuốt thẻ | `.maestro/02-flashcard-swipe.yaml` | Chưa thực hiện | | |
-| Offline (bật/tắt máy bay) | `.maestro/03-offline.yaml` | Chưa thực hiện | | |
-| Deep link | `.maestro/04-deep-link.yaml` | Chưa thực hiện | | |
-| Đổi tài khoản | `.maestro/05-switch-account.yaml` | Đã viết, chưa chạy | | |
-| Hộp xác nhận xoá khoá học (nhánh Huỷ) | `.maestro/06-course-delete-dialog.yaml` | Đã viết, chưa chạy | | |
+| Đăng nhập + đi qua 6 tab | `.maestro/01-login-tabs.yaml` | Đạt (sau khi sửa kịch bản) | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
+| Vuốt thẻ | `.maestro/02-flashcard-swipe.yaml` | Đạt | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
+| Offline (bật/tắt máy bay) | `.maestro/03-offline.yaml` | Đạt (sau khi sửa kịch bản) | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
+| Deep link | `.maestro/04-deep-link.yaml` | Đạt | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
+| Đổi tài khoản | `.maestro/05-switch-account.yaml` | Đạt (sau khi sửa tham số) | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
+| Hộp xác nhận xoá khoá học (nhánh Huỷ) | `.maestro/06-course-delete-dialog.yaml` | Đạt | Emulator Android 15 (`nep_capture2`), dev build 21/12 + Metro, API sandbox local | 2026-12-22 |
 
-Hai luồng mới cần thêm biến: `05` cần `EMAIL_B`, `PASSWORD_B`, `COURSE_A` (tên khoá riêng của tài khoản A); `06` cần `COURSE_ID`. Ghi chú đầu mỗi file. Hai luồng này chưa được chạy trên thiết bị nên tên nút và thời gian chờ có thể phải chỉnh.
+Lần chạy 2026-12-23 trên **bản release** (Emulator Android 15, API sandbox local): 7/7 luồng đạt, gồm luồng mới `.maestro/07-cold-link.yaml`. Luồng 02 lần đầu đỏ vì tài khoản thử chỉ còn 1 thẻ đến hạn; đặt lại dữ liệu thì đạt.
+
+Hai luồng mới cần thêm biến: `05` cần `EMAIL_B`, `PASSWORD_B`, `COURSE_A` (tên khoá riêng của tài khoản A); `06` cần `COURSE_ID`. Ghi chú đầu mỗi file.
+
+Ghi chú lần chạy 2026-12-22 (Maestro 2.14.0):
+
+- Chạy trên code đang có trên máy, gồm thay đổi chưa commit. Không phải bản release và không phải điện thoại thật.
+- Lần đầu luồng 01 đỏ vì kịch bản tìm tiêu đề "Khoá học" đã bị bỏ khỏi màn Khoá; tiêu đề "Bộ thẻ của bạn" cũng không còn. Đã sửa kịch bản, không sửa code app.
+- Lần đầu luồng 05 đỏ vì `maestro.bat` làm mất dấu tiếng Việt trong `-e COURSE_A`. Trên Windows, thay chữ có dấu bằng `.` (giá trị là regex).
+- Luồng 04 và 05 được siết thêm bước kiểm để không đạt giả khi màn hình còn trống.
+- Luồng 03 chỉ kiểm nhãn Offline và dữ liệu đã lưu. Nộp bài khi mất mạng vẫn cần thử tay (X-01).
 
 Lệnh chạy (cần APK preview đã cài, server chạy, tài khoản có sẵn ít nhất 1 bộ thẻ):
 
@@ -80,17 +92,28 @@ Máy test: ______ (hãng, đời, Android/iOS bản nào). Build: ______ (previe
 | X-09 | Xoay ngang màn hình, chữ hệ thống 150–200% | | |
 | X-10 | Bật TalkBack, đi qua màn đăng nhập và màn ôn thẻ | | |
 
-## 4. Hiệu năng (release build, thiết bị thật)
+## 4. Hiệu năng (đo 2026-12-23)
 
-| ID | Phép đo | Giá trị | Cách đo |
-| :--- | :--- | :--- | :--- |
-| PERF-01 | Khởi động nguội (trung vị 5 lần) | Chưa thực hiện | Bấm giờ |
-| PERF-02 | Cuộn danh sách dài | Chưa thực hiện | DevTools → Performance, trước/sau khi đổi `FlatList` |
-| PERF-03 | Re-render màn Khoá học / Tiến độ | Chưa thực hiện | DevTools → Profiler |
-| PERF-04 | Heap sau 20 lần vào/ra màn hình | Chưa thực hiện | DevTools → Memory snapshot |
-| PERF-06 | Kích thước bundle | Chưa thực hiện | `npx expo export` |
+**Điều kiện:** bản release (Hermes, không Metro), APK x86_64, máy ảo Android 15 `sdk_gphone64_x86_64` (RAM 2,5 GB) trên Windows 11, API sandbox local, tắt hiệu ứng cửa sổ. Dữ liệu: một bộ 300 thẻ. Hai bản build chỉ khác một chỗ: `ListScreen` dùng `ScrollView` + `.map()` (cách cũ) hoặc `FlatList` (đang dùng). Đo xen kẽ hai bản, mỗi bản 2 lượt × 3 lần. Máy ảo chỉ dùng để so sánh hai cách làm; **số liệu trải nghiệm vẫn phải đo trên điện thoại thật**.
 
-Điều đã biết từ rà soát code (không phải số đo): mọi danh sách dùng `ScrollView` + `.map()` (không có `FlatList`), không có `React.memo`, ảnh dùng `Image` của RN chứ không phải `expo-image`. Đây là các nguồn nghi ngờ hiệu năng nhưng chưa được chứng minh bằng số đo.
+| ID | Phép đo | `ScrollView` (trước) | `FlatList` (sau) | Từng lần đo |
+| :--- | :--- | :--- | :--- | :--- |
+| PERF-02 | Dựng màn 300 thẻ, từ lúc bắt đầu render đến khung hình kế tiếp | 364,8 ms | 62,1 ms | Trước: 359,2 · 370,4 · 350,5 · 271,8 · 403,1 · 386,8. Sau: 76,7 · 62,4 · 70,0 · 61,8 · 61,4 · 60,2 |
+| PERF-02 | Thời gian khung hình p90 khi cuộn (`gfxinfo`) | 31 ms | 18 ms | Trước: 31 · 31 · 31 · 31 · 34 · 31. Sau: 18 · 18 · 23 · 18 · 18 · 18 |
+| PERF-02 | Khung hình giật khi cuộn | 1,16% | 0,58% | Trước: 1,16 · 0,58 · 1,72 · 1,16 · 1,71 · 1,16. Sau: 0,58 cả 6 lần |
+| PERF-03 | Số dòng render lúc mở / khi màn cha render lại (Jest, 300 dòng) | 300 / 300 | 20 / 20 | Đếm trực tiếp, không phụ thuộc máy |
+| PERF-04 | Bộ nhớ (PSS) sau khi cuộn | 174,4 MB | 167,5 MB | Trước: 174,7 · 173,9 · 174,1 · 175,5 · 175,1 · 173,0. Sau: 167,5 · 167,6 · 165,8 · 166,0 · 168,6 · 167,4 |
+| PERF-04 | PSS sau mỗi 10 lần mở/đóng bộ thẻ (50 lần) | Chưa đo | Không tăng đều | 132,8 → 170,2 · 183,3 · 169,6 · 174,6 · 177,6 MB: không thấy dấu hiệu rò rỉ. Chưa chụp heap snapshot |
+| PERF-01 | Khởi động nguội (`am start -W`, cài sạch, chưa đăng nhập) | 639,5 ms | 627 ms | Trước: 618 · 683 · 661 · 561 · 584 · 683. Sau: 706 · 609 · 650 · 577 · 566 · 645. Coi như bằng nhau |
+| PERF-06 | Kích thước | — | APK x86_64 khoảng 62 MB, bundle Hermes 9,98 MB | Bản đầy đủ mọi kiến trúc sẽ khác |
+
+**Kết luận:** `FlatList` dựng danh sách dài nhanh hơn khoảng 5,9 lần trong điều kiện trên và khung hình khi cuộn ngắn hơn. Không làm app khởi động nhanh hơn.
+
+**Lượt đo bị loại:** lúc đầu bản cũ khởi động 1.430 ms so với 526 ms. Nguyên nhân là cài đè bản build cũ lên bản mới, không phải do mã; cài sạch thì chênh lệch biến mất. Khi đo khởi động phải gỡ app rồi cài lại.
+
+Cách đo: `adb shell am start -W`, `dumpsys gfxinfo`, `dumpsys meminfo`; thời gian dựng danh sách ghi bằng `performance.now()` tạm thêm vào hai bản đo, không có trong mã chính.
+
+Còn lại: PERF-05 (ảnh) chưa đo; app không có lưới ảnh nên chưa cần thumbnail.
 
 ## 5. Đối chiếu OWASP MASVS
 
@@ -116,11 +139,11 @@ Nguồn bằng chứng là rà soát mã nguồn ngày 2026-12-19 (không phải
 | PLATFORM | Quyền bị chặn có hướng dẫn mở Cài đặt | Một phần | Camera và thư viện ảnh: có nút "Mở Cài đặt" (có test). Micro (`lib/dictation.ts`) và thông báo chưa có |
 | CODE | Không ghi log dữ liệu nhạy cảm | Đạt | Không có `console.*` trong `src`; luật ESLint `no-console: error` giữ lại (đã thử chèn thì lint đỏ) |
 | CODE | Chế độ debug/Testing không lọt vào production | Đạt | `testingAvailable()` false ở production; test `testing-mode-production.test.ts` |
-| CODE | Dependencies được theo dõi | Một phần | Có `docs/dependencies.md`. Chưa chạy `npm audit` — cần chạy và ghi kết quả |
+| CODE | Dependencies được theo dõi | Một phần | Có `docs/dependencies.md`. `npm audit --omit=dev` 2026-12-23: 0 nghiêm trọng, 27 cao, 30 vừa |
 | RESILIENCE | Che nội dung ở màn hình đa nhiệm / chặn chụp màn hình | Không có | Chưa triển khai; chỉ cần nếu hiển thị dữ liệu nhạy cảm |
-| PRIVACY | Khai báo dữ liệu thu thập | Một phần | `privacyManifests` iOS đã khai; chưa thấy thu thập analytics/crash. Chưa có chính sách quyền riêng tư trong repo mobile |
+| PRIVACY | Khai báo dữ liệu thu thập | Một phần | `privacyManifests` iOS đã khai; Dữ liệu crash (Sentry) đã khai trong `app.json` và trang `/privacy` của web |
 
-Việc còn lại để đóng các dòng chưa đạt: nút mở Cài đặt cho micro và thông báo, đọc quy tắc sao lưu hệ điều hành, chạy `npm audit` và ghi kết quả.
+Việc còn lại để đóng các dòng chưa đạt: nút mở Cài đặt cho micro và thông báo và đọc quy tắc sao lưu hệ điều hành.
 
 ## 6. Danh sách bug
 
@@ -131,9 +154,25 @@ Chưa có bug nào được ghi nhận từ lần chạy thủ công/E2E (các m
 | B-01 | Trung bình | Quyền camera/thư viện ảnh bị chặn vĩnh viễn: không có nút mở Cài đặt | **Đã sửa** + test. Còn lại cho micro và thông báo |
 | B-04 | Trung bình | Đường dẫn push dạng `//host` lọt qua kiểm `startsWith('/')` | **Đã sửa** (`safePushPath`) + test |
 | B-02 | Thấp | `onSubmit` ở `login.tsx` không có cờ chặn riêng; chống bấm đúp dựa vào việc nút bị khoá sau khi render lại | Mới (cân nhắc thêm `useRef`) |
-| B-03 | Trung bình | Danh sách dài dùng `ScrollView` + `.map()`, không ảo hoá | Mới, cần đo (PERF-02) trước khi kết luận |
+| B-03 | Trung bình | Danh sách dài dùng `ScrollView` + `.map()`, không ảo hoá | **Đã sửa** (`ListScreen` dùng `FlatList`), số đo ở mục 4 |
+| B-05 | Trung bình | Bấm "Bỏ thay đổi" mà hộp hỏi hiện lại mãi | **Đã sửa** + test hồi quy `use-unsaved.test.tsx` (đỏ khi trả lại mã cũ) |
+| B-06 | Thấp | Mở app bằng link lúc app đang tắt thì không có đường về trang chính | Chỉ gặp ở dev build. Bản release và Jest không tái hiện được dù bỏ bản sửa. Giữ bản sửa; `.maestro/07-cold-link.yaml` kiểm hành vi đúng |
+| B-07 | Trung bình | Lỗi native khi app đã mở hơn 10 giây để lại màn trắng thay vì đóng app | **Đã sửa** 2026-12-23. Expo nuốt lỗi (`ExpoReactHostFactory.handleInstanceException`); `modules/native-crash` ném lại để Android đóng app. Bản release, máy ảo Android 15: trước khi sửa tiến trình còn sống và màn trắng; sau khi sửa app đóng, mở lại bình thường, mỗi crash đúng 1 báo cáo, crash lúc mất mạng được gửi khi mở lại |
 
-## 7. Kết luận
+## 7. Theo dõi lỗi (Sentry)
 
-Trạng thái hiện tại: **chưa đủ điều kiện gọi là Release Candidate**, vì các mục E2E trên máy, điều kiện khắc nghiệt thủ công, đo hiệu năng release và `npm audit` chưa được thực hiện (xem tiêu chí ở TEST_PLAN mục 9).
-Phần tự động hoá đã vững: 634 test pass, typecheck và lint sạch, coverage 48%. Các luồng rủi ro cao nhất (phiên đăng nhập, nộp bài, ôn thẻ, offline, đăng xuất, xoá DB theo tài khoản, deep link độc hại) đều có test và đã qua phép thử phá code.
+`src/lib/monitoring.ts` gửi lỗi render, lỗi máy chủ 5xx, lỗi JS không bắt được và crash native. Không gửi mất mạng, lỗi 4xx và request bị huỷ. Trước khi gửi, app bỏ email, token, phần truy vấn của URL, `console` và chữ trên màn. Không có `EXPO_PUBLIC_SENTRY_DSN` thì không gửi gì.
+
+Đã kiểm 2026-12-23 trên bản release, máy ảo Android 15, gửi tới **máy chủ Sentry giả chạy trên máy dev**:
+
+| Kịch bản | Kết quả |
+| :--- | :--- |
+| Tài khoản → "Gửi lỗi thử" | Event ID trên app trùng Event ID nhận được, `handled: true` |
+| Tài khoản → "Thử crash ứng dụng" | Nhận `RuntimeException`, `handled: false` |
+| Tìm email tài khoản và `Bearer` trong toàn bộ dữ liệu nhận được | Không có |
+
+Chưa kiểm: project Sentry thật, source map trên bản EAS, iOS.
+
+## 8. Kết luận
+
+Trạng thái hiện tại: **chưa đủ điều kiện gọi là Release Candidate**. Còn lại: điều kiện khắc nghiệt thủ công (mục 3), số đo hiệu năng trên điện thoại thật, Sentry thật với source map, và 27 lỗ hổng mức cao, 30 mức vừa mà `npm audit --omit=dev` báo ngày 2026-12-23 cho cả monorepo. 3 lỗ hổng nghiêm trọng (`cross-spawn`, `proxy-addr`, `shell-quote`) đã vá cùng ngày.

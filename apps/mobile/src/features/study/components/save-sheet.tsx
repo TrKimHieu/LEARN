@@ -1,0 +1,69 @@
+import { useState } from 'react';
+import { Button, Field, InlineError, Sheet } from '@/components/ui';
+import { errorText } from '@/lib/api-client';
+import { findBookmark, useBookmarks, useRemoveBookmark, useSaveBookmark } from '../study-api';
+
+const NOTE_MAX = 1000;
+
+export interface SaveTarget {
+  lessonId: string;
+  questionId?: string;
+}
+
+/** Lưu bài học hoặc câu hỏi kèm ghi chú; mục đã lưu thì sửa ghi chú hoặc bỏ lưu. */
+export function SaveSheet({ target, onClose }: { target: SaveTarget | null; onClose: () => void }) {
+  const list = useBookmarks().data?.bookmarks;
+  const saved = target ? findBookmark(list, target.lessonId, target.questionId) : undefined;
+  return (
+    <Sheet open={target !== null} onClose={onClose} title={saved ? 'Đã lưu' : 'Lưu lại'}>
+      {target && (
+        <SaveForm
+          key={`${target.questionId ?? target.lessonId}:${saved?.id ?? ''}`}
+          target={target}
+          savedId={saved?.id}
+          initialNote={saved?.note ?? ''}
+          onClose={onClose}
+        />
+      )}
+    </Sheet>
+  );
+}
+
+function SaveForm({
+  target,
+  savedId,
+  initialNote,
+  onClose,
+}: {
+  target: SaveTarget;
+  savedId?: string;
+  initialNote: string;
+  onClose: () => void;
+}) {
+  const [note, setNote] = useState(initialNote);
+  const save = useSaveBookmark();
+  const remove = useRemoveBookmark();
+  const error = save.error ?? remove.error;
+  return (
+    <>
+      <Field label="Ghi chú" value={note} onChangeText={setNote} multiline maxLength={NOTE_MAX} />
+      {error && <InlineError>{errorText(error, 'Không lưu được, vui lòng thử lại.')}</InlineError>}
+      <Button
+        label="Lưu"
+        icon="bookmark"
+        fullWidth
+        loading={save.isPending}
+        onPress={() => save.mutate({ ...target, note: note.trim() }, { onSuccess: onClose })}
+      />
+      {savedId && (
+        <Button
+          label="Bỏ lưu"
+          variant="ghost"
+          fullWidth
+          loading={remove.isPending}
+          onPress={() => remove.mutate(savedId, { onSuccess: onClose })}
+        />
+      )}
+    </>
+  );
+}

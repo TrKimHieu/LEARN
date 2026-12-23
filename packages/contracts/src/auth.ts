@@ -113,7 +113,6 @@ export const authResponseSchema = z.object({
 
 export const meResponseSchema = z.object({
   user: userPublicSchema,
-  plan: z.object({ code: z.string(), name: z.string() }),
   usage: z.record(z.string(), z.unknown()),
 });
 

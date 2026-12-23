@@ -65,9 +65,12 @@ export default function AdminReportsScreen() {
   );
 }
 
+const KIND = { COURSE: 'Khoá học', USER: 'Người dùng', LESSON: 'Bài học AI', CARD: 'Thẻ AI' } as const;
+
 function ReportCard({ report: r }: { report: AdminReport }) {
   const resolve = useResolveReport();
-  const kind = r.targetType === 'COURSE' ? 'Khoá học' : 'Người dùng';
+  const kind = KIND[r.targetType];
+  const removable = r.targetType === 'COURSE' || r.targetType === 'USER';
   const remove = async () => {
     const ok = await confirmAction({
       title: r.targetType === 'COURSE' ? 'Gỡ khoá học này?' : 'Khoá tài khoản này?',
@@ -98,15 +101,17 @@ function ReportCard({ report: r }: { report: AdminReport }) {
       </Txt>
       {r.status === 'OPEN' && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {removable && (
+            <Button
+              label={r.targetType === 'COURSE' ? 'Gỡ khoá học' : 'Khoá tài khoản'}
+              variant="danger"
+              size="sm"
+              loading={resolve.isPending && resolve.variables?.action === 'REMOVE'}
+              onPress={() => void remove()}
+            />
+          )}
           <Button
-            label={r.targetType === 'COURSE' ? 'Gỡ khoá học' : 'Khoá tài khoản'}
-            variant="danger"
-            size="sm"
-            loading={resolve.isPending && resolve.variables?.action === 'REMOVE'}
-            onPress={() => void remove()}
-          />
-          <Button
-            label="Bỏ qua"
+            label={removable ? 'Bỏ qua' : 'Đã xem'}
             variant="secondary"
             size="sm"
             loading={resolve.isPending && resolve.variables?.action === 'DISMISS'}

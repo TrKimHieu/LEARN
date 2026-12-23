@@ -3,6 +3,7 @@ import { prisma, newId, type Prisma } from '@learn/db';
 import type { ReviewDuePayload } from '@learn/contracts';
 import { enqueuePush } from '../common/notify';
 
+/** Giờ nhắc khi người dùng chưa chọn. */
 export const REMINDER_HOUR = 19;
 /** Người dùng chưa gửi múi giờ (app cũ) coi như ở Việt Nam — thị trường chính của app. */
 export const DEFAULT_TIMEZONE = 'Asia/Ho_Chi_Minh';
@@ -37,18 +38,18 @@ export interface ReminderFacts {
 }
 
 /**
- * Chọn user cần nhắc lúc `now`: đúng 19h địa phương, còn thẻ đến hạn, hôm nay (địa phương) chưa ôn,
+ * Chọn user cần nhắc lúc `now`: đúng giờ đã chọn (mặc định 19h) theo giờ địa phương, còn thẻ đến hạn, hôm nay (địa phương) chưa ôn,
  * hôm nay chưa được nhắc. Hàm thuần để test không cần DB.
  */
 export function pickReminders(
   now: Date,
-  users: Array<{ id: string; timezone: string | null }>,
+  users: Array<{ id: string; timezone: string | null; hour?: number }>,
   facts: ReminderFacts,
 ): Array<{ userId: string; payload: ReviewDuePayload }> {
   const out: Array<{ userId: string; payload: ReviewDuePayload }> = [];
   for (const u of users) {
     const { hour, day } = localClock(now, u.timezone);
-    if (hour !== REMINDER_HOUR) continue;
+    if (hour !== (u.hour ?? REMINDER_HOUR)) continue;
     const dueCount = facts.dueCount.get(u.id) ?? 0;
     if (dueCount <= 0) continue;
     if ((facts.sentDays.get(u.id) ?? []).includes(day)) continue;
@@ -71,12 +72,17 @@ export class ReviewReminderProcessor {
   private readonly logger = new Logger(ReviewReminderProcessor.name);
 
   async process(now = new Date()): Promise<void> {
-    const all = await prisma.user.findMany({
+    const rows = await prisma.user.findMany({
       where: { reviewReminder: true, deletedAt: null, suspendedAt: null, pushTokens: { some: {} } },
-      select: { id: true, timezone: true },
+      select: { id: true, timezone: true, prefs: { select: { reminderHour: true } } },
     });
-    // Lọc giờ trước để chỉ truy vấn thẻ/lượt ôn của nhóm nhỏ đang 19h.
-    const users = all.filter((u) => localClock(now, u.timezone).hour === REMINDER_HOUR);
+    const all = rows.map((u) => ({
+      id: u.id,
+      timezone: u.timezone,
+      hour: u.prefs?.reminderHour ?? REMINDER_HOUR,
+    }));
+    // Lọc giờ trước để chỉ truy vấn thẻ/lượt ôn của nhóm nhỏ đang tới giờ nhắc.
+    const users = all.filter((u) => localClock(now, u.timezone).hour === u.hour);
     if (users.length === 0) return;
     const ids = users.map((u) => u.id);
     const since = new Date(now.getTime() - 26 * HOUR_MS);
@@ -116,14 +122,14 @@ export class ReviewReminderProcessor {
     });
     if (picked.length === 0) return;
 
-    const rows = picked.map((p) => ({
+    const notifications = picked.map((p) => ({
       id: newId(),
       userId: p.userId,
       type: 'REVIEW_DUE' as const,
       payload: p.payload as Prisma.InputJsonValue,
     }));
-    await prisma.notification.createMany({ data: rows });
-    await enqueuePush(rows.map((r) => r.id));
-    this.logger.log(`Nhắc ôn: ${rows.length} người dùng.`);
+    await prisma.notification.createMany({ data: notifications });
+    await enqueuePush(notifications.map((r) => r.id));
+    this.logger.log(`Nhắc ôn: ${notifications.length} người dùng.`);
   }
 }

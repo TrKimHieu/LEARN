@@ -1,7 +1,10 @@
-import { AiModule } from '../ai/ai.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { Module } from '@nestjs/common';
 import { LearningController } from './presentation/learning.controller';
+import { StudyController } from './presentation/study.controller';
+import { BookmarksService } from './application/bookmarks.service';
+import { ConceptsService } from './application/concepts.service';
+import { StatsService } from './application/stats.service';
 import { LessonsService } from './application/lessons.service';
 import { ExercisesService } from './application/exercises.service';
 import { ProgressService } from './application/progress.service';
@@ -12,12 +15,15 @@ import { SubmissionRepository } from './infrastructure/repositories/submission.r
 import { CoursesModule } from '../../domains/courses/courses.module';
 
 @Module({
-  imports: [CoursesModule, GamificationModule, AiModule],
-  controllers: [LearningController],
+  imports: [CoursesModule, GamificationModule],
+  controllers: [LearningController, StudyController],
   providers: [
     LessonsService,
     ExercisesService,
     ProgressService,
+    BookmarksService,
+    ConceptsService,
+    StatsService,
     LessonRepository,
     LearningProgressRepository,
     ExerciseRepository,

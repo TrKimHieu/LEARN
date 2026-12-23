@@ -17,8 +17,9 @@ import { prisma } from '@learn/db';
  */
 const API_URL = requireSandbox();
 
-/** Gói FREE trong `packages/db/prisma/seed.ts`: `COURSES_CREATED: { limit: 3, window: 'total' }`. */
-const FREE_COURSE_LIMIT = 3;
+/** `LIMITS.COURSES_CREATED`; test tạo sẵn gần đủ để chỉ còn 3 suất. */
+const COURSE_LIMIT = 50;
+const SLOTS = 3;
 
 interface AuthBody {
   accessToken: string;
@@ -47,6 +48,12 @@ describe('Hạn mức khoá học dưới tải đồng thời', () => {
     const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
     expect(user).not.toBeNull();
     userId = user!.id;
+    await prisma.course.createMany({
+      data: Array.from({ length: COURSE_LIMIT - SLOTS }, (_, i) => ({
+        ownerId: userId,
+        title: `Khoá có sẵn ${i}`,
+      })),
+    });
   });
 
   afterAll(async () => {
@@ -67,8 +74,8 @@ describe('Hạn mức khoá học dưới tải đồng thời', () => {
   /**
    * Đây là test then chốt. Trước khi sửa, `create()` chạy ba bước rời nhau —
    * `assertNotExceeded()` → `course.create()` → `increment()`. Tám request cùng lúc đều đọc
-   * thấy `used = 0` trước khi bất kỳ ai kịp ghi, nên **cả tám** đều tạo được khoá học: gói
-   * FREE giới hạn 3 nhưng thực tế vượt tuỳ tốc độ bấm.
+   * thấy `used = 0` trước khi bất kỳ ai kịp ghi, nên **cả tám** đều tạo được khoá học,
+   * vượt giới hạn tuỳ tốc độ bấm.
    */
   it('8 request song song chỉ tạo được đúng 3 khoá học', async () => {
     const attempts = 8;
@@ -80,14 +87,14 @@ describe('Hạn mức khoá học dưới tải đồng thời', () => {
     const created = statuses.filter((s) => s === 201).length;
     const rejected = statuses.filter((s) => s === 402).length;
 
-    expect(created).toBe(FREE_COURSE_LIMIT);
-    expect(rejected).toBe(attempts - FREE_COURSE_LIMIT);
+    expect(created).toBe(SLOTS);
+    expect(rejected).toBe(attempts - SLOTS);
     // Không có 500: vượt hạn mức là kết quả lường trước, không phải sự cố.
     expect(statuses.filter((s) => s >= 500)).toEqual([]);
 
     // Nguồn sự thật là DB, không phải mã trả về.
     const inDb = await prisma.course.count({ where: { ownerId: userId, deletedAt: null } });
-    expect(inDb).toBe(FREE_COURSE_LIMIT);
+    expect(inDb).toBe(COURSE_LIMIT);
   });
 
   it('request thứ tư tuần tự trả 402 với đúng hình dạng lỗi RFC 7807', async () => {

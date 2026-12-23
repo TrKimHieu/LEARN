@@ -16,38 +16,6 @@ export interface DocumentExtractJobData {
   requestedById: string;
 }
 
-interface PlanLimits {
-  PAGES_PROCESSED?: { limit: number };
-}
-
-/**
- * Hạn mức `PAGES_PROCESSED` (HANDBOOK §11.3) có `window: "per_document"` — khác các metric khác
- * (COURSES_CREATED/DOCUMENTS_UPLOADED/AI_JOBS_RUN đều "total"/"month", cộng dồn qua `UsageService`
- * ở apps/api). Vì đây là chặn theo TỪNG tài liệu (không phải bộ đếm cộng dồn), không thể biết trước
- * lúc xin presigned URL (chưa biết `pageCount` thật) — phải chặn ở đây, sau khi trích xuất xong và
- * biết số trang thật, trước khi `env.UPLOAD_MAX_PAGES` (trần cứng toàn hệ thống, không theo gói).
- */
-export class PagesQuotaExceededError extends Error {
-  constructor(pageCount: number, limit: number) {
-    super(
-      `Tài liệu có ${pageCount} trang, vượt hạn mức ${limit} trang/tài liệu của gói hiện tại. Nâng cấp gói để xử lý tài liệu dài hơn.`,
-    );
-    this.name = 'PagesQuotaExceededError';
-  }
-}
-
-export async function getPagesPerDocumentLimit(uploaderId: string): Promise<number | null> {
-  const sub = await prisma.subscription.findFirst({
-    where: { userId: uploaderId, status: { in: ['ACTIVE', 'TRIALING'] } },
-    orderBy: { updatedAt: 'desc' },
-    include: { plan: true },
-  });
-  const plan =
-    sub?.plan ?? (await prisma.plan.findFirst({ where: { code: 'FREE', isActive: true } }));
-  const limits = plan?.limits as PlanLimits | undefined;
-  return limits?.PAGES_PROCESSED?.limit ?? null;
-}
-
 @Injectable()
 export class DocumentExtractProcessor {
   private readonly logger = new Logger(DocumentExtractProcessor.name);
@@ -89,13 +57,6 @@ export class DocumentExtractProcessor {
           `Tài liệu có ${result.pageCount} trang, vượt giới hạn ${env.UPLOAD_MAX_PAGES} trang.`,
         );
       }
-      if (result.pageCount) {
-        const pagesLimit = await getPagesPerDocumentLimit(doc.uploaderId);
-        if (env.QUOTAS_ENFORCED && pagesLimit != null && result.pageCount > pagesLimit) {
-          throw new PagesQuotaExceededError(result.pageCount, pagesLimit);
-        }
-      }
-
       // Cắt theo mục (heading) trên cả tài liệu, không từng trang rời nhau: heading ở trang 3
       // vẫn là ngữ cảnh của đoạn ở trang 4 (FR-AI-10).
       // Tài liệu không có trang cố định (TXT/MD, DOCX) thì chunk không mang số trang — hiện
@@ -139,9 +100,7 @@ export class DocumentExtractProcessor {
           ? 'UNSUPPORTED_FILE'
           : err instanceof ScannedPdfNotSupportedError
             ? 'SCANNED_PDF_UNSUPPORTED'
-            : err instanceof PagesQuotaExceededError
-              ? 'PAGE_QUOTA_EXCEEDED'
-              : 'EXTRACTION_FAILED';
+            : 'EXTRACTION_FAILED';
       const message = err instanceof Error ? err.message : 'Lỗi không xác định khi trích xuất.';
       await prisma.document.update({
         where: { id: documentId },

@@ -40,6 +40,7 @@ export const Field = forwardRef<
             borderColor: error ? p.bad : focused ? p.fg : p.lineInput,
             borderWidth: error || focused ? 1.5 : 1,
             minHeight: multiline ? 120 : 48,
+            alignItems: multiline ? 'stretch' : 'center',
           },
         ]}
       >

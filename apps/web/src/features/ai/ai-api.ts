@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AiJobSummary, GenerateLessonsInput } from '@learn/contracts';
 import { apiFetch } from '@/lib/api-client';
-import { refreshCourseData, refreshUsage } from '@/lib/query-refresh';
+import { refreshCourseData, refreshCredits } from '@/lib/query-refresh';
 import { findActiveGenerateJob, isActiveJobStatus } from './ai-job-active';
 import { latestPartialJob } from './ai-job-outcome';
 import { track } from '@/lib/analytics';
@@ -28,8 +28,8 @@ export function useGenerateLessons(courseId: string) {
         lastPartial: null,
       });
       queryClient.invalidateQueries({ queryKey: ['courses', courseId, 'lessons'] });
-      void refreshUsage(queryClient);
     },
+    onSettled: () => refreshCredits(queryClient),
   });
 }
 
@@ -87,6 +87,7 @@ export function useCancelAiJob(jobId: string | null) {
     mutationFn: () => apiFetch<AiJobSummary>(`/api/v1/ai/jobs/${jobId}/cancel`, { method: 'POST' }),
     onSuccess: (data) => {
       queryClient.setQueryData(['ai', 'jobs', jobId], data);
+      void refreshCredits(queryClient);
     },
   });
 }

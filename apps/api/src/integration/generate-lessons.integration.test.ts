@@ -1,4 +1,4 @@
-import { requireSandbox, deleteFixtureCourses, registerVerified } from './safety';
+import { requireSandbox, deleteFixtureCourses, grantCredits, registerVerified } from './safety';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { prisma, newId } from '@learn/db';
 
@@ -39,6 +39,7 @@ describe('Sinh bài học: R1–R3', () => {
     expect(reg.status).toBe(200);
     token = ((await reg.json()) as { accessToken: string }).accessToken;
     userId = (await prisma.user.findUniqueOrThrow({ where: { email } })).id;
+    await grantCredits(userId, 100_000);
 
     const ready = await post('/courses', { title: 'Khóa có tài liệu', language: 'vi' });
     readyCourseId = ((await ready.json()) as { id: string }).id;

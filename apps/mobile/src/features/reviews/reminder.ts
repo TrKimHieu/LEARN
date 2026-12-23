@@ -8,6 +8,7 @@ import { NOTIFY_ID, hasServerReviewPush } from './server-push';
 export { setServerReviewPush } from './server-push';
 
 const KEY = 'learn.reminder.review';
+/** Khi chưa đọc được lựa chọn của tài khoản; khớp mặc định của máy chủ. */
 export const REMINDER_HOUR = 19;
 
 /** Lần nhắc kế tiếp: hôm nay lúc `hour` giờ nếu còn kịp, không thì ngày mai (giờ máy, chỉ để báo). */
@@ -49,7 +50,7 @@ export function useReviewReminder() {
 
 /**
  * Nội dung nhắc học (T4-4). `remaining` là các việc hôm nay chưa xong (rỗng = đạt mục tiêu, không nhắc).
- * Qua 19:00 thì lần nhắc kế tiếp là ngày mai, khi chưa biết việc của ngày mai: dùng câu chung.
+ * Qua giờ nhắc thì lần nhắc kế tiếp là ngày mai, khi chưa biết việc của ngày mai: dùng câu chung.
  */
 export function studyReminderText(
   remaining: string[],
@@ -77,14 +78,15 @@ export function studyReminderText(
   return { title: `Còn ${remaining.length} việc hôm nay`, body: remaining.join(' · ') };
 }
 
-/** Gọi khi màn Học biết danh sách việc hôm nay: còn việc (hoặc chuỗi sắp đứt) thì hẹn nhắc 19:00, không thì huỷ. */
+/** Gọi khi màn Học biết danh sách việc hôm nay: còn việc (hoặc chuỗi sắp đứt) thì hẹn nhắc lúc `hour` giờ, không thì huỷ. */
 export async function syncStudyReminder(
   remaining: string[],
   now = new Date(),
   streakAtRisk = 0,
+  hour = REMINDER_HOUR,
 ): Promise<void> {
   const on = !hasServerReviewPush() && (await AsyncStorage.getItem(KEY).catch(() => null)) !== '0'; // mặc định bật
-  const at = nextReminderAt(now);
+  const at = nextReminderAt(now, hour);
   const text = on ? studyReminderText(remaining, now, at, streakAtRisk) : null;
   if (!text) return cancelScheduled(NOTIFY_ID);
   return scheduleAt(NOTIFY_ID, at, text.title, text.body);

@@ -39,13 +39,13 @@ it('nối trang theo cursor, mã hoá cursor, và dừng khi hết trang', async
   });
   await flush();
 
-  expect(mockApiFetch).toHaveBeenNthCalledWith(1, '/api/v1/progress/history?limit=2');
+  expect(mockApiFetch).toHaveBeenNthCalledWith(1, '/api/v1/progress/history?limit=2', expect.anything());
   expect(live.current!.hasNextPage).toBe(true);
 
   await act(async () => void live.current!.fetchNextPage());
   await flush();
 
-  expect(mockApiFetch).toHaveBeenNthCalledWith(2, '/api/v1/progress/history?limit=2&cursor=cur%201%26x');
+  expect(mockApiFetch).toHaveBeenNthCalledWith(2, '/api/v1/progress/history?limit=2&cursor=cur%201%26x', expect.anything());
   const ids = live.current!.data!.pages.flatMap((p) => (p as { items: { id: string }[] }).items.map((i) => i.id));
   expect(ids).toEqual(['a', 'b', 'c']); // nối đúng thứ tự, không trùng
   expect(live.current!.hasNextPage).toBe(false); // hết trang

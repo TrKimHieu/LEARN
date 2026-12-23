@@ -39,7 +39,7 @@ it('asks the server without any device time and shows the server count, even wit
   await act(async () => {
     await jest.runOnlyPendingTimersAsync();
   });
-  expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/reviews/queue');
+  expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/reviews/queue', expect.anything());
   expect(seen?.dueCount).toBe(3);
   act(() => tree!.unmount());
   qc.clear();

@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import type { Flashcard } from '@/contracts';
 import { Button, Field, InlineError, Sheet, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
+import { routes } from '@/lib/routes';
+import { confirmDiscard } from '@/lib/use-unsaved';
 import { space } from '@/theme/tokens';
 import { CARD_LIMITS, counter, sideError } from '../card-limits';
 import { useCreateCard, useDecks, useDeleteCard, usePatchCard } from '../flashcards-api';
@@ -12,21 +15,29 @@ type Props = { onClose: () => void; deckId: string; card: Flashcard | null };
 
 /** Bảng thêm (`card === null`) hoặc sửa, chuyển bộ, xoá một thẻ. */
 export function CardSheet({ open, ...props }: Props & { open: boolean }) {
+  const dirty = useRef(false);
+  const close = async () => {
+    if (dirty.current && !(await confirmDiscard())) return;
+    props.onClose();
+  };
   return (
-    <Sheet open={open} onClose={props.onClose} title={props.card ? 'Sửa thẻ' : 'Thêm thẻ'}>
+    <Sheet open={open} onClose={() => void close()} title={props.card ? 'Sửa thẻ' : 'Thêm thẻ'}>
       {/* `key`: mỗi lần mở một thẻ là một form mới, chữ của thẻ trước không sót lại. */}
-      {open && <CardForm key={props.card?.id ?? 'new'} {...props} />}
+      {open && <CardForm key={props.card?.id ?? 'new'} {...props} onDirty={(v) => (dirty.current = v)} />}
     </Sheet>
   );
 }
 
-function CardForm({ onClose, deckId, card }: Props) {
+function CardForm({ onClose, deckId, card, onDirty }: Props & { onDirty: (dirty: boolean) => void }) {
   const create = useCreateCard(deckId);
   const patch = usePatchCard();
   const remove = useDeleteCard();
   const decks = useDecks();
   const [front, setFront] = useState(card?.front ?? '');
   const [back, setBack] = useState(card?.back ?? '');
+  useEffect(() => {
+    onDirty(front !== (card?.front ?? '') || back !== (card?.back ?? ''));
+  });
   const [moving, setMoving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const others = (decks.data?.decks ?? []).filter((d) => d.id !== deckId);
@@ -133,6 +144,17 @@ function CardForm({ onClose, deckId, card }: Props) {
           icon="trash"
           accessibilityLabel={`Xoá thẻ ${card.front}`}
           onPress={() => void del(card)}
+        />
+      )}
+      {card && (
+        <Button
+          label="Báo cáo nội dung"
+          variant="ghost"
+          icon="info"
+          onPress={() => {
+            onClose();
+            router.push(routes.report('CARD', card.id));
+          }}
         />
       )}
     </>

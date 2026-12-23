@@ -67,6 +67,8 @@ export interface ApiRequestOptions {
   retried?: boolean;
   /** Header thêm, ví dụ `Idempotency-Key` khi nộp bài. */
   headers?: Record<string, string>;
+  /** React Query huỷ khi rời màn: dừng tải, không coi là mất mạng. */
+  signal?: AbortSignal;
 }
 
 /** Envelope lỗi chuẩn HANDBOOK §7.3: {type, title, status, code, detail, requestId, meta}. */
@@ -98,7 +100,7 @@ export async function apiFetch<T = unknown>(
     if (status >= 400) throw new ApiClientError(status, payload?.code, payload?.detail ?? 'Lỗi dữ liệu Testing.', payload?.requestId, payload?.meta);
     return payload as T;
   }
-  const { method = 'GET', body, retried = false } = options;
+  const { method = 'GET', body, retried = false, signal } = options;
   const headers: Record<string, string> = { ...options.headers, [CLIENT_HEADER]: NATIVE_CLIENT };
   if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -106,6 +108,9 @@ export async function apiFetch<T = unknown>(
   let res: Response;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8_000);
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener('abort', cancel);
   try {
     res = await fetch(`${config.apiUrl}${path}`, {
       method,
@@ -114,10 +119,12 @@ export async function apiFetch<T = unknown>(
       signal: controller.signal,
     });
   } catch {
+    if (signal?.aborted) throw Object.assign(new Error('Đã huỷ yêu cầu.'), { name: 'AbortError' });
     if (!isTesting()) setServerDisconnected(true);
     throw new ApiClientError(0, 'NETWORK', NETWORK_MESSAGE);
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener('abort', cancel);
   }
 
   if (!isTesting()) setServerDisconnected(res.status >= 500);
@@ -125,7 +132,8 @@ export async function apiFetch<T = unknown>(
   if (res.status === 401 && !isTesting() && !retried && !path.startsWith('/api/v1/auth/')) {
     const ok = await refreshSession();
     if (ok) return apiFetch<T>(path, { ...options, retried: true });
-    if (!isTesting()) onSessionExpired?.();
+    // Còn refresh token = chỉ là chưa tới được máy chủ, phiên chưa hết.
+    if (!(await readRefreshToken()) && !isTesting()) onSessionExpired?.();
   }
 
   if (!res.ok) {

@@ -26,7 +26,7 @@ export function compareVersions(a: string, b: string): number {
 export function useServerMeta() {
   const query = useQuery({
     queryKey: ['meta'],
-    queryFn: () => apiFetch<MetaResponse>('/api/v1/meta'),
+    queryFn: ({ signal }) => apiFetch<MetaResponse>('/api/v1/meta', { signal }),
     staleTime: 10 * 60_000,
   });
   const meta = query.data;

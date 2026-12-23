@@ -6,11 +6,11 @@ import { UserRepository } from './infrastructure/repositories/user.repository';
 import { RefreshTokenRepository } from './infrastructure/repositories/refresh-token.repository';
 import { PasswordResetRepository } from './infrastructure/repositories/password-reset.repository';
 import { MailService } from '../../infra/mail/mail.service';
-import { SubscriptionsModule } from '../../domains/subscriptions/subscriptions.module';
+import { CreditsModule } from '../credits/credits.module';
 import { NotificationsModule } from '../../domains/notifications/notifications.module';
 
 @Module({
-  imports: [SubscriptionsModule, NotificationsModule],
+  imports: [CreditsModule, NotificationsModule],
   controllers: [AuthController],
   providers: [
     AuthService,

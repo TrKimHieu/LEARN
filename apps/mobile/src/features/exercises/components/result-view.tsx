@@ -18,6 +18,8 @@ import {
   Screen,
   Txt,
 } from '@/components/ui';
+import { SaveSheet, type SaveTarget } from '@/features/study/components/save-sheet';
+import { findBookmark, useBookmarks } from '@/features/study/study-api';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { type AnswerState, describeCorrect, describeGiven, nextUnpassedExercise } from '../answers';
@@ -73,6 +75,8 @@ export const ResultView = forwardRef<
 ) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
+  const saved = useBookmarks().data?.bookmarks;
+  const [saving, setSaving] = useState<SaveTarget | null>(null);
   const byQuestion = new Map(result.results.map((r) => [r.questionId, r]));
   const correctCount = result.results.filter((r) => r.isCorrect).length;
   const nextExercise = nextUnpassedExercise(data);
@@ -95,10 +99,12 @@ export const ResultView = forwardRef<
         {/* Spec G6: `proud` khi qua bài, `celebrate` khi cả chương vừa thành thạo. */}
         <Card emphasis={result.passed ? 'strong' : 'dashed'} style={styles.resultCard}>
           <Mascot state={mascot} size={96} />
-          <Badge
-            label={`${result.passed ? 'Đạt' : 'Chưa đạt'} · Lần ${result.attemptNo}`}
-            icon={result.passed ? 'check' : 'alert'}
-          />
+          <View style={styles.center}>
+            <Badge
+              label={`${result.passed ? 'Đạt' : 'Chưa đạt'} · Lần ${result.attemptNo}`}
+              icon={result.passed ? 'check' : 'alert'}
+            />
+          </View>
           <View style={styles.scoreRow}>
             <ProgressRing
               value={result.score}
@@ -123,6 +129,11 @@ export const ResultView = forwardRef<
               ? `Bạn đã hoàn thành bài tập, đúng ${correctCount}/${data.questions.length} câu.`
               : `Cần ${data.passScore} điểm để qua`}
           </Txt>
+          {!!result.xpEarned && (
+            <View style={styles.center}>
+              <Badge label={`+${result.xpEarned} XP`} icon="bolt" tone="success" />
+            </View>
+          )}
           {summary && (
             <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
               {summary}
@@ -199,6 +210,16 @@ export const ResultView = forwardRef<
                   </Txt>
                 </Notice>
               )}
+              {lessonId && (
+                <Button
+                  label={findBookmark(saved, lessonId, q.id) ? 'Đã lưu câu này' : 'Lưu câu này'}
+                  icon="bookmark"
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => setSaving({ lessonId, questionId: q.id })}
+                  style={{ alignSelf: 'flex-start' }}
+                />
+              )}
             </Card>
           );
         })}
@@ -235,11 +256,13 @@ export const ResultView = forwardRef<
         )}
       </ActionBar>
       <Confetti fire={fire} />
+      <SaveSheet target={saving} onClose={() => setSaving(null)} />
     </View>
   );
 });
 
 const styles = StyleSheet.create({
+  center: { alignSelf: 'center' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   resultCard: { alignItems: 'center', gap: space.md, paddingVertical: space.xl },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },

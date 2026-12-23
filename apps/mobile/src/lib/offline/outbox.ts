@@ -69,7 +69,8 @@ async function runFlush(
       await store.remove(item.eventId);
       sent += 1;
     } catch (err) {
-      if (err instanceof ApiClientError && err.status >= 400 && err.status < 500) {
+      // 401/408/429 là tạm thời: giữ mục để gửi lại, không mất bài người học đã làm.
+      if (err instanceof ApiClientError && err.status >= 400 && err.status < 500 && ![401, 408, 429].includes(err.status)) {
         await store.remove(item.eventId);
         dropped += 1;
         continue;
@@ -99,6 +100,12 @@ let sink: Sink | null = null;
 export function setOutboxSink(next: Sink | null): void {
   sink = next;
 }
+
+/**
+ * Mutation dùng `queueOrSend` phải có tuỳ chọn này: mặc định React Query tạm dừng mutation khi máy
+ * báo offline, thao tác chỉ nằm trong RAM và mất nếu app bị tắt trước khi có mạng.
+ */
+export const QUEUED_MUTATION = { networkMode: 'always' } as const;
 
 /** Gửi ngay; lỗi mạng + request queueable + có sink thì xếp hàng và resolve `undefined`. */
 export async function queueOrSend<T>(

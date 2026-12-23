@@ -1,82 +1,14 @@
 /**
  * Seed dữ liệu mẫu — HANDBOOK §6.4. KHÔNG chạy tự động trên production.
- * Tạo: 3 Plan (FREE, PRO, TEAM-tương-lai), 1 admin, 1 learner demo kèm Course+Document+3 Lesson.
+ * Tạo: 1 admin, 1 learner demo kèm Course+Document+3 Lesson.
  */
-import { prisma, newId, hashPassword } from '../src/index';
+import { prisma, newId, hashPassword, moveCredits } from '../src/index';
 
-const PLAN_LIMITS = {
-  FREE: {
-    COURSES_CREATED: { limit: 3, window: 'total' },
-    DOCUMENTS_UPLOADED: { limit: 5, window: 'month' },
-    PAGES_PROCESSED: { limit: 50, window: 'per_document' },
-    AI_JOBS_RUN: { limit: 10, window: 'month' },
-    UNITS_GENERATED: { limit: 10, window: 'day' },
-  },
-  PRO: {
-    COURSES_CREATED: { limit: 50, window: 'total' },
-    DOCUMENTS_UPLOADED: { limit: 100, window: 'month' },
-    PAGES_PROCESSED: { limit: 300, window: 'per_document' },
-    AI_JOBS_RUN: { limit: 200, window: 'month' },
-    UNITS_GENERATED: { limit: 100, window: 'day' },
-  },
-  TEAM: {
-    COURSES_CREATED: { limit: 9999, window: 'total' },
-    DOCUMENTS_UPLOADED: { limit: 9999, window: 'month' },
-    PAGES_PROCESSED: { limit: 9999, window: 'per_document' },
-    AI_JOBS_RUN: { limit: 9999, window: 'month' },
-    UNITS_GENERATED: { limit: 300, window: 'day' },
-  },
-} as const;
+/** Credit cho tài khoản demo trên máy dev. */
+const DEMO_CREDITS = 200_000;
 
 async function main() {
   console.log('Seed bắt đầu...');
-
-  const plans = [
-    {
-      code: 'FREE',
-      name: 'Free',
-      description: 'Bắt đầu với hạn mức cơ bản.',
-      priceCents: 0,
-      currency: 'USD',
-      interval: 'month',
-      limits: PLAN_LIMITS.FREE,
-      features: ['3 khóa học', '5 tài liệu/tháng', '10 AI job/tháng'],
-      displayOrder: 0,
-      isFutureExtension: false,
-    },
-    {
-      code: 'PRO',
-      name: 'Pro',
-      description: 'Cho người học nghiêm túc.',
-      priceCents: 900,
-      currency: 'USD',
-      interval: 'month',
-      limits: PLAN_LIMITS.PRO,
-      features: ['50 khóa học', '100 tài liệu/tháng', '200 AI job/tháng', 'Hỗ trợ ưu tiên'],
-      displayOrder: 1,
-      isFutureExtension: false,
-    },
-    {
-      code: 'TEAM',
-      name: 'Team',
-      description: 'Dành cho tổ chức — mở rộng tương lai.',
-      priceCents: 0,
-      currency: 'USD',
-      interval: 'month',
-      limits: PLAN_LIMITS.TEAM,
-      features: ['Không giới hạn', 'Quản lý thành viên'],
-      displayOrder: 2,
-      isFutureExtension: true,
-    },
-  ];
-
-  for (const plan of plans) {
-    await prisma.plan.upsert({
-      where: { code: plan.code },
-      update: {},
-      create: plan,
-    });
-  }
 
   // Production (server thật — docs/DEPLOY.md): mật khẩu admin BẮT BUỘC từ biến môi trường, không
   // tạo tài khoản demo lẫn khóa học mẫu. Dev giữ nguyên tài khoản quen thuộc cho test/e2e.
@@ -105,9 +37,7 @@ async function main() {
   });
 
   if (isProd) {
-    console.log(
-      `Seed production hoàn tất: 3 gói + admin ${adminEmail} (mật khẩu từ SEED_ADMIN_PASSWORD).`,
-    );
+    console.log(`Seed production hoàn tất: admin ${adminEmail} (mật khẩu từ SEED_ADMIN_PASSWORD).`);
     return;
   }
 
@@ -127,19 +57,15 @@ async function main() {
     });
   }
 
-  const freePlan = await prisma.plan.findUniqueOrThrow({ where: { code: 'FREE' } });
-  await prisma.subscription.upsert({
-    where: { id: `${demo.id}-free` },
-    update: {},
-    create: {
-      id: `${demo.id}-free`,
+  await prisma.$transaction((tx) =>
+    moveCredits(tx, {
       userId: demo.id,
-      planId: freePlan.id,
-      status: 'ACTIVE',
-      currentPeriodStart: new Date(),
-      currentPeriodEnd: new Date(Date.now() + 30 * 24 * 3600 * 1000),
-    },
-  });
+      type: 'ADJUST',
+      amount: DEMO_CREDITS,
+      refKey: `seed:${demo.id}`,
+      note: 'Credit thử nghiệm',
+    }),
+  );
 
   const course = await prisma.course.create({
     data: {

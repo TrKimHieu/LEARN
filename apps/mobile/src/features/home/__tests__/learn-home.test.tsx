@@ -6,6 +6,13 @@ const mockPush = jest.fn();
 const mockMutate = jest.fn();
 let mockPath: Record<string, unknown>;
 let mockCourses: Record<string, unknown>;
+jest.mock('@/features/credits/credits-api', () => ({
+  useCredits: () => ({ data: undefined }),
+  useCostLabel: () => (label: string) => label,
+}));
+jest.mock('@/features/game/components/hearts-chip', () => ({ HeartsChip: () => null }));
+jest.mock('@/features/game/components/unit-chest', () => ({ UnitChest: () => null }));
+jest.mock('@/features/onboarding/use-welcome', () => ({ useWelcome: () => undefined }));
 jest.mock('expo-router', () => ({
   router: { push: (...a: unknown[]) => mockPush(...a), navigate: jest.fn() },
 }));
@@ -31,7 +38,7 @@ jest.mock('@/features/ai/components/generate-lessons-card', () => ({
 }));
 jest.mock('@/features/ai/components/ai-job-progress', () => ({ AiJobProgress: () => 'JOB' }));
 jest.mock('@/features/learning/path/path-api', () => ({
-  usePrefs: () => ({ data: { activeCourseId: null, dailyGoalMinutes: 10 } }),
+  usePrefs: () => ({ data: { activeCourseId: null, dailyGoalMinutes: 10, reminderHour: 21 } }),
   useCoursePath: () => mockPath,
   usePatchPrefs: () => ({ mutate: mockMutate, isError: false }),
   useGenerateUnit: () => ({ mutate: jest.fn() }),
@@ -175,7 +182,7 @@ it('chưa có khoá nào: màn trống, nút Chọn tài liệu mở tạo khoá
 it('luôn đồng bộ nhắc ôn', () => {
   mockCourses = { isSuccess: true, data: { courses: [] } };
   render();
-  expect(mockSync).toHaveBeenLastCalledWith(expect.anything(), true);
+  expect(mockSync).toHaveBeenLastCalledWith(expect.anything(), 21);
 });
 
 it('không tải được danh sách khoá: báo lỗi có Thử lại', () => {

@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common';
 import { DocumentsController } from './presentation/documents.controller';
 import { DocumentsService } from './application/documents.service';
 import { DocumentRepository } from './infrastructure/repositories/document.repository';
-import { SubscriptionsModule } from '../../domains/subscriptions/subscriptions.module';
+import { CreditsModule } from '../credits/credits.module';
 import { CoursesModule } from '../courses/courses.module';
 
 @Module({
-  imports: [SubscriptionsModule, CoursesModule],
+  imports: [CreditsModule, CoursesModule],
   controllers: [DocumentsController],
   providers: [DocumentsService, DocumentRepository],
   exports: [DocumentsService, DocumentRepository],

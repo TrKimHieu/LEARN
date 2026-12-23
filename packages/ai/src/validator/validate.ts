@@ -170,6 +170,7 @@ export function sanitizeLessonOutput(raw: LessonOutputT): LessonOutputT {
         if (base.type === 'MULTIPLE_CHOICE') {
           return {
             ...base,
+            ...(base.passage ? { passage: clean(base.passage, 600) } : {}),
             options: base.options.map((o) => ({ ...o, content: clean(o.content, 2000) })),
           };
         }
@@ -223,6 +224,10 @@ export function groundingErrors(lesson: LessonOutputT, chunks: Map<string, strin
     const source = chunks.get(q.sourceChunkId);
     if (source === undefined) continue;
     const text = normalize(source);
+    if (q.type === 'MULTIPLE_CHOICE' && q.passage && !text.includes(normalize(q.passage)))
+      errors.push(
+        `Đoạn trích "${q.passage.slice(0, 40)}..." không có nguyên văn trong tài liệu nguồn.`,
+      );
     if (q.type === 'FILL_BLANK' && !text.includes(normalize(q.answer)))
       errors.push(`Đáp án điền khuyết "${q.answer}" không có trong tài liệu nguồn.`);
     if (q.type === 'MATCHING') {

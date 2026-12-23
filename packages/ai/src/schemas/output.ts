@@ -5,6 +5,8 @@ import { z } from 'zod';
 export const MultipleChoiceQuestionOutput = z.object({
   type: z.literal('MULTIPLE_CHOICE'),
   prompt: z.string().min(10),
+  /** Đoạn trích nguyên văn từ chunk để đọc rồi trả lời; bỏ trống với câu thường. */
+  passage: z.string().min(40).max(600).optional(),
   options: z.array(z.object({ content: z.string().min(1), isCorrect: z.boolean() })).length(4),
   explanation: z.string().min(10),
   sourceChunkId: z.string(),

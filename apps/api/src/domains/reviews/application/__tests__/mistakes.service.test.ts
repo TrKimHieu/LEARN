@@ -43,8 +43,11 @@ function setup(row: unknown, updated = 1) {
       updateMany: vi.fn(async (_a?: unknown) => ({ count: updated })),
     },
     documentChunk: { findUnique: vi.fn(async () => null) },
+    $transaction: async (fn: (tx: unknown) => unknown) => fn(prisma),
   };
-  return { svc: new MistakesService({ client: prisma } as never), prisma };
+  const changeHearts = vi.fn(async (..._a: unknown[]) => undefined);
+  const svc = new MistakesService({ client: prisma } as never, { changeHearts } as never);
+  return { svc, prisma, changeHearts };
 }
 
 const answer = (value: boolean) => ({

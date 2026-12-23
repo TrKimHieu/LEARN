@@ -26,6 +26,7 @@ export function LessonStepper({
   contentMd,
   quizQuestions,
   exerciseId,
+  practiceId,
   onReachedEnd,
   sources,
   navExtras,
@@ -36,6 +37,8 @@ export function LessonStepper({
   contentMd: string;
   quizQuestions: Question[];
   exerciseId: string | null;
+  /** Bài tập chưa đạt đầu tiên: nút Luyện tập mở thẳng bài này. */
+  practiceId?: string;
   onReachedEnd: () => void;
   sources: React.ReactNode;
   navExtras: React.ReactNode;
@@ -165,7 +168,9 @@ export function LessonStepper({
                 </ButtonLink>
               )}
               {last ? (
-                <ButtonLink href={`/courses/${courseId}/lessons/${lessonId}/practice`}>
+                <ButtonLink
+                  href={`/courses/${courseId}/lessons/${lessonId}/practice${practiceId ? `?exercise=${practiceId}` : ''}`}
+                >
                   <Icon name="target" size={17} />
                   Luyện tập ngay
                 </ButtonLink>

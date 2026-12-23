@@ -6,6 +6,7 @@ import { Mascot } from '@/components/mascot';
 import { Button, Txt } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
 import { apiFetch } from '@/lib/api-client';
+import { useIsOnline } from '@/lib/offline/network';
 import { setServerDisconnected, useServerDisconnected } from '@/lib/server-connection';
 import { testingAvailable } from '@/lib/testing-mode';
 import { usePalette } from '@/theme/theme';
@@ -14,6 +15,8 @@ import { space } from '@/theme/tokens';
 export function ServerConnectionScreen() {
   const { testing, enterTesting, status, retry: retryAuth } = useAuth();
   const disconnected = useServerDisconnected();
+  // Đã đăng nhập mà máy mất mạng: chế độ offline lo (nhãn Offline, hàng chờ), không che cả màn.
+  const offlineMode = !useIsOnline() && status === 'authed';
   const p = usePalette();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -23,6 +26,11 @@ export function ServerConnectionScreen() {
     if (testing) router.replace('/(tabs)');
     else void apiFetch('/api/v1/health').catch(() => {});
   }, [testing]);
+
+  // Xoá cờ luôn, để lúc có mạng lại màn này không nháy lên.
+  useEffect(() => {
+    if (offlineMode && disconnected) setServerDisconnected(false);
+  }, [offlineMode, disconnected]);
 
   const retry = async () => {
     setBusy(true);
@@ -57,7 +65,7 @@ export function ServerConnectionScreen() {
 
   return (
     <Modal
-      visible={disconnected && !testing}
+      visible={disconnected && !testing && !offlineMode}
       supportedOrientations={['portrait', 'landscape']}
       animationType="fade"
       onRequestClose={() => {}}

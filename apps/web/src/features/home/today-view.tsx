@@ -8,6 +8,7 @@ import { useLessons, useProgressCourses, useProgressOverview } from '@/features/
 import { errorDetail, errorText } from '@/lib/api-client';
 import { CourseBanner } from './course-banner';
 import { buildPath } from './learning-path';
+import { NextUnit } from './next-unit';
 import { PathView } from './path-view';
 import { QuestList } from './quest-list';
 import { rankCourse } from './today-plan';
@@ -126,7 +127,10 @@ function CoursePath({
           Khóa này chưa có bài học. Mở <a className="font-semibold text-brand underline" href={`/courses/${course.courseId}#tai-lieu`}>Tài liệu</a> để sinh bài.
         </p>
       ) : (
-        <PathView courseId={course.courseId} nodes={nodes} />
+        <>
+          <PathView courseId={course.courseId} nodes={nodes} />
+          <NextUnit courseId={course.courseId} />
+        </>
       )}
     </>
   );

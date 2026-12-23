@@ -1,9 +1,15 @@
 'use client';
 
 import { formatDate } from '@/lib/format';
+import { dots } from '@/features/credits/credit-text';
 import { useAdminUsers } from '@/features/admin/admin-api';
+import type { AdminUser } from '@learn/contracts';
+import { useState, type FormEvent } from 'react';
+import { useAdjustCredits } from '@/features/admin/admin-api';
 import {
   Badge,
+  Button,
+  InlineError,
   Input,
   PageHeader,
   Table,
@@ -84,7 +90,7 @@ export default function AdminUsersPage() {
                 <Th>Email</Th>
                 <Th>Tên</Th>
                 <Th>Vai trò</Th>
-                <Th>Gói</Th>
+                <Th>Credit</Th>
                 <Th align="right">Số khóa học</Th>
                 <Th>Ngày tạo</Th>
               </Thead>
@@ -105,13 +111,13 @@ export default function AdminUsersPage() {
                             : humanizeCode(u.role)}
                       </Badge>
                     </Td>
-                    <Td className="font-medium">{u.subscriptionCode ?? 'Không có'}</Td>
+                    <Td>
+                      <CreditCell user={u} />
+                    </Td>
                     <Td align="right" className="tabular-nums">
                       {u.courseCount}
                     </Td>
-                    <Td className="whitespace-nowrap text-fg-subtle">
-                      {formatDate(u.createdAt)}
-                    </Td>
+                    <Td className="whitespace-nowrap text-fg-subtle">{formatDate(u.createdAt)}</Td>
                   </tr>
                 ))}
               </Tbody>
@@ -120,5 +126,76 @@ export default function AdminUsersPage() {
         </Reveal>
       )}
     </section>
+  );
+}
+
+/** Số dư kèm nút cộng/trừ tay. `requestId` giữ nguyên khi gửi lại nên không cộng hai lần. */
+function CreditCell({ user }: { user: AdminUser }) {
+  const adjust = useAdjustCredits();
+  const [requestId, setRequestId] = useState<string | null>(null);
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!requestId) return;
+    try {
+      await adjust.mutateAsync({ userId: user.id, amount: Number(amount), note, requestId });
+      setRequestId(null);
+      setAmount('');
+      setNote('');
+    } catch {
+      // Lỗi hiện ngay dưới form qua `adjust.error`.
+    }
+  }
+
+  if (!requestId)
+    return (
+      <div className="flex items-center gap-3">
+        <span className="font-medium tabular-nums">{dots(user.creditBalance)}</span>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={`Điều chỉnh credit của ${user.email}`}
+          onClick={() => setRequestId(crypto.randomUUID())}
+        >
+          Điều chỉnh
+        </Button>
+      </div>
+    );
+  return (
+    <form onSubmit={(e) => void onSubmit(e)} className="flex min-w-72 flex-col gap-2">
+      <div className="flex gap-2">
+        <Input
+          type="number"
+          required
+          aria-label="Số credit, số âm để trừ"
+          placeholder="+10000 / -10000"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          className="w-28"
+        />
+        <Input
+          required
+          minLength={3}
+          maxLength={200}
+          aria-label="Lý do"
+          placeholder="Lý do"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+      {adjust.isError && (
+        <InlineError>{errorText(adjust.error, 'Không điều chỉnh được.')}</InlineError>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" loading={adjust.isPending}>
+          Lưu
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setRequestId(null)}>
+          Huỷ
+        </Button>
+      </div>
+    </form>
   );
 }

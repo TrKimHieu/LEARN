@@ -23,6 +23,7 @@ export function UnitHeader({
   mastered,
   onGuidebook,
   onGenerate,
+  generateLabel = 'Tạo chương này',
   generating = false,
   error,
   generation,
@@ -34,6 +35,8 @@ export function UnitHeader({
   mastered: boolean;
   onGuidebook?: () => void;
   onGenerate?: () => void;
+  /** Nhãn nút kèm giá credit. */
+  generateLabel?: string;
   /** Đang gửi yêu cầu tạo chương: nút quay, không bấm lại được. */
   generating?: boolean;
   /** Lý do không tạo được (hết lượt, mất mạng…), hiện ngay dưới tên chương. */
@@ -46,18 +49,21 @@ export function UnitHeader({
   const busy = !ready && !stuck && (generating || status === 'GENERATING');
   const waiting = status !== 'GENERATING' || !!generation?.queued;
   const reason = ready ? null : (error ?? generation?.error);
+  // Nhãn kèm giá dài: nút nằm dưới tên chương, không ép tên xuống nhiều dòng.
+  const askGenerate = !ready && !busy && !!onGenerate;
   const retry = stuck || status === 'FAILED' || !!reason;
   return (
     <View style={[styles.shell, { backgroundColor: ready ? p.primaryEdge : p.lineStrong }]}>
       <View
         style={[
           styles.face,
+          askGenerate && styles.stacked,
           ready
             ? { backgroundColor: p.primary }
             : { backgroundColor: p.panel, borderColor: p.line, borderWidth: 2 },
         ]}
       >
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={[{ gap: 2 }, !askGenerate && { flex: 1 }]}>
           <View style={styles.row}>
             <Txt variant="heading" style={{ color: ready ? p.primaryFg : p.fg, flexShrink: 1 }}>
               {title}
@@ -114,10 +120,11 @@ export function UnitHeader({
             <Mascot state={waiting ? 'thinking' : 'working'} size={64} />
           </PopIn>
         )}
-        {!ready && !busy && onGenerate && (
+        {askGenerate && (
           <Button
-            label={retry ? 'Thử lại' : 'Tạo chương này'}
+            label={retry ? 'Thử lại' : generateLabel}
             size="sm"
+            fullWidth
             variant="secondary"
             onPress={onGenerate}
           />
@@ -137,6 +144,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     transform: [{ translateY: -EDGE }],
   },
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   guide: {
     width: 44,

@@ -114,19 +114,21 @@ export default tseslint.config(
         'error',
         {
           allow: {
-            // `shell` là chrome của app (AppShell, UserMenu, PlanUsage) nên được đọc hook dữ
-            // liệu của feature khác — `useAuth`/`useSubscription`/`useDueCount` (huy hiệu số thẻ
+            // `shell` là chrome của app (AppShell, UserMenu, CreditBalance) nên được đọc hook dữ
+            // liệu của feature khác — `useAuth`/`useCredits`/`useDueCount` (huy hiệu số thẻ
             // đến hạn) — không phải tái dùng UI nội bộ của chúng.
             // `home`: popup nhắc học khi mở web gắn vào khung app.
             // `notifications`: chuông thông báo trên thanh trên (chia sẻ khoá học).
-            shell: ['auth', 'settings', 'flashcards', 'home', 'notifications'],
+            shell: ['auth', 'credits', 'flashcards', 'home', 'notifications'],
             // `feedback` là lớp hỏi ý kiến dùng chung, mọi tính năng được đặt thẻ hỏi của nó.
+            // `credits`: giá và số dư trên mọi nút sinh bằng AI.
             // `learning`: màn ôn hiện đoạn tài liệu gốc của câu bài tập (`LessonSources`).
-            flashcards: ['feedback', 'learning'],
+            flashcards: ['feedback', 'learning', 'credits'],
             // Màn Học gom việc hôm nay từ dữ liệu học và thẻ đến hạn.
-            home: ['learning', 'flashcards'],
-            // Trang giá công khai: hook gói (`settings`), trạng thái đăng nhập (`auth`), tên thương hiệu (`shell`).
-            pricing: ['settings', 'auth', 'shell'],
+            home: ['learning', 'flashcards', 'credits'],
+            // Trang giá công khai: nạp credit (`credits`), trạng thái đăng nhập (`auth`), tên thương hiệu (`shell`).
+            ai: ['credits'],
+            pricing: ['credits', 'auth', 'shell'],
             // `moderation` là lớp báo cáo/chặn dùng chung (Apple 1.2), giống `feedback`.
             friends: ['moderation'],
           },

@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import type { ImportTextDocumentInput } from '@/contracts';
+import { importTextLimits, type ImportTextDocumentInput } from '@/contracts';
 import { errorText } from '@/lib/api-client';
 import { useOffline } from '@/features/offline/offline-provider';
 import { saveSourceCopy } from '@/lib/source-files';
-import { useImportText } from './import-api';
+import { readArticle, useImportText } from './import-api';
 import { stripExt } from './strip-ext';
 import { assertSize, kindOf, LIMITS, OFFICE_MIME } from './extract/limits';
 import { extractOffice } from './extract/office';
@@ -52,7 +52,8 @@ const MIME = {
 interface Source {
   mime: string;
   size: number;
-  uri: string;
+  /** null: nhập từ link, không có tệp gốc trên máy. */
+  uri: string | null;
 }
 
 /** Mỗi ảnh là một trang; server nhận tối đa `LIMITS.maxPages` trang mỗi tài liệu. */
@@ -302,6 +303,33 @@ export function useImport(target: ImportTarget) {
     }
   }, [runImages]);
 
+  /** Đọc bài viết từ link (server tải và lấy nội dung chính) rồi sang bước xem lại như tệp. */
+  const startUrl = useCallback(async (url: string) => {
+    const run = ++runRef.current;
+    setError(null);
+    setSkippedPages(0);
+    setState({ phase: 'extracting', label: 'Đang đọc bài viết' });
+    try {
+      const article = await readArticle(url.trim());
+      if (runRef.current !== run) return;
+      const size = importTextLimits.maxCharsPerPage;
+      setSource({ mime: 'text/html', size: article.text.length, uri: null });
+      setFilename(article.title.slice(0, 200));
+      setTitle(article.title.slice(0, 200));
+      setMethod('TEXT');
+      setPages(
+        Array.from({ length: Math.ceil(article.text.length / size) }, (_, i) => ({
+          page: null,
+          text: article.text.slice(i * size, (i + 1) * size),
+        })),
+      );
+      setState({ phase: 'review' });
+    } catch (e) {
+      if (runRef.current !== run) return;
+      setState({ phase: 'error', message: errorText(e, 'Không đọc được bài viết từ link này.') });
+    }
+  }, []);
+
   // Android có thể huỷ MainActivity khi mở camera/thư viện; lấy lại ảnh đã chọn khi màn hình mở lại.
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -353,7 +381,7 @@ export function useImport(target: ImportTarget) {
           : (createdRef.current ??= await target.create(title.trim()));
       setCourseId(id);
       const doc = await importText.mutateAsync({ courseId: id, input });
-      if (sources) {
+      if (sources && source.uri) {
         // Văn bản đã lên server; lỗi sao chép chỉ làm mất bản gốc trên máy, không hỏng tài liệu.
         await saveSourceCopy({
           store: sources.store,
@@ -395,6 +423,7 @@ export function useImport(target: ImportTarget) {
     start,
     startCamera,
     startLibrary,
+    startUrl,
     send,
     cancel: reset,
   };

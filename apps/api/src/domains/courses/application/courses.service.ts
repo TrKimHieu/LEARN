@@ -7,7 +7,7 @@ import type {
   CourseDetail,
 } from '@learn/contracts';
 import { ApiError } from '../../../core/exceptions/errors';
-import { UsageService } from '../../subscriptions/application/usage.service';
+import { UsageService } from '../../credits/application/usage.service';
 import { CourseRepository } from '../infrastructure/repositories/course.repository';
 
 /** Cột của Course mà cả `toSummary` lẫn `toDetail` cần — tránh truyền 7 tham số rời. */

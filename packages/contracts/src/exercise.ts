@@ -17,6 +17,8 @@ export const questionPayloadSchema = z.union([
   z.object({ left: z.array(z.string()), right: z.array(z.string()) }),
   z.object({ steps: z.array(z.string()) }),
   z.object({ bank: z.array(z.string()) }),
+  /** Trắc nghiệm kèm đoạn trích nguyên văn từ tài liệu để đọc trước khi trả lời. */
+  z.object({ passage: z.string() }),
 ]);
 
 export const answerOptionReadSchema = z.object({
@@ -142,6 +144,8 @@ export const submissionSchema = z.object({
   maxScore: z.number().int(),
   passed: z.boolean(),
   createdAt: z.string(),
+  /** XP được cộng cho lượt này; lượt nộp cũ không có. */
+  xpEarned: z.number().int().optional(),
   results: z.array(
     z.object({
       questionId: z.string(),

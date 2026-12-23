@@ -8,9 +8,8 @@ import { MailService } from '../../../infra/mail/mail.service';
 import { PrismaService, RedisService } from '../../../infra/services';
 import { env } from '../../../environment';
 import { NotificationsService } from '../../notifications/application/notifications.service';
-import { UsageService } from '../../subscriptions/application/usage.service';
-import { SubscriptionRepository } from '../../subscriptions/infrastructure/repositories/subscription.repository';
-import { PlanRepository } from '../../subscriptions/infrastructure/repositories/plan.repository';
+import { CreditsService } from '../../credits/application/credits.service';
+import { UsageService } from '../../credits/application/usage.service';
 import { UserRepository } from '../infrastructure/repositories/user.repository';
 import { RefreshTokenRepository } from '../infrastructure/repositories/refresh-token.repository';
 import { PasswordResetRepository } from '../infrastructure/repositories/password-reset.repository';
@@ -52,8 +51,6 @@ export class AuthService {
   constructor(
     private readonly users: UserRepository,
     private readonly refreshTokens: RefreshTokenRepository,
-    private readonly subscriptions: SubscriptionRepository,
-    private readonly plans: PlanRepository,
     private readonly prisma: PrismaService,
     private readonly security: SecurityService,
     private readonly usage: UsageService,
@@ -62,6 +59,7 @@ export class AuthService {
     private readonly redis: RedisService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly credits: CreditsService,
   ) {}
 
   async register(input: RegisterInput) {
@@ -82,8 +80,6 @@ export class AuthService {
         throw e;
       });
 
-    // Gắn gói mặc định FREE cho người dùng mới (HANDBOOK §11).
-    await this.ensureSubscription(user.id);
     // Chưa cấp phiên: phiên chỉ có sau khi nhập đúng mã OTP (`verifyEmail`). Chờ mã được lưu
     // xong mới trả về, để màn nhập mã không chạy trước mã. Gửi thư lỗi thì người dùng bấm
     // "Gửi lại mã" — không làm hỏng lượt đăng ký.
@@ -170,16 +166,9 @@ export class AuthService {
     const user = await this.users.findById(userId);
     if (!user) throw ApiError.notFound();
 
-    const [subscription, usage] = await Promise.all([
-      this.subscriptions.findFirstWithPlan(userId),
-      // Trước đây trả `usage: {}` cứng, nên dải hạn mức trong Settings không bao giờ có số.
-      this.usage.snapshot(userId),
-    ]);
-
     return {
       user: toPublic(user),
-      plan: { code: subscription?.plan.code ?? 'FREE', name: subscription?.plan.name ?? 'Free' },
-      usage,
+      usage: await this.usage.snapshot(userId),
     };
   }
 
@@ -395,7 +384,11 @@ export class AuthService {
     if (!found || found.emailVerifiedAt) throw invalid();
     const key = `otp:verify:${found.id}`;
     await this.checkOtp(key, code, invalid);
-    const user = await this.users.markEmailVerified(found.id);
+    const user = await this.prisma.client.$transaction(async (tx) => {
+      const verified = await this.users.markEmailVerified(found.id, tx);
+      await this.credits.grantWelcome(tx, found.id);
+      return verified;
+    });
     await this.redis.client.del(key);
 
     const accessToken = await this.security.signAccessToken({
@@ -513,19 +506,6 @@ export class AuthService {
         userAgent,
       },
     };
-  }
-
-  private async ensureSubscription(userId: string) {
-    const freePlan = await this.plans.findFree();
-    if (!freePlan) return;
-    const now = new Date();
-    await this.subscriptions.create({
-      userId,
-      planId: freePlan.id,
-      status: 'ACTIVE',
-      currentPeriodStart: now,
-      currentPeriodEnd: new Date(now.getTime() + 30 * DAY_MS),
-    });
   }
 }
 

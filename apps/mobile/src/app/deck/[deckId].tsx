@@ -5,14 +5,15 @@ import type { Flashcard } from '@/contracts';
 import {
   Button,
   Card,
-  Divider,
   EmptyState,
   ErrorState,
   Field,
   IconButton,
   InlineError,
+  ListScreen,
   LoadingState,
   Screen,
+  SearchField,
   Sheet,
   Txt,
 } from '@/components/ui';
@@ -24,6 +25,7 @@ import { useDeck, useDeleteDeck, usePatchDeck } from '@/features/flashcards/flas
 import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
+import { matchesSearch } from '@/lib/text-search';
 import { space } from '@/theme/tokens';
 
 export default function DeckScreen() {
@@ -31,11 +33,11 @@ export default function DeckScreen() {
   const deck = useDeck(deckId);
   const patchDeck = usePatchDeck(deckId);
   const deleteDeck = useDeleteDeck(deckId);
+  const [query, setQuery] = useState('');
   const [renaming, setRenaming] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   // `null`: bảng đóng; `'new'`: thêm thẻ; còn lại là thẻ đang sửa.
   const [editing, setEditing] = useState<Flashcard | 'new' | null>(null);
-
 
   if (deck.isLoading)
     return (
@@ -56,6 +58,7 @@ export default function DeckScreen() {
   }
   const d = deck.data.deck;
   const cards = deck.data.cards;
+  const shown = cards.filter((c) => matchesSearch(`${c.front} ${c.back}`, query));
 
   async function onDeleteDeck() {
     const ok = await confirmAction({
@@ -71,7 +74,7 @@ export default function DeckScreen() {
   }
 
   return (
-    <Screen width="reading" onRefresh={() => deck.refetch()}>
+    <>
       <Stack.Screen
         options={{
           title: d.title,
@@ -83,48 +86,58 @@ export default function DeckScreen() {
           ),
         }}
       />
-      <Txt variant="caption" tone="subtle">
-        {cardCountLabel(d.cardCount)} ·{' '}
-        {deckStats(d)
-          .map((x) => `${x.label} ${x.value}`)
-          .join(' · ')}
-      </Txt>
-      {d.dueCount > 0 && (
-        <Button
-          label="Ôn bộ này"
-          fullWidth
-          onPress={() => router.push(routes.deckReview(d.id))}
-        />
-      )}
-      {cards.length === 0 ? (
-        <EmptyState
-          title="Chưa có thẻ"
-          action={{ label: 'Thêm thẻ', icon: 'plus', onPress: () => setEditing('new') }}
-        />
-      ) : (
-        <Card padded={false}>
-          {cards.map((c, i) => (
-            <View key={c.id}>
-              {i > 0 && <Divider />}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Thẻ ${c.front}`}
-                onPress={() => setEditing(c)}
-                style={({ pressed }) => ({
-                  padding: space.md,
-                  gap: space.xs,
-                  opacity: pressed ? 0.6 : 1,
-                })}
-              >
-                <Txt variant="smallStrong">{c.front}</Txt>
-                <Txt variant="small" tone="subtle">
-                  {c.back}
-                </Txt>
-              </Pressable>
-            </View>
-          ))}
-        </Card>
-      )}
+      <ListScreen
+        width="reading"
+        data={shown}
+        keyOf={(c) => c.id}
+        onRefresh={() => deck.refetch()}
+        header={
+          <>
+            <Txt variant="caption" tone="subtle">
+              {cardCountLabel(d.cardCount)} ·{' '}
+              {deckStats(d)
+                .map((x) => `${x.label} ${x.value}`)
+                .join(' · ')}
+            </Txt>
+            {d.dueCount > 0 && (
+              <Button
+                label="Ôn bộ này"
+                fullWidth
+                onPress={() => router.push(routes.deckReview(d.id))}
+              />
+            )}
+            {cards.length === 0 && (
+              <EmptyState
+                title="Chưa có thẻ"
+                action={{ label: 'Thêm thẻ', icon: 'plus', onPress: () => setEditing('new') }}
+              />
+            )}
+            <SearchField label="Tìm thẻ" count={cards.length} value={query} onChange={setQuery} />
+            {cards.length > 0 && shown.length === 0 && (
+              <EmptyState compact title="Không có kết quả" />
+            )}
+          </>
+        }
+        renderItem={(c) => (
+          <Card padded={false}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Thẻ ${c.front}`}
+              onPress={() => setEditing(c)}
+              style={({ pressed }) => ({
+                padding: space.md,
+                gap: space.xs,
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Txt variant="smallStrong">{c.front}</Txt>
+              <Txt variant="small" tone="subtle">
+                {c.back}
+              </Txt>
+            </Pressable>
+          </Card>
+        )}
+      />
 
       <CardSheet
         open={editing !== null}
@@ -157,10 +170,7 @@ export default function DeckScreen() {
               loading={patchDeck.isPending}
               disabled={!renaming.trim()}
               onPress={() =>
-                patchDeck.mutate(
-                  { title: renaming.trim() },
-                  { onSuccess: () => setRenaming(null) },
-                )
+                patchDeck.mutate({ title: renaming.trim() }, { onSuccess: () => setRenaming(null) })
               }
             />
           </>
@@ -188,6 +198,6 @@ export default function DeckScreen() {
           </InlineError>
         )}
       </Sheet>
-    </Screen>
+    </>
   );
 }

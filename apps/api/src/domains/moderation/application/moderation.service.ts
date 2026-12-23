@@ -9,10 +9,13 @@ import type {
 import { ApiError } from '../../../core/exceptions/errors';
 import { AuditService } from '../../../core/security';
 import { PrismaService } from '../../../infra/services';
+import { readableCourseWhere } from '../../courses/infrastructure/repositories/course.repository';
 import { NotificationsService } from '../../notifications/application/notifications.service';
 import { severTies } from '../infrastructure/blocks.repository';
 
 const ADMIN_ACTOR = 'Quản trị viên LEARN';
+const EXCERPT_LENGTH = 500;
+const ENTITY = { COURSE: 'Course', USER: 'User', LESSON: 'Lesson', CARD: 'Flashcard' } as const;
 
 /** Báo cáo vi phạm, chặn người dùng và xử lý của admin (Apple 1.2, Điều khoản mục "Chia sẻ"). */
 @Injectable()
@@ -28,7 +31,24 @@ export class ModerationService {
   }
 
   async report(userId: string, input: CreateReportInput): Promise<{ ok: true }> {
-    if (input.targetType === 'COURSE') {
+    // Nội dung AI: chụp lại đoạn bị báo cáo, vì bài/thẻ có thể bị sửa hoặc xoá trước khi admin xem.
+    let excerpt: string | null = null;
+    if (input.targetType === 'LESSON') {
+      const lesson = await this.db.lesson.findFirst({
+        where: { id: input.targetId, deletedAt: null, course: readableCourseWhere(userId) },
+        select: { title: true, contentMd: true },
+      });
+      if (!lesson) throw ApiError.notFound('Không tìm thấy bài học.');
+      excerpt = `${lesson.title}\n${lesson.contentMd}`;
+    } else if (input.targetType === 'CARD') {
+      const where = { id: input.targetId, userId };
+      const select = { front: true, back: true } as const;
+      const card =
+        (await this.db.flashcard.findFirst({ where, select })) ??
+        (await this.db.flashcardDraft.findFirst({ where, select }));
+      if (!card) throw ApiError.notFound('Không tìm thấy thẻ.');
+      excerpt = `${card.front}\n${card.back}`;
+    } else if (input.targetType === 'COURSE') {
       const course = await this.db.course.findFirst({
         where: { id: input.targetId, deletedAt: null },
         select: { ownerId: true },
@@ -62,7 +82,9 @@ export class ModerationService {
           targetType: input.targetType,
           targetId: input.targetId,
           reason: input.reason,
-          detail: input.detail || null,
+          detail:
+            [input.detail, excerpt?.slice(0, EXCERPT_LENGTH)].filter(Boolean).join('\n---\n') ||
+            null,
         },
       });
     }
@@ -123,9 +145,9 @@ export class ModerationService {
       }),
     ]);
     const rows = [...open, ...done];
-    const ids = (type: 'COURSE' | 'USER') =>
+    const ids = (type: 'COURSE' | 'USER' | 'LESSON') =>
       rows.filter((r) => r.targetType === type).map((r) => r.targetId);
-    const [courses, users] = await Promise.all([
+    const [courses, users, lessons] = await Promise.all([
       this.db.course.findMany({
         where: { id: { in: ids('COURSE') } },
         select: { id: true, title: true },
@@ -134,17 +156,23 @@ export class ModerationService {
         where: { id: { in: ids('USER') } },
         select: { id: true, displayName: true },
       }),
+      this.db.lesson.findMany({
+        where: { id: { in: ids('LESSON') } },
+        select: { id: true, title: true },
+      }),
     ]);
     const labels = new Map<string, string>([
       ...courses.map((c): [string, string] => [c.id, c.title]),
       ...users.map((u): [string, string] => [u.id, u.displayName]),
+      ...lessons.map((l): [string, string] => [l.id, l.title]),
     ]);
     return {
       reports: rows.map((r) => ({
         id: r.id,
         targetType: r.targetType,
         targetId: r.targetId,
-        targetLabel: labels.get(r.targetId) ?? null,
+        // Thẻ không có tên: nội dung đã chụp nằm ở `detail`.
+        targetLabel: r.targetType === 'CARD' ? 'Thẻ AI' : (labels.get(r.targetId) ?? null),
         reason: r.reason,
         detail: r.detail,
         status: r.status,
@@ -164,6 +192,9 @@ export class ModerationService {
       where: { id: reportId, status: 'OPEN' },
     });
     if (!report) throw ApiError.notFound('Không tìm thấy báo cáo đang mở.');
+    // Bài và thẻ là của riêng người học: admin chỉ ghi nhận để chỉnh AI, không gỡ.
+    if (input.action === 'REMOVE' && report.targetType !== 'COURSE' && report.targetType !== 'USER')
+      throw ApiError.badRequest('Nội dung AI chỉ đánh dấu đã xem.');
     const now = new Date();
     const closed = { resolvedAt: now, resolvedById: adminId };
 
@@ -189,7 +220,7 @@ export class ModerationService {
     await this.audit.log({
       actorId: adminId,
       action: `moderation.report_${input.action.toLowerCase()}`,
-      entityType: report.targetType === 'COURSE' ? 'Course' : 'User',
+      entityType: ENTITY[report.targetType],
       entityId: report.targetId,
       metadata: { reportId },
     });

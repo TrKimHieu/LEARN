@@ -9,6 +9,7 @@ const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), replace: (...a: unknown[]) => mockReplace(...a) },
 }));
+jest.mock('@/features/study/study-api', () => ({ useTermHints: () => undefined }));
 jest.mock('../mistakes-api', () => ({
   usePracticeMistake: () => ({
     mutateAsync: (...a: unknown[]) => mockPractice(...a),

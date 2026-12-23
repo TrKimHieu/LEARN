@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Button, Card, InlineError, QuotaNotice, Segmented, Txt } from '@/components/ui';
-import { errorText, isQuotaExceededError } from '@/lib/api-client';
+import { Button, Card, InlineError, Segmented, Txt } from '@/components/ui';
+import { useCostLabel } from '@/features/credits/credits-api';
+import { confirmAction } from '@/lib/dialog';
+import { errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
 import { useGenerateLessons } from '../ai-api';
+import { lengthWarning } from '../length-warning';
 
 type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
 const DIFFICULTIES: { value: Difficulty; label: string }[] = [
@@ -18,22 +21,32 @@ const DIFFICULTIES: { value: Difficulty; label: string }[] = [
 export function GenerateLessonsCard({
   courseId,
   hasExtractedDoc,
+  chunkCount,
   documentsLoading,
   busy,
   onStarted,
 }: {
   courseId: string;
   hasExtractedDoc: boolean;
+  /** Tổng số đoạn của các tài liệu đã trích, để cảnh báo quá ngắn hoặc quá dài. */
+  chunkCount: number;
   documentsLoading: boolean;
   busy: boolean;
   onStarted: (jobId: string) => void;
 }) {
   const generate = useGenerateLessons(courseId);
+  const costLabel = useCostLabel();
   const [difficulty, setDifficulty] = useState<Difficulty>('MEDIUM');
   const [error, setError] = useState<unknown>(null);
 
   async function handleGenerate() {
     setError(null);
+    const warning = lengthWarning(chunkCount);
+    if (
+      warning &&
+      !(await confirmAction({ ...warning, confirmLabel: 'Vẫn sinh', destructive: false }))
+    )
+      return;
     try {
       const job = await generate.mutateAsync({ difficulty });
       onStarted(job.id);
@@ -55,9 +68,8 @@ export function GenerateLessonsCard({
           disabled={busy || generate.isPending}
         />
         <Button
-          label={generate.isPending ? 'Đang tạo job…' : 'Sinh bài học'}
+          label={generate.isPending ? 'Đang gửi…' : costLabel('Sinh bài học', 'COURSE')}
           icon="sparkles"
-          variant="secondary"
           loading={generate.isPending}
           disabled={busy || !hasExtractedDoc}
           onPress={() => void handleGenerate()}
@@ -70,15 +82,7 @@ export function GenerateLessonsCard({
         )}
       </Card>
 
-      {isQuotaExceededError(error) && (
-        <QuotaNotice
-          metric={error.meta.metric}
-          limit={error.meta.limit}
-          used={error.meta.used}
-          style={{ marginBottom: space.md }}
-        />
-      )}
-      {Boolean(error) && !isQuotaExceededError(error) && (
+      {Boolean(error) && (
         <InlineError style={{ marginBottom: space.md }}>
           {errorText(error, 'Không sinh được bài học, vui lòng thử lại.')}
         </InlineError>

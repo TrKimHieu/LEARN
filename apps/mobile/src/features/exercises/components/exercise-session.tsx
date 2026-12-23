@@ -4,6 +4,7 @@ import { Platform, StyleSheet, View, type ScrollViewInstance } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ExerciseRead, SubmissionResult } from '@/contracts';
 import { Button, Icon, InlineError, Notice, ProgressBar, Screen, Txt } from '@/components/ui';
+import { useTermHints } from '@/features/study/study-api';
 import { errorText } from '@/lib/api-client';
 import { useIsOnline } from '@/lib/offline/network';
 import { usePalette } from '@/theme/theme';
@@ -40,8 +41,9 @@ export function ExerciseSession({
 }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
+  const concepts = useTermHints(courseId);
   const submit = useSubmitExercise(courseId, lessonId);
-  const { kv } = useOffline();
+  const { kv, pendingCount } = useOffline();
   const online = useIsOnline();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const questionY = useRef(new Map<string, number>());
@@ -172,6 +174,7 @@ export function ExerciseSession({
                 question={q}
                 value={answers[q.id]}
                 onChange={setAnswer}
+                concepts={concepts}
                 missing={missingId === q.id}
               />
             </View>
@@ -181,7 +184,9 @@ export function ExerciseSession({
         {submitError && <InlineError>{submitError}</InlineError>}
         {queued && (
           <Notice icon="check">
-            Đã lưu bài làm. App sẽ tự nộp khi có mạng; xem điểm ở tab Tiến độ sau đó.
+            {pendingCount > 0
+              ? 'Đã lưu bài làm. App sẽ tự nộp khi có mạng; xem điểm ở tab Tiến độ sau đó.'
+              : 'Đã gửi bài làm. Xem điểm ở tab Tiến độ.'}
           </Notice>
         )}
       </Screen>
@@ -203,7 +208,9 @@ export function ExerciseSession({
         <Button
           label={
             queued
-              ? 'Đã lưu, chờ mạng'
+              ? pendingCount > 0
+                ? 'Đã lưu, chờ mạng'
+                : 'Đã gửi'
               : submit.isPending
                 ? 'Đang nộp…'
                 : online

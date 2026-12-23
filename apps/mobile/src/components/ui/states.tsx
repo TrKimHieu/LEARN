@@ -156,11 +156,9 @@ export function Notice({
 const METRIC_LABEL: Record<string, string> = {
   COURSES_CREATED: 'khoá học',
   DOCUMENTS_UPLOADED: 'tài liệu trong tháng',
-  PAGES_PROCESSED: 'trang xử lý',
-  AI_JOBS_RUN: 'lượt sinh AI trong tháng',
 };
 
-/** Băng cảnh báo 402 QUOTA_EXCEEDED — hiện đúng used/limit và đường nâng cấp gói. */
+/** Băng cảnh báo 402 QUOTA_EXCEEDED — giới hạn chống lạm dụng, không phải credit. */
 export function QuotaNotice({
   metric,
   limit,
@@ -179,7 +177,7 @@ export function QuotaNotice({
         <Txt variant="smallStrong">
           {used}/{limit}
         </Txt>{' '}
-        {METRIC_LABEL[metric] ?? metric}, đã chạm hạn mức của gói hiện tại.
+        {METRIC_LABEL[metric] ?? metric}, đã chạm giới hạn.
       </Txt>
     </Notice>
   );

@@ -369,9 +369,9 @@ function DevUi() {
               />
               <InlineError>Không lưu được, vui lòng thử lại.</InlineError>
               <PartialNotice>
-                <b>Chế độ demo:</b> nâng cấp gói không phát sinh giao dịch thật.
+                Chế độ thử nghiệm, không có giao dịch thật.
               </PartialNotice>
-              <QuotaNotice metric="AI_JOBS_RUN" limit={5} used={5} />
+              <QuotaNotice metric="COURSES_CREATED" limit={50} used={50} />
             </div>
           </div>
         </Section>

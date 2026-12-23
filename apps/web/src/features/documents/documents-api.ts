@@ -7,7 +7,6 @@ import {
   type UploadUrlResponse,
 } from '@learn/contracts';
 import { apiFetch } from '@/lib/api-client';
-import { refreshUsage } from '@/lib/query-refresh';
 import { UploadCancelledError, putWithProgress } from './upload-transfer';
 import { track } from '@/lib/analytics';
 
@@ -95,7 +94,6 @@ export function useUploadDocument(courseId: string) {
       track('document_uploaded', { method: 'file' });
       // `['courses']` phủ cả tài liệu của khóa này và số tài liệu ở trang danh sách.
       queryClient.invalidateQueries({ queryKey: ['courses'] });
-      void refreshUsage(queryClient);
     },
     onSettled: () => {
       controller.current = null;
@@ -117,7 +115,6 @@ export function useImportText(courseId: string) {
     onSuccess: () => {
       track('document_uploaded', { method: 'text' });
       void queryClient.invalidateQueries({ queryKey: ['courses'] });
-      void refreshUsage(queryClient);
     },
   });
 }

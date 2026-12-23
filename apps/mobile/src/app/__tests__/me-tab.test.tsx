@@ -18,8 +18,8 @@ jest.mock('@/features/auth/auth-context', () => ({
 }));
 const mockEndSession = jest.fn();
 jest.mock('@/features/auth/use-end-session', () => ({ useEndSession: () => mockEndSession }));
-jest.mock('@/features/settings/subscription-api', () => ({
-  useSubscription: () => ({ data: { planCode: 'FREE' }, refetch: jest.fn() }),
+jest.mock('@/features/credits/credits-api', () => ({
+  useCredits: () => ({ data: { balance: 12 } }),
 }));
 jest.mock('@/features/notifications/notifications-api', () => ({
   useNotifications: () => ({ data: { unread: 2 } }),

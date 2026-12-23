@@ -67,6 +67,8 @@ export function buildCoursePath(
   /** Độ thành thạo lúc đọc theo lessonId; bài vắng mặt = chưa luyện. */
   strengths: ReadonlyMap<string, number> = new Map(),
   clock: Clock = { now: new Date(), staleMs: Infinity },
+  /** Chương đã mở rương. */
+  openedChests: ReadonlySet<string> = new Set(),
 ): CoursePath {
   const sorted = [...units].sort((a, b) => a.orderIndex - b.orderIndex);
   if (sorted.length === 0 && lessons.length > 0) {
@@ -95,14 +97,28 @@ export function buildCoursePath(
         strength: strengths.get(summary.id) ?? null,
       }));
       const { updatedAt: _a, job: _j, ...unit } = u;
+      const completedCount = rows.filter((l) => l.progressStatus === 'COMPLETED').length;
       return {
         ...unit,
         ...generationOf(u, clock),
         lessons: unitLessons,
         mastered: unitMastered(unitLessons.map((l) => l.strength)),
-        completedCount: rows.filter((l) => l.progressStatus === 'COMPLETED').length,
+        completedCount,
         lessonCount: rows.length,
+        chest: chestOf(u, completedCount, rows.length, openedChests),
       };
     }),
   };
+}
+
+/** Rương mở được khi xong mọi bài của chương; chương ảo `default` không có rương. */
+function chestOf(
+  u: PathUnitRow,
+  completed: number,
+  total: number,
+  opened: ReadonlySet<string>,
+): PathUnit['chest'] {
+  if (u.id === 'default' || u.status !== 'READY' || total === 0) return null;
+  if (opened.has(u.id)) return 'OPENED';
+  return completed === total ? 'READY' : 'LOCKED';
 }

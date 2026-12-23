@@ -6,7 +6,7 @@ import type {
   DocumentList,
 } from '@learn/contracts';
 import { apiFetch } from '@/lib/api-client';
-import { refreshCourseData, refreshUsage } from '@/lib/query-refresh';
+import { refreshCourseData } from '@/lib/query-refresh';
 import { documentsRefetchInterval } from './document-polling';
 import { track } from '@/lib/analytics';
 
@@ -56,7 +56,6 @@ export function useCreateCourse() {
     onSuccess: () => {
       track('course_created');
       queryClient.invalidateQueries({ queryKey: ['courses'] });
-      void refreshUsage(queryClient);
     },
   });
 }

@@ -31,13 +31,14 @@ async function setup(emailVerifiedAt: Date | null) {
   const refreshTokens = { create: vi.fn(async () => ({})) };
   const security = { signAccessToken: vi.fn(async () => 'access') };
   const mail = { send: vi.fn(async () => {}) };
+  const credits = { grantWelcome: vi.fn(async () => true) };
+  const tx = {};
+  const prisma = { client: { $transaction: (fn: (t: unknown) => unknown) => fn(tx) } };
   const none = {} as never;
   const service = new AuthService(
     users as never,
     refreshTokens as never,
-    none,
-    none,
-    none,
+    prisma as never,
     security as never,
     none,
     none,
@@ -45,8 +46,9 @@ async function setup(emailVerifiedAt: Date | null) {
     redis as never,
     none,
     none,
+    credits as never,
   );
-  return { service, store, mail, users, refreshTokens };
+  return { service, store, mail, users, refreshTokens, credits, tx };
 }
 
 describe('Bắt buộc xác minh email bằng OTP', () => {
@@ -77,21 +79,23 @@ describe('Bắt buộc xác minh email bằng OTP', () => {
     });
   });
 
-  it('nhập đúng mã: đánh dấu đã xác minh và cấp phiên', async () => {
-    const { service, store, users } = await setup(null);
+  it('nhập đúng mã: đánh dấu đã xác minh, tặng credit và cấp phiên', async () => {
+    const { service, store, users, credits, tx } = await setup(null);
     store.set('otp:verify:u1', hashOtp('123456'));
     const res = await service.verifyEmail('a@b.vn', '123456');
-    expect(users.markEmailVerified).toHaveBeenCalledWith('u1');
+    expect(users.markEmailVerified).toHaveBeenCalledWith('u1', tx);
+    expect(credits.grantWelcome).toHaveBeenCalledWith(tx, 'u1');
     expect(res.accessToken).toBe('access');
     expect(res.refreshToken).toEqual(expect.any(String));
     expect(store.has('otp:verify:u1')).toBe(false);
   });
 
-  it('nhập sai mã: 400, không xác minh', async () => {
-    const { service, store, users } = await setup(null);
+  it('nhập sai mã: 400, không xác minh, không tặng credit', async () => {
+    const { service, store, users, credits } = await setup(null);
     store.set('otp:verify:u1', hashOtp('123456'));
     await expect(service.verifyEmail('a@b.vn', '000000')).rejects.toMatchObject({ status: 400 });
     expect(users.markEmailVerified).not.toHaveBeenCalled();
+    expect(credits.grantWelcome).not.toHaveBeenCalled();
   });
 
   it('tài khoản đã xác minh không dùng verify-email để lấy phiên', async () => {

@@ -5,6 +5,11 @@ export type QuestionType = Question['type'];
 export type Answer = SubmitExerciseInput['answers'][number];
 export type AnswerState = Record<string, Answer>;
 
+/** Đoạn trích để đọc trước khi trả lời (câu đọc hiểu); null với câu thường. */
+export function passageOf(q: Question): string | null {
+  return q.payload && 'passage' in q.payload ? q.payload.passage : null;
+}
+
 /**
  * Đáp án đúng chỉ tồn tại trong `SubmissionResult` — tức là chỉ sau khi nộp bài `[SPEC]`. Kiểu từ
  * API là `unknown` (`{ optionId?, value?, acceptable? }`), bóc tách phòng thủ như web.

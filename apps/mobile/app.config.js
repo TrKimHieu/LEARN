@@ -26,6 +26,14 @@ function associatedDomains(origin) {
   return protocol === 'https:' ? { associatedDomains: [`applinks:${hostname}`] } : {};
 }
 
+/**
+ * Gửi source map lên Sentry lúc build. Chỉ bật khi có đủ tổ chức và project (biến môi trường EAS);
+ * thiếu thì build vẫn chạy, lỗi vẫn gửi nếu có DSN nhưng stack chưa đọc được tên tệp gốc.
+ */
+function sentryPlugin({ SENTRY_ORG: organization, SENTRY_PROJECT: project }) {
+  return organization && project ? [['@sentry/react-native/expo', { organization, project }]] : [];
+}
+
 module.exports = ({ config }) => {
   if (process.env.EAS_BUILD_PROFILE && process.env.APP_ENV &&
     process.env.EAS_BUILD_PROFILE !== process.env.APP_ENV) {
@@ -36,6 +44,7 @@ module.exports = ({ config }) => {
   const origin = resolveApiOrigin(process.env.EXPO_PUBLIC_API_URL, environment);
   return {
     ...config,
+    plugins: [...(config.plugins ?? []), ...sentryPlugin(process.env)],
     android: { ...config.android, ...appLinks(origin) },
     ios: { ...config.ios, ...associatedDomains(origin) },
     extra: { ...config.extra, appEnvironment: environment },

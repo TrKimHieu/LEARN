@@ -1,7 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { REPORT_REASON_LABEL, reportReasonSchema, type ReportReason } from '@/contracts';
+import {
+  REPORT_REASON_LABEL,
+  reportReasonSchema,
+  type ReportReason,
+  type ReportTargetType,
+} from '@/contracts';
 import {
   Button,
   Card,
@@ -15,18 +20,28 @@ import {
 } from '@/components/ui';
 import { useReport } from '@/features/moderation/moderation-api';
 import { errorText } from '@/lib/api-client';
+import { useUnsavedGuard } from '@/lib/use-unsaved';
 import { space } from '@/theme/tokens';
 
-/** Báo cáo khoá học hoặc người dùng vi phạm Điều khoản (Apple 1.2). Mở với `type`, `id`, `label`. */
+const TITLE: Record<ReportTargetType, string> = {
+  COURSE: 'Báo cáo khoá học',
+  USER: 'Báo cáo người dùng',
+  LESSON: 'Báo cáo bài học',
+  CARD: 'Báo cáo thẻ',
+};
+
+/** Báo cáo vi phạm Điều khoản (Apple 1.2) và nội dung AI. Mở với `type`, `id`, `label`. */
 export default function ReportScreen() {
   const { type, id, label } = useLocalSearchParams<{
-    type: 'COURSE' | 'USER';
+    type: ReportTargetType;
     id: string;
     label?: string;
   }>();
   const report = useReport();
   const [reason, setReason] = useState<ReportReason>();
   const [detail, setDetail] = useState('');
+
+  useUnsavedGuard(!report.isSuccess && detail.trim().length > 0);
 
   if (report.isSuccess) {
     return (
@@ -40,8 +55,8 @@ export default function ReportScreen() {
   return (
     <Screen width="reading">
       <Txt variant="body">
-        {type === 'COURSE' ? 'Báo cáo khoá học' : 'Báo cáo người dùng'}
-        {label ? ` “${label}”` : ''}. Người bị báo cáo không biết ai đã báo cáo.
+        {TITLE[type]}
+        {label ? ` “${label}”` : ''}.
       </Txt>
       <View role="radiogroup" aria-label="Lý do báo cáo">
         <Card padded={false}>

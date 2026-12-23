@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Button, Screen } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
 import { ProfileCard } from '@/features/auth/components/profile-card';
+import { CrashTools } from '@/features/diagnostics/crash-tools';
 import { useEndSession } from '@/features/auth/use-end-session';
 import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
@@ -40,6 +41,7 @@ export default function AccountScreen() {
         icon="trash"
         onPress={() => router.push(routes.deleteAccount)}
       />
+      <CrashTools />
     </Screen>
   );
 }

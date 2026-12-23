@@ -17,8 +17,8 @@ function setup(unit: { status: string; updatedAt?: Date } | null, hasActive = fa
     startedAt: null,
     finishedAt: null,
   };
-  const usage = {
-    consume: vi.fn(async (_u: string, _m: string, work: (tx: unknown) => unknown) => work({})),
+  const credits = {
+    charge: vi.fn(async (_u: string, _m: string, work: (tx: unknown) => unknown) => work({})),
   };
   const queue = { lessonGenerate: { add: vi.fn(async (..._args: unknown[]) => ({})) } };
   const jobs = {
@@ -31,22 +31,22 @@ function setup(unit: { status: string; updatedAt?: Date } | null, hasActive = fa
     create: vi.fn(async (..._args: unknown[]) => job),
   };
   const svc = new AiService(
-    usage as never,
+    credits as never,
     queue as never,
     {} as never,
     {} as never,
     jobs as never,
     {} as never,
   );
-  return { svc, usage, queue, jobs, job };
+  return { svc, credits, queue, jobs, job };
 }
 
 describe('AiService.generateUnit', () => {
-  it('chương PENDING: trừ UNITS_GENERATED, tạo job GENERATE_UNIT, xếp hàng một lần', async () => {
-    const { svc, usage, queue, jobs } = setup({ status: 'PENDING' });
+  it('chương PENDING: trừ credit UNIT, tạo job GENERATE_UNIT, xếp hàng một lần', async () => {
+    const { svc, credits, queue, jobs } = setup({ status: 'PENDING' });
     const res = await svc.generateUnit('me', 'u1');
     expect(res.id).toBe('j1');
-    expect(usage.consume).toHaveBeenCalledWith('me', 'UNITS_GENERATED', expect.any(Function));
+    expect(credits.charge).toHaveBeenCalledWith('me', 'UNIT', expect.any(Function));
     expect(jobs.create.mock.calls[0]![0]).toMatchObject({ type: 'GENERATE_UNIT', unitId: 'u1' });
     expect(queue.lessonGenerate.add).toHaveBeenCalledTimes(1);
     expect(queue.lessonGenerate.add.mock.calls[0]![1]).toMatchObject({
@@ -56,36 +56,36 @@ describe('AiService.generateUnit', () => {
   });
 
   it('chương FAILED sinh lại được', async () => {
-    const { svc, usage } = setup({ status: 'FAILED' });
+    const { svc, credits } = setup({ status: 'FAILED' });
     await svc.generateUnit('me', 'u1');
-    expect(usage.consume).toHaveBeenCalledTimes(1);
+    expect(credits.charge).toHaveBeenCalledTimes(1);
   });
 
-  it('đang có job cho chương: trả job đó, không trừ hạn mức, không xếp hàng', async () => {
-    const { svc, usage, queue } = setup({ status: 'PENDING' }, true);
+  it('đang có job cho chương: trả job đó, không trừ credit, không xếp hàng', async () => {
+    const { svc, credits, queue } = setup({ status: 'PENDING' }, true);
     const res = await svc.generateUnit('me', 'u1');
     expect(res.id).toBe('old');
-    expect(usage.consume).not.toHaveBeenCalled();
+    expect(credits.charge).not.toHaveBeenCalled();
     expect(queue.lessonGenerate.add).not.toHaveBeenCalled();
   });
 
-  it('chương READY hoặc GENERATING: 409, không trừ hạn mức', async () => {
+  it('chương READY hoặc GENERATING: 409, không trừ credit', async () => {
     for (const status of ['READY', 'GENERATING']) {
-      const { svc, usage } = setup({ status });
+      const { svc, credits } = setup({ status });
       await expect(svc.generateUnit('me', 'u1')).rejects.toMatchObject({ status: 409 });
-      expect(usage.consume).not.toHaveBeenCalled();
+      expect(credits.charge).not.toHaveBeenCalled();
     }
   });
 
   it('không phải chủ khoá (hoặc không tồn tại): 404', async () => {
-    const { svc, usage } = setup(null);
+    const { svc, credits } = setup(null);
     await expect(svc.generateUnit('me', 'u1')).rejects.toMatchObject({ status: 404 });
-    expect(usage.consume).not.toHaveBeenCalled();
+    expect(credits.charge).not.toHaveBeenCalled();
   });
 
   it('hai POST đồng thời: lượt sau đụng idempotencyKey (P2002) thì trả job đang chạy, không xếp hàng', async () => {
-    const { svc, usage, queue, jobs } = setup({ status: 'PENDING' });
-    usage.consume.mockRejectedValueOnce(Object.assign(new Error('dup'), { code: 'P2002' }));
+    const { svc, credits, queue, jobs } = setup({ status: 'PENDING' });
+    credits.charge.mockRejectedValueOnce(Object.assign(new Error('dup'), { code: 'P2002' }));
     jobs.findActiveUnitJob
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ ...(await jobs.create()), id: 'other' });
@@ -104,11 +104,11 @@ describe('AiService.generateUnit', () => {
   });
 
   it('GENERATING quá 2 lần hạn chót (worker chết) thì sinh lại được', async () => {
-    const { svc, usage } = setup({
+    const { svc, credits } = setup({
       status: 'GENERATING',
       updatedAt: new Date(Date.now() - 3 * 900_000),
     });
     await svc.generateUnit('me', 'u1');
-    expect(usage.consume).toHaveBeenCalledTimes(1);
+    expect(credits.charge).toHaveBeenCalledTimes(1);
   });
 });

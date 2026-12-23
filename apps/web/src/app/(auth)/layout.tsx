@@ -49,7 +49,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             href="/pricing"
             className="inline-flex min-h-11 items-center rounded-md underline underline-offset-2 hover:text-fg hover:no-underline focus-ring lg:min-h-0"
           >
-            Bảng giá
+            Giá credit
           </Link>
           <Link
             href="/privacy"

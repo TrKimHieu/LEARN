@@ -9,7 +9,7 @@ const safeEnv = (over: Partial<Env> = {}): Env =>
     S3_ACCESS_KEY_ID: 'real-key',
     S3_SECRET_ACCESS_KEY: 'real-secret',
     BILLING_MODE: 'demo',
-    STRIPE_WEBHOOK_SECRET: '',
+    SEPAY_API_KEY: '',
     ...over,
   }) as Env;
 
@@ -38,15 +38,13 @@ describe('insecureProductionVars', () => {
     expect(bad).toEqual(expect.arrayContaining(['S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY']));
   });
 
-  it('BILLING_MODE=live mà thiếu webhook secret → vi phạm', () => {
-    expect(insecureProductionVars(safeEnv({ BILLING_MODE: 'live' }))).toContain(
-      'STRIPE_WEBHOOK_SECRET',
-    );
+  it('BILLING_MODE=live mà thiếu khoá webhook → vi phạm', () => {
+    expect(insecureProductionVars(safeEnv({ BILLING_MODE: 'live' }))).toContain('SEPAY_API_KEY');
   });
 
   it('BILLING_MODE=demo thì không đòi webhook secret', () => {
     expect(insecureProductionVars(safeEnv({ BILLING_MODE: 'demo' }))).not.toContain(
-      'STRIPE_WEBHOOK_SECRET',
+      'SEPAY_API_KEY',
     );
   });
 

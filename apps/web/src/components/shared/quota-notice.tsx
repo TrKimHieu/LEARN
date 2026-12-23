@@ -1,15 +1,12 @@
-import Link from 'next/link';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/components/ui/cn';
 
 const METRIC_LABEL: Record<string, string> = {
   COURSES_CREATED: 'khóa học',
   DOCUMENTS_UPLOADED: 'tài liệu trong tháng',
-  PAGES_PROCESSED: 'trang xử lý',
-  AI_JOBS_RUN: 'lượt sinh AI trong tháng',
 };
 
-/** Băng cảnh báo 402 QUOTA_EXCEEDED — hiện đúng used/limit và đường nâng cấp gói. */
+/** Băng cảnh báo 402 QUOTA_EXCEEDED — giới hạn chống lạm dụng, không phải credit. */
 export function QuotaNotice({
   metric,
   limit,
@@ -33,15 +30,8 @@ export function QuotaNotice({
       <div className="min-w-0 flex-1">
         <p>
           Bạn đã dùng <b className="tabular-nums">{used}</b>/<b className="tabular-nums">{limit}</b>{' '}
-          {METRIC_LABEL[metric] ?? metric}, đã chạm hạn mức của gói hiện tại.
+          {METRIC_LABEL[metric] ?? metric}, đã chạm giới hạn.
         </p>
-        <Link
-          href="/pricing"
-          className="mt-1 inline-flex items-center gap-1 rounded-md font-semibold underline underline-offset-2 hover:no-underline focus-ring"
-        >
-          Nâng cấp gói để tiếp tục
-          <Icon name="arrow-right" size={15} />
-        </Link>
       </div>
     </div>
   );

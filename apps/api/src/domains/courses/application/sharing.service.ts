@@ -9,6 +9,7 @@ import type {
 } from '@learn/contracts';
 import { ApiError } from '../../../core/exceptions/errors';
 import { env } from '../../../environment';
+import { ContentFilterService } from '../../../infra/moderation/content-filter.service';
 import { PrismaService } from '../../../infra/services';
 import { NotificationsService } from '../../notifications/application/notifications.service';
 import { blockedBetween } from '../../moderation/infrastructure/blocks.repository';
@@ -23,6 +24,7 @@ export class SharingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly filter: ContentFilterService,
   ) {}
 
   private get db() {
@@ -37,6 +39,23 @@ export class SharingService {
     });
     if (!course) throw ApiError.notFound(NO_COURSE);
     return course;
+  }
+
+  /** Chặn đưa nội dung phản cảm tới người khác. Gọi ngoài transaction: có gọi mạng. */
+  private async assertShareable(userId: string, courseId: string) {
+    const course = await this.db.course.findFirst({
+      where: { id: courseId, ...writableCourseWhere(userId) },
+      select: {
+        title: true,
+        lessons: { where: { deletedAt: null }, select: { title: true, contentMd: true } },
+      },
+    });
+    if (!course) throw ApiError.notFound(NO_COURSE);
+    const text = [course.title, ...course.lessons.flatMap((l) => [l.title, l.contentMd])].join(
+      '\n',
+    );
+    if (await this.filter.flagged(text))
+      throw ApiError.badRequest('Khoá học có nội dung không phù hợp nên chưa thể chia sẻ.');
   }
 
   private linkUrl(token: string) {
@@ -66,6 +85,7 @@ export class SharingService {
     courseId: string,
     userIds: string[],
   ): Promise<{ added: number }> {
+    await this.assertShareable(userId, courseId);
     const ids = await this.db.$transaction(async (tx) => {
       const course = await this.writable(courseId, userId, tx);
       const friendships = await tx.friendship.findMany({
@@ -145,6 +165,7 @@ export class SharingService {
 
   /** Tạo link mới; link đang dùng (nếu có) bị thu hồi trong cùng transaction. */
   async createLink(userId: string, courseId: string): Promise<ShareLinkResponse> {
+    await this.assertShareable(userId, courseId);
     const link = await this.db.$transaction(async (tx) => {
       await this.writable(courseId, userId, tx);
       await tx.courseShareLink.updateMany({

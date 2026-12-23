@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { newId } from '@learn/db';
+import { newId, refundJobCredits } from '@learn/db';
 import { PrismaService, type Db } from '../../../../infra/services';
 import { env } from '../../../../environment';
 import { writableCourseWhere } from '../../../courses/infrastructure/repositories/course.repository';
@@ -59,20 +59,6 @@ export class AIJobRepository {
   }
 
   /** Job sinh chương đang chờ/chạy — chống nộp trùng (job nền hoặc người dùng bấm hai lần). */
-  /** Chương ngay sau `unitId` trong cùng khoá (theo orderIndex), kèm ngôn ngữ và chủ khoá. */
-  async findNextUnit(unitId: string, db: Db = this.prisma.client) {
-    const unit = await db.unit.findUnique({
-      where: { id: unitId },
-      select: { courseId: true, orderIndex: true },
-    });
-    if (!unit) return null;
-    return db.unit.findFirst({
-      where: { courseId: unit.courseId, orderIndex: { gt: unit.orderIndex } },
-      orderBy: { orderIndex: 'asc' },
-      include: { course: { select: { language: true, ownerId: true } } },
-    });
-  }
-
   findActiveUnitJob(unitId: string, db: Db = this.prisma.client) {
     return db.aIJob.findFirst({
       where: {
@@ -129,15 +115,19 @@ export class AIJobRepository {
   }
 
   /**
-   * Huỷ job đang QUEUED/RUNNING — MỘT câu UPDATE có điều kiện. Lọc `requestedById` trong `where`
-   * nên vẫn chống IDOR; trả `null` khi không có dòng nào khớp (không tồn tại / sai trạng thái).
+   * Huỷ job đang QUEUED/RUNNING bằng UPDATE có điều kiện; lọc `requestedById` nên vẫn chống IDOR.
+   * Job còn QUEUED (worker chưa nhận) thì hoàn credit. Trả `null` khi không có dòng nào khớp.
    */
-  cancelIfQueuedOrRunning(id: string, userId: string, db: Db = this.prisma.client) {
-    return db.aIJob
-      .update({
-        where: { id, requestedById: userId, status: { in: ['QUEUED', 'RUNNING'] } },
-        data: { status: 'CANCELLED' },
-      })
-      .catch(() => null);
+  cancelIfQueuedOrRunning(id: string, userId: string) {
+    return this.prisma.client.$transaction(async (tx) => {
+      const cancel = (status: 'QUEUED' | 'RUNNING') =>
+        tx.aIJob.updateMany({
+          where: { id, requestedById: userId, status },
+          data: { status: 'CANCELLED' },
+        });
+      if ((await cancel('QUEUED')).count > 0) await refundJobCredits(tx, id);
+      else if ((await cancel('RUNNING')).count === 0) return null;
+      return tx.aIJob.findUnique({ where: { id } });
+    });
   }
 }

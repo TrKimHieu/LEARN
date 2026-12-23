@@ -4,12 +4,15 @@ import type { Prisma } from '@learn/db';
 import { env } from '../../../environment';
 import { PrismaService } from '../../../infra/services';
 import { localDayKey } from '../../../core/day-key';
+import { COURSE_MASTERED_XP, xpMultiplier } from './game-rules';
 import {
+  BONUS_SOURCES,
   DAILY_XP_CAP,
   grantable,
   REVIEW_XP,
   submissionXp,
   weekStartKey,
+  type BonusSource,
   type XpSource,
 } from './xp-rules';
 
@@ -35,28 +38,68 @@ export class XpService {
     now = new Date(),
   ): Promise<number> {
     const day = localDayKey(now, env.APP_TIMEZONE);
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'xp:' + input.userId}))`;
-    const today = await tx.xpEvent.aggregate({
-      where: { userId: input.userId, day },
-      _sum: { amount: true },
-    });
+    await this.lock(tx, input.userId);
+    const [today, game] = await Promise.all([
+      // Thưởng nhiệm vụ và rương không ăn vào trần XP của việc học.
+      tx.xpEvent.aggregate({
+        where: { userId: input.userId, day, source: { notIn: [...BONUS_SOURCES] } },
+        _sum: { amount: true },
+      }),
+      tx.gameState.findUnique({ where: { userId: input.userId } }),
+    ]);
     const base = input.source === 'SUBMISSION' ? submissionXp(input.passed ?? false) : REVIEW_XP;
-    const amount = grantable(base, today._sum.amount ?? 0);
+    const scaled = Math.ceil(base * xpMultiplier(game, now));
+    const amount = grantable(scaled, today._sum.amount ?? 0);
     if (amount <= 0) return 0;
+    return (await this.write(tx, { ...input, day, amount })) ? amount : 0;
+  }
+
+  /** Thưởng cố định ngoài trần ngày (nhiệm vụ, rương, thuộc khoá); trùng khoá trong ngày thì thôi. */
+  bonus(
+    tx: Prisma.TransactionClient,
+    input: { userId: string; source: BonusSource; refId: string; amount: number },
+    now = new Date(),
+  ): Promise<boolean> {
+    return this.write(tx, { ...input, day: localDayKey(now, env.APP_TIMEZONE) });
+  }
+
+  /** Lần đầu mọi chương của khoá đều thuộc. */
+  courseMastered(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    courseId: string,
+    now: Date,
+  ): Promise<boolean> {
+    return this.bonus(
+      tx,
+      { userId, source: 'COURSE_MASTERED', refId: courseId, amount: COURSE_MASTERED_XP },
+      now,
+    );
+  }
+
+  /** Khoá tư vấn chung cho XP, tim và quà của một người dùng; nhả khi transaction kết thúc. */
+  async lock(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'xp:' + userId}))`;
+  }
+
+  private async write(
+    tx: Prisma.TransactionClient,
+    e: { userId: string; source: string; refId: string; day: string; amount: number },
+  ): Promise<boolean> {
     const { count } = await tx.xpEvent.createMany({
       data: [
         {
           id: newId(),
-          userId: input.userId,
-          source: input.source,
-          refId: input.refId,
-          day,
-          amount,
+          userId: e.userId,
+          source: e.source,
+          refId: e.refId,
+          day: e.day,
+          amount: e.amount,
         },
       ],
       skipDuplicates: true,
     });
-    return count > 0 ? amount : 0;
+    return count > 0;
   }
 
   async summary(userId: string, now = new Date()): Promise<XpSummary> {

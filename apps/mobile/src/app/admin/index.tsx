@@ -12,6 +12,7 @@ import {
   Txt,
 } from '@/components/ui';
 import { useAdminMetrics } from '@/features/admin/admin-api';
+import { dots, vnd } from '@/features/credits/credit-text';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -23,7 +24,7 @@ const usd = (n: number) => `$${n.toFixed(n < 1 ? 4 : 2)}`;
 
 /**
  * Quản trị — bản rút gọn của `/admin` + `/admin/metrics` trên web: số liệu tổng và chi phí LLM
- * 7 ngày. Bảng người dùng / khoá học / gói đăng ký vẫn chỉ có trên web (màn lớn hợp bảng rộng).
+ * 7 ngày. Bảng người dùng / khoá học vẫn chỉ có trên web (màn lớn hợp bảng rộng).
  */
 export default function AdminScreen() {
   const p = usePalette();
@@ -66,6 +67,8 @@ export default function AdminScreen() {
     { label: 'AI Job', value: String(totals.aiJobs), sub: `+${totals.aiJobsToday} hôm nay` },
     { label: 'Lượt nộp bài', value: String(totals.submissions) },
     { label: 'Chi phí LLM', value: usd(totals.totalCostUsd), sub: 'tổng từ trước tới nay' },
+    { label: 'Doanh thu', value: vnd(totals.revenueVnd) },
+    { label: 'Credit chưa dùng', value: dots(totals.creditsOutstanding) },
   ];
 
   return (
@@ -147,7 +150,7 @@ export default function AdminScreen() {
         onPress={() => router.push(routes.adminAiJobs)}
       />
       <Button
-        label="Người dùng, khoá học, gói"
+        label="Người dùng, khoá học, nạp credit"
         iconRight="arrow-right"
         variant="secondary"
         fullWidth

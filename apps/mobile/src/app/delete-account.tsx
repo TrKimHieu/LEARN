@@ -33,7 +33,7 @@ export default function DeleteAccountScreen() {
     }
     Alert.alert(
       'Xoá tài khoản vĩnh viễn?',
-      'Khoá học, bộ thẻ và tiến độ sẽ bị xoá, mọi thiết bị bị đăng xuất. Không thể hoàn tác.',
+      'Khoá học, bộ thẻ, tiến độ và credit còn lại sẽ bị xoá, mọi thiết bị bị đăng xuất. Không thể hoàn tác.',
       [
         { text: 'Huỷ', style: 'cancel' },
         { text: 'Xoá tài khoản', style: 'destructive', onPress: () => void run() },

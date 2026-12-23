@@ -1,10 +1,13 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { refreshCredits } from '@/features/credits/credits-api';
 import { StyleSheet, View } from 'react-native';
 import { Mascot } from '@/components/mascot';
 import { Button, Card, Icon, ProgressBar, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { confirmStopAi } from '../confirm-stop';
 import { partialFailuresOf, useAiJob, useCancelAiJob } from '../ai-api';
 
 /**
@@ -21,12 +24,24 @@ function Panel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function AiJobProgress({ jobId, onDone }: { jobId: string; onDone: (r: { succeeded: boolean }) => void }) {
+export function AiJobProgress({
+  jobId,
+  onDone,
+}: {
+  jobId: string;
+  onDone: (r: { succeeded: boolean }) => void;
+}) {
   const p = usePalette();
   const job = useAiJob(jobId);
   const cancel = useCancelAiJob(jobId);
   const status = job.data?.status;
   const partial = partialFailuresOf(job.data?.error);
+
+  // Job hỏng thì máy chủ đã hoàn credit: số dư trên màn phải theo kịp.
+  const client = useQueryClient();
+  useEffect(() => {
+    if (status === 'FAILED') void refreshCredits(client);
+  }, [status, client]);
 
   useEffect(() => {
     // Xong trọn vẹn thì tự đi tiếp sau một nhịp; xong MỘT PHẦN thì để người dùng đọc phần thiếu.
@@ -41,7 +56,7 @@ export function AiJobProgress({ jobId, onDone }: { jobId: string; onDone: (r: { 
       <Panel>
         <Mascot state="thinking" size={80} />
         <Txt variant="small" tone="subtle">
-          Đang kết nối tới AI Job…
+          Đang tải tiến độ…
         </Txt>
       </Panel>
     );
@@ -52,7 +67,7 @@ export function AiJobProgress({ jobId, onDone }: { jobId: string; onDone: (r: { 
       <Panel>
         <Mascot state="alerting" size={80} />
         <Txt variant="smallStrong" style={styles.center}>
-          {errorText(job.error, 'Không theo dõi được job.')}
+          {errorText(job.error, 'Không tải được tiến độ.')}
         </Txt>
         <Button label="Đóng" variant="secondary" onPress={() => onDone({ succeeded: false })} />
       </Panel>
@@ -67,23 +82,27 @@ export function AiJobProgress({ jobId, onDone }: { jobId: string; onDone: (r: { 
       <Panel>
         <Mascot state={queued ? 'thinking' : 'working'} size={88} />
         <Txt variant="caption" tone="subtle">
-          AI Job · {queued ? 'đang chờ' : 'đang chạy'}
+          {queued ? 'Đang chờ đến lượt' : 'AI đang soạn bài'}
         </Txt>
         <Txt variant="bodyStrong" style={styles.center}>
-          {queued ? 'Đang xếp hàng…' : (j.progressLabel ?? 'Đang xử lý…')}
+          {queued ? 'Sắp bắt đầu…' : (j.progressLabel ?? 'Đang xử lý…')}
         </Txt>
         <View style={{ alignSelf: 'stretch', gap: 6 }}>
-          <ProgressBar value={Math.max(4, j.progress)} max={100} label={`Tiến độ sinh bài học: ${j.progress}%`} />
+          <ProgressBar
+            value={Math.max(4, j.progress)}
+            max={100}
+            label={`Tiến độ sinh bài học: ${j.progress}%`}
+          />
           <Txt variant="caption" tone="subtle" style={styles.center}>
             {j.progress}%
           </Txt>
         </View>
         <Button
-          label={cancel.isPending ? 'Đang huỷ…' : 'Huỷ job'}
+          label={cancel.isPending ? 'Đang dừng…' : 'Dừng'}
           variant="ghost"
           size="sm"
           disabled={cancel.isPending}
-          onPress={() => cancel.mutate()}
+          onPress={() => void confirmStopAi(j.status).then((ok) => ok && cancel.mutate())}
         />
       </Panel>
     );
@@ -100,12 +119,19 @@ export function AiJobProgress({ jobId, onDone }: { jobId: string; onDone: (r: { 
           </Txt>
           <View style={{ alignSelf: 'stretch', gap: space.xs }}>
             {partial.map((f) => (
-              <View key={f.node} style={[styles.failure, { borderColor: p.line, backgroundColor: p.panel2 }]}>
+              <View
+                key={f.node}
+                style={[styles.failure, { borderColor: p.line, backgroundColor: p.panel2 }]}
+              >
                 <Txt variant="caption">
                   <Txt variant="caption" style={{ fontWeight: '600' }}>
                     {f.node}
                   </Txt>
-                  {f.errors.length > 0 && <Txt variant="caption" tone="subtle">: {f.errors.join('; ')}</Txt>}
+                  {f.errors.length > 0 && (
+                    <Txt variant="caption" tone="subtle">
+                      : {f.errors.join('; ')}
+                    </Txt>
+                  )}
                 </Txt>
               </View>
             ))}
@@ -130,7 +156,9 @@ export function AiJobProgress({ jobId, onDone }: { jobId: string; onDone: (r: { 
   return (
     <Panel>
       <Mascot state={cancelled ? 'idle' : 'alerting'} size={80} />
-      <Txt variant="smallStrong">{cancelled ? 'Đã huỷ job.' : 'Sinh bài học thất bại.'}</Txt>
+      <Txt variant="smallStrong">
+        {cancelled ? 'Đã dừng sinh bài.' : 'Sinh bài học thất bại. Credit đã được hoàn.'}
+      </Txt>
       {j.error?.message && !cancelled && (
         <Txt variant="caption" tone="subtle" style={styles.center}>
           {j.error.message}

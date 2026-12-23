@@ -22,6 +22,7 @@ import type {
   SubmitFlashcardReviewInput,
 } from '@learn/contracts';
 import { defaultDeckTitle } from './draft-target';
+import { refreshCredits } from '@/lib/query-refresh';
 import { apiFetch } from '@/lib/api-client';
 import { track } from '@/lib/analytics';
 
@@ -215,7 +216,9 @@ export function useCourseDocuments(courseId: string) {
 }
 
 export function useGenerateFlashcards(courseId: string) {
+  const client = useQueryClient();
   return useMutation({
+    onSettled: () => refreshCredits(client),
     mutationFn: (input: GenerateFlashcardsInput) =>
       apiFetch<AiJobDetail>(`/api/v1/ai/courses/${courseId}/generate-flashcards`, {
         method: 'POST',
@@ -240,7 +243,10 @@ export function useCancelFlashcardJob(jobId: string | null) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => apiFetch<AiJobDetail>(`/api/v1/ai/jobs/${jobId}/cancel`, { method: 'POST' }),
-    onSuccess: (data) => client.setQueryData(['ai', 'flashcard-job', jobId], data),
+    onSuccess: (data) => {
+      client.setQueryData(['ai', 'flashcard-job', jobId], data);
+      void refreshCredits(client);
+    },
   });
 }
 

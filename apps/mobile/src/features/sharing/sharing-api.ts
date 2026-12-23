@@ -15,7 +15,7 @@ const linkKey = (courseId: string) => ['courses', courseId, 'share-link'] as con
 export function useCourseMembers(courseId: string, enabled: boolean) {
   return useQuery({
     queryKey: membersKey(courseId),
-    queryFn: () => apiFetch<CourseMembersResponse>(`/api/v1/courses/${courseId}/members`),
+    queryFn: ({ signal }) => apiFetch<CourseMembersResponse>(`/api/v1/courses/${courseId}/members`, { signal }),
     enabled,
   });
 }
@@ -23,7 +23,7 @@ export function useCourseMembers(courseId: string, enabled: boolean) {
 export function useShareLink(courseId: string, enabled: boolean) {
   return useQuery({
     queryKey: linkKey(courseId),
-    queryFn: () => apiFetch<ShareLinkResponse>(`/api/v1/courses/${courseId}/share-link`),
+    queryFn: ({ signal }) => apiFetch<ShareLinkResponse>(`/api/v1/courses/${courseId}/share-link`, { signal }),
     enabled,
   });
 }

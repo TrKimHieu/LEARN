@@ -23,7 +23,9 @@ import type {
   SubmitFlashcardReviewInput,
 } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
-import { queueOrSend } from '@/lib/offline/outbox';
+import { useAiConsent } from '@/features/ai/ai-consent';
+import { refreshCredits, useAfterSpend } from '@/features/credits/credits-api';
+import { QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
 
 /**
  * Bộ thẻ tự tạo (W1, ADR 005): tách khỏi ôn câu hỏi bài tập (`features/reviews`).
@@ -32,13 +34,14 @@ import { queueOrSend } from '@/lib/offline/outbox';
 const DECKS = ['decks'] as const;
 
 export function useDecks() {
-  return useQuery({ queryKey: DECKS, queryFn: () => apiFetch<DeckListResponse>('/api/v1/decks') });
+  return useQuery({ queryKey: DECKS, queryFn: ({ signal }) => apiFetch<DeckListResponse>('/api/v1/decks', { signal }) });
 }
 
 export function useDeck(deckId: string) {
   return useQuery({
     queryKey: [...DECKS, deckId],
-    queryFn: () => apiFetch<DeckDetailResponse>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`),
+    queryFn: ({ signal }) =>
+      apiFetch<DeckDetailResponse>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`, { signal }),
     enabled: Boolean(deckId),
   });
 }
@@ -51,7 +54,8 @@ function useInvalidateDecks() {
 export function useCreateDeck() {
   const done = useInvalidateDecks();
   return useMutation({
-    mutationFn: (input: CreateDeckInput) => apiFetch<DeckSummary>('/api/v1/decks', { method: 'POST', body: input }),
+    mutationFn: (input: CreateDeckInput) =>
+      apiFetch<DeckSummary>('/api/v1/decks', { method: 'POST', body: input }),
     onSuccess: done,
   });
 }
@@ -60,7 +64,10 @@ export function usePatchDeck(deckId: string) {
   const done = useInvalidateDecks();
   return useMutation({
     mutationFn: (input: PatchDeckInput) =>
-      apiFetch<DeckSummary>(`/api/v1/decks/${encodeURIComponent(deckId)}`, { method: 'PATCH', body: input }),
+      apiFetch<DeckSummary>(`/api/v1/decks/${encodeURIComponent(deckId)}`, {
+        method: 'PATCH',
+        body: input,
+      }),
     onSuccess: done,
   });
 }
@@ -80,7 +87,10 @@ export function useCreateCard(deckId: string) {
   const done = useInvalidateDecks();
   return useMutation({
     mutationFn: (input: CreateFlashcardInput) =>
-      apiFetch<Flashcard>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`, { method: 'POST', body: input }),
+      apiFetch<Flashcard>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`, {
+        method: 'POST',
+        body: input,
+      }),
     onSuccess: done,
   });
 }
@@ -89,7 +99,10 @@ export function usePatchCard() {
   const done = useInvalidateDecks();
   return useMutation({
     mutationFn: ({ cardId, ...input }: PatchFlashcardInput & { cardId: string }) =>
-      apiFetch<Flashcard>(`/api/v1/cards/${encodeURIComponent(cardId)}`, { method: 'PATCH', body: input }),
+      apiFetch<Flashcard>(`/api/v1/cards/${encodeURIComponent(cardId)}`, {
+        method: 'PATCH',
+        body: input,
+      }),
     onSuccess: done,
   });
 }
@@ -97,7 +110,8 @@ export function usePatchCard() {
 export function useDeleteCard() {
   const done = useInvalidateDecks();
   return useMutation({
-    mutationFn: (cardId: string) => apiFetch(`/api/v1/cards/${encodeURIComponent(cardId)}`, { method: 'DELETE' }),
+    mutationFn: (cardId: string) =>
+      apiFetch(`/api/v1/cards/${encodeURIComponent(cardId)}`, { method: 'DELETE' }),
     onSuccess: done,
   });
 }
@@ -106,7 +120,7 @@ export function useDeleteCard() {
 export function useCourseOptions() {
   return useQuery({
     queryKey: ['course-options'],
-    queryFn: () => apiFetch<{ courses: CourseSummary[] }>('/api/v1/workspace'),
+    queryFn: ({ signal }) => apiFetch<{ courses: CourseSummary[] }>('/api/v1/workspace', { signal }),
   });
 }
 
@@ -117,9 +131,12 @@ export function useCourseOptions() {
 export function useDueCards(deckId: string | null) {
   return useQuery({
     queryKey: [...DECKS, deckId ?? 'all', 'due'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       apiFetch<DueFlashcardsResponse>(
-        deckId ? `/api/v1/decks/${encodeURIComponent(deckId)}/due?limit=50` : '/api/v1/flashcards/due?limit=50',
+        deckId
+          ? `/api/v1/decks/${encodeURIComponent(deckId)}/due?limit=50`
+          : '/api/v1/flashcards/due?limit=50',
+        { signal },
       ),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -130,7 +147,7 @@ export function useDueCards(deckId: string | null) {
 export function useDueCardCount() {
   return useQuery({
     queryKey: [...DECKS, 'due-count'],
-    queryFn: () => apiFetch<DueFlashcardsResponse>('/api/v1/flashcards/due?limit=1'),
+    queryFn: ({ signal }) => apiFetch<DueFlashcardsResponse>('/api/v1/flashcards/due?limit=1', { signal }),
     select: (d) => d.dueCount,
     refetchInterval: 60_000,
   });
@@ -143,17 +160,34 @@ export function useDueCardCount() {
 export function useSubmitCardReview() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ cardId, key, ...body }: SubmitFlashcardReviewInput & { cardId: string; key: string }) => {
+    ...QUEUED_MUTATION,
+    mutationFn: ({
+      cardId,
+      key,
+      ...body
+    }: SubmitFlashcardReviewInput & { cardId: string; key: string }) => {
       const path = `/api/v1/cards/${encodeURIComponent(cardId)}/review`;
       return queueOrSend<FlashcardReviewResult>({ method: 'POST', path, body, eventId: key }, () =>
-        apiFetch<FlashcardReviewResult>(path, { method: 'POST', body, headers: { 'Idempotency-Key': key } }),
+        apiFetch<FlashcardReviewResult>(path, {
+          method: 'POST',
+          body,
+          headers: { 'Idempotency-Key': key },
+        }),
       );
     },
     onSuccess: () => {
       // Trên stack native, danh sách bộ và chi tiết bộ vẫn mount dưới phiên ôn: làm tươi ngay để số đếm
       // đúng khi quay lại. Danh sách thẻ đến hạn chỉ đánh dấu cũ; phiên đang mở đã chụp danh sách riêng.
-      void client.invalidateQueries({ queryKey: DECKS, refetchType: 'none', predicate: (q) => q.queryKey.at(-1) === 'due' });
-      return client.invalidateQueries({ queryKey: DECKS, predicate: (q) => q.queryKey.at(-1) !== 'due' });
+      void client.invalidateQueries({
+        queryKey: DECKS,
+        refetchType: 'none',
+        predicate: (q) => q.queryKey.at(-1) === 'due',
+      });
+      void client.invalidateQueries({ queryKey: ['progress', 'game'] });
+      return client.invalidateQueries({
+        queryKey: DECKS,
+        predicate: (q) => q.queryKey.at(-1) !== 'due',
+      });
     },
   });
 }
@@ -173,7 +207,7 @@ export function useCheckCardAnswer() {
 export function useCourseLessons(courseId: string) {
   return useQuery({
     queryKey: ['flashcard-source', 'lessons', courseId],
-    queryFn: () => apiFetch<{ lessons: LessonSummary[] }>(`/api/v1/courses/${courseId}/lessons`),
+    queryFn: ({ signal }) => apiFetch<{ lessons: LessonSummary[] }>(`/api/v1/courses/${courseId}/lessons`, { signal }),
     enabled: Boolean(courseId),
   });
 }
@@ -181,18 +215,23 @@ export function useCourseLessons(courseId: string) {
 export function useCourseDocuments(courseId: string) {
   return useQuery({
     queryKey: ['flashcard-source', 'documents', courseId],
-    queryFn: () => apiFetch<{ documents: DocumentList[] }>(`/api/v1/courses/${courseId}/documents`),
+    queryFn: ({ signal }) => apiFetch<{ documents: DocumentList[] }>(`/api/v1/courses/${courseId}/documents`, { signal }),
     enabled: Boolean(courseId),
   });
 }
 
 export function useGenerateFlashcards(courseId: string) {
+  const consent = useAiConsent();
+  const afterSpend = useAfterSpend();
   return useMutation({
-    mutationFn: (input: GenerateFlashcardsInput) =>
-      apiFetch<AiJobDetail>(`/api/v1/ai/courses/${courseId}/generate-flashcards`, {
+    onSettled: (_job, error) => afterSpend(error),
+    mutationFn: async (input: GenerateFlashcardsInput) => {
+      await consent();
+      return apiFetch<AiJobDetail>(`/api/v1/ai/courses/${courseId}/generate-flashcards`, {
         method: 'POST',
         body: input,
-      }),
+      });
+    },
   });
 }
 
@@ -202,7 +241,7 @@ const ACTIVE = new Set(['QUEUED', 'RUNNING']);
 export function useFlashcardJob(jobId: string | null) {
   return useQuery({
     queryKey: ['ai', 'flashcard-job', jobId],
-    queryFn: () => apiFetch<AiJobDetail>(`/api/v1/ai/jobs/${jobId}`),
+    queryFn: ({ signal }) => apiFetch<AiJobDetail>(`/api/v1/ai/jobs/${jobId}`, { signal }),
     enabled: jobId !== null,
     refetchInterval: (query) => (ACTIVE.has(query.state.data?.status ?? '') ? 1500 : false),
   });
@@ -212,16 +251,20 @@ export function useCancelFlashcardJob(jobId: string | null) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => apiFetch<AiJobDetail>(`/api/v1/ai/jobs/${jobId}/cancel`, { method: 'POST' }),
-    onSuccess: (data) => client.setQueryData(['ai', 'flashcard-job', jobId], data),
+    onSuccess: (data) => {
+      client.setQueryData(['ai', 'flashcard-job', jobId], data);
+      void refreshCredits(client);
+    },
   });
 }
 
 export function useDrafts(aiJobId?: string) {
   return useQuery({
     queryKey: [...DECKS, 'drafts', aiJobId ?? 'all'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       apiFetch<FlashcardDraftList>(
         aiJobId ? `/api/v1/flashcards/drafts?aiJobId=${aiJobId}` : '/api/v1/flashcards/drafts',
+        { signal },
       ),
   });
 }

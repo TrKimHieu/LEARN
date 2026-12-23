@@ -114,8 +114,8 @@ export default tseslint.config(
         'error',
         {
           allow: {
-            // `shell` là chrome của app (AppShell, UserMenu, PlanUsage) nên được đọc hook dữ
-            // liệu của feature khác — `useAuth`/`useSubscription` —
+            // `shell` là chrome của app (AppShell, UserMenu, CreditBalance) nên được đọc hook dữ
+            // liệu của feature khác — `useAuth`/`useCredits` —
             // không phải tái dùng UI nội bộ của chúng.
             shell: ['auth', 'settings'],
           },

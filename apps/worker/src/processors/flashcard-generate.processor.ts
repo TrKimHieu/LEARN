@@ -12,6 +12,7 @@ import { RedisPublisher } from '../common/redis';
 import { createLlmProvider, estimateCostUsd } from '../common/llm';
 import { env } from '../environment';
 import { JobCancelledError, JobError } from './job-errors';
+import { failJobAndRefund } from '../common/fail-job';
 import { notifyAiJobFinished } from '../common/notify';
 
 export interface FlashcardGenerateJobData {
@@ -258,19 +259,12 @@ export class FlashcardGenerateProcessor {
       err instanceof JobError
         ? err
         : new JobError('AI_GENERATION_FAILED', err instanceof Error ? err.message : String(err));
-    const failed = await prisma.aIJob.updateMany({
-      where: { id: aiJobId, status: 'RUNNING' },
-      data: {
-        status: 'FAILED',
-        finishedAt: new Date(),
-        error: {
-          code: jobErr.code,
-          message: jobErr.message,
-          detail: jobErr.detail ?? null,
-        } as never,
-      },
+    const failed = await failJobAndRefund(aiJobId, {
+      code: jobErr.code,
+      message: jobErr.message,
+      detail: jobErr.detail ?? null,
     });
-    if (failed.count === 0) {
+    if (!failed) {
       const current = await prisma.aIJob.findUnique({
         where: { id: aiJobId },
         select: { status: true },

@@ -6,14 +6,14 @@ import { apiFetch } from '@/lib/api-client';
 export function useCourses() {
   return useQuery({
     queryKey: ['courses'],
-    queryFn: () => apiFetch<{ courses: CourseSummary[] }>('/api/v1/workspace'),
+    queryFn: ({ signal }) => apiFetch<{ courses: CourseSummary[] }>('/api/v1/workspace', { signal }),
   });
 }
 
 export function useCourse(courseId: string) {
   return useQuery({
     queryKey: ['courses', courseId],
-    queryFn: () => apiFetch<CourseDetail>(`/api/v1/courses/${courseId}`),
+    queryFn: ({ signal }) => apiFetch<CourseDetail>(`/api/v1/courses/${courseId}`, { signal }),
     enabled: Boolean(courseId),
   });
 }
@@ -28,7 +28,7 @@ const PROCESSING = new Set(['UPLOADED', 'EXTRACTING']);
 export function useCourseDocuments(courseId: string, enabled = true) {
   return useQuery({
     queryKey: ['courses', courseId, 'documents'],
-    queryFn: () => apiFetch<{ documents: DocumentList[] }>(`/api/v1/courses/${courseId}/documents`),
+    queryFn: ({ signal }) => apiFetch<{ documents: DocumentList[] }>(`/api/v1/courses/${courseId}/documents`, { signal }),
     enabled: Boolean(courseId) && enabled,
     refetchInterval: (query) =>
       query.state.data?.documents.some((d) => PROCESSING.has(d.status)) ? 3000 : false,

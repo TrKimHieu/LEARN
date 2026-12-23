@@ -143,7 +143,7 @@ function useNearbyTokens() {
 function FoundCourse({ token }: { token: string }) {
   const preview = useQuery({
     queryKey: ['share', token],
-    queryFn: () => apiFetch<SharePreview>(`/api/v1/share/${token}`),
+    queryFn: ({ signal }) => apiFetch<SharePreview>(`/api/v1/share/${token}`, { signal }),
   });
   return (
     <Card style={{ gap: space.sm }}>

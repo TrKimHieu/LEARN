@@ -9,7 +9,6 @@ import {
 } from './processors/document-extract.processor';
 import {
   LessonGenerateProcessor,
-  closeLessonQueue,
   type LessonGenerateJobData,
 } from './processors/lesson-generate.processor';
 import {
@@ -22,6 +21,7 @@ import {
 } from './processors/notification-push.processor';
 import { ReviewReminderProcessor } from './processors/review-reminder.processor';
 import { closePushQueue } from './common/notify';
+import { failInterruptedWork } from './common/recover';
 import { env } from './environment';
 
 const QUEUE_NAMES = {
@@ -52,6 +52,8 @@ async function bootstrap(): Promise<void> {
     { name: 'review-reminder', opts: { removeOnComplete: true, removeOnFail: 100 } },
   );
   await reminderQueue.close();
+
+  await failInterruptedWork();
 
   // Concurrency + queue theo HANDBOOK §9.1.
   const workers = [
@@ -95,7 +97,6 @@ async function bootstrap(): Promise<void> {
     console.log(`[worker] nhận ${signal}, đang đóng — chờ job hiện tại xong...`);
     await Promise.all(workers.map((w) => w.close()));
     await closePushQueue();
-    await closeLessonQueue();
     await app.close();
     process.exit(0);
   };
