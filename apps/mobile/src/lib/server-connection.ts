@@ -7,10 +7,11 @@ export function setServerDisconnected(value: boolean) {
   disconnected = value;
   listeners.forEach((listener) => listener());
 }
+export const isServerDisconnected = () => disconnected;
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 };
 export function useServerDisconnected() {
-  return useSyncExternalStore(subscribe, () => disconnected, () => false);
+  return useSyncExternalStore(subscribe, isServerDisconnected, () => false);
 }

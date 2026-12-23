@@ -1,4 +1,4 @@
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import LoginScreen from '../(auth)/login';
 
 /**
@@ -27,83 +27,39 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }));
 
-// ---- Hàm tiện ích ----
-const render = () => {
-  let r!: ReactTestRenderer;
-  act(() => {
-    r = create(<LoginScreen />);
-  });
-  return r;
-};
-
-/** Tìm ô nhập theo nhãn rồi gõ chữ vào (giống người dùng gõ phím). */
-const type = (r: ReactTestRenderer, label: string, text: string) =>
-  act(() =>
-    r.root
-      .find((n) => n.props.accessibilityLabel === label && typeof n.props.onChangeText === 'function')
-      .props.onChangeText(text),
-  );
-
-/** Tìm nút "Đăng nhập" hoặc "Đang đăng nhập…" (nhãn đổi theo trạng thái). */
-const loginButton = (r: ReactTestRenderer) =>
-  r.root.find(
-    (n) =>
-      typeof n.props.onPress === 'function' &&
-      n.props.accessibilityRole === 'button' &&
-      /đăng nhập/i.test(String(n.props.accessibilityLabel)),
-  );
+async function fill(email: string, password: string) {
+  await render(<LoginScreen />);
+  await userEvent.type(screen.getByLabelText('Email'), email);
+  await userEvent.type(screen.getByLabelText('Mật khẩu'), password);
+}
+const press = (name: string) => userEvent.press(screen.getByRole('button', { name }));
 
 beforeEach(() => jest.clearAllMocks());
 
-it('bấm Đăng nhập: gọi login đúng 1 lần với dữ liệu đã chuẩn hoá, rồi khoá nút', async () => {
+it('bấm hai lần khi mạng chậm: gọi login đúng 1 lần với dữ liệu đã chuẩn hoá', async () => {
   // Promise treo = mạng chậm, chưa có kết quả.
   let finish!: () => void;
   mockLogin.mockReturnValue(new Promise<void>((res) => (finish = res)));
 
-  const r = render();
-  type(r, 'Email', '  ban@vidu.com  '); // có khoảng trắng thừa để thử trim()
-  type(r, 'Mật khẩu', 'matkhau123');
+  await fill('  ban@vidu.com  ', 'matkhau123'); // có khoảng trắng thừa để thử trim()
+  await press('Đăng nhập');
+  expect(screen.getByRole('button', { name: 'Đang đăng nhập…', busy: true })).toBeDisabled();
+  await press('Đang đăng nhập…');
 
-  // Lần bấm thứ nhất.
-  await act(async () => {
-    loginButton(r).props.onPress();
-  });
-
-  expect(mockLogin).toHaveBeenCalledTimes(1);
-  expect(mockLogin).toHaveBeenCalledWith({ email: 'ban@vidu.com', password: 'matkhau123' });
-
-  // Trong lúc chờ: nhãn đổi và nút bị khoá. Pressable thật KHÔNG nhận lần chạm thứ hai khi disabled,
-  // nên kiểm tra "disabled" chính là kiểm tra bấm đúp bị chặn.
-  const btn = loginButton(r);
-  expect(btn.props.accessibilityLabel).toBe('Đang đăng nhập…');
-  expect(btn.props.disabled).toBe(true);
-  expect(btn.props['aria-busy']).toBe(true);
-
-  // Dọn dẹp: cho promise kết thúc để test không treo.
+  expect(mockLogin.mock.calls).toEqual([[{ email: 'ban@vidu.com', password: 'matkhau123' }]]);
   await act(async () => finish());
 });
 
 it('đăng nhập thất bại: hiện lỗi và mở khoá nút để thử lại', async () => {
   mockLogin.mockRejectedValue(new Error('Sai email hoặc mật khẩu.'));
-
-  const r = render();
-  type(r, 'Email', 'ban@vidu.com');
-  type(r, 'Mật khẩu', 'matkhau123');
-  await act(async () => {
-    loginButton(r).props.onPress();
-  });
-
-  const btn = loginButton(r);
-  expect(btn.props.disabled).toBe(false); // mở khoá lại
-  expect(JSON.stringify(r.toJSON())).toContain('Sai email hoặc mật khẩu.');
+  await fill('ban@vidu.com', 'matkhau123');
+  await press('Đăng nhập');
+  expect(await screen.findByText('Sai email hoặc mật khẩu.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeEnabled();
 });
 
 it('dữ liệu không hợp lệ: không gọi login', async () => {
-  const r = render();
-  type(r, 'Email', 'khong-phai-email');
-  type(r, 'Mật khẩu', 'x');
-  await act(async () => {
-    loginButton(r).props.onPress();
-  });
+  await fill('khong-phai-email', 'x');
+  await press('Đăng nhập');
   expect(mockLogin).not.toHaveBeenCalled();
 });

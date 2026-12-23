@@ -59,3 +59,13 @@ test('channels and update target agree with the checked-in project', () => {
   assert.equal(base.updates.url, `https://u.expo.dev/${base.extra.eas.projectId}`);
   assert.equal(base.runtimeVersion.policy, 'fingerprint');
 });
+
+test('source maps go to Sentry only when organization and project are both set', () => {
+  const env = { APP_ENV: 'preview', EXPO_PUBLIC_API_URL: 'https://learn.example' };
+  const sentry = (extra) => configureWith({ ...env, SENTRY_ORG: '', SENTRY_PROJECT: '', ...extra }).plugins
+    .filter((plugin) => plugin[0] === '@sentry/react-native/expo');
+  assert.deepEqual(sentry({}), []);
+  assert.deepEqual(sentry({ SENTRY_ORG: 'uit' }), []);
+  assert.deepEqual(sentry({ SENTRY_ORG: 'uit', SENTRY_PROJECT: 'learn' }),
+    [['@sentry/react-native/expo', { organization: 'uit', project: 'learn' }]]);
+});

@@ -1,0 +1,13 @@
+appId: com.learnapp.mobile
+name: Mở app bằng link lúc app đang tắt, lùi lại phải về trang chính
+---
+- launchApp
+- runFlow: subflows/login.yaml
+- stopApp
+- openLink: "learn://history"
+- extendedWaitUntil:
+    visible: "Lịch sử làm bài"
+    timeout: 30000
+- back
+- assertVisible: "Tiến độ"
+- assertNotVisible: "Lịch sử làm bài"

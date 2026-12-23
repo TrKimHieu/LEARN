@@ -6,7 +6,7 @@ import { apiFetch } from '@/lib/api-client';
 const KEY = ['progress', 'game'];
 
 export function useGame() {
-  return useQuery({ queryKey: KEY, queryFn: () => apiFetch<GameState>('/api/v1/game') });
+  return useQuery({ queryKey: KEY, queryFn: ({ signal }) => apiFetch<GameState>('/api/v1/game', { signal }) });
 }
 
 export function useClaimQuest() {

@@ -6,9 +6,10 @@ import { apiFetch } from '@/lib/api-client';
 export function useMistakes(courseId?: string) {
   return useQuery({
     queryKey: ['mistakes', courseId ?? 'all'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       apiFetch<MistakesResponse>(
         `/api/v1/reviews/mistakes${courseId ? `?courseId=${encodeURIComponent(courseId)}` : ''}`,
+        { signal },
       ),
   });
 }

@@ -18,7 +18,7 @@ export const QUEUE_KEY = ['reviews', 'queue'] as const;
 export function useReviewQueue() {
   return useQuery({
     queryKey: QUEUE_KEY,
-    queryFn: () => apiFetch<ReviewQueueResponse>('/api/v1/reviews/queue'),
+    queryFn: ({ signal }) => apiFetch<ReviewQueueResponse>('/api/v1/reviews/queue', { signal }),
   });
 }
 

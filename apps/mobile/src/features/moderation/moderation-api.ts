@@ -12,7 +12,7 @@ export function useReport() {
 }
 
 export function useBlockedUsers() {
-  return useQuery({ queryKey: BLOCKS, queryFn: () => apiFetch<BlockedUsers>('/api/v1/blocks') });
+  return useQuery({ queryKey: BLOCKS, queryFn: ({ signal }) => apiFetch<BlockedUsers>('/api/v1/blocks', { signal }) });
 }
 
 /** Chặn/bỏ chặn đổi danh sách bạn bè và khoá học được chia sẻ. */
@@ -33,7 +33,7 @@ export const useBlockUser = () => useBlockMutation('POST');
 export const useUnblockUser = () => useBlockMutation('DELETE');
 
 export function useAdminReports() {
-  return useQuery({ queryKey: ADMIN_REPORTS, queryFn: () => apiFetch<AdminReportList>('/api/v1/admin/reports') });
+  return useQuery({ queryKey: ADMIN_REPORTS, queryFn: ({ signal }) => apiFetch<AdminReportList>('/api/v1/admin/reports', { signal }) });
 }
 
 export function useResolveReport() {

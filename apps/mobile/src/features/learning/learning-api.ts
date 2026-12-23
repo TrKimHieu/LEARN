@@ -15,7 +15,7 @@ import { QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
 export function useLessons(courseId: string) {
   return useQuery({
     queryKey: ['courses', courseId, 'lessons'],
-    queryFn: () => apiFetch<{ lessons: LessonSummary[] }>(`/api/v1/courses/${courseId}/lessons`),
+    queryFn: ({ signal }) => apiFetch<{ lessons: LessonSummary[] }>(`/api/v1/courses/${courseId}/lessons`, { signal }),
     enabled: Boolean(courseId),
   });
 }
@@ -23,7 +23,7 @@ export function useLessons(courseId: string) {
 export function useLesson(courseId: string, lessonId: string) {
   return useQuery({
     queryKey: ['courses', courseId, 'lessons', lessonId],
-    queryFn: () => apiFetch<LessonRead>(`/api/v1/courses/${courseId}/lessons/${lessonId}`),
+    queryFn: ({ signal }) => apiFetch<LessonRead>(`/api/v1/courses/${courseId}/lessons/${lessonId}`, { signal }),
     enabled: Boolean(courseId && lessonId),
   });
 }
@@ -32,8 +32,8 @@ export function useLesson(courseId: string, lessonId: string) {
 export function useLessonSources(courseId: string, lessonId: string, enabled: boolean) {
   return useQuery({
     queryKey: ['courses', courseId, 'lessons', lessonId, 'sources'],
-    queryFn: () =>
-      apiFetch<{ sources: LessonSource[] }>(`/api/v1/courses/${courseId}/lessons/${lessonId}/sources`),
+    queryFn: ({ signal }) =>
+      apiFetch<{ sources: LessonSource[] }>(`/api/v1/courses/${courseId}/lessons/${lessonId}/sources`, { signal }),
     enabled: enabled && Boolean(courseId && lessonId),
     staleTime: 5 * 60_000,
   });
@@ -99,21 +99,21 @@ export function useDeleteLesson(courseId: string) {
 export function useProgressOverview() {
   return useQuery({
     queryKey: ['progress', 'overview'],
-    queryFn: () => apiFetch<ProgressOverview>('/api/v1/progress/overview'),
+    queryFn: ({ signal }) => apiFetch<ProgressOverview>('/api/v1/progress/overview', { signal }),
   });
 }
 
 export function useProgressCourses() {
   return useQuery({
     queryKey: ['progress', 'courses'],
-    queryFn: () => apiFetch<{ courses: ProgressCourse[] }>('/api/v1/progress/courses'),
+    queryFn: ({ signal }) => apiFetch<{ courses: ProgressCourse[] }>('/api/v1/progress/courses', { signal }),
   });
 }
 
 export function useProgressHistory(limit: number) {
   return useQuery({
     queryKey: ['progress', 'history', 'first', limit],
-    queryFn: () => apiFetch<HistoryPage>(`/api/v1/progress/history?limit=${limit}`),
+    queryFn: ({ signal }) => apiFetch<HistoryPage>(`/api/v1/progress/history?limit=${limit}`, { signal }),
   });
 }
 
@@ -122,9 +122,10 @@ export function useProgressHistoryPages(pageSize: number) {
   return useInfiniteQuery({
     queryKey: ['progress', 'history', 'pages', pageSize],
     initialPageParam: '',
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       apiFetch<HistoryPage>(
         `/api/v1/progress/history?limit=${pageSize}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`,
+        { signal },
       ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });

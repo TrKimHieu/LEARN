@@ -29,7 +29,7 @@ export function useGenerateLessons(courseId: string) {
 export function useAiJob(jobId: string | null) {
   return useQuery({
     queryKey: ['ai', 'jobs', jobId],
-    queryFn: () => apiFetch<AiJobSummary>(`/api/v1/ai/jobs/${jobId}`),
+    queryFn: ({ signal }) => apiFetch<AiJobSummary>(`/api/v1/ai/jobs/${jobId}`, { signal }),
     enabled: jobId !== null,
     refetchInterval: (query) => (ACTIVE.has(query.state.data?.status ?? '') ? 2000 : false),
   });

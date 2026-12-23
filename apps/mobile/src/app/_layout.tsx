@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, type ErrorBoundaryProps, type Href } from 'expo-router';
@@ -20,6 +20,7 @@ import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { releaseLink, safePushPath } from '@/lib/deep-link';
 import { registerPushToken } from '@/features/notifications/push-registration';
 import * as Notifications from 'expo-notifications';
+import { reportError, startMonitoring } from '@/lib/monitoring';
 import { queryClient } from '@/lib/query-client';
 import { OfflinePill } from '@/components/offline-pill';
 import { ServerConnectionScreen, TestingBanner } from '@/components/server-connection-screen';
@@ -29,6 +30,9 @@ import { startNetworkSync } from '@/lib/offline/network';
 import { FONT_SOURCES } from '@/theme/fonts';
 import { ThemeProvider, usePalette } from '@/theme/theme';
 import { dark, font, light, space } from '@/theme/tokens';
+
+// Trước mọi màn, để bắt được cả lỗi lúc khởi động.
+startMonitoring();
 
 // Mở thẳng từ link vẫn có tab bên dưới để quay lại (F4-1).
 export const unstable_settings = { anchor: '(tabs)' };
@@ -73,7 +77,9 @@ export default function RootLayout() {
  * nên không có ThemeProvider/QueryClient: tự chọn bảng màu theo hệ thống, chỉ dùng component RN
  * thuần. Không hiện stack trace cho người dùng.
  */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const [eventId, setEventId] = useState<string | null>(null);
+  useEffect(() => setEventId(reportError(error, 'render')), [error]);
   const scheme = useColorScheme();
   const p = scheme === 'dark' ? dark : light;
   return (
@@ -84,6 +90,9 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
       <Text style={{ fontSize: 15, lineHeight: 22, color: p.fgSubtle, textAlign: 'center' }}>
         Ứng dụng gặp lỗi không lường trước. Thử lại, nếu vẫn lỗi hãy đóng hẳn ứng dụng rồi mở lại.
       </Text>
+      {eventId && (
+        <Text style={{ fontSize: 13, color: p.fgSubtle }}>Mã lỗi: {eventId.slice(0, 8)}</Text>
+      )}
       <Pressable
         onPress={() => void retry()}
         accessibilityRole="button"

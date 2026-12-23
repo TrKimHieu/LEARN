@@ -19,9 +19,10 @@ import { QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
 export function useExercise(lessonId: string, exerciseId = '') {
   return useQuery({
     queryKey: ['lessons', lessonId, 'exercise', exerciseId || 'first'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       apiFetch<ExerciseRead>(
         `/api/v1/lessons/${lessonId}/exercise${exerciseId ? `?exerciseId=${encodeURIComponent(exerciseId)}` : ''}`,
+        { signal },
       ),
     enabled: Boolean(lessonId),
     retry: false, // 404 hợp lệ khi lesson chưa có exercise

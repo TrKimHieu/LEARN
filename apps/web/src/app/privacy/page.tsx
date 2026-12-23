@@ -3,7 +3,7 @@ import { LegalPage, type LegalSection } from '../_legal/legal-page';
 
 export const metadata: Metadata = { title: 'Chính sách quyền riêng tư' };
 
-const UPDATED = '22/12/2026';
+const UPDATED = '23/12/2026';
 
 const SECTIONS: LegalSection[] = [
   {
@@ -13,6 +13,7 @@ const SECTIONS: LegalSection[] = [
       'Nội dung bạn tạo hoặc tải lên: tài liệu, ảnh chụp tài liệu, khóa học, bài học, bộ thẻ, thẻ ghi nhớ.',
       'Dữ liệu học tập: tiến độ, kết quả bài tập, lịch ôn tập, chuỗi ngày học, phiên tập trung.',
       'Dữ liệu kỹ thuật: địa chỉ IP và loại thiết bị khi đăng nhập, dùng để bảo vệ tài khoản.',
+      'Báo cáo lỗi của ứng dụng di động: loại lỗi, phiên bản ứng dụng, kiểu máy, hệ điều hành và một mã cài đặt ngẫu nhiên. Không kèm email, mật khẩu hay nội dung học.',
       'Góp ý và báo cáo vi phạm bạn tự gửi trong ứng dụng.',
       'Giọng nói: chỉ khi bạn bấm nút micro để trả lời. Dịch vụ nhận dạng giọng nói của thiết bị (Google hoặc Apple) chuyển thành chữ; LEARN chỉ nhận chữ, không lưu âm thanh.',
       'Camera và ảnh: chỉ khi bạn chụp hoặc chọn ảnh để trích chữ.',
@@ -37,6 +38,7 @@ const SECTIONS: LegalSection[] = [
       'Khóa học bạn chia sẻ được gửi tới OpenAI để kiểm tra nội dung không phù hợp.',
       'Câu trả lời tự luận có thể được gửi tới Google (Gemini) để so với đáp án.',
       'Máy chủ và cơ sở dữ liệu đặt tại Amazon Web Services (khu vực Sydney, Úc).',
+      'Báo cáo lỗi của ứng dụng di động được gửi tới Sentry để tìm và sửa lỗi.',
       'Email được gửi qua dịch vụ Gmail của Google.',
       'Bạn bè trong mục Bạn học chỉ thấy tên hiển thị và thống kê học; bạn có thể ẩn mình khỏi bảng xếp hạng.',
     ],

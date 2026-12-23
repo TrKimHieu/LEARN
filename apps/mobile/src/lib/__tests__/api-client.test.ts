@@ -14,6 +14,7 @@ jest.mock('../token-store', () => ({
 }));
 
 import { apiFetch, refreshSession, setAccessToken, setSessionExpiredHandler } from '../api-client';
+import { isServerDisconnected, setServerDisconnected } from '../server-connection';
 
 type Handler = (url: string, init: RequestInit) => Promise<Response> | Response;
 
@@ -52,6 +53,40 @@ describe('apiFetch + refreshSession', () => {
       expect(mockStored).toBe('refresh-token-number-0-xxxxxxxx');
     } finally { jest.useRealTimers(); }
   });
+  describe('người gọi huỷ request (rời màn)', () => {
+    /** fetch treo cho tới khi bị huỷ, như mạng chậm. */
+    const hang = () => {
+      const fn = jest.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            const stop = () => reject(new Error('aborted'));
+            if (init.signal?.aborted) stop();
+            else init.signal?.addEventListener('abort', stop);
+          }),
+      );
+      globalThis.fetch = fn as unknown as typeof fetch;
+      return fn;
+    };
+    beforeEach(() => setServerDisconnected(false));
+
+    it('huỷ giữa chừng: dừng fetch, báo AbortError, không báo mất máy chủ', async () => {
+      const fetchFn = hang();
+      const caller = new AbortController();
+      const result = apiFetch('/api/v1/workspace', { signal: caller.signal });
+      caller.abort();
+      await expect(result).rejects.toMatchObject({ name: 'AbortError' });
+      expect(fetchFn.mock.calls[0]![1].signal?.aborted).toBe(true);
+      expect(isServerDisconnected()).toBe(false);
+    });
+
+    it('đã huỷ từ trước: cũng báo AbortError', async () => {
+      hang();
+      const caller = new AbortController();
+      caller.abort();
+      await expect(apiFetch('/x', { signal: caller.signal })).rejects.toMatchObject({ name: 'AbortError' });
+    });
+  });
+
   it('mọi request gửi header client native', async () => {
     const fetchFn = mockFetch(() => json(200, { ok: true }));
     await apiFetch('/api/v1/meta');

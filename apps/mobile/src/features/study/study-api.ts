@@ -13,7 +13,7 @@ import { apiFetch } from '@/lib/api-client';
 export function useConcepts(courseId: string | null | undefined) {
   return useQuery({
     queryKey: ['courses', courseId, 'concepts'],
-    queryFn: () => apiFetch<ConceptList>(`/api/v1/courses/${courseId}/concepts`),
+    queryFn: ({ signal }) => apiFetch<ConceptList>(`/api/v1/courses/${courseId}/concepts`, { signal }),
     enabled: Boolean(courseId),
   });
 }
@@ -38,14 +38,14 @@ export function useMakeConceptDeck(courseId: string) {
 export function useStudyStats() {
   return useQuery({
     queryKey: ['progress', 'stats'],
-    queryFn: () => apiFetch<StudyStats>('/api/v1/progress/stats'),
+    queryFn: ({ signal }) => apiFetch<StudyStats>('/api/v1/progress/stats', { signal }),
   });
 }
 
 export function useBookmarks() {
   return useQuery({
     queryKey: ['bookmarks'],
-    queryFn: () => apiFetch<BookmarkList>('/api/v1/bookmarks'),
+    queryFn: ({ signal }) => apiFetch<BookmarkList>('/api/v1/bookmarks', { signal }),
   });
 }
 

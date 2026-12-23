@@ -34,14 +34,14 @@ import { QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
 const DECKS = ['decks'] as const;
 
 export function useDecks() {
-  return useQuery({ queryKey: DECKS, queryFn: () => apiFetch<DeckListResponse>('/api/v1/decks') });
+  return useQuery({ queryKey: DECKS, queryFn: ({ signal }) => apiFetch<DeckListResponse>('/api/v1/decks', { signal }) });
 }
 
 export function useDeck(deckId: string) {
   return useQuery({
     queryKey: [...DECKS, deckId],
-    queryFn: () =>
-      apiFetch<DeckDetailResponse>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`),
+    queryFn: ({ signal }) =>
+      apiFetch<DeckDetailResponse>(`/api/v1/decks/${encodeURIComponent(deckId)}/cards`, { signal }),
     enabled: Boolean(deckId),
   });
 }
@@ -120,7 +120,7 @@ export function useDeleteCard() {
 export function useCourseOptions() {
   return useQuery({
     queryKey: ['course-options'],
-    queryFn: () => apiFetch<{ courses: CourseSummary[] }>('/api/v1/workspace'),
+    queryFn: ({ signal }) => apiFetch<{ courses: CourseSummary[] }>('/api/v1/workspace', { signal }),
   });
 }
 
@@ -131,11 +131,12 @@ export function useCourseOptions() {
 export function useDueCards(deckId: string | null) {
   return useQuery({
     queryKey: [...DECKS, deckId ?? 'all', 'due'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       apiFetch<DueFlashcardsResponse>(
         deckId
           ? `/api/v1/decks/${encodeURIComponent(deckId)}/due?limit=50`
           : '/api/v1/flashcards/due?limit=50',
+        { signal },
       ),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -146,7 +147,7 @@ export function useDueCards(deckId: string | null) {
 export function useDueCardCount() {
   return useQuery({
     queryKey: [...DECKS, 'due-count'],
-    queryFn: () => apiFetch<DueFlashcardsResponse>('/api/v1/flashcards/due?limit=1'),
+    queryFn: ({ signal }) => apiFetch<DueFlashcardsResponse>('/api/v1/flashcards/due?limit=1', { signal }),
     select: (d) => d.dueCount,
     refetchInterval: 60_000,
   });
@@ -206,7 +207,7 @@ export function useCheckCardAnswer() {
 export function useCourseLessons(courseId: string) {
   return useQuery({
     queryKey: ['flashcard-source', 'lessons', courseId],
-    queryFn: () => apiFetch<{ lessons: LessonSummary[] }>(`/api/v1/courses/${courseId}/lessons`),
+    queryFn: ({ signal }) => apiFetch<{ lessons: LessonSummary[] }>(`/api/v1/courses/${courseId}/lessons`, { signal }),
     enabled: Boolean(courseId),
   });
 }
@@ -214,7 +215,7 @@ export function useCourseLessons(courseId: string) {
 export function useCourseDocuments(courseId: string) {
   return useQuery({
     queryKey: ['flashcard-source', 'documents', courseId],
-    queryFn: () => apiFetch<{ documents: DocumentList[] }>(`/api/v1/courses/${courseId}/documents`),
+    queryFn: ({ signal }) => apiFetch<{ documents: DocumentList[] }>(`/api/v1/courses/${courseId}/documents`, { signal }),
     enabled: Boolean(courseId),
   });
 }
@@ -240,7 +241,7 @@ const ACTIVE = new Set(['QUEUED', 'RUNNING']);
 export function useFlashcardJob(jobId: string | null) {
   return useQuery({
     queryKey: ['ai', 'flashcard-job', jobId],
-    queryFn: () => apiFetch<AiJobDetail>(`/api/v1/ai/jobs/${jobId}`),
+    queryFn: ({ signal }) => apiFetch<AiJobDetail>(`/api/v1/ai/jobs/${jobId}`, { signal }),
     enabled: jobId !== null,
     refetchInterval: (query) => (ACTIVE.has(query.state.data?.status ?? '') ? 1500 : false),
   });
@@ -260,9 +261,10 @@ export function useCancelFlashcardJob(jobId: string | null) {
 export function useDrafts(aiJobId?: string) {
   return useQuery({
     queryKey: [...DECKS, 'drafts', aiJobId ?? 'all'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       apiFetch<FlashcardDraftList>(
         aiJobId ? `/api/v1/flashcards/drafts?aiJobId=${aiJobId}` : '/api/v1/flashcards/drafts',
+        { signal },
       ),
   });
 }

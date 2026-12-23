@@ -11,7 +11,7 @@ const GENERATING_POLL_MS = 4000;
 export function useCoursePath(courseId: string | null) {
   return useQuery({
     queryKey: ['courses', courseId, 'path'],
-    queryFn: () => apiFetch<CoursePath>(`/api/v1/courses/${courseId}/path`),
+    queryFn: ({ signal }) => apiFetch<CoursePath>(`/api/v1/courses/${courseId}/path`, { signal }),
     enabled: Boolean(courseId),
     refetchInterval: (q) =>
       q.state.data && anyGenerating(q.state.data) ? GENERATING_POLL_MS : false,
@@ -21,7 +21,7 @@ export function useCoursePath(courseId: string | null) {
 export function usePrefs() {
   return useQuery({
     queryKey: ['me', 'prefs'],
-    queryFn: () => apiFetch<UserPrefs>('/api/v1/auth/me/prefs'),
+    queryFn: ({ signal }) => apiFetch<UserPrefs>('/api/v1/auth/me/prefs', { signal }),
   });
 }
 

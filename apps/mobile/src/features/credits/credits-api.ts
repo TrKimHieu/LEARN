@@ -25,7 +25,7 @@ const ORDER_POLL_MS = 4000;
 export function useCredits() {
   return useQuery({
     queryKey: [...CREDITS, 'overview'],
-    queryFn: () => apiFetch<CreditsResponse>('/api/v1/credits'),
+    queryFn: ({ signal }) => apiFetch<CreditsResponse>('/api/v1/credits', { signal }),
   });
 }
 
@@ -59,9 +59,10 @@ export function useCostLabel() {
 export function useCreditTransactions() {
   return useInfiniteQuery({
     queryKey: [...CREDITS, 'transactions'],
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       apiFetch<CreditTransactionPage>(
         `/api/v1/credits/transactions${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ''}`,
+        { signal },
       ),
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
@@ -71,7 +72,7 @@ export function useCreditTransactions() {
 export function useCreditOrders() {
   return useQuery({
     queryKey: [...CREDITS, 'orders'],
-    queryFn: () => apiFetch<{ orders: CreditOrder[] }>('/api/v1/credits/orders'),
+    queryFn: ({ signal }) => apiFetch<{ orders: CreditOrder[] }>('/api/v1/credits/orders', { signal }),
   });
 }
 
@@ -79,7 +80,7 @@ export function useCreditOrders() {
 export function useCreditOrder(id: string) {
   return useQuery({
     queryKey: [...CREDITS, 'order', id],
-    queryFn: () => apiFetch<CreditOrderDetail>(`/api/v1/credits/orders/${id}`),
+    queryFn: ({ signal }) => apiFetch<CreditOrderDetail>(`/api/v1/credits/orders/${id}`, { signal }),
     refetchInterval: (q) =>
       q.state.data?.status === 'PENDING' && AppState.currentState === 'active'
         ? ORDER_POLL_MS

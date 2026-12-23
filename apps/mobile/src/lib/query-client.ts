@@ -1,6 +1,7 @@
-import { focusManager, QueryClient } from '@tanstack/react-query';
+import { focusManager, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
 import { ApiClientError } from './api-client';
+import { reportError, worthReporting } from './monitoring';
 
 /**
  * React Query cho React Native: "cửa sổ được focus" = app quay lại foreground (AppState), để dữ
@@ -15,7 +16,13 @@ if (Platform.OS !== 'web') {
 // Trạng thái online do `startNetworkSync` (src/lib/offline/network.ts) điều khiển từ expo-network,
 // không ép luôn true: offline thì query tạm dừng thay vì lỗi, và nút nộp bài bị khoá.
 
+const report = (kind: string) => (error: Error) => {
+  if (worthReporting(error)) reportError(error, kind);
+};
+
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: report('query') }),
+  mutationCache: new MutationCache({ onError: report('mutation') }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
