@@ -101,7 +101,11 @@ export function buildPushMessages(
  */
 export async function sendPush(
   messages: PushMessage[],
-  deps: { fetchFn?: typeof fetch; removeTokens: (tokens: string[]) => Promise<unknown> },
+  deps: {
+    fetchFn?: typeof fetch;
+    removeTokens: (tokens: string[]) => Promise<unknown>;
+    warn?: (message: string) => void;
+  },
 ): Promise<void> {
   const fetchFn = deps.fetchFn ?? fetch;
   for (let i = 0; i < messages.length; i += BATCH) {
@@ -123,6 +127,14 @@ export async function sendPush(
       .filter((_, j) => data[j]?.details?.error === 'DeviceNotRegistered')
       .map((m) => m.to);
     if (dead.length) await deps.removeTokens(dead);
+    // Thiếu khoá FCM/APNs trên EAS thì Expo vẫn trả HTTP 200: không ghi ra thì push mất mà không ai biết.
+    const refused = data.flatMap((d) =>
+      d.status === 'error' && d.details?.error !== 'DeviceNotRegistered'
+        ? [d.details?.error ?? 'không rõ lý do']
+        : [],
+    );
+    if (refused.length)
+      deps.warn?.(`Expo từ chối ${refused.length} push: ${[...new Set(refused)].join(', ')}`);
   }
 }
 
@@ -152,6 +164,7 @@ export class NotificationPushProcessor {
     if (rows.length === 0) return;
     await sendPush(buildPushMessages(rows), {
       removeTokens: (dead) => prisma.pushToken.deleteMany({ where: { token: { in: dead } } }),
+      warn: (message) => this.logger.warn(message),
     });
     this.logger.log(`Đã gửi ${rows.length} push cho ${notifications.length} thông báo.`);
   }

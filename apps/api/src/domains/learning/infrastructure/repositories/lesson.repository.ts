@@ -27,10 +27,11 @@ export class LessonRepository {
         guidebookMd: true,
         updatedAt: true,
         aiJobs: {
-          where: { type: 'GENERATE_UNIT' },
+          // Chương đầu do job tạo khoá học sinh; job đó chỉ gắn vào chương khi đã xong.
+          where: { type: { in: ['GENERATE_UNIT', 'GENERATE_LESSONS'] } },
           orderBy: { queuedAt: 'desc' },
           take: 1,
-          select: { status: true, progress: true, error: true, queuedAt: true },
+          select: { status: true, progress: true, error: true, queuedAt: true, inputParams: true },
         },
       },
     });

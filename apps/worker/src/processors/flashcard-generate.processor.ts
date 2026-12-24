@@ -17,11 +17,14 @@ import { notifyAiJobFinished } from '../common/notify';
 
 export interface FlashcardGenerateJobData {
   aiJobId: string;
-  courseId: string;
+  /** null: tạo thẳng từ chữ trong `params.text`. */
+  courseId: string | null;
   userId: string;
   params: {
-    lessonId: string | null;
-    documentId: string | null;
+    lessonId?: string | null;
+    documentId?: string | null;
+    title?: string;
+    text?: string;
     count: number;
     language: 'vi' | 'en';
   };
@@ -73,13 +76,13 @@ export class FlashcardGenerateProcessor {
       await this.assertNotCancelled(aiJobId);
       const source = await this.loadSource(courseId, params);
 
-      await this.publish(aiJobId, { status: 'RUNNING', progress: 35, label: 'Đang sinh thẻ' });
+      await this.publish(aiJobId, { status: 'RUNNING', progress: 35, label: 'Đang tạo thẻ' });
       let cards: FlashcardDraftCard[] | null = null;
       let previousError: string | undefined;
       for (let attempt = 1; attempt <= MAX_ATTEMPTS && !cards; attempt++) {
         await this.assertNotCancelled(aiJobId);
         if (Date.now() > deadline) {
-          throw new JobError('JOB_TIMEOUT', 'Sinh thẻ quá thời gian cho phép.');
+          throw new JobError('JOB_TIMEOUT', 'Tạo thẻ quá thời gian cho phép.');
         }
         if (costSoFar > env.AI_JOB_MAX_COST_USD) {
           throw new JobError('COST_LIMIT_EXCEEDED', 'Job vượt ngân sách chi phí cho phép.');
@@ -119,7 +122,7 @@ export class FlashcardGenerateProcessor {
       if (!cards) {
         throw new JobError(
           'FLASHCARD_OUTPUT_INVALID',
-          'Không sinh được thẻ hợp lệ từ nguồn này. Vui lòng thử lại hoặc chọn nguồn khác.',
+          'Không tạo được thẻ hợp lệ từ nguồn này. Vui lòng thử lại hoặc chọn nguồn khác.',
           { lastError: previousError },
         );
       }
@@ -140,10 +143,12 @@ export class FlashcardGenerateProcessor {
   }
 
   /** Nội dung nguồn và tiêu đề: bài học chưa xóa của khóa học, hoặc các đoạn của tài liệu đã trích xuất. */
-  private async loadSource(courseId: string, params: FlashcardGenerateJobData['params']) {
-    let title = '';
-    let text = '';
-    if (params.lessonId) {
+  private async loadSource(courseId: string | null, params: FlashcardGenerateJobData['params']) {
+    let title = params.title ?? '';
+    let text = params.text ?? '';
+    if (!courseId) {
+      // Chữ đã có sẵn trong job.
+    } else if (params.lessonId) {
       const lesson = await prisma.lesson.findFirst({
         where: { id: params.lessonId, courseId, deletedAt: null },
       });
@@ -160,13 +165,18 @@ export class FlashcardGenerateProcessor {
     }
     text = text.trim().slice(0, MAX_SOURCE_CHARS);
     if (!text) {
-      throw new JobError('NO_SOURCE_CONTENT', 'Nguồn đã chọn chưa có nội dung để sinh thẻ.');
+      throw new JobError('NO_SOURCE_CONTENT', 'Nguồn đã chọn chưa có nội dung để tạo thẻ.');
     }
     return { title, text };
   }
 
   /** Chốt job SUCCEEDED và ghi thẻ nháp trong một transaction; job không còn RUNNING (đã huỷ) thì không ghi gì. */
-  private commit(aiJobId: string, userId: string, courseId: string, cards: FlashcardDraftCard[]) {
+  private commit(
+    aiJobId: string,
+    userId: string,
+    courseId: string | null,
+    cards: FlashcardDraftCard[],
+  ) {
     return prisma.$transaction(async (tx) => {
       const done = await tx.aIJob.updateMany({
         where: { id: aiJobId, status: 'RUNNING' },

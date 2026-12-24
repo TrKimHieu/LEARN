@@ -97,6 +97,24 @@ describe('atomic generation persistence on real PostgreSQL', () => {
     ]);
     expect((await prisma.unit.findUniqueOrThrow({ where: { id: unit.id } })).status).toBe('READY');
   });
+  it('tạo nốt bài thiếu: bài mới về đúng chỗ, job gắn vào chương', async () => {
+    const { job, rows, unit } = await fixture('RUNNING');
+    await prisma.lesson.create({
+      data: {
+        courseId: unit.courseId,
+        unitId: unit.id,
+        title: 'Đã có',
+        contentMd: 'x',
+        orderIndex: 0,
+        orderInUnit: 0,
+      },
+    });
+    await prisma.unit.update({ where: { id: unit.id }, data: { status: 'READY' } });
+    expect(await commitGeneration(job.id, rows, unit.id, undefined, [2])).toBe(true);
+    const made = await prisma.lesson.findUniqueOrThrow({ where: { id: rows.lessons[0]!.id } });
+    expect([made.orderInUnit, made.orderIndex]).toEqual([2, 1]);
+    expect((await prisma.aIJob.findUniqueOrThrow({ where: { id: job.id } })).unitId).toBe(unit.id);
+  });
   it('job đã huỷ thì chương không đổi trạng thái', async () => {
     const { job, rows, unit } = await fixture('CANCELLED');
     expect(await commitGeneration(job.id, rows, unit.id)).toBe(false);

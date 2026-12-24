@@ -1,3 +1,4 @@
+import { missingParts } from '../../../core/missing-parts';
 import { unitMastered } from '../../../core/srs/mastery';
 import type {
   CoursePath,
@@ -14,11 +15,17 @@ export type PathUnitRow = {
   status: UnitStatus;
   guidebookMd: string | null;
   updatedAt?: Date;
-  /** Job GENERATE_UNIT mới nhất của chương. */
-  job?: { status: string; progress: number; error: unknown; queuedAt: Date } | null;
+  /** Job sinh bài mới nhất của chương. */
+  job?: {
+    status: string;
+    progress: number;
+    error: unknown;
+    queuedAt: Date;
+    inputParams?: unknown;
+  } | null;
 };
 type Clock = { now: Date; staleMs: number };
-type JobError = { code?: string; message?: string; detail?: { partialFailures?: unknown[] } };
+type JobError = { code?: string; message?: string };
 
 /**
  * Trạng thái hiển thị của chương. Chương còn PENDING/FAILED mà job đã xếp hàng thì báo GENERATING
@@ -36,9 +43,20 @@ function generationOf(
   const error = (job?.error ?? null) as JobError | null;
   const base = { progress: 0, queued: false, stuck: false, error: null, missing: 0 };
   if (status === 'READY') {
-    const missing =
-      error?.code === 'PARTIAL_FAILURES' ? (error.detail?.partialFailures?.length ?? 0) : 0;
-    return { status, generation: missing ? { ...base, progress: 100, missing } : null };
+    const missing = missingParts(job).length;
+    if (!missing) return { status, generation: null };
+    return {
+      status,
+      generation: active
+        ? {
+            ...base,
+            progress: job.progress,
+            queued: job.status === 'QUEUED',
+            missing,
+            retrying: true,
+          }
+        : { ...base, progress: 100, missing, retrying: false },
+    };
   }
   if (active)
     return {

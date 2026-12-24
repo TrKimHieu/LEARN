@@ -13,8 +13,10 @@ import {
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import {
+  generateFlashcardsFromTextSchema,
   generateFlashcardsSchema,
   generateLessonsSchema,
+  type GenerateFlashcardsFromTextInput,
   type GenerateFlashcardsInput,
   type GenerateLessonsInput,
 } from '@learn/contracts';
@@ -77,6 +79,18 @@ export class AiController {
     @Body(zodBody(generateFlashcardsSchema)) body: GenerateFlashcardsInput,
   ) {
     return this.ai.generateFlashcards(user.userId, courseId, body);
+  }
+
+  @Post('generate-flashcards')
+  // Đứng trên @Auth() để chạy sau AuthGuard: giới hạn theo userId.
+  @UseGuards(RateLimitGuard)
+  @Auth()
+  @Throttle(10, 60)
+  async generateFlashcardsFromText(
+    @CurrentUser() user: UserContext,
+    @Body(zodBody(generateFlashcardsFromTextSchema)) body: GenerateFlashcardsFromTextInput,
+  ) {
+    return this.ai.generateFlashcardsFromText(user.userId, body);
   }
 
   @Get('jobs')

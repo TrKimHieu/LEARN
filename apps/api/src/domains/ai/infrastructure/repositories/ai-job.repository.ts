@@ -30,7 +30,7 @@ export class AIJobRepository {
 
   /** Job sinh nội dung đang chạy cho (course, type, params) — chống nộp trùng khi tạo. */
   findPendingGenerate(
-    courseId: string,
+    courseId: string | null,
     userId: string,
     params: Record<string, unknown>,
     db: Db = this.prisma.client,
@@ -54,7 +54,15 @@ export class AIJobRepository {
   findWritableUnit(unitId: string, userId: string, db: Db = this.prisma.client) {
     return db.unit.findFirst({
       where: { id: unitId, course: writableCourseWhere(userId) },
-      include: { course: { select: { language: true } } },
+      include: {
+        course: { select: { language: true } },
+        aiJobs: {
+          where: { type: { in: ['GENERATE_UNIT', 'GENERATE_LESSONS'] } },
+          orderBy: { queuedAt: 'desc' },
+          take: 1,
+          select: { id: true, status: true, error: true, inputParams: true },
+        },
+      },
     });
   }
 
@@ -72,7 +80,7 @@ export class AIJobRepository {
 
   create(
     data: {
-      courseId: string;
+      courseId: string | null;
       requestedById: string;
       type: AIJobTypeName;
       documentId?: string | null;

@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { findTerms, type StudyStats } from '@learn/contracts';
+import { findTerms, type RecordReadingInput, type StudyStats } from '@learn/contracts';
 import { localDayKey, previousDayKey } from '../../../core/day-key';
 import { strengthAt } from '../../../core/srs/mastery';
 import { studyByDay } from '../../../core/study-time';
 import { env } from '../../../environment';
 import { PrismaService } from '../../../infra/services';
 import { readableCourseWhere } from '../../courses/infrastructure/repositories/course.repository';
+import { mergeUnits } from './unit-accuracy';
 
 const DAYS = 7;
 const MASTERED = 0.8;
@@ -16,6 +17,16 @@ const WEAK_LIMIT = 5;
 @Injectable()
 export class StatsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Ghi một lượt đọc bài. Đồng hồ máy chạy nhanh thì ghi vào lúc này, không ghi vào tương lai. */
+  async recordReading(userId: string, input: RecordReadingInput, now = new Date()) {
+    const at = new Date(input.readAt);
+    await this.prisma.client.readingSession.createMany({
+      data: { id: input.id, userId, durationMs: input.durationMs, readAt: at > now ? now : at },
+      skipDuplicates: true,
+    });
+    return { id: input.id };
+  }
 
   async stats(userId: string, now = new Date()): Promise<StudyStats> {
     const db = this.prisma.client;
@@ -28,18 +39,24 @@ export class StatsService {
     const inCourses = { deletedAt: null, courseId: { in: courseIds } };
 
     const [byDay, masteries, units, mistakes, concepts] = await Promise.all([
-      studyByDay(db, userId, new Date(now.getTime() - (DAYS + 1) * 86_400_000), env.APP_TIMEZONE),
+      studyByDay(
+        db,
+        userId,
+        new Date(now.getTime() - (2 * DAYS + 1) * 86_400_000),
+        env.APP_TIMEZONE,
+      ),
       db.lessonMastery.findMany({ where: { userId, lesson: inCourses } }),
       db.$queryRaw<
         Array<{
           unitId: string;
           unitTitle: string;
+          lessonId: string;
           courseId: string;
           correct: number;
           total: number;
         }>
       >`
-        SELECT u."id" AS "unitId", u."title" AS "unitTitle", u."courseId",
+        SELECT u."id" AS "unitId", u."title" AS "unitTitle", u."courseId", l."id" AS "lessonId",
                COUNT(*) FILTER (WHERE a."isCorrect")::int AS "correct", COUNT(*)::int AS "total"
         FROM "SubmissionAnswer" a
         JOIN "Submission" s ON s."id" = a."submissionId"
@@ -47,8 +64,8 @@ export class StatsService {
         JOIN "Lesson" l ON l."id" = e."lessonId"
         JOIN "Unit" u ON u."id" = l."unitId"
         WHERE s."userId" = ${userId} AND l."deletedAt" IS NULL AND u."courseId" = ANY(${courseIds})
-        GROUP BY u."id"
-        ORDER BY u."courseId", u."orderIndex"`,
+        GROUP BY u."id", l."id"
+        ORDER BY u."courseId", u."orderIndex", l."orderIndex"`,
       db.mistakeItem.findMany({
         where: {
           userId,
@@ -86,17 +103,19 @@ export class StatsService {
     const days: StudyStats['days'] = [];
     for (
       let day = localDayKey(now, env.APP_TIMEZONE);
-      days.length < DAYS;
+      days.length < 2 * DAYS;
       day = previousDayKey(day)
     )
       days.unshift({ day, minutes: byDay.get(day)?.minutes ?? 0 });
+    const previous = days.splice(0, DAYS);
 
     return {
       days,
+      previousMinutes: previous.reduce((n, d) => n + d.minutes, 0),
       masteredLessons: masteries.filter(
         (m) => strengthAt(m.halfLifeDays, m.lastPracticedAt, now) >= MASTERED,
       ).length,
-      units: units.map((u) => ({ ...u, courseTitle: titles.get(u.courseId) ?? '' })),
+      units: mergeUnits(units).map((u) => ({ ...u, courseTitle: titles.get(u.courseId) ?? '' })),
       weakConcepts: concepts
         .filter((c) => wrong.has(c.id))
         .map((c) => ({

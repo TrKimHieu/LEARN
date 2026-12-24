@@ -22,7 +22,8 @@ export const COURSE_CODE_MAX = 8;
 /** Tên viết tắt tự rút: mã môn trong tên nếu có (IE104), không thì chữ đầu của tối đa 4 từ. */
 export function courseCode(title: string): string {
   const code = /(?<![\p{L}\d])\p{L}{2,4}\d{1,4}(?![\p{L}\d])/u.exec(title)?.[0];
-  if (code) return code.toLocaleUpperCase('vi');
+  // Không dùng `toLocaleUpperCase`: trên Android (Hermes) mỗi lần gọi mất vài ms, tiếng Việt không cần.
+  if (code) return code.toUpperCase();
   const words = title.match(/\p{L}[\p{L}\d]*/gu) ?? [];
   const short =
     words.length === 1
@@ -31,7 +32,7 @@ export function courseCode(title: string): string {
           .slice(0, 4)
           .map((w) => w[0])
           .join('');
-  return short.toLocaleUpperCase('vi') || 'KH';
+  return short.toUpperCase() || 'KH';
 }
 
 // shortcut: ảnh bìa là data URL nằm thẳng trong DB (app thu về 192px, khoảng 10 KB) để xem được

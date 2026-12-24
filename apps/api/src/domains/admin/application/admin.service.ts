@@ -146,7 +146,7 @@ export class AdminService {
         queuedAt: j.queuedAt.toISOString(),
         startedAt: j.startedAt?.toISOString() ?? null,
         finishedAt: j.finishedAt?.toISOString() ?? null,
-        courseTitle: j.course.title,
+        courseTitle: j.course?.title ?? 'Thẻ từ tài liệu',
         requesterEmail: j.requester.email,
       })),
     };
@@ -170,7 +170,7 @@ export class AdminService {
       finishedAt: job.finishedAt?.toISOString() ?? null,
       attempt: job.attempt,
       inputParams: (job.inputParams ?? {}) as Record<string, unknown>,
-      courseTitle: job.course.title,
+      courseTitle: job.course?.title ?? 'Thẻ từ tài liệu',
       requesterEmail: job.requester.email,
       runs: runs.map((r) => ({
         id: r.id,
