@@ -91,6 +91,20 @@ describe('sendPush', () => {
     expect(removeTokens).toHaveBeenCalledWith(['t5']);
   });
 
+  it('Expo từ chối vì thiếu cấu hình push: báo ra lý do, không im lặng', async () => {
+    const fetchFn = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: [{ status: 'error', details: { error: 'InvalidCredentials' } }, { status: 'ok' }],
+          }),
+        ),
+    );
+    const warn = vi.fn();
+    await sendPush([msg(1), msg(2)], { fetchFn: fetchFn as never, removeTokens: vi.fn(), warn });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('InvalidCredentials'));
+  });
+
   it('lỗi HTTP 5xx thì ném để BullMQ thử lại', async () => {
     const fetchFn = vi.fn(async () => new Response('busy', { status: 503 }));
     await expect(

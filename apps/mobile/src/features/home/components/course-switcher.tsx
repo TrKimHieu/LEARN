@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CourseCover } from '@/components/course-cover';
 import { Button, Icon, Sheet, Txt } from '@/components/ui';
@@ -12,7 +13,7 @@ import type { BarCourse } from './learn-top-bar';
  * Bảng đổi khoá: chỉ đổi khoá đang học và "Thêm tài liệu" vào khoá đó (2 chạm từ màn Học).
  * Quản lý, tạo và nhận khoá ở tab Khoá.
  */
-export function CourseSwitcher({
+export const CourseSwitcher = memo(function CourseSwitcher({
   open,
   onClose,
   courses,
@@ -85,7 +86,7 @@ export function CourseSwitcher({
       )}
     </Sheet>
   );
-}
+});
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.xs },

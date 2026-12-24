@@ -5,17 +5,24 @@ import { radius, space } from '@/theme/tokens';
 import { Icon, type IconName } from './icon';
 import { Txt } from './text';
 
-type Variant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger' | 'ok' | 'bad';
 type Size = 'sm' | 'md' | 'lg';
 
-const HEIGHT: Record<Size, number> = { sm: 40, md: 48, lg: 52 };
+/** Lưới 4: `pad` là lề hai bên, `iconPad` là lề phía có icon (hẹp hơn để chữ và icon cân giữa). */
+const SIZES = {
+  sm: { height: 32, icon: 16, gap: 4, pad: 16, iconPad: 12, padV: 4, text: 'smallStrong' },
+  md: { height: 44, icon: 20, gap: 8, pad: 24, iconPad: 20, padV: 8, text: 'bodyStrong' },
+  lg: { height: 52, icon: 24, gap: 8, pad: 32, iconPad: 24, padV: 8, text: 'bodyStrong' },
+} as const;
+/** Nút nhỏ cao 32: nới vùng chạm lên 44. */
+const slop = (size: Size) => (size === 'sm' ? 6 : 0);
 /** Độ dày gờ đáy của nút nổi, như `0 4px 0 var(--edge)` của web. */
 const EDGE = 4;
 
 /**
  * Nút — cùng biến thể với web. `danger`: nền đỏ nhạt, chữ đỏ, viền + gờ đỏ (như web), luôn đi
- * kèm bước xác nhận ở chỗ gọi. Chiều cao tối thiểu 40 (vùng chạm
- * ≥ 44 nhờ `hitSlop`).
+ * kèm bước xác nhận ở chỗ gọi. `ok`/`bad`: nút đi tiếp trong bảng kết quả đúng/sai. Kích thước theo `SIZES`; vùng chạm
+ * luôn ≥ 44 nhờ `hitSlop`.
  */
 export function Button({
   label,
@@ -43,12 +50,22 @@ export function Button({
   style?: ViewStyle;
 }) {
   const p = usePalette();
+  const dim = SIZES[size];
   const inactive = disabled || loading;
+  // Nút giãn hết chỗ thì bề ngang do hàng quyết định: lề rộng chỉ làm nhãn bẻ dòng sớm.
+  const stretched = fullWidth || Boolean(style?.flex);
   const reduced = useReducedMotion();
 
   // Cùng bảng biến thể với web (`buttonClasses`): primary/secondary/danger nổi có gờ, soft/ghost phẳng.
-  const bg =
-    variant === 'primary'
+  const solid =
+    variant === 'ok'
+      ? { face: p.ok, edge: p.okEdge }
+      : variant === 'bad'
+        ? { face: p.bad, edge: p.badEdge }
+        : null;
+  const bg = solid
+    ? solid.face
+    : variant === 'primary'
       ? p.primary
       : variant === 'secondary'
         ? p.panel
@@ -57,8 +74,9 @@ export function Button({
           : variant === 'soft'
             ? p.muted
             : 'transparent';
-  const bgPressed =
-    variant === 'primary'
+  const bgPressed = solid
+    ? solid.face
+    : variant === 'primary'
       ? p.primaryPressed
       : variant === 'ghost'
         ? p.muted
@@ -67,8 +85,9 @@ export function Button({
           : variant === 'danger'
             ? p.badSoft
             : p.panel2;
-  const fg =
-    variant === 'primary'
+  const fg = solid
+    ? p.panel
+    : variant === 'primary'
       ? p.primaryFg
       : variant === 'danger'
         ? p.bad
@@ -78,8 +97,9 @@ export function Button({
   const border =
     variant === 'secondary' ? p.lineStrong : variant === 'danger' ? p.badLine : 'transparent';
   // Nút "nổi" như web (`.tactile`): gờ màu đậm ở đáy; nhấn thì mặt nút lún xuống phủ gờ.
-  const edge =
-    variant === 'primary'
+  const edge = solid
+    ? solid.edge
+    : variant === 'primary'
       ? p.primaryEdge
       : variant === 'secondary' || variant === 'danger'
         ? border
@@ -90,7 +110,7 @@ export function Button({
     <Pressable
       onPress={onPress}
       disabled={inactive}
-      hitSlop={size === 'sm' ? 4 : 0}
+      hitSlop={slop(size)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       aria-disabled={inactive}
@@ -111,9 +131,10 @@ export function Button({
           style={[
             styles.base,
             {
-              minHeight: HEIGHT[size],
-              paddingVertical: space.sm,
-              paddingHorizontal: size === 'sm' ? space.md : space.lg,
+              minHeight: dim.height,
+              paddingVertical: dim.padV,
+              paddingLeft: stretched ? space.md : icon ? dim.iconPad : dim.pad,
+              paddingRight: stretched ? space.md : iconRight ? dim.iconPad : dim.pad,
               // Mặt nút có gờ phía sau phải đặc, nếu không gờ lộ qua nền trong suốt của `danger`.
               backgroundColor: pressed ? bgPressed : bg,
               borderColor: border,
@@ -122,21 +143,16 @@ export function Button({
             },
           ]}
         >
-          <View style={styles.row}>
+          <View style={[styles.row, { gap: dim.gap }]}>
             {loading ? (
               <ActivityIndicator size="small" color={fg} />
             ) : (
-              icon && <Icon name={icon} size={size === 'sm' ? 16 : 18} color={fg} />
+              icon && <Icon name={icon} size={dim.icon} color={fg} />
             )}
-            <Txt
-              variant={size === 'sm' ? 'smallStrong' : 'bodyStrong'}
-              style={{ color: fg, flexShrink: 1, textAlign: 'center' }}
-            >
+            <Txt variant={dim.text} style={{ color: fg, flexShrink: 1, textAlign: 'center' }}>
               {label}
             </Txt>
-            {iconRight && !loading && (
-              <Icon name={iconRight} size={size === 'sm' ? 16 : 18} color={fg} />
-            )}
+            {iconRight && !loading && <Icon name={iconRight} size={dim.icon} color={fg} />}
           </View>
         </View>
       )}
@@ -150,34 +166,38 @@ export function IconButton({
   label,
   onPress,
   disabled = false,
-  size = 40,
+  size = 'md',
+  filled,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  size?: number;
+  size?: Size;
+  /** Nút bật/tắt: icon tô đặc khi đang bật. Bỏ trống với nút thường. */
+  filled?: boolean;
 }) {
   const p = usePalette();
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      hitSlop={4}
+      hitSlop={slop(size)}
       accessibilityRole="button"
       accessibilityLabel={label}
       aria-disabled={disabled}
+      aria-pressed={filled}
       style={({ pressed }) => [
         styles.iconBtn,
         {
-          width: size,
-          height: size,
+          width: SIZES[size].height,
+          height: SIZES[size].height,
           backgroundColor: pressed ? p.muted : 'transparent',
           opacity: disabled ? 0.3 : 1,
         },
       ]}
     >
-      <Icon name={icon} size={18} color={p.fg} />
+      <Icon name={icon} size={SIZES[size].icon} color={p.fg} filled={filled} />
     </Pressable>
   );
 }
@@ -192,7 +212,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.sm,
     flexShrink: 1,
     maxWidth: '100%',
   },

@@ -10,6 +10,7 @@ export function useImportText() {
       apiFetch<DocumentList>(`/api/v1/courses/${courseId}/documents/text`, {
         method: 'POST',
         body: input,
+        timeoutMs: 60_000,
       }),
     onSuccess: () =>
       // Cả danh sách khoá (số tài liệu), chi tiết khoá và danh sách tài liệu.
@@ -18,4 +19,8 @@ export function useImportText() {
 }
 
 export const readArticle = (url: string) =>
-  apiFetch<Article>('/api/v1/documents/article', { method: 'POST', body: { url } });
+  apiFetch<Article>('/api/v1/documents/article', {
+    method: 'POST',
+    body: { url },
+    timeoutMs: 30_000,
+  });

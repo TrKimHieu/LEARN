@@ -1,25 +1,26 @@
 import { randomUUID } from 'expo-crypto';
 import { router, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useOffline } from '@/features/offline/offline-provider';
 import { markTodayDone } from '@/lib/today-store';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DueFlashcardsResponse } from '@/contracts';
 import {
   Button,
   EmptyState,
   FlipCard,
+  type FlipHandle,
   IconButton,
   InlineError,
-  ProgressBar,
   Screen,
-  Txt,
 } from '@/components/ui';
 import { ActionBar } from '@/features/exercises/components/action-bar';
-import { errorText } from '@/lib/api-client';
+import { errorText, isNotFound } from '@/lib/api-client';
+import { playFeedback } from '@/lib/feedback';
+import { SessionDone } from '@/components/session-done';
 import { relativeTime } from '@/lib/format';
 import { finishAction } from '@/features/reviews/review-chain';
+import { SessionTop } from '@/components/session-top';
 import { useSpeak } from '@/lib/speech';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
@@ -32,8 +33,8 @@ import {
   currentCard,
   GRADES,
   isFinished,
-  progressLabel,
   reveal,
+  skipPending,
   startSession,
   type Grade,
 } from '../review-session';
@@ -50,7 +51,6 @@ export function CardReviewSession({
   next?: Href | null;
 }) {
   const p = usePalette();
-  const insets = useSafeAreaInsets();
   const submit = useSubmitCardReview();
   const [s, setS] = useState(() => startSession(data.cards));
   const speech = useSpeak();
@@ -58,6 +58,7 @@ export function CardReviewSession({
   // Lật thẻ hoặc sang thẻ khác thì thôi đọc mặt cũ.
   useEffect(() => stopSpeech(), [s.index, s.revealed, stopSpeech]);
   const [error, setError] = useState<string | null>(null);
+  const flipCard = useRef<FlipHandle>(null);
   const { kv } = useOffline();
   const finished = s.cards.length > 0 && isFinished(s);
   useEffect(() => {
@@ -70,9 +71,7 @@ export function CardReviewSession({
         <EmptyState
           title="Chưa có thẻ đến hạn"
           description={
-            data.nextDueAt
-              ? `Thẻ kế tiếp đến hạn ${relativeTime(data.nextDueAt)}.`
-              : undefined
+            data.nextDueAt ? `Thẻ kế tiếp đến hạn ${relativeTime(data.nextDueAt)}.` : undefined
           }
           action={finishAction(next, {
             label: 'Về Thẻ',
@@ -84,16 +83,14 @@ export function CardReviewSession({
   }
   if (isFinished(s)) {
     return (
-      <Screen width="reading">
-        <EmptyState
-          title="Xong lượt ôn"
-          description={`Bạn đã ôn ${s.reviewed} thẻ.`}
-          action={finishAction(next, {
-            label: 'Về Thẻ',
-            onPress: () => router.navigate('/(tabs)/decks' as Href),
-          })}
-        />
-      </Screen>
+      <SessionDone
+        title="Xong lượt ôn"
+        description={`Bạn đã ôn ${s.reviewed} thẻ.`}
+        action={finishAction(next, {
+          label: 'Về Thẻ',
+          onPress: () => router.navigate('/(tabs)/decks' as Href),
+        })}
+      />
     );
   }
 
@@ -103,6 +100,7 @@ export function CardReviewSession({
     const next = choose(s, g, new Date(), randomUUID);
     const pending = next.pending ?? s.pending;
     if (!pending) return;
+    playFeedback(pending.grade === 'GOOD' ? 'correct' : 'select');
     setS(next);
     setError(null);
     try {
@@ -114,55 +112,57 @@ export function CardReviewSession({
       });
       setS((cur) => confirmPending(cur));
     } catch (err) {
-      setError(errorText(err, 'Chưa lưu được kết quả, vui lòng thử lại.'));
+      if (isNotFound(err)) setS((cur) => skipPending(cur));
+      else setError(errorText(err, 'Chưa lưu được kết quả, vui lòng thử lại.'));
     }
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
-      <Screen width="reading" bottomSpace={130 + insets.bottom}>
-        <View style={styles.top}>
-          <IconButton
-            icon={speech.speaking ? 'stop' : 'speaker'}
-            label={
-              speech.speaking ? 'Dừng đọc' : s.revealed ? 'Đọc to mặt sau' : 'Đọc to mặt trước'
-            }
-            onPress={() => speech.toggle(s.revealed ? card.back : card.front)}
-            size={44}
-          />
-        </View>
+      <SessionTop
+        progress={{
+          done: s.index,
+          total: s.cards.length,
+          label: `Đã ôn ${s.index} trên ${s.cards.length} thẻ`,
+        }}
+        position={`${s.index + 1}/${s.cards.length}`}
+      />
+      <Screen width="reading">
         <SwipeCard
           // Đang chờ gửi lại một lượt: chỉ nút đúng mức đó được bấm, nên tắt vuốt.
           enabled={!submit.isPending && !s.pending}
           onSwipe={(g) => void grade(g)}
+          cardKey={s.index}
           resetKey={`${s.index}:${s.pending?.key ?? ''}:${error ?? ''}`}
         >
           <FlipCard
+            ref={flipCard}
             cardId={card.id}
             prompt={card.front}
             answer={card.back}
             onFlip={(revealed) => revealed && setS((cur) => reveal(cur))}
           />
+          <View style={styles.speaker}>
+            <IconButton
+              icon={speech.speaking ? 'stop' : 'speaker'}
+              label={
+                speech.speaking ? 'Dừng đọc' : s.revealed ? 'Đọc to mặt sau' : 'Đọc to mặt trước'
+              }
+              onPress={() => speech.toggle(s.revealed ? card.back : card.front)}
+            />
+          </View>
         </SwipeCard>
         <SpokenAnswer key={card.id} cardId={card.id} back={card.back} />
         {error && <InlineError>{error}</InlineError>}
       </Screen>
+      {/* Chưa lật thì chỉ có một việc là lật thẻ. Lượt chấm đang chờ gửi lại vẫn phải có nút. */}
       <ActionBar>
-        <View style={styles.bar}>
-          <View style={{ gap: 6 }}>
-            <Txt variant="caption" tone="subtle">
-              {progressLabel(s)}
-            </Txt>
-            <ProgressBar
-              value={s.index}
-              max={s.cards.length}
-              label={`Đã ôn ${s.index} trên ${s.cards.length} thẻ`}
-            />
-          </View>
+        {s.revealed || s.pending ? (
           <View style={styles.grades}>
             {GRADES.map((g) => (
               <Button
                 key={g.grade}
+                size="lg"
                 label={g.label}
                 icon={g.grade === 'GOOD' ? 'check' : 'x'}
                 variant={g.grade === 'GOOD' ? 'primary' : 'secondary'}
@@ -173,14 +173,20 @@ export function CardReviewSession({
               />
             ))}
           </View>
-        </View>
+        ) : (
+          <Button
+            label="Lật thẻ xem đáp án"
+            size="lg"
+            style={{ flex: 1 }}
+            onPress={() => flipCard.current?.flip()}
+          />
+        )}
       </ActionBar>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flex: 1, gap: space.sm },
-  grades: { flexDirection: 'row', gap: space.sm },
-  top: { flexDirection: 'row', justifyContent: 'flex-end' },
+  speaker: { position: 'absolute', bottom: space.sm, alignSelf: 'center' },
+  grades: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

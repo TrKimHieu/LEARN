@@ -1,7 +1,9 @@
+import { Screen } from '@/components/ui';
 import { UnitDivider, UnitHeader } from '@/components/ui/unit-header';
 import { StyleSheet } from 'react-native';
 import { pathCurve } from '@/features/learning/path/path-logic';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { ApiClientError } from '@/lib/api-client';
 import { LearnHome } from '../components/learn-home';
 
 const mockPush = jest.fn();
@@ -15,8 +17,10 @@ jest.mock('@/features/credits/credits-api', () => ({
 jest.mock('@/features/onboarding/use-welcome', () => ({ useWelcome: () => undefined }));
 jest.mock('expo-router', () => ({
   router: { push: (...a: unknown[]) => mockPush(...a), navigate: jest.fn() },
+  useIsFocused: () => mockFocused,
 }));
 let mockStreak = 3;
+let mockFocused = true;
 jest.mock('../use-today-plan', () => ({
   useTodayPlan: () => ({
     day: '2026-12-10',
@@ -26,11 +30,22 @@ jest.mock('../use-today-plan', () => ({
     },
   }),
 }));
+const mockMissing = jest.fn();
 const mockSync = jest.fn();
 jest.mock('../use-reminder-sync', () => ({ useReminderSync: (...a: unknown[]) => mockSync(...a) }));
 jest.mock('@/features/courses/courses-api', () => ({
   useCourses: () => mockCourses,
-  useCourseDocuments: () => ({ data: { documents: [{ status: 'EXTRACTED' }] }, isLoading: false }),
+  useDropMissingCourse: (missing: boolean) => mockMissing(missing),
+  useCourseDocuments: () => ({
+    data: mockDocs && { documents: mockDocs },
+    isLoading: false,
+    refetch: jest.fn(),
+  }),
+}));
+let mockDocs: { status: string }[] | undefined = [{ status: 'EXTRACTED' }];
+let mockLessonJob: { jobId: string | null; checking: boolean };
+jest.mock('@/features/ai/lesson-job', () => ({
+  useLessonJob: () => ({ ...mockLessonJob, setJobId: jest.fn() }),
 }));
 const mockGenCard = jest.fn((_: unknown) => null);
 jest.mock('@/features/ai/components/generate-lessons-card', () => ({
@@ -58,7 +73,10 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }));
-jest.mock('@/features/notifications/notification-bell', () => ({ NotificationBell: () => null }));
+const mockBell = jest.fn(() => null);
+jest.mock('@/features/notifications/notification-bell', () => ({
+  NotificationBell: () => mockBell(),
+}));
 
 const lesson = (id: string, progressStatus: string, strength: number | null) => ({
   id,
@@ -104,6 +122,8 @@ const labels = (r: ReactTestRenderer) =>
     .map((n) => n.props.accessibilityLabel as string);
 
 beforeEach(() => {
+  mockDocs = [{ status: 'EXTRACTED' }];
+  mockLessonJob = { jobId: null, checking: false };
   mockPush.mockClear();
   mockMascot.mockClear();
   mockCourses = {
@@ -181,6 +201,11 @@ it('chưa có khoá nào: màn trống, nút Chọn tài liệu mở tạo khoá
   expect(mockPush).toHaveBeenCalledWith('/course/new');
 });
 
+it('chưa có khoá nào, tải lại hỏng: vẫn là màn trống, không kẹt khung xám', () => {
+  mockCourses = { isSuccess: false, error: new Error('x'), data: { courses: [] } };
+  expect(text(render())).toContain('Bắt đầu bằng một tài liệu bạn đang cần học');
+});
+
 it('luôn đồng bộ nhắc ôn', () => {
   mockCourses = { isSuccess: true, data: { courses: [] } };
   render();
@@ -192,13 +217,40 @@ it('không tải được danh sách khoá: báo lỗi có Thử lại', () => {
   expect(labels(render())).toContain('Thử lại');
 });
 
-it('khoá chưa có bài nào: hiện thẻ sinh bài học thay vì lộ trình trống', () => {
+it('khoá chưa có bài nào: hiện thẻ tạo bài học thay vì lộ trình trống', () => {
   mockPath = { data: { courseId: 'c1', units: [] }, error: null, refetch: jest.fn() };
   render();
   expect(mockGenCard).toHaveBeenCalledWith(
     expect.objectContaining({ courseId: 'c1', hasExtractedDoc: true }),
   );
 });
+
+it('khoá mới đang tạo bài dở (vừa mở lại app): hiện tiến độ, không mời tạo lần nữa', () => {
+  mockPath = { data: { courseId: 'c1', units: [] }, error: null, refetch: jest.fn() };
+  mockGenCard.mockClear();
+  mockLessonJob = { jobId: null, checking: true };
+  const r = render();
+  expect(mockGenCard).not.toHaveBeenCalled();
+  mockLessonJob = { jobId: 'j1', checking: false };
+  act(() => r.update(<LearnHome />));
+  expect(r.root.findAll((n) => n.props.jobId === 'j1').length).toBeGreaterThan(0);
+  expect(mockGenCard).not.toHaveBeenCalled();
+});
+
+it.each([[[]], [[{ status: 'FAILED' }]]])(
+  'khoá không có tài liệu dùng được (%j): có lối thêm tài liệu',
+  (docs) => {
+    mockPath = { data: { courseId: 'c1', units: [] }, error: null, refetch: jest.fn() };
+    mockDocs = docs;
+    const r = render();
+    act(() =>
+      r.root
+        .find((n) => n.props.accessibilityLabel === 'Thêm tài liệu' && n.props.onPress)
+        .props.onPress(),
+    );
+    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ params: { courseId: 'c1' } }));
+  },
+);
 
 it('chương vừa tạo xong khi đang xem: ăn mừng một lần', () => {
   const done = mockPath;
@@ -241,6 +293,33 @@ const scrollTo = (r: ReactTestRenderer, y: number) => {
   });
 };
 
+it('mở màn là thấy bài cần học tiếp: cuộn tới một lần, sau đó không giật màn nữa', () => {
+  const r = render();
+  const scroller = r.root.findAll((n) => typeof n.instance?.scrollTo === 'function')[0]!.instance;
+  const spy = jest.spyOn(scroller, 'scrollTo');
+  const at = (testID: string, y: number) =>
+    r.root
+      .find((n) => n.props.testID === testID && n.props.onLayout)
+      .props.onLayout({ nativeEvent: { layout: { y } } });
+  jest.useFakeTimers();
+  const layout = () =>
+    act(() => {
+      at('path', 0);
+      at('unit-u1', 0);
+      at('unit-u2', 500);
+      at('next-lesson', 900);
+      jest.runAllTimers();
+    });
+  layout();
+  layout();
+  jest.useRealTimers();
+  expect(spy).toHaveBeenCalledTimes(1);
+  const [to] = spy.mock.calls[0] as [{ y: number; animated: boolean }];
+  expect(to.animated).toBe(false);
+  expect(to.y).toBeGreaterThan(500);
+  expect(to.y).toBeLessThan(900);
+});
+
 it('banner đổi tên đúng lúc dòng tên chương sau vừa khuất, cuộn ngược thì đổi lại', () => {
   const r = render();
   // Dòng "u2" nằm ở 516–556 (lề trên 16): còn thấy một phần thì chưa đổi.
@@ -250,6 +329,26 @@ it('banner đổi tên đúng lúc dòng tên chương sau vừa khuất, cuộn
   expect(text(r)).toContain('Chương 2 · 1/1 bài');
   scrollTo(r, 0);
   expect(text(r)).toContain('Chương 1 · Bài 2/2');
+});
+
+it('màn Học bị che thì linh vật nghỉ', () => {
+  render();
+  expect(mockMascot).toHaveBeenLastCalledWith(expect.objectContaining({ paused: false }));
+  mockFocused = false;
+  render();
+  mockFocused = true;
+  expect(mockMascot).toHaveBeenLastCalledWith(expect.objectContaining({ paused: true }));
+});
+
+it('đổi tên banner khi cuộn không vẽ lại lộ trình và thanh đầu màn', () => {
+  const r = render();
+  scrollTo(r, 0);
+  mockMascot.mockClear();
+  mockBell.mockClear();
+  scrollTo(r, 556);
+  expect(text(r)).toContain('Chương 2 · 1/1 bài');
+  expect(mockMascot).not.toHaveBeenCalled();
+  expect(mockBell).not.toHaveBeenCalled();
 });
 
 it('chạm banner: danh sách chương kèm tiến độ, chọn chương thì đóng và nhảy tới', () => {
@@ -288,4 +387,72 @@ it('đường cong chạy liền qua các chương, không bắt đầu lại', 
   };
   // Bài 3 là bài đầu của chương 2: lệch theo vị trí thứ 3 của cả lộ trình.
   expect(shift('Bài 3: c, chưa học')).toBe(pathCurve(2) * 72);
+});
+
+it('khoá đang học vừa bị gỡ: tải lại danh sách khoá, không bắt bấm Thử lại', () => {
+  mockCourses = { ...mockCourses, isFetching: true };
+  mockPath = {
+    data: undefined,
+    error: new ApiClientError(404, 'NOT_FOUND', 'Không tìm thấy khóa học.'),
+    refetch: jest.fn(),
+  };
+  const r = render();
+  expect(mockMissing).toHaveBeenLastCalledWith(true);
+  expect(text(r)).not.toContain('Không tải được lộ trình');
+});
+
+it('máy chủ hỏng khi làm mới: vẫn giữ lộ trình đã có trên máy', () => {
+  mockCourses = { ...mockCourses, error: new Error('hỏng') };
+  mockPath = { ...mockPath, error: new Error('hỏng') };
+  expect(text(render())).not.toContain('Không tải được');
+});
+
+it('mất mạng, chưa có gì trên máy: báo lỗi có Thử lại, không chờ mãi', () => {
+  const none = { data: undefined, error: null, isLoading: false, refetch: jest.fn() };
+  const courses = mockCourses;
+  mockPath = none;
+  expect(text(render())).toContain('Không tải được lộ trình');
+  mockCourses = none;
+  expect(text(render())).toContain('Không tải được khoá học');
+  mockCourses = courses;
+});
+
+const asViewer = () => {
+  mockCourses = {
+    isSuccess: true,
+    data: { courses: [{ id: 'c1', title: 'Sinh học', updatedAt: '2026-12-01', access: 'VIEWER' }] },
+  };
+};
+
+it('khoá người khác chia sẻ chưa có bài: không mời tạo bài vì máy chủ sẽ từ chối', () => {
+  asViewer();
+  mockPath = { data: { courseId: 'c1', units: [] }, error: null, refetch: jest.fn() };
+  mockGenCard.mockClear();
+  expect(text(render())).toContain('Chủ khoá chưa tạo bài học nào');
+  expect(mockGenCard).not.toHaveBeenCalled();
+});
+
+it('khoá người khác chia sẻ: chương chưa có bài không có nút tạo', () => {
+  asViewer();
+  const units = (mockPath.data as { units: object[] }).units;
+  units.push({ ...unit('u3', []), status: 'PENDING' });
+  expect(render().root.findByType(UnitHeader).props.onGenerate).toBeUndefined();
+});
+
+it('khoá chưa có bài mà không tải được tài liệu: có Thử lại, không bảo là chưa có tài liệu', () => {
+  mockPath = { data: { courseId: 'c1', units: [] }, error: null, refetch: jest.fn() };
+  mockDocs = undefined;
+  mockGenCard.mockClear();
+  expect(labels(render())).toContain('Thử lại');
+  expect(mockGenCard).not.toHaveBeenCalled();
+});
+
+it('chưa có khoá nào: kéo xuống là tải lại danh sách khoá', async () => {
+  const refetch = jest.fn();
+  mockCourses = { isSuccess: true, data: { courses: [] }, refetch };
+  const r = render();
+  await act(async () => {
+    await r.root.findByType(Screen).props.onRefresh();
+  });
+  expect(refetch).toHaveBeenCalled();
 });

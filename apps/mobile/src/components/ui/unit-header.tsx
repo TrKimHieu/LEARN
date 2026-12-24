@@ -14,13 +14,24 @@ const EDGE = 4;
 export function UnitDivider({
   title,
   missing = 0,
+  retrying = false,
+  progress = 0,
+  error,
+  onRetry,
   onLayout,
   testID,
 }: {
   /** Bỏ trống ở chương đầu: banner đã là tiêu đề của nó. */
   title?: string;
-  /** Số phần AI chưa sinh được. */
+  /** Số bài AI chưa tạo được. */
   missing?: number;
+  /** Đang tạo nốt các bài thiếu. */
+  retrying?: boolean;
+  progress?: number;
+  /** Lý do lần tạo lại không gửi được. */
+  error?: string | null;
+  /** Bỏ trống khi người xem không có quyền tạo bài. */
+  onRetry?: () => void;
   onLayout?: (e: LayoutChangeEvent) => void;
   testID?: string;
 }) {
@@ -36,9 +47,32 @@ export function UnitDivider({
           </Txt>
         )}
         {missing > 0 && (
-          <Txt variant="small" tone="subtle" style={styles.center}>
-            {`Còn ${missing} phần chưa sinh được`}
+          <Txt variant="small" tone="subtle" style={styles.center} accessibilityLiveRegion="polite">
+            {retrying ? `Đang tạo nốt ${missing} bài…` : `Còn ${missing} bài chưa tạo được`}
           </Txt>
+        )}
+        {retrying && (
+          <ProgressBar
+            value={Math.max(4, progress)}
+            max={100}
+            height={8}
+            label="Tiến độ tạo các bài còn thiếu"
+          />
+        )}
+        {error && !retrying && (
+          <Txt variant="small" style={[styles.center, { color: p.bad }]}>
+            {error}
+          </Txt>
+        )}
+        {missing > 0 && !retrying && onRetry && (
+          <Button
+            label="Tạo lại"
+            icon="retry"
+            size="sm"
+            variant="secondary"
+            style={styles.retry}
+            onPress={onRetry}
+          />
         )}
       </View>
       {line}
@@ -147,5 +181,6 @@ const styles = StyleSheet.create({
   // Nét kẻ luôn còn chỗ khi tên chương dài.
   dividerText: { flexShrink: 1, maxWidth: '70%', gap: 2 },
   center: { textAlign: 'center' },
+  retry: { alignSelf: 'center', marginTop: space.sm },
   line: { flex: 1, height: 2, borderRadius: 1 },
 });

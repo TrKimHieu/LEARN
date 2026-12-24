@@ -11,6 +11,13 @@ const QUIZ_TYPES = new Set(['MULTIPLE_CHOICE', 'TRUE_FALSE']);
 // shortcut: strips only simple wrappers (**, __, *, _, `); links and nested markup stay raw
 const cleanTitle = (raw: string) => raw.replace(/\*\*|__|[*`]|(?<!\w)_|_(?!\w)/g, '').trim();
 
+/** Bỏ heading đầu tiên khi nó chỉ lặp lại tên bài. */
+export function withoutTitle(contentMd: string, title: string): string {
+  const m = /^\s*#{1,3}\s+(.+?)(?:\s+#+)?[ \t]*\r?(?:\n|$)\s*/.exec(contentMd);
+  const same = m && cleanTitle(m[1] ?? '').toLowerCase() === title.trim().toLowerCase();
+  return same ? contentMd.slice(m[0].length) : contentMd;
+}
+
 /** Splits on level-2 headings outside code fences; intro text joins the first step. */
 export function splitSteps(contentMd: string): LessonStep[] {
   const steps: LessonStep[] = [];

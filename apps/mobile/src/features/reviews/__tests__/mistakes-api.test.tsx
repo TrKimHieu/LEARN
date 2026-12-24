@@ -19,22 +19,41 @@ const sink = jest.fn(async (_: unknown) => undefined);
 const setup = (keys: string[], streak = 0) => {
   qc = new QueryClient();
   qc.setQueryData(['mistakes', 'all'], {
-    items: [{ question: { id: 'q1' }, wrongCount: 1, correctStreak: streak }, { question: { id: 'q2' } }],
+    items: [
+      { question: { id: 'q1' }, wrongCount: 1, correctStreak: streak },
+      { question: { id: 'q2' } },
+    ],
   });
   qc.setQueryData(['courses', 'c1', 'answer-keys'], {
-    keys: keys.map((questionId) => ({ questionId, correctAnswer: { value: true }, explanation: null, source: null })),
+    keys: keys.map((questionId) => ({
+      questionId,
+      correctAnswer: { value: true },
+      explanation: null,
+      source: null,
+    })),
   });
   function Probe() {
     api = usePracticeMistake();
     return null;
   }
-  act(() => void create(<QueryClientProvider client={qc}><Probe /></QueryClientProvider>));
+  act(
+    () =>
+      void create(
+        <QueryClientProvider client={qc}>
+          <Probe />
+        </QueryClientProvider>,
+      ),
+  );
 };
 const practice = async (value: boolean) => {
   let r: unknown;
   await act(async () => {
     r = await api
-      .mutateAsync({ questionId: 'q1', key: 'k1', body: { answer: { type: 'TRUE_FALSE', questionId: 'q1', value } } })
+      .mutateAsync({
+        questionId: 'q1',
+        key: 'k1',
+        body: { answer: { type: 'TRUE_FALSE', questionId: 'q1', value } },
+      })
       .catch((e: unknown) => e);
   });
   return r;
@@ -53,9 +72,15 @@ afterEach(() => {
 
 it('đúng lần đầu: chuỗi 1, chưa khép, xếp hàng với đúng key', async () => {
   setup(['q1']);
-  expect(await practice(true)).toMatchObject({ isCorrect: true, correctStreak: 1, resolved: false });
+  expect(await practice(true)).toMatchObject({
+    isCorrect: true,
+    correctStreak: 1,
+    resolved: false,
+  });
   expect(items()[0]).toMatchObject({ correctStreak: 1 });
-  expect(sink).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'k1', path: '/api/v1/reviews/mistakes/q1' }));
+  expect(sink).toHaveBeenCalledWith(
+    expect.objectContaining({ eventId: 'k1', path: '/api/v1/reviews/mistakes/q1' }),
+  );
 });
 
 it('đúng lần hai liên tiếp: khép và rời kho', async () => {
@@ -66,7 +91,11 @@ it('đúng lần hai liên tiếp: khép và rời kho', async () => {
 
 it('sai: xoá chuỗi, tăng số lần sai', async () => {
   setup(['q1'], 1);
-  expect(await practice(false)).toMatchObject({ isCorrect: false, correctStreak: 0, resolved: false });
+  expect(await practice(false)).toMatchObject({
+    isCorrect: false,
+    correctStreak: 0,
+    resolved: false,
+  });
   expect(items()[0]).toMatchObject({ wrongCount: 2, correctStreak: 0 });
 });
 

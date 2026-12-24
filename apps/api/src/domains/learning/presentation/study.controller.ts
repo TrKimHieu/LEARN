@@ -1,6 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { z } from 'zod';
-import { saveBookmarkSchema, type SaveBookmarkInput } from '@learn/contracts';
+import {
+  recordReadingSchema,
+  saveBookmarkSchema,
+  type RecordReadingInput,
+  type SaveBookmarkInput,
+} from '@learn/contracts';
 import { zodBody, zodParam } from '../../../core/exceptions/errors';
 import { Auth, CurrentUser, type UserContext } from '../../../core/security';
 import { BookmarksService } from '../application/bookmarks.service';
@@ -41,6 +46,16 @@ export class StudyController {
   @Auth()
   studyStats(@CurrentUser() user: UserContext) {
     return this.stats.stats(user.userId);
+  }
+
+  @Post('progress/readings')
+  @HttpCode(200)
+  @Auth()
+  recordReading(
+    @CurrentUser() user: UserContext,
+    @Body(zodBody(recordReadingSchema)) body: RecordReadingInput,
+  ) {
+    return this.stats.recordReading(user.userId, body);
   }
 
   @Get('bookmarks')

@@ -11,6 +11,6 @@ name: Đăng nhập và đi qua 6 tab
 - assertVisible: "Mở bộ thẻ .*"
 - tapOn: "Tiến độ"
 - assertVisible: "Tiến độ"
-- tapOn: "Tôi"
-- assertVisible: "Tài khoản và bảo mật"
+- tapOn: "Hồ sơ"
+- assertVisible: "Dung lượng"
 - tapOn: "Học"

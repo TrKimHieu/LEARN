@@ -1,6 +1,7 @@
 import { Share } from 'react-native';
+import { Button } from '@/components/ui';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { SharePanel } from '../share-panel';
+import { SharePanel, useShareLinkSender } from '../share-panel';
 
 const URL = 'https://x.test/share/t';
 const m = () => ({ mutate: jest.fn(), isPending: false, error: null });
@@ -15,8 +16,12 @@ const mockNearby = {
   stop: jest.fn(),
 };
 let mockEnsure: () => Promise<string>;
+const mockConfirm = jest.fn();
+let mockMembers: unknown[] = [];
+let mockNfcState = 'idle';
+jest.mock('@/lib/dialog', () => ({ confirmAction: (o: unknown) => mockConfirm(o) }));
 jest.mock('../sharing-api', () => ({
-  useCourseMembers: () => ({ data: { members: [] } }),
+  useCourseMembers: () => ({ data: { members: mockMembers } }),
   useShareLink: () => mockLink,
   useRemoveMember: () => m(),
   useCreateShareLink: () => ({ ...m(), mutateAsync: mockCreate }),
@@ -29,9 +34,10 @@ jest.mock('../nearby-share', () => ({
   },
 }));
 jest.mock('../nfc-share', () => ({
-  useNfcWrite: () => ({ available: false, state: 'idle', error: null, toggle: jest.fn() }),
+  useNfcWrite: () => ({ available: false, state: mockNfcState, error: null, toggle: jest.fn() }),
 }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
+jest.mock('@/components/mascot', () => ({ Mascot: () => null }));
 jest.mock('@/theme/theme', () => ({
   usePalette: () => jest.requireActual('@/theme/tokens').light,
 }));
@@ -40,10 +46,20 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }));
 
+// Như màn khoá học: nút Gửi link ghim ở đáy, nằm ngoài bảng.
+function Harness() {
+  const share = useShareLinkSender('c1', 'Tạo', true);
+  return (
+    <>
+      <SharePanel courseId="c1" share={share} />
+      <Button label="Gửi link" onPress={share.send} />
+    </>
+  );
+}
 const render = () => {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<SharePanel courseId="c1" courseTitle="Sinh" />);
+    r = create(<Harness />);
   });
   return r;
 };
@@ -57,14 +73,17 @@ const press = (r: ReactTestRenderer, label: string) =>
 let share: jest.SpyInstance;
 beforeEach(() => {
   jest.clearAllMocks();
-  share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+  mockMembers = [];
+  mockNfcState = 'idle';
+  share = jest
+    .spyOn(Share, 'share')
+    .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
   mockLink = { data: { link: null }, refetch: jest.fn() };
   mockCreate.mockResolvedValue({ link: { url: URL } });
 });
 
-it('chưa có link: các cách chia sẻ hiện sẵn; mở màn không tự tạo link', () => {
+it('chưa có link: mở màn không tự tạo link', () => {
   const r = render();
-  expect(json(r)).toContain('Gửi link');
   expect(json(r)).toContain('Ở gần');
   expect(json(r)).not.toContain('Tắt link');
   expect(mockCreate).not.toHaveBeenCalled();
@@ -81,7 +100,10 @@ it('đã có link: dùng lại, không tạo link mới làm hỏng link cũ', a
   const r = render();
   await press(r, 'Gửi link');
   expect(mockCreate).not.toHaveBeenCalled();
-  expect(json(r)).toContain('Tạo link mới');
+  mockConfirm.mockResolvedValueOnce(false);
+  await press(r, 'Tắt link');
+  expect(mockRevoke).not.toHaveBeenCalled(); // hỏi lại trước, bấm nhầm không làm hỏng link đã gửi
+  mockConfirm.mockResolvedValueOnce(true);
   await press(r, 'Tắt link');
   expect(mockNearby.stop).toHaveBeenCalled();
   expect(mockRevoke).toHaveBeenCalled();
@@ -92,4 +114,25 @@ it('chưa tải xong trạng thái link: hỏi máy chủ trước, không tạo
   render();
   await expect(mockEnsure()).resolves.toBe(URL);
   expect(mockCreate).not.toHaveBeenCalled();
+});
+
+it('chưa ai vào học: không nói "chưa chia sẻ" vì có thể link vừa gửi đi', () => {
+  expect(json(render())).toContain('Chưa có ai tham gia.');
+});
+
+it('gỡ người khi link còn bật: báo trước là họ vào lại được bằng link', async () => {
+  mockMembers = [{ userId: 'u1', displayName: 'Lan', source: 'LINK' }];
+  mockLink.data = { link: { url: URL } };
+  await press(render(), 'Gỡ Lan khỏi khoá học');
+  expect(mockConfirm.mock.calls[0][0].message).toContain('vào lại được');
+  mockLink.data = { link: null };
+  await press(render(), 'Gỡ Lan khỏi khoá học');
+  expect(mockConfirm.mock.calls[1][0].message).not.toContain('vào lại được');
+});
+
+it('ghi xong thẻ NFC: báo bằng popup, không để dòng chữ trên màn', () => {
+  mockNfcState = 'done';
+  const r = render();
+  expect(json(r)).toContain('Đã ghi thẻ');
+  expect(json(r)).toContain('Đã hiểu');
 });

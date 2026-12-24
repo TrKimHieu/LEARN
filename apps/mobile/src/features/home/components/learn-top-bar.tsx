@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CourseCover } from '@/components/course-cover';
 import { Icon, Txt, type IconName } from '@/components/ui';
@@ -21,7 +22,7 @@ export type BarCourse = {
  * Thanh đầu màn Học: khoá đang học (hình + tên viết tắt), chuỗi ngày, credit, chuông. Mỗi mục chỉ có
  * hình và số ngắn; nghĩa đầy đủ nằm ở nhãn cho trình đọc màn hình.
  */
-export function LearnTopBar({
+export const LearnTopBar = memo(function LearnTopBar({
   course,
   streak,
   studiedToday,
@@ -83,7 +84,7 @@ export function LearnTopBar({
       <NotificationBell />
     </View>
   );
-}
+});
 
 function Stat({
   icon,

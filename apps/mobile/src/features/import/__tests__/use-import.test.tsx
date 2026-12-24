@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { ApiClientError } from '@/lib/api-client';
 import { useImport } from '../use-import';
 
 const mockSend = jest.fn();
@@ -107,8 +108,8 @@ jest.mock(
 
 let api: ReturnType<typeof useImport>;
 let tree: ReactTestRenderer;
-function Probe() {
-  const value = useImport('c1');
+function Probe({ multiple = false }: { multiple?: boolean }) {
+  const value = useImport('c1', { multiple });
   useEffect(() => {
     api = value;
   });
@@ -134,7 +135,7 @@ const pick = (name: string, size = 100) =>
   });
 const LONG = 'a'.repeat(30);
 
-it('text: idle -> review -> sending -> done with edited text', async () => {
+it('text: idle -> review -> sending -> done with the extracted text', async () => {
   pick('a.txt');
   mockPlain.mockResolvedValue({
     method: 'TEXT',
@@ -146,19 +147,17 @@ it('text: idle -> review -> sending -> done with edited text', async () => {
     await api.start();
   });
   expect(api.state.phase).toBe('review');
-  act(() => api.setPageText(0, 'mới'));
-  act(() => api.setFilename('b.txt'));
   await act(async () => {
     await api.send();
   });
   expect(mockSend).toHaveBeenCalledWith({
     courseId: 'c1',
     input: {
-      filename: 'b.txt',
+      filename: 'a.txt',
       sourceMimeType: 'text/plain',
       sourceSizeBytes: 100,
       method: 'TEXT',
-      pages: [{ page: null, text: 'mới' }],
+      pages: [{ page: null, text: 'cũ' }],
     },
   });
   expect(api.state.phase).toBe('done');
@@ -238,24 +237,6 @@ it('pdf without OCR module keeps text pages and reports skipped', async () => {
   expect(api.pages).toEqual([{ page: 2, text: LONG }]);
 });
 
-it('does not send when all pages are blank', async () => {
-  pick('a.txt');
-  mockPlain.mockResolvedValue({
-    method: 'TEXT',
-    pageCount: null,
-    pages: [{ page: null, text: 'x' }],
-  });
-  await act(async () => {
-    await api.start();
-  });
-  act(() => api.setPageText(0, '   '));
-  expect(api.canSend).toBe(false);
-  await act(async () => {
-    await api.send();
-  });
-  expect(mockSend).not.toHaveBeenCalled();
-});
-
 it('send failure returns to review with error, cancel resets', async () => {
   pick('a.txt');
   mockPlain.mockResolvedValue({
@@ -263,7 +244,7 @@ it('send failure returns to review with error, cancel resets', async () => {
     pageCount: null,
     pages: [{ page: null, text: 'x' }],
   });
-  mockSend.mockRejectedValue(new Error('409'));
+  mockSend.mockRejectedValue(new Error('Khoá đã có tài liệu này.'));
   await act(async () => {
     await api.start();
   });
@@ -271,7 +252,7 @@ it('send failure returns to review with error, cancel resets', async () => {
     await api.send();
   });
   expect(api.state.phase).toBe('review');
-  expect(api.error).toBe('409');
+  expect(api.error).toBe('Khoá đã có tài liệu này.');
   act(() => api.cancel());
   expect(api.state.phase).toBe('idle');
 });
@@ -326,6 +307,15 @@ describe('camera', () => {
       sourceMimeType: 'image/jpeg',
       sourceSizeBytes: 2 * MB,
     });
+  });
+
+  it('tên khoá gợi ý lấy từ dòng chữ đầu tiên của ảnh', async () => {
+    mockLaunchCamera.mockResolvedValue({ canceled: false, assets: [img('p.jpg', MB)] });
+    mockRecognize.mockResolvedValue('\n  Bài 3: Mô hình   OSI\nTầng vật lý');
+    await act(async () => {
+      await api.startCamera();
+    });
+    expect(api.title).toBe('Bài 3: Mô hình OSI');
   });
 
   it('cancelled camera returns to idle without OCR', async () => {
@@ -690,8 +680,12 @@ describe('khoá tạo muộn (G7 tạo khoá từ tệp)', () => {
   let lazy: ReturnType<typeof useImport>;
   let t2: ReactTestRenderer;
   const mockCreate = jest.fn();
+  const mockRename = jest.fn();
   function LazyProbe() {
-    const value = useImport({ create: (title: string) => mockCreate(title) });
+    const value = useImport({
+      create: (title: string) => mockCreate(title),
+      rename: (id: string, title: string) => mockRename(id, title),
+    });
     useEffect(() => {
       lazy = value;
     });
@@ -705,7 +699,7 @@ describe('khoá tạo muộn (G7 tạo khoá từ tệp)', () => {
   afterEach(() => act(() => t2.unmount()));
 
   it('tên khoá tự điền bỏ đuôi; gửi lỗi rồi gửi lại chỉ tạo khoá một lần', async () => {
-    pick('sinh-hoc.txt');
+    pick('tạo-hoc.txt');
     mockPlain.mockResolvedValue({
       method: 'TEXT',
       pageCount: null,
@@ -715,7 +709,7 @@ describe('khoá tạo muộn (G7 tạo khoá từ tệp)', () => {
     await act(async () => {
       await lazy.start();
     });
-    expect(lazy.title).toBe('sinh-hoc');
+    expect(lazy.title).toBe('tạo-hoc');
     mockSend.mockRejectedValueOnce(new Error('mạng'));
     await act(async () => {
       await lazy.send();
@@ -725,10 +719,58 @@ describe('khoá tạo muộn (G7 tạo khoá từ tệp)', () => {
       await lazy.send();
     });
     expect(mockCreate).toHaveBeenCalledTimes(1);
-    expect(mockCreate).toHaveBeenCalledWith('sinh-hoc');
+    expect(mockCreate).toHaveBeenCalledWith('tạo-hoc');
     expect(mockSend.mock.calls.map((c) => c[0].courseId)).toEqual(['new1', 'new1']);
     expect(lazy.courseId).toBe('new1');
     expect(lazy.state.phase).toBe('done');
+  });
+
+  const ready = async () => {
+    pick('tạo-hoc.txt');
+    mockPlain.mockResolvedValue({
+      method: 'TEXT',
+      pageCount: null,
+      pages: [{ page: null, text: 'x' }],
+    });
+    mockCreate.mockResolvedValue('new1');
+    await act(async () => {
+      await lazy.start();
+    });
+  };
+  const send = () =>
+    act(async () => {
+      await lazy.send();
+    });
+
+  it('gửi lỗi, đổi tên khoá rồi gửi lại: khoá mang tên mới', async () => {
+    await ready();
+    mockSend.mockRejectedValueOnce(new Error('mạng'));
+    await send();
+    expect(mockRename).not.toHaveBeenCalled();
+    act(() => lazy.setTitle('Sinh học 12'));
+    await send();
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(mockRename).toHaveBeenCalledWith('new1', 'Sinh học 12');
+    expect(lazy.state.phase).toBe('done');
+  });
+
+  it('mất mạng lúc gửi mà máy chủ đã nhận: gửi lại bị báo trùng thì coi như xong', async () => {
+    await ready();
+    mockSend
+      .mockRejectedValueOnce(new ApiClientError(0, 'NETWORK', 'Mất mạng'))
+      .mockRejectedValueOnce(new ApiClientError(409, 'CONFLICT', 'Đã tồn tại'));
+    await send();
+    expect(lazy.state.phase).toBe('review');
+    await send();
+    expect(lazy.state.phase).toBe('done');
+  });
+
+  it('trùng ngay lần gửi đầu thì vẫn báo lỗi', async () => {
+    await ready();
+    mockSend.mockRejectedValueOnce(new ApiClientError(409, 'CONFLICT', 'Đã tồn tại'));
+    await send();
+    expect(lazy.state.phase).toBe('review');
+    expect(lazy.error).toBe('Đã tồn tại');
   });
 
   it('bấm gửi hai lần liền: chỉ tạo một khoá, gửi một lần', async () => {
@@ -789,4 +831,29 @@ describe('khoá tạo muộn (G7 tạo khoá từ tệp)', () => {
     act(() => lazy.setTitle('  '));
     expect(lazy.canSend).toBe(false);
   });
+});
+
+it('chọn nhiều tệp: mỗi tệp một mục, tệp không có chữ thì báo tên và bỏ qua', async () => {
+  act(() => tree.update(<Probe multiple />));
+  mockPick.mockResolvedValue({
+    canceled: false,
+    assets: ['a.txt', 'trống.txt', 'b.txt'].map((name) => ({
+      name,
+      uri: `file:///${name}`,
+      size: 9,
+    })),
+  });
+  mockPlain.mockImplementation(async (uri: string) => ({
+    method: 'TEXT',
+    pageCount: null,
+    pages: [{ page: null, text: uri.includes('trống') ? ' ' : `chữ ${uri.at(-5)}` }],
+  }));
+  await act(async () => void (await api.start()));
+  expect(mockPick).toHaveBeenCalledWith(expect.objectContaining({ multiple: true }));
+  expect(api.state.phase).toBe('review');
+  expect(api.files).toEqual([
+    { name: 'a.txt', text: 'chữ a' },
+    { name: 'b.txt', text: 'chữ b' },
+  ]);
+  expect(api.error).toContain('trống.txt');
 });

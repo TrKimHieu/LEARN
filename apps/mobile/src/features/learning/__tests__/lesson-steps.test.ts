@@ -4,7 +4,18 @@ import {
   eligibleQuizIds,
   isLastItem,
   splitSteps,
+  withoutTitle,
 } from '../lesson-steps';
+
+describe('withoutTitle', () => {
+  it('bỏ heading đầu trùng tên bài: tên đã nằm trên đầu màn', () => {
+    expect(withoutTitle('## **HTTP là gì**\n\nNội dung', 'HTTP là gì')).toBe('Nội dung');
+  });
+  it('giữ heading khác tên, và heading trùng nằm giữa bài', () => {
+    expect(withoutTitle('## Mở đầu\na', 'HTTP')).toBe('## Mở đầu\na');
+    expect(withoutTitle('Mở\n## HTTP\na', 'HTTP')).toBe('Mở\n## HTTP\na');
+  });
+});
 
 describe('splitSteps', () => {
   it('no headings is one step', () => {
@@ -54,7 +65,13 @@ describe('buildSequence', () => {
 
   it('quiz after every two steps, never after the last', () => {
     expect(buildSequence(5, ['q1', 'q2', 'q3'])).toEqual([
-      s(0), s(1), q('q1'), s(2), s(3), q('q2'), s(4),
+      s(0),
+      s(1),
+      q('q1'),
+      s(2),
+      s(3),
+      q('q2'),
+      s(4),
     ]);
   });
 

@@ -1,12 +1,21 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  useIsFetching,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
+import { useEffect } from 'react';
 import { fuzzyMatch } from '@/contracts';
 import type {
   AcceptFlashcardDraftsInput,
   AcceptFlashcardDraftsResult,
   AiJobDetail,
+  AiJobSummary,
   DocumentList,
   FlashcardDraftList,
+  GenerateFlashcardsFromTextInput,
   GenerateFlashcardsInput,
   LessonSummary,
   PatchFlashcardDraftInput,
@@ -45,7 +54,10 @@ import {
 const DECKS = ['decks'] as const;
 
 export function useDecks() {
-  return useQuery({ queryKey: DECKS, queryFn: ({ signal }) => apiFetch<DeckListResponse>('/api/v1/decks', { signal }) });
+  return useQuery({
+    queryKey: DECKS,
+    queryFn: ({ signal }) => apiFetch<DeckListResponse>('/api/v1/decks', { signal }),
+  });
 }
 
 export function useDeck(deckId: string) {
@@ -87,7 +99,7 @@ function useDeckMutation<V, T, P = V>(
   });
 }
 
-const same = <V,>(input: V) => input;
+const same = <V>(input: V) => input;
 /** `id` đặt trên máy: gửi lại từ hàng chờ không tạo bản thứ hai, và sửa tiếp được trước khi có mạng. */
 const withId = <V extends object>(input: V) => ({ id: randomUUID(), ...input });
 const deckPath = (id: string) => `/api/v1/decks/${encodeURIComponent(id)}`;
@@ -145,7 +157,8 @@ export function useDeleteCard() {
 export function useCourseOptions() {
   return useQuery({
     queryKey: ['course-options'],
-    queryFn: ({ signal }) => apiFetch<{ courses: CourseSummary[] }>('/api/v1/workspace', { signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<{ courses: CourseSummary[] }>('/api/v1/workspace', { signal }),
   });
 }
 
@@ -163,7 +176,8 @@ export function useDueCards(deckId: string | null) {
           : '/api/v1/flashcards/due?limit=50',
         { signal },
       ),
-    staleTime: Infinity,
+    // Thẻ đến hạn theo giờ, không theo thao tác: mỗi lần mở phiên đều hỏi lại.
+    staleTime: 0,
     refetchOnWindowFocus: false,
   });
 }
@@ -172,7 +186,8 @@ export function useDueCards(deckId: string | null) {
 export function useDueCardCount() {
   return useQuery({
     queryKey: [...DECKS, 'due-count'],
-    queryFn: ({ signal }) => apiFetch<DueFlashcardsResponse>('/api/v1/flashcards/due?limit=1', { signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<DueFlashcardsResponse>('/api/v1/flashcards/due?limit=1', { signal }),
     select: (d) => d.dueCount,
     refetchInterval: 60_000,
   });
@@ -192,12 +207,14 @@ export function useSubmitCardReview() {
       ...body
     }: SubmitFlashcardReviewInput & { cardId: string; key: string }) => {
       const path = `/api/v1/cards/${encodeURIComponent(cardId)}/review`;
-      return queueOrSend<FlashcardReviewResult>({ method: 'POST', path, body, eventId: key, ordered: true }, () =>
-        apiFetch<FlashcardReviewResult>(path, {
-          method: 'POST',
-          body,
-          headers: { 'Idempotency-Key': key },
-        }),
+      return queueOrSend<FlashcardReviewResult>(
+        { method: 'POST', path, body, eventId: key, ordered: true },
+        () =>
+          apiFetch<FlashcardReviewResult>(path, {
+            method: 'POST',
+            body,
+            headers: { 'Idempotency-Key': key },
+          }),
       );
     },
     onSuccess: (result, { cardId, grade, reviewedAt }) => {
@@ -240,7 +257,8 @@ export function useCheckCardAnswer() {
 export function useCourseLessons(courseId: string) {
   return useQuery({
     queryKey: ['flashcard-source', 'lessons', courseId],
-    queryFn: ({ signal }) => apiFetch<{ lessons: LessonSummary[] }>(`/api/v1/courses/${courseId}/lessons`, { signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<{ lessons: LessonSummary[] }>(`/api/v1/courses/${courseId}/lessons`, { signal }),
     enabled: Boolean(courseId),
   });
 }
@@ -248,36 +266,90 @@ export function useCourseLessons(courseId: string) {
 export function useCourseDocuments(courseId: string) {
   return useQuery({
     queryKey: ['flashcard-source', 'documents', courseId],
-    queryFn: ({ signal }) => apiFetch<{ documents: DocumentList[] }>(`/api/v1/courses/${courseId}/documents`, { signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<{ documents: DocumentList[] }>(`/api/v1/courses/${courseId}/documents`, { signal }),
     enabled: Boolean(courseId),
   });
 }
 
-export function useGenerateFlashcards(courseId: string) {
+const ACTIVE_JOB = ['ai', 'flashcard-active'] as const;
+const ACTIVE = new Set(['QUEUED', 'RUNNING']);
+
+/**
+ * Lượt sinh thẻ chưa báo kết quả. Giữ ngoài màn sinh thẻ: người dùng rời màn thì tab Thẻ vẫn theo dõi
+ * được, và mở lại màn không trả credit lần hai. Mở lại app thì hỏi máy chủ, như `useLessonJob`.
+ */
+export function useActiveFlashcardJob(): string | null {
+  const client = useQueryClient();
+  return (
+    useQuery<string | null>({
+      queryKey: ACTIVE_JOB,
+      queryFn: async ({ signal }) => {
+        const { jobs } = await apiFetch<{ jobs: AiJobSummary[] }>('/api/v1/ai/jobs', { signal });
+        const running = jobs.find((j) => j.type === 'GENERATE_FLASHCARDS' && ACTIVE.has(j.status));
+        return client.getQueryData<string | null>(ACTIVE_JOB) ?? running?.id ?? null;
+      },
+      gcTime: Infinity,
+    }).data ?? null
+  );
+}
+
+/** Đang hỏi máy chủ còn lượt nào chạy không: chưa cho sinh, kẻo trả credit hai lần. */
+export const useCheckingFlashcardJob = () => useIsFetching({ queryKey: ACTIVE_JOB }) > 0;
+
+/** Dừng lượt hỏi máy chủ đang dở, kẻo câu trả lời cũ ghi đè. */
+function setActiveJob(client: QueryClient, id: string | null) {
+  void client.cancelQueries({ queryKey: ACTIVE_JOB });
+  client.setQueryData(ACTIVE_JOB, id);
+}
+
+export function useClearActiveFlashcardJob() {
+  const client = useQueryClient();
+  return () => setActiveJob(client, null);
+}
+
+function useStartFlashcardJob<V>(path: string) {
+  const client = useQueryClient();
   const consent = useAiConsent();
   const afterSpend = useAfterSpend();
   return useMutation({
+    onSuccess: (job) => setActiveJob(client, job.id),
     onSettled: (_job, error) => afterSpend(error),
-    mutationFn: async (input: GenerateFlashcardsInput) => {
+    mutationFn: async (body: V) => {
       await consent();
-      return apiFetch<AiJobDetail>(`/api/v1/ai/courses/${courseId}/generate-flashcards`, {
-        method: 'POST',
-        body: input,
-      });
+      return apiFetch<AiJobDetail>(path, { method: 'POST', body });
     },
   });
 }
 
-const ACTIVE = new Set(['QUEUED', 'RUNNING']);
+export const useGenerateFlashcards = (courseId: string) =>
+  useStartFlashcardJob<GenerateFlashcardsInput>(
+    `/api/v1/ai/courses/${courseId}/generate-flashcards`,
+  );
 
-/** Theo dõi job sinh thẻ: hỏi lại mỗi 1,5 giây khi còn chạy, dừng khi đã xong. */
+/** Tạo thẻ thẳng từ chữ trích trên máy, không cần khoá học. */
+export const useGenerateFlashcardsFromText = () =>
+  useStartFlashcardJob<GenerateFlashcardsFromTextInput>('/api/v1/ai/generate-flashcards');
+
+/** Theo dõi job sinh thẻ: hỏi lại tới khi có kết quả, rồi làm mới thẻ chờ duyệt và số credit. */
 export function useFlashcardJob(jobId: string | null) {
-  return useQuery({
+  const client = useQueryClient();
+  const job = useQuery({
     queryKey: ['ai', 'flashcard-job', jobId],
     queryFn: ({ signal }) => apiFetch<AiJobDetail>(`/api/v1/ai/jobs/${jobId}`, { signal }),
     enabled: jobId !== null,
-    refetchInterval: (query) => (ACTIVE.has(query.state.data?.status ?? '') ? 1500 : false),
+    refetchInterval: ({ state: { data } }) =>
+      !data ? 4000 : ACTIVE.has(data.status) ? 1500 : false,
   });
+  const status = job.data?.status;
+  useEffect(() => {
+    if (!status || ACTIVE.has(status)) return;
+    void client.invalidateQueries({ queryKey: [...DECKS, 'drafts'] });
+    void refreshCredits(client);
+    // Hỏng thì giữ lại, để tab Thẻ còn báo cho người đã rời màn.
+    if (status !== 'FAILED') setActiveJob(client, null);
+  }, [status, client]);
+  return job;
 }
 
 export function useCancelFlashcardJob(jobId: string | null) {
@@ -319,15 +391,24 @@ export function useDeleteDraft() {
   });
 }
 
+/** Giới hạn của máy chủ cho một lần thêm. */
+const ACCEPT_MAX = 100;
+
 export function useAcceptDrafts() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: AcceptFlashcardDraftsInput) =>
-      apiFetch<AcceptFlashcardDraftsResult>('/api/v1/flashcards/drafts/accept', {
-        method: 'POST',
-        body: input,
-      }),
+    mutationFn: async ({ draftIds, ...target }: AcceptFlashcardDraftsInput) => {
+      const send = (from: number, to: Omit<AcceptFlashcardDraftsInput, 'draftIds'>) =>
+        apiFetch<AcceptFlashcardDraftsResult>('/api/v1/flashcards/drafts/accept', {
+          method: 'POST',
+          body: { draftIds: draftIds.slice(from, from + ACCEPT_MAX), ...to },
+        });
+      const res = await send(0, target);
+      for (let i = ACCEPT_MAX; i < draftIds.length; i += ACCEPT_MAX)
+        await send(i, { deckId: res.deckId });
+      return res;
+    },
     // Thẻ mới đến hạn ngay: số đếm của bộ và điều hướng đổi theo.
-    onSuccess: () => client.invalidateQueries({ queryKey: DECKS }),
+    onSettled: () => client.invalidateQueries({ queryKey: DECKS }),
   });
 }

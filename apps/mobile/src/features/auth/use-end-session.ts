@@ -5,7 +5,7 @@ import { confirmAction } from '@/lib/dialog';
 /** Đăng xuất xoá cache và hàng chờ của tài khoản trên máy: gửi trước, còn sót thì hỏi. */
 export function useEndSession() {
   const offline = useOffline();
-  return async (end: () => Promise<void>) => {
+  return async (end: (wipe: () => Promise<void>) => Promise<void>) => {
     const ok = await mayLogout({
       flush: offline.flush,
       countPending: offline.countPending,
@@ -17,7 +17,6 @@ export function useEndSession() {
         }),
     });
     if (!ok) return;
-    await offline.discard();
-    await end();
+    await end(offline.discard);
   };
 }

@@ -1,26 +1,19 @@
 import { router } from 'expo-router';
 import { forwardRef, useEffect, useState } from 'react';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ExerciseRead } from '@/contracts';
 import type { LocalSubmission } from '@/lib/offline/local-grade';
 import { Confetti } from '@/components/celebrate';
 import { Mascot } from '@/components/mascot';
+import { SessionTop } from '@/components/session-top';
+import { PopIn } from '@/components/ui/pop-in';
+import { playFeedback } from '@/lib/feedback';
 import { useCoursePath } from '@/features/learning/path/path-api';
 import { summaryMascot, unitMasteredFor } from '../summary-mascot';
-import {
-  Badge,
-  Button,
-  Card,
-  Icon,
-  IconButton,
-  Notice,
-  ProgressRing,
-  Screen,
-  Txt,
-} from '@/components/ui';
+import { Badge, Button, Card, Icon, Notice, Screen, Txt } from '@/components/ui';
 import { SaveSheet, type SaveTarget } from '@/features/study/components/save-sheet';
 import { findBookmark, useBookmarks } from '@/features/study/study-api';
+import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { type AnswerState, describeCorrect, describeGiven, nextUnpassedExercise } from '../answers';
@@ -69,18 +62,33 @@ export const ResultView = forwardRef<
     lessonId?: string;
     /** Có (cùng `lessonId`) thì mascot ăn mừng khi bài này làm cả chương thành thạo. */
     courseId?: string;
+    /** Header của màn đang ẩn (sau phiên luyện từng câu): tự vẽ nút thoát. */
+    ownHeader?: boolean;
   }
 >(function ResultView(
-  { data, result, answers, nextLesson, onRetry, onOpenExercise, summary, lessonId, courseId },
+  {
+    data,
+    result,
+    answers,
+    nextLesson,
+    onRetry,
+    onOpenExercise,
+    summary,
+    lessonId,
+    courseId,
+    ownHeader,
+  },
   ref,
 ) {
   const p = usePalette();
-  const insets = useSafeAreaInsets();
   const saved = useBookmarks().data?.bookmarks;
   const [saving, setSaving] = useState<SaveTarget | null>(null);
   const byQuestion = new Map(result.results.map((r) => [r.questionId, r]));
   const correctCount = result.results.filter((r) => r.isCorrect).length;
   const nextExercise = nextUnpassedExercise(data);
+  const opensNextLesson =
+    result.passed && !nextExercise && result.lessonCompleted && Boolean(nextLesson);
+  const hasNext = (result.passed && Boolean(nextExercise)) || opensNextLesson;
   // Lộ trình được làm mới sau khi nộp (invalidate ['courses']) — đọc `mastered` của chương chứa bài này.
   const path = useCoursePath(courseId && lessonId ? courseId : null);
   const mascot = summaryMascot(
@@ -91,31 +99,36 @@ export const ResultView = forwardRef<
   // Chỉ bắn khi qua bài, một lần mỗi lượt nộp (như `celebrateSuccess()` của web).
   const [fire, setFire] = useState(0);
   useEffect(() => {
-    if (result.passed) setFire((n) => n + 1);
+    if (!result.passed) return;
+    setFire((n) => n + 1);
+    playFeedback('finish');
   }, [result.passed, result.attemptNo]);
 
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
-      <Screen ref={ref} bottomSpace={110 + insets.bottom}>
+      {ownHeader && <SessionTop />}
+      <Screen ref={ref}>
         {/* Spec G6: `proud` khi qua bài, `celebrate` khi cả chương vừa thành thạo. */}
-        <Card emphasis={result.passed ? 'strong' : 'dashed'} style={styles.resultCard}>
-          <Mascot state={mascot} size={96} />
+        <Card
+          emphasis={result.passed ? 'strong' : 'dashed'}
+          style={[
+            styles.resultCard,
+            result.passed && { backgroundColor: p.okSoft, borderColor: p.okLine },
+          ]}
+        >
+          <PopIn>
+            <Mascot state={mascot} size={96} />
+          </PopIn>
           <View style={styles.center}>
             <Badge
               label={`${result.passed ? 'Đạt' : 'Chưa đạt'}${result.pending ? '' : ` · Lần ${result.attemptNo}`}`}
               icon={result.passed ? 'check' : 'alert'}
             />
           </View>
-          <View style={styles.scoreRow}>
-            <ProgressRing
-              value={result.score}
-              max={Math.max(result.maxScore, 1)}
-              size={72}
-              stroke={7}
-              label={`Đạt ${result.score} trên ${result.maxScore} điểm`}
-            />
+          <PopIn delay={250} style={styles.scoreRow}>
             <Txt
               variant="display"
+              accessibilityLabel={`${result.score} trên ${result.maxScore} điểm`}
               style={{ fontSize: 40, lineHeight: 46, fontVariant: ['tabular-nums'] }}
             >
               {result.score}
@@ -124,24 +137,19 @@ export const ResultView = forwardRef<
                 / {result.maxScore} điểm
               </Txt>
             </Txt>
-          </View>
+          </PopIn>
           <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
             {result.passed
-              ? `Bạn đã hoàn thành bài tập, đúng ${correctCount}/${data.questions.length} câu.`
-              : `Cần ${data.passScore} điểm để qua`}
+              ? `Đúng ${correctCount}/${data.questions.length} câu`
+              : `Đúng ${correctCount}/${data.questions.length} câu. Cần ${data.passScore} điểm để qua.`}
           </Txt>
-          {!!result.xpEarned && (
-            <View style={styles.center}>
-              <Badge label={`+${result.xpEarned} XP`} icon="bolt" tone="success" />
-            </View>
-          )}
           {result.pending && <Notice icon="clock">Bài nộp đang chờ mạng</Notice>}
           {summary && (
             <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
               {summary}
             </Txt>
           )}
-          {result.lessonCompleted ? (
+          {result.passed && result.lessonCompleted ? (
             <View style={styles.inline}>
               <Icon name="book-check" size={16} color={p.ok} />
               <Txt variant="smallStrong">Bạn đã hoàn thành cả bài học.</Txt>
@@ -173,7 +181,7 @@ export const ResultView = forwardRef<
                 <Badge
                   label={isCorrect ? 'Đúng' : 'Sai'}
                   icon={isCorrect ? 'check' : 'x'}
-                  tone={isCorrect ? 'neutral' : 'strong'}
+                  tone={isCorrect ? 'success' : 'strong'}
                 />
               </View>
 
@@ -231,26 +239,35 @@ export const ResultView = forwardRef<
       </Screen>
 
       <ActionBar>
-        <IconButton icon="arrow-left" label="Về bài học" onPress={() => router.back()} size={48} />
+        {/* Còn bước tiếp thì hai nút là đủ: nút quay lại đã có trên đầu màn. */}
+        {!hasNext && (
+          <Button
+            label="Về bài học"
+            variant={result.passed ? 'primary' : 'secondary'}
+            onPress={() =>
+              courseId && lessonId
+                ? router.dismissTo(routes.lesson(courseId, lessonId))
+                : router.back()
+            }
+            style={{ flex: 1 }}
+          />
+        )}
         <Button
           label="Làm lại"
-          icon="retry"
           variant={result.passed ? 'secondary' : 'primary'}
           onPress={onRetry}
-          style={result.passed && (nextExercise || nextLesson) ? undefined : { flex: 1 }}
+          style={{ flex: 1 }}
         />
         {result.passed && nextExercise && (
           <Button
             label="Bài tập tiếp"
-            iconRight="arrow-right"
             style={{ flex: 1 }}
             onPress={() => onOpenExercise(nextExercise.id)}
           />
         )}
-        {result.passed && !nextExercise && result.lessonCompleted && nextLesson && (
+        {opensNextLesson && nextLesson && (
           <Button
             label="Bài học tiếp"
-            iconRight="arrow-right"
             accessibilityLabel={`Bài học tiếp theo: ${nextLesson.title}`}
             style={{ flex: 1 }}
             onPress={nextLesson.open}

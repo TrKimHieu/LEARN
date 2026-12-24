@@ -11,13 +11,15 @@ interface GenerationRows {
 
 /**
  * Job state, lesson batch and unit status commit together; cancellation and replay compete for one
- * row lock. Bài gắn vào `unitId`, `orderInUnit` theo thứ tự batch (thứ tự kế hoạch của chương).
+ * row lock. Bài gắn vào `unitId`; `places` là vị trí của từng bài trong kế hoạch chương, để bài tạo
+ * lại sau về đúng chỗ của nó. Job cũng gắn vào chương, để lộ trình biết chương còn thiếu bài nào.
  */
 export async function commitGeneration(
   jobId: string,
   rows: GenerationRows,
   unitId: string,
   error?: Prisma.InputJsonValue,
+  places?: number[],
 ): Promise<boolean> {
   const committed = await prisma.$transaction(
     async (tx) => {
@@ -28,6 +30,7 @@ export async function commitGeneration(
           progress: 100,
           progressLabel: 'Hoàn tất',
           finishedAt: new Date(),
+          unitId,
           ...(error ? { error } : {}),
         },
       });
@@ -49,7 +52,7 @@ export async function commitGeneration(
           ...l,
           orderIndex: start + i,
           unitId,
-          orderInUnit: i,
+          orderInUnit: places?.[i] ?? i,
         })),
       });
       if (rows.exercises.length) await tx.exercise.createMany({ data: rows.exercises });

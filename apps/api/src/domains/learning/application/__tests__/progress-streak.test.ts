@@ -29,6 +29,7 @@ function setup(
         submission: { findMany: async () => subs },
         cardReview: { findMany: async () => reviews },
         flashcardReview: { findMany: async () => reviews },
+        readingSession: { findMany: async () => [] },
       },
     } as never,
   );

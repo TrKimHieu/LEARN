@@ -12,8 +12,10 @@ export const unitGenerationSchema = z.object({
   /** Kẹt quá hạn: bấm tạo lại được. */
   stuck: z.boolean(),
   error: z.string().nullable(),
-  /** Số bài không sinh được khi chương xong một phần. */
+  /** Số bài không tạo được khi chương xong một phần; gọi lại API tạo chương để tạo nốt, không mất credit. */
   missing: z.number().int(),
+  /** Đang tạo nốt các bài còn thiếu; bài đã có vẫn học được. */
+  retrying: z.boolean().optional(),
 });
 export type UnitGeneration = z.infer<typeof unitGenerationSchema>;
 

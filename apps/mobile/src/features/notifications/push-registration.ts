@@ -9,15 +9,15 @@ let registered: string | null = null;
 /**
  * Đăng ký nhận push (chia sẻ khoá học, AI xong, nhắc ôn). Expo Go không nhận được push từ xa từ
  * SDK 53 — bỏ qua, hộp thông báo vẫn chạy.
+ * Chưa có quyền thì thôi, không hỏi: hỏi lúc vừa vào app thì người dùng chưa biết để làm gì và dễ từ
+ * chối hẳn. Quyền được hỏi khi họ tự bật nhắc học (`useReviewReminder`), xong gọi lại hàm này.
  * Gửi kèm múi giờ IANA để máy chủ nhắc ôn đúng 19h địa phương.
  */
 export async function registerPushToken(): Promise<void> {
   if (Platform.OS !== 'android' && Platform.OS !== 'ios') return;
   if (Constants.executionEnvironment === 'storeClient') return;
   try {
-    const current = await Notifications.getPermissionsAsync();
-    const granted = current.granted || (await Notifications.requestPermissionsAsync()).granted;
-    if (!granted) return;
+    if (!(await Notifications.getPermissionsAsync()).granted) return;
     const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;

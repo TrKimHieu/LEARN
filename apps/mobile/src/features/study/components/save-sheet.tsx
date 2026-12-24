@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, Field, InlineError, Sheet } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
+import { confirmDiscard } from '@/lib/use-unsaved';
 import { findBookmark, useBookmarks, useRemoveBookmark, useSaveBookmark } from '../study-api';
 
 const NOTE_MAX = 1000;
@@ -14,15 +15,25 @@ export interface SaveTarget {
 export function SaveSheet({ target, onClose }: { target: SaveTarget | null; onClose: () => void }) {
   const list = useBookmarks().data?.bookmarks;
   const saved = target ? findBookmark(list, target.lessonId, target.questionId) : undefined;
+  const dirty = useRef(false);
+  const done = () => {
+    dirty.current = false;
+    onClose();
+  };
+  const close = async () => {
+    if (dirty.current && !(await confirmDiscard())) return;
+    done();
+  };
   return (
-    <Sheet open={target !== null} onClose={onClose} title={saved ? 'Đã lưu' : 'Lưu lại'}>
+    <Sheet open={target !== null} onClose={() => void close()} title={saved ? 'Đã lưu' : 'Lưu lại'}>
       {target && (
         <SaveForm
           key={`${target.questionId ?? target.lessonId}:${saved?.id ?? ''}`}
           target={target}
           savedId={saved?.id}
           initialNote={saved?.note ?? ''}
-          onClose={onClose}
+          onClose={done}
+          onDirty={(v) => (dirty.current = v)}
         />
       )}
     </Sheet>
@@ -34,11 +45,13 @@ function SaveForm({
   savedId,
   initialNote,
   onClose,
+  onDirty,
 }: {
   target: SaveTarget;
   savedId?: string;
   initialNote: string;
   onClose: () => void;
+  onDirty: (dirty: boolean) => void;
 }) {
   const [note, setNote] = useState(initialNote);
   const save = useSaveBookmark();
@@ -46,7 +59,16 @@ function SaveForm({
   const error = save.error ?? remove.error;
   return (
     <>
-      <Field label="Ghi chú" value={note} onChangeText={setNote} multiline maxLength={NOTE_MAX} />
+      <Field
+        label="Ghi chú"
+        value={note}
+        onChangeText={(v) => {
+          setNote(v);
+          onDirty(v !== initialNote);
+        }}
+        multiline
+        maxLength={NOTE_MAX}
+      />
       {error && <InlineError>{errorText(error, 'Không lưu được, vui lòng thử lại.')}</InlineError>}
       <Button
         label="Lưu"

@@ -1,6 +1,14 @@
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { persistQueryClient } from '@tanstack/react-query-persist-client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '@/features/auth/auth-context';
 import { apiFetch } from '@/lib/api-client';
@@ -12,7 +20,13 @@ import { deleteSourceDir } from '@/lib/source-files';
 import { warmDecks } from '@/features/flashcards/deck-cache';
 import { refreshDownloads, restoreDownloads } from '@/lib/offline/course-download';
 import { enqueue, flushOutbox, setOutboxSink } from '@/lib/offline/outbox';
-import { createKvPersister, PERSIST_MAX_AGE, persistBuster, shouldPersistQuery } from '@/lib/offline/persister';
+import { useServerDisconnected } from '@/lib/server-connection';
+import {
+  createKvPersister,
+  PERSIST_MAX_AGE,
+  persistBuster,
+  shouldPersistQuery,
+} from '@/lib/offline/persister';
 
 type OfflineValue = {
   /** Số thao tác đang chờ gửi lên máy chủ. */
@@ -43,6 +57,8 @@ type Session = {
   sourceFiles: SourceFileStore;
   close: () => Promise<void>;
   stopPersist: () => void;
+  /** Ghi nốt cache đang chờ xuống máy. */
+  flushCache: () => Promise<void>;
 };
 
 /**
@@ -100,6 +116,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     setKv(null);
     if (!s) return null;
     s.stopPersist();
+    await s.flushCache().catch(() => undefined);
     await s.close().catch(() => undefined);
     return s.name;
   }, []);
@@ -115,7 +132,13 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const current: Session = {
-        name, outbox: db.outbox, kv: db.kv, sourceFiles: db.sourceFiles, close: db.close, stopPersist: () => {},
+        name,
+        outbox: db.outbox,
+        kv: db.kv,
+        sourceFiles: db.sourceFiles,
+        close: db.close,
+        stopPersist: () => {},
+        flushCache: async () => {},
       };
       session.current = current;
       setSources({ store: db.sourceFiles, dbName: name });
@@ -135,6 +158,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
         dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
       });
       current.stopPersist = stopPersist;
+      current.flushCache = persister.flush;
       setOutboxSink(
         async (req) => {
           await enqueue(db.outbox, req);
@@ -162,12 +186,25 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     });
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') void flush();
+      else void session.current?.flushCache().catch(() => undefined);
     });
     return () => {
       offOnline();
       sub.remove();
     };
   }, [flush]);
+
+  // Máy chủ sống lại trong lúc máy vẫn có mạng: không có sự kiện mạng nào báo, nên gửi hàng chờ và
+  // tải lại phần đang lỗi ở đây.
+  const down = useServerDisconnected();
+  useEffect(() => {
+    if (down) return;
+    void flush();
+    void queryClient.refetchQueries({
+      type: 'active',
+      predicate: (q) => q.state.status === 'error',
+    });
+  }, [down, flush, queryClient]);
 
   const discard = useCallback(async () => {
     const name = await closeSession();
@@ -177,7 +214,10 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     }
   }, [closeSession]);
 
-  const countPending = useCallback(async () => (session.current ? session.current.outbox.count() : 0), []);
+  const countPending = useCallback(
+    async () => (session.current ? session.current.outbox.count() : 0),
+    [],
+  );
   const value = useMemo(
     () => ({ pendingCount, countPending, flush, discard, sources, kv }),
     [pendingCount, countPending, flush, discard, sources, kv],

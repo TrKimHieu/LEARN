@@ -4,6 +4,8 @@ import { z } from 'zod';
 export const studyStatsSchema = z.object({
   /** 7 ngày gần nhất, cũ trước mới sau; `day` là YYYY-MM-DD. */
   days: z.array(z.object({ day: z.string(), minutes: z.number().int() })),
+  /** Tổng phút của 7 ngày liền trước `days`. */
+  previousMinutes: z.number().int().optional(),
   masteredLessons: z.number().int(),
   units: z.array(
     z.object({
@@ -13,6 +15,8 @@ export const studyStatsSchema = z.object({
       courseTitle: z.string(),
       correct: z.number().int(),
       total: z.number().int(),
+      /** Bài có tỉ lệ đúng thấp nhất chương, để mở luyện ngay. */
+      practiceLessonId: z.string().optional(),
     }),
   ),
   weakConcepts: z.array(
@@ -25,6 +29,19 @@ export const studyStatsSchema = z.object({
     }),
   ),
 });
+
+/** Một lượt đọc bài: `id` do máy đặt nên gửi lại (hàng chờ offline) không cộng đôi. */
+export const recordReadingSchema = z
+  .object({
+    id: z.string().uuid(),
+    durationMs: z
+      .number()
+      .int()
+      .min(1)
+      .max(4 * 3_600_000),
+    readAt: z.string().datetime(),
+  })
+  .strict();
 
 const noteSchema = z.string().trim().max(1000, { message: 'Ghi chú tối đa 1000 ký tự.' });
 
@@ -51,6 +68,7 @@ export const saveBookmarkSchema = z
   .strict();
 
 export type StudyStats = z.infer<typeof studyStatsSchema>;
+export type RecordReadingInput = z.infer<typeof recordReadingSchema>;
 export type Bookmark = z.infer<typeof bookmarkSchema>;
 export type BookmarkList = z.infer<typeof bookmarkListSchema>;
 export type SaveBookmarkInput = z.infer<typeof saveBookmarkSchema>;

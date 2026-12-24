@@ -1,4 +1,6 @@
 import { unregisterPushToken } from '@/features/notifications/push-registration';
+import { cancelReminders } from '@/features/reviews/server-push';
+import { clearWidget } from '@/features/widget/widget';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type {
@@ -18,7 +20,7 @@ import {
   setSessionExpiredHandler,
   storeSession,
 } from '@/lib/api-client';
-import { readLastUser, writeLastUser } from '@/lib/last-user';
+import { readLastUser, readPendingEmail, writeLastUser, writePendingEmail } from '@/lib/last-user';
 
 /**
  * `offline`: có phiên đã lưu nhưng không tới được máy chủ lúc mở app — khác `guest` (chưa đăng
@@ -38,14 +40,18 @@ export interface AuthContextValue {
   verifyEmail: (code: string) => Promise<void>;
   /** Bỏ email đang chờ xác minh, quay về màn đăng nhập/đăng ký. */
   cancelVerify: () => void;
-  logout: () => Promise<void>;
-  logoutAll: () => Promise<void>;
+  logout: (wipe?: () => Promise<void>) => Promise<void>;
+  /**
+   * Ném lỗi khi không tới được máy chủ: chỉ thoát máy này mà báo xong thì thiết bị bị mất vẫn vào được.
+   * `wipe` dọn dữ liệu trên máy, chỉ chạy khi máy chủ đã nhận.
+   */
+  logoutAll: (wipe?: () => Promise<void>) => Promise<void>;
   /** Cập nhật người dùng sau khi xác minh email. */
   setVerifiedUser: (user: UserPublic) => void;
   /** Đổi tên hiển thị; người dùng trong context đổi theo kết quả máy chủ. */
   updateProfile: (input: PatchMeInput) => Promise<void>;
   /** Xoá tài khoản (cần mật khẩu), rồi đăng xuất trên máy. */
-  deleteAccount: (password: string) => Promise<void>;
+  deleteAccount: (password: string, wipe?: () => Promise<void>) => Promise<void>;
   retry: () => void;
 }
 
@@ -56,13 +62,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<UserPublic | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [pendingEmail, setPending] = useState<string | null>(null);
+  const setPendingEmail = useCallback((email: string | null) => {
+    setPending(email);
+    void writePendingEmail(email);
+  }, []);
 
   const toGuest = useCallback(() => {
     setUser(null);
     setStatus('guest');
     queryClient.clear();
     void writeLastUser(null);
+    void cancelReminders();
+    clearWidget();
   }, [queryClient]);
 
   /** Mở app → đổi refresh token trong SecureStore lấy phiên mới. */
@@ -71,7 +83,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       setStatus('loading');
       if (!(await readRefreshToken())) {
-        if (!cancelled) setStatus('guest');
+        const waiting = await readPendingEmail();
+        if (cancelled) return;
+        setPending(waiting);
+        toGuest();
         return;
       }
       const session = await refreshSession();
@@ -84,7 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       // refreshSession chỉ xoá token khi bị từ chối thật; token còn nghĩa là lỗi mạng.
       if (!(await readRefreshToken())) {
-        setStatus('guest');
+        toGuest();
         return;
       }
       // Mất mạng nhưng phiên còn: vào bằng tài khoản gần nhất để đọc cache offline (R2).
@@ -99,20 +114,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, toGuest]);
 
   useEffect(() => {
     setSessionExpiredHandler(toGuest);
     return () => setSessionExpiredHandler(null);
   }, [toGuest]);
 
-  const start = useCallback(async (data: NativeAuthResponse) => {
-    await storeSession(data);
-    await writeLastUser(data.user as UserPublic);
-    setPendingEmail(null);
-    setUser(data.user as UserPublic);
-    setStatus('authed');
-  }, []);
+  const start = useCallback(
+    async (data: NativeAuthResponse) => {
+      await storeSession(data);
+      await writeLastUser(data.user as UserPublic);
+      setPendingEmail(null);
+      setUser(data.user as UserPublic);
+      setStatus('authed');
+    },
+    [setPendingEmail],
+  );
 
   const login = useCallback(
     async (input: LoginInput) => {
@@ -129,16 +147,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw err;
       }
     },
-    [start],
+    [start, setPendingEmail],
   );
 
-  const register = useCallback(async (input: RegisterInput) => {
-    const res = await apiFetch<RegisterResponse>('/api/v1/auth/register', {
-      method: 'POST',
-      body: input,
-    });
-    setPendingEmail(res.user.email);
-  }, []);
+  const register = useCallback(
+    async (input: RegisterInput) => {
+      const res = await apiFetch<RegisterResponse>('/api/v1/auth/register', {
+        method: 'POST',
+        body: input,
+      });
+      setPendingEmail(res.user.email);
+    },
+    [setPendingEmail],
+  );
 
   const verifyEmail = useCallback(
     async (code: string) => {
@@ -155,21 +176,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [pendingEmail, user, start],
   );
 
-  const cancelVerify = useCallback(() => setPendingEmail(null), []);
+  const cancelVerify = useCallback(() => setPendingEmail(null), [setPendingEmail]);
 
-  const endSession = useCallback(
-    async (path: '/api/v1/auth/logout' | '/api/v1/auth/logout-all') => {
+  const logout = useCallback(
+    async (wipe?: () => Promise<void>) => {
       // Gỡ token push trước khi mất access token: máy này thôi nhận push của tài khoản vừa thoát.
       await unregisterPushToken();
       try {
         const refreshToken = await readRefreshToken();
-        await apiFetch(path, { method: 'POST', body: refreshToken ? { refreshToken } : undefined });
+        await apiFetch('/api/v1/auth/logout', {
+          method: 'POST',
+          body: refreshToken ? { refreshToken } : undefined,
+        });
       } catch {
         // Phiên hết hạn / mất mạng — vẫn đăng xuất trên máy.
       } finally {
+        await wipe?.().catch(() => undefined);
         await clearSession();
         toGuest();
       }
+    },
+    [toGuest],
+  );
+
+  const logoutAll = useCallback(
+    async (wipe?: () => Promise<void>) => {
+      const refreshToken = await readRefreshToken();
+      await apiFetch('/api/v1/auth/logout-all', {
+        method: 'POST',
+        body: refreshToken ? { refreshToken } : undefined,
+      });
+      await unregisterPushToken();
+      await wipe?.().catch(() => undefined);
+      await clearSession();
+      toGuest();
     },
     [toGuest],
   );
@@ -181,15 +221,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = useCallback(
     async (input: PatchMeInput) => {
-      const res = await apiFetch<{ user: UserPublic }>('/api/v1/auth/me', { method: 'PATCH', body: input });
+      const res = await apiFetch<{ user: UserPublic }>('/api/v1/auth/me', {
+        method: 'PATCH',
+        body: input,
+      });
       setVerifiedUser(res.user);
     },
     [setVerifiedUser],
   );
 
   const deleteAccount = useCallback(
-    async (password: string) => {
+    async (password: string, wipe?: () => Promise<void>) => {
       await apiFetch('/api/v1/auth/me', { method: 'DELETE', body: { password } });
+      await wipe?.().catch(() => undefined);
       await clearSession();
       toGuest();
     },
@@ -205,14 +249,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       pendingEmail,
       verifyEmail,
       cancelVerify,
-      logout: () => endSession('/api/v1/auth/logout'),
-      logoutAll: () => endSession('/api/v1/auth/logout-all'),
+      logout,
+      logoutAll,
       setVerifiedUser,
       updateProfile,
       deleteAccount,
       retry: () => setAttempt((n) => n + 1),
     }),
-    [status, user, login, register, pendingEmail, verifyEmail, cancelVerify, endSession, setVerifiedUser, updateProfile, deleteAccount],
+    [
+      status,
+      user,
+      login,
+      register,
+      pendingEmail,
+      verifyEmail,
+      cancelVerify,
+      logout,
+      logoutAll,
+      setVerifiedUser,
+      updateProfile,
+      deleteAccount,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

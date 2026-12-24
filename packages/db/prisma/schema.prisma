@@ -51,6 +51,7 @@ model User {
   creditAccount       CreditAccount?
   gameState           GameState?
   bookmarks           Bookmark[]
+  readingSessions     ReadingSession[]
   creditOrders        CreditOrder[]
   decks               Deck[]
   flashcards          Flashcard[]
@@ -202,7 +203,8 @@ model DocumentChunk {
 
 model AIJob {
   id             String      @id @default(uuid())
-  courseId       String
+  /// null: tạo thẻ thẳng từ tài liệu, không thuộc khoá nào.
+  courseId       String?
   documentId     String?
   requestedById  String
   type           AIJobType
@@ -219,7 +221,7 @@ model AIJob {
   /// Chương mà job GENERATE_UNIT sinh (G2).
   unitId         String?
 
-  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course    Course?          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   document  Document?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
   unit      Unit?            @relation(fields: [unitId], references: [id], onDelete: SetNull)
   requester User             @relation(fields: [requestedById], references: [id])
@@ -603,6 +605,18 @@ model GameState {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+/// Một lượt đọc bài học trên máy; tính vào phút học. `id` do máy đặt nên gửi lại không cộng đôi.
+model ReadingSession {
+  id         String   @id
+  userId     String
+  durationMs Int
+  readAt     DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
 /// Bài học hoặc câu hỏi đã lưu kèm ghi chú (spec §4 5.4).
 model Bookmark {
   id         String   @id @default(uuid())
@@ -961,7 +975,7 @@ model FlashcardReview {
 model FlashcardDraft {
   id        String   @id @default(uuid())
   userId    String
-  courseId  String
+  courseId  String?
   aiJobId   String
   front     String
   back      String

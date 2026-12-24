@@ -16,7 +16,10 @@ const mockLogin = jest.fn();
 jest.mock('@/features/auth/auth-context', () => ({
   useAuth: () => ({ login: (...a: unknown[]) => mockLogin(...a) }),
 }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn() },
+  useLocalSearchParams: () => ({}),
+}));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/components/mascot', () => ({ Mascot: () => null, LogoMark: () => null }));
 jest.mock('@/theme/theme', () => ({

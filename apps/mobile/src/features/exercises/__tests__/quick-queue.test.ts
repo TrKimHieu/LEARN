@@ -1,4 +1,5 @@
 import type { SubmitExerciseInput } from '@/contracts';
+import type { Question } from '../answers';
 import {
   canCheck,
   currentQuestion,
@@ -10,6 +11,8 @@ import {
 } from '../quick-queue';
 
 type Answer = SubmitExerciseInput['answers'][number];
+
+const q = (payload: unknown = null) => ({ id: 'q', payload }) as unknown as Question;
 
 const short = (questionId: string, text: string): Answer => ({
   type: 'SHORT_ANSWER',
@@ -63,9 +66,9 @@ describe('quick-queue', () => {
   });
 
   it('ignores blank text answers', () => {
-    expect(canCheck(short('a', '  '))).toBe(false);
-    expect(canCheck(undefined)).toBe(false);
-    expect(canCheck(short('a', 'x'))).toBe(true);
+    expect(canCheck(short('a', '  '), q())).toBe(false);
+    expect(canCheck(undefined, q())).toBe(false);
+    expect(canCheck(short('a', 'x'), q())).toBe(true);
   });
 
   it('progress counts requeued questions', () => {
@@ -76,7 +79,15 @@ describe('quick-queue', () => {
 
 describe('canCheck dạng mới', () => {
   it('MATCHING rỗng hoặc ORDERING rỗng thì chưa kiểm được', () => {
-    expect(canCheck({ type: 'MATCHING', questionId: 'q', pairs: [] })).toBe(false);
-    expect(canCheck({ type: 'ORDERING', questionId: 'q', order: [] })).toBe(false);
+    expect(canCheck({ type: 'MATCHING', questionId: 'q', pairs: [] }, q())).toBe(false);
+    expect(canCheck({ type: 'ORDERING', questionId: 'q', order: [] }, q())).toBe(false);
   });
+});
+
+it('MATCHING mới nối một phần thì chưa kiểm được, nối đủ mới được', () => {
+  const two = q({ left: ['a', 'b'], right: ['1', '2'] });
+  const a = { left: 'a', right: '1' };
+  expect(canCheck({ type: 'MATCHING', questionId: 'q', pairs: [a] }, two)).toBe(false);
+  const both = [a, { left: 'b', right: '2' }];
+  expect(canCheck({ type: 'MATCHING', questionId: 'q', pairs: both }, two)).toBe(true);
 });

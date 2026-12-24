@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import type { HistoryPage } from '@/contracts';
-import { Badge, Card, Divider, Icon, Txt } from '@/components/ui';
+import { Badge, Card, Icon, Txt } from '@/components/ui';
 import { relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
@@ -25,31 +25,13 @@ export function HistoryRow({ item }: { item: HistoryPage['items'][number] }) {
         <Txt variant="smallStrong" numberOfLines={2}>
           {item.lessonTitle}
         </Txt>
-        <Txt variant="caption" tone="subtle" numberOfLines={1}>
-          {/* Ngày đứng đầu: tên khoá dài thì phần bị cắt không phải là ngày. */}
-          {relativeTime(item.createdAt)} · {item.courseTitle}
-          {item.exerciseTitle ? ` · ${item.exerciseTitle}` : ''}
+        <Txt variant="caption" tone="subtle" numberOfLines={2}>
+          {/* Tên khoá đứng cuối: phần bị cắt không phải là kết quả hay ngày. */}
+          {`${item.passed ? '' : 'Chưa đạt · '}${relativeTime(item.createdAt)} · ${item.courseTitle}`}
         </Txt>
       </View>
       {/* Ngưỡng đạt của từng bài tập do server tính — không tự suy từ phần trăm. */}
-      <Badge
-        label={`${item.passed ? '' : 'Chưa đạt · '}${item.score}/${item.maxScore}`}
-        tone={item.passed ? 'neutral' : 'outline'}
-      />
-    </Card>
-  );
-}
-
-/** Vài lần làm bài gần nhất ở tab Tiến độ. */
-export function HistoryList({ items }: { items: HistoryPage['items'] }) {
-  return (
-    <Card padded={false}>
-      {items.map((item, i) => (
-        <View key={item.id}>
-          {i > 0 && <Divider />}
-          <HistoryRow item={item} />
-        </View>
-      ))}
+      <Badge label={`${item.score}/${item.maxScore}`} tone={item.passed ? 'neutral' : 'outline'} />
     </Card>
   );
 }

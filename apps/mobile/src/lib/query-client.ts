@@ -25,6 +25,8 @@ export const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: report('query') }),
   mutationCache: new MutationCache({ onError: report('mutation') }),
   defaultOptions: {
+    // Mặc định là chờ có mạng: nút quay mãi, rồi tự gửi lúc người dùng đã bỏ đi. Báo lỗi ngay thì hơn.
+    mutations: { networkMode: 'always' },
     queries: {
       staleTime: 30_000,
       // Mặc định 5 phút: màn vừa rời bị bỏ khỏi cache lưu trên máy, mất mạng thì không mở lại được.

@@ -82,7 +82,7 @@ export default function CoursesPage() {
       {data && data.courses.length === 0 && (
         <EmptyState
           title="Chưa có khóa học nào"
-          description="Tạo khóa học đầu tiên và tải tài liệu lên để AI sinh bài học cho bạn."
+          description="Tạo khóa học đầu tiên và tải tài liệu lên để AI tạo bài học cho bạn."
           action={{ label: 'Tạo khóa học đầu tiên', onClick: () => router.push('/courses/new') }}
         />
       )}

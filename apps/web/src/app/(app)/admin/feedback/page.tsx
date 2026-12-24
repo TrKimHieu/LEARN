@@ -24,7 +24,7 @@ import { usePageTitle } from '@/lib/use-page-title';
 const TOPIC: Record<FeedbackTopic, string> = {
   LESSON: 'Bài học',
   PRACTICE: 'Bài kiểm tra',
-  LESSON_GENERATION: 'Sinh bài học',
+  LESSON_GENERATION: 'Tạo bài học',
   FLASHCARD_REVIEW: 'Ôn thẻ',
   FLASHCARD_AI: 'Thẻ AI',
   POMODORO: 'Pomodoro',

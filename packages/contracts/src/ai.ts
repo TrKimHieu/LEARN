@@ -12,7 +12,8 @@ export const aiJobTypeSchema = z.enum([
 
 export const aiJobSummarySchema = z.object({
   id: z.string(),
-  courseId: z.string(),
+  /** null: job tạo thẻ thẳng từ tài liệu. */
+  courseId: z.string().nullable(),
   documentId: z.string().nullable(),
   type: aiJobTypeSchema,
   status: aiJobStatusSchema,

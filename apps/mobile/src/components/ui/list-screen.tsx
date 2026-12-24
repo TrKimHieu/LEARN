@@ -37,11 +37,17 @@ export function ListScreen<T>({
         data={data}
         keyExtractor={keyOf}
         renderItem={({ item, index }) => <View style={row}>{renderItem(item, index)}</View>}
-        ListHeaderComponent={header ? <View style={[row, styles.header]}>{header}</View> : undefined}
+        ListHeaderComponent={
+          header ? <View style={[row, styles.header]}>{header}</View> : undefined
+        }
+        // Rỗng: phần đầu giãn hết khung, trạng thái trống đứng giữa màn.
+        ListHeaderComponentStyle={data.length === 0 ? styles.fill : undefined}
+        alwaysBounceVertical={Boolean(onRefresh)}
         ListFooterComponent={footer ? <View style={row}>{footer}</View> : undefined}
         initialNumToRender={20}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
+          flexGrow: 1,
           gap: space.md,
           paddingTop: space.lg,
           paddingBottom: space.xxl,
@@ -102,5 +108,6 @@ export function SearchField({
 
 const styles = StyleSheet.create({
   row: { width: '100%', alignSelf: 'center' },
-  header: { gap: space.xl },
+  header: { flexGrow: 1, gap: space.xl },
+  fill: { flexGrow: 1 },
 });

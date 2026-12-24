@@ -9,7 +9,9 @@ jest.mock('expo-router', () => ({
   router: { back: () => mockBack() },
   useLocalSearchParams: () => ({ courseId: 'c', lessonId: 'l', chunkId: 'k' }),
 }));
-jest.mock('expo-file-system', () => ({ File: jest.fn() }));
+jest.mock('expo-file-system', () => ({
+  File: jest.fn(() => ({ base64: () => Promise.reject(new Error('hỏng')) })),
+}));
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
 jest.mock('@/features/import/extract/pdfjs-source.generated', () => ({
   PDFJS_LIB_SOURCE: '',
@@ -24,7 +26,9 @@ jest.mock('@/features/learning/learning-api', () => ({
     data: { sources: [{ chunkId: 'k', documentId: 'd', filename: 'a.pdf', excerpt: 'x' }] },
   }),
 }));
-jest.mock('@/features/learning/components/lesson-sources', () => ({ SourceCard: () => null }));
+jest.mock('@/features/learning/components/lesson-sources', () => ({
+  SourceCard: () => 'ĐOẠN TRÍCH',
+}));
 jest.mock('@/components/once-popup', () => ({
   OncePopup: (p: { id?: string; title: string }) => mockPopup(p),
 }));
@@ -68,4 +72,15 @@ it('nút Quay lại bài học nằm cố định dưới cùng, ngoài phần c
   expect(has(r.root.findByType(ScrollView))).toEqual([]);
   act(() => has(r.root)[0]!.props.onPress());
   expect(mockBack).toHaveBeenCalled();
+});
+
+it('tệp PDF trên máy hỏng: vẫn đọc được đoạn trích', async () => {
+  mockLocal = [{ documentId: 'd', status: 'present', mime: 'application/pdf', uri: 'x' }];
+  let r!: ReactTestRenderer;
+  await act(async () => {
+    r = create(<SourceViewerScreen />);
+  });
+  const out = JSON.stringify(r.toJSON());
+  expect(out).toContain('Không mở được tệp PDF');
+  expect(out).toContain('ĐOẠN TRÍCH');
 });

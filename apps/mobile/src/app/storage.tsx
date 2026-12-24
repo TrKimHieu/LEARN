@@ -28,8 +28,10 @@ export default function StorageScreen() {
   const local = useLocalSources();
   const remove = useDeleteSource();
   const list = local.data ?? [];
-  const downloads = useDownloads().data ?? [];
+  const saved = useDownloads();
+  const downloads = saved.data ?? [];
   const removeDownload = useRemoveDownload();
+  const error = local.error ?? saved.error;
 
   const onDeleteDownload = async (courseId: string) => {
     if (await confirmRemoveDownload()) removeDownload.mutate(courseId);
@@ -45,17 +47,22 @@ export default function StorageScreen() {
   };
 
   return (
-    <Screen width="reading" onRefresh={() => local.refetch()}>
+    <Screen width="reading" onRefresh={() => Promise.all([local.refetch(), saved.refetch()])}>
       {downloads.length > 0 && (
         <>
           <Txt variant="heading">Khoá học đã tải</Txt>
+          {removeDownload.error && (
+            <InlineError>
+              {errorText(removeDownload.error, 'Không xoá được, vui lòng thử lại.')}
+            </InlineError>
+          )}
           <Card padded={false}>
             {downloads.map((d, i) => (
               <View key={d.courseId}>
                 {i > 0 && <Divider />}
                 <View style={styles.row}>
                   <View style={{ flex: 1 }}>
-                    <Txt variant="smallStrong" numberOfLines={1}>
+                    <Txt variant="smallStrong" numberOfLines={2}>
                       {d.title}
                     </Txt>
                     <Txt variant="caption" tone="subtle">
@@ -68,6 +75,7 @@ export default function StorageScreen() {
                     size="sm"
                     icon="trash"
                     accessibilityLabel={`Xoá bản tải ${d.title}`}
+                    loading={removeDownload.isPending && removeDownload.variables === d.courseId}
                     onPress={() => void onDeleteDownload(d.courseId)}
                   />
                 </View>
@@ -76,13 +84,13 @@ export default function StorageScreen() {
           </Card>
         </>
       )}
-      {local.isLoading ? (
+      {local.isLoading || saved.isLoading ? (
         <LoadingState rows={3} height={56} label="Đang đọc dung lượng" />
-      ) : local.error ? (
+      ) : error ? (
         <ErrorState
           title="Không đọc được dữ liệu trên máy"
-          description={errorText(local.error, 'Vui lòng thử lại.')}
-          onRetry={() => local.refetch()}
+          description={errorText(error, 'Vui lòng thử lại.')}
+          onRetry={() => void Promise.all([local.refetch(), saved.refetch()])}
         />
       ) : list.length === 0 ? (
         downloads.length === 0 && <EmptyState title="Chưa có gì trên máy" />
@@ -102,7 +110,7 @@ export default function StorageScreen() {
                 {i > 0 && <Divider />}
                 <View style={styles.row}>
                   <View style={{ flex: 1 }}>
-                    <Txt variant="smallStrong" numberOfLines={1}>
+                    <Txt variant="smallStrong" numberOfLines={2}>
                       {f.filename}
                     </Txt>
                     <Txt variant="caption" tone="subtle">

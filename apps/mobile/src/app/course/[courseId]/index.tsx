@@ -19,24 +19,34 @@ import {
 } from '@/components/ui';
 import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
 import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
+import { useLessonJob } from '@/features/ai/lesson-job';
 import { totalChunks } from '@/features/ai/length-warning';
-import { useCourse, useCourseDocuments, useDeleteCourse } from '@/features/courses/courses-api';
+import { ActionBar } from '@/features/exercises/components/action-bar';
+import {
+  useCourse,
+  useCourseDocuments,
+  useDeleteCourse,
+  useDropMissingCourse,
+} from '@/features/courses/courses-api';
 import { CourseLookSheet } from '@/features/courses/components/course-look-sheet';
 import { CourseHeader } from '@/features/courses/components/course-header';
 import { DocumentList } from '@/features/documents/components/document-list';
 import { CourseLessons } from '@/features/learning/components/course-lessons';
 import { useLessons } from '@/features/learning/learning-api';
 import { CourseDownloadButton } from '@/features/offline/course-download-button';
+import { confirmRemoveDownload } from '@/features/offline/confirm-remove-download';
 import { useDownloads, useRemoveDownload } from '@/features/offline/downloads-api';
-import { usePatchPrefs } from '@/features/learning/path/path-api';
+import { usePatchPrefs, usePrefs } from '@/features/learning/path/path-api';
+import { useNextUp } from '@/features/learning/path/use-next-up';
 import { courseRole } from '@/features/sharing/course-permissions';
-import { SharePanel } from '@/features/sharing/share-panel';
+import { SharePanel, useShareLinkSender } from '@/features/sharing/share-panel';
 import {
   useCourseMembers,
   useHideCourse,
   useLeaveCourse,
   useUnhideCourse,
 } from '@/features/sharing/sharing-api';
+import { courseCode } from '@learn/contracts';
 import { errorDetail, errorText, isNotFound } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
@@ -60,13 +70,17 @@ export default function CourseDetailScreen() {
   // Người được chia sẻ không xem tài liệu gốc (API trả 404) — không hỏi.
   const documents = useCourseDocuments(courseId, role?.canEdit ?? false);
   const members = useCourseMembers(courseId, course.data?.access === 'OWNER');
+  const share = useShareLinkSender(courseId, course.data?.title ?? '', role?.canEdit ?? false);
+  useDropMissingCourse(isNotFound(course.error));
   const hideCourse = useHideCourse(courseId);
   const unhideCourse = useUnhideCourse(courseId);
   const leaveCourse = useLeaveCourse(courseId);
   const lessons = useLessons(courseId);
-  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const { jobId: activeJobId, checking, setJobId } = useLessonJob(courseId, role?.canEdit ?? false);
+  const finishJob = useCallback(() => setJobId(null), [setJobId]);
   const patchPrefs = usePatchPrefs();
-  const [askGeneration, setAskGeneration] = useState(false);
+  const isActive = usePrefs().data?.activeCourseId === courseId;
+  const next = useNextUp();
   const [section, setSection] = useState<Section>('lessons');
   const [menuOpen, setMenuOpen] = useState(false);
   const [editingLook, setEditingLook] = useState(false);
@@ -77,19 +91,13 @@ export default function CourseDetailScreen() {
   const lessonList = lessons.data?.lessons ?? [];
   const completedCount = lessonList.filter((l) => l.progressStatus === 'COMPLETED').length;
 
-  const refetchLessons = lessons.refetch;
-  const handleJobDone = useCallback(
-    (result: { succeeded: boolean }) => {
-      setActiveJobId(null);
-      if (result.succeeded) {
-        setAskGeneration(true);
-        void refetchLessons();
-      }
-    },
-    [refetchLessons],
-  );
-
-  const refresh = () => Promise.all([course.refetch(), documents.refetch(), lessons.refetch()]);
+  const refresh = () =>
+    Promise.all([
+      course.refetch(),
+      documents.refetch(),
+      lessons.refetch(),
+      ...(role?.canEdit ? [members.refetch(), share.refetch()] : []),
+    ]);
 
   const deleteCourse = useDeleteCourse(courseId);
   const downloaded = useDownloads().data?.some((d) => d.courseId === courseId) ?? false;
@@ -97,6 +105,9 @@ export default function CourseDetailScreen() {
   const leave = () => {
     removeDownload.mutate(courseId);
     router.back();
+  };
+  const onRemoveDownload = async () => {
+    if (await confirmRemoveDownload()) removeDownload.mutate(courseId);
   };
   const memberCount = members.data?.members.length ?? 0;
   const onDeleteCourse = async () => {
@@ -123,8 +134,8 @@ export default function CourseDetailScreen() {
   const onLeaveCourse = async () => {
     const ok = await confirmAction({
       title: 'Rời khoá học này?',
-      message: 'Khoá học gốc không bị xoá. Mở lại link chia sẻ thì khoá quay lại cùng tiến độ.',
-      confirmLabel: 'Gỡ',
+      message: 'Mở lại link chia sẻ thì khoá quay lại cùng tiến độ.',
+      confirmLabel: 'Rời khoá',
     });
     if (ok) leaveCourse.mutate(undefined, { onSuccess: leave });
   };
@@ -146,6 +157,7 @@ export default function CourseDetailScreen() {
   if (isNotFound(course.error)) {
     return (
       <Screen>
+        <Stack.Screen options={{ headerRight: undefined }} />
         <EmptyState
           title="Không mở được khoá học"
           description="Khoá học đã bị chủ sở hữu xoá, hoặc bạn không còn quyền truy cập."
@@ -155,7 +167,7 @@ export default function CourseDetailScreen() {
     );
   }
 
-  if (course.isError || !course.data) {
+  if (!course.data) {
     return (
       <Screen onRefresh={refresh}>
         <ErrorState
@@ -173,9 +185,14 @@ export default function CourseDetailScreen() {
     setMenuOpen(false);
     run();
   };
+  // Khoá chưa có bài: tiến độ hoặc thẻ sinh bài đứng ngay ở mục Bài học.
+  const firstLessons =
+    lessonList.length === 0 && Boolean(activeJobId || (lessons.data && hasExtractedDoc));
   const switchSection = (next: Section) => {
     setSorting(false);
     setSection(next);
+    // Người khác vào bằng link lúc nào không báo: mở mục là lấy danh sách mới.
+    if (next === 'share') void members.refetch();
   };
   const lessonsView = (
     <>
@@ -200,11 +217,12 @@ export default function CourseDetailScreen() {
 
   const study = (
     <Button
-      label="Học khoá này"
+      label={isActive ? 'Học tiếp' : 'Học khoá này'}
       icon="play"
       size="lg"
       fullWidth
       onPress={() => {
+        if (isActive) return router.navigate(next.lesson);
         patchPrefs.mutate({ activeCourseId: courseId });
         router.navigate('/');
       }}
@@ -212,188 +230,226 @@ export default function CourseDetailScreen() {
   );
 
   return (
-    <Screen onRefresh={refresh}>
-      <Stack.Screen
-        options={{
-          title: course.data.title,
-          headerRight: () => (
-            <IconButton icon="more" label="Thêm" onPress={() => setMenuOpen(true)} size={44} />
-          ),
-        }}
-      />
+    <View style={{ flex: 1 }}>
+      <Screen onRefresh={refresh}>
+        <Stack.Screen
+          options={{
+            // Tên đầy đủ nằm ngay dưới; ở đây chỉ cần tên viết tắt.
+            title: course.data.code ?? courseCode(course.data.title),
+            headerRight: () => (
+              <IconButton icon="more" label="Thêm" onPress={() => setMenuOpen(true)} />
+            ),
+          }}
+        />
 
-      <CourseHeader
-        course={course.data}
-        lessonCount={lessonList.length}
-        completedCount={completedCount}
-      />
-      {lessonList.length > 0 ? (
-        <CourseDownloadButton courseId={courseId}>{study}</CourseDownloadButton>
-      ) : (
-        study
-      )}
+        <CourseHeader
+          course={course.data}
+          lessonCount={lessonList.length}
+          completedCount={completedCount}
+        />
+        {role?.isViewer && <Notice icon="users">{`Của ${course.data.ownerName ?? ''}`}</Notice>}
+        {role?.hidden && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <Notice icon="eye-off" style={{ flex: 1 }}>
+              Đã ẩn
+            </Notice>
+            <Button
+              label="Hiện lại"
+              variant="secondary"
+              size="sm"
+              loading={unhideCourse.isPending}
+              onPress={() => unhideCourse.mutate()}
+            />
+          </View>
+        )}
+        {removeDownload.error && (
+          <InlineError>Không xoá được bản tải, vui lòng thử lại.</InlineError>
+        )}
+        {removeError && (
+          <InlineError>
+            {errorText(removeError, 'Không thực hiện được, vui lòng thử lại.')}
+          </InlineError>
+        )}
 
-      {role?.isViewer && <Notice icon="users">{`Của ${course.data.ownerName ?? ''}`}</Notice>}
-      {role?.hidden && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Notice icon="eye-off" style={{ flex: 1 }}>
-            Đã ẩn
-          </Notice>
-          <Button
-            label="Hiện lại"
-            variant="secondary"
-            size="sm"
-            loading={unhideCourse.isPending}
-            onPress={() => unhideCourse.mutate()}
-          />
-        </View>
-      )}
-      {removeError && (
-        <InlineError>
-          {errorText(removeError, 'Không thực hiện được, vui lòng thử lại.')}
-        </InlineError>
-      )}
+        {role?.canEdit ? (
+          <>
+            <Segmented label="Mục" value={section} options={SECTIONS} onChange={switchSection} />
 
-      <FeedbackPrompt
-        when={askGeneration}
-        title="Bài học AI vừa sinh thế nào?"
-        items={[
-          {
-            topic: 'LESSON_GENERATION',
-            subjectId: courseId,
-            question: 'USEFULNESS',
-            label: 'Bài học vừa sinh có hữu ích không?',
-          },
-        ]}
-      />
+            {section === 'lessons' && !firstLessons && lessonsView}
 
-      {role?.canEdit ? (
-        <>
-          <Segmented label="Mục" value={section} options={SECTIONS} onChange={switchSection} />
+            {section === 'documents' && (
+              <View style={{ gap: space.md }}>
+                <Button
+                  label="Thêm tài liệu"
+                  icon="upload"
+                  variant="secondary"
+                  fullWidth
+                  onPress={() => router.push(routes.addDocument(courseId))}
+                />
+                <DocumentList
+                  courseId={courseId}
+                  documents={docList}
+                  isLoading={documents.isLoading}
+                  error={documents.data ? null : (documents.error ?? true)}
+                  onRetry={() => void documents.refetch()}
+                />
+              </View>
+            )}
 
-          {section === 'lessons' && lessonsView}
-
-          {section === 'documents' && (
-            <View style={{ gap: space.md }}>
-              <Button
-                label="Thêm tài liệu"
-                icon="upload"
-                variant="secondary"
-                fullWidth
-                onPress={() => router.push(routes.addDocument(courseId))}
-              />
-              <DocumentList
-                courseId={courseId}
-                documents={docList}
-                isLoading={documents.isLoading}
-                error={documents.isError ? documents.error : null}
-                onRetry={() => void documents.refetch()}
-              />
+            {/* Luôn mount, chỉ ẩn: gỡ ra thì ngừng theo dõi job sinh bài, và bấm sinh được lần hai. */}
+            <View
+              style={
+                section === 'documents' || (section === 'lessons' && (activeJobId || firstLessons))
+                  ? undefined
+                  : { display: 'none' }
+              }
+            >
+              {activeJobId ? (
+                <AiJobProgress jobId={activeJobId} onDone={finishJob} />
+              ) : (
+                <GenerateLessonsCard
+                  courseId={courseId}
+                  hasExtractedDoc={hasExtractedDoc}
+                  chunkCount={totalChunks(docList)}
+                  documentsLoading={documents.isLoading}
+                  busy={checking}
+                  onStarted={setJobId}
+                />
+              )}
             </View>
-          )}
 
-          {/* Luôn mount, chỉ ẩn: gỡ ra thì ngừng theo dõi job sinh bài, và bấm sinh được lần hai. */}
-          <View style={section === 'documents' ? undefined : { display: 'none' }}>
-            {activeJobId ? (
-              <AiJobProgress jobId={activeJobId} onDone={handleJobDone} />
-            ) : (
-              <GenerateLessonsCard
-                courseId={courseId}
-                hasExtractedDoc={hasExtractedDoc}
-                chunkCount={totalChunks(docList)}
-                documentsLoading={documents.isLoading}
-                busy={false}
-                onStarted={setActiveJobId}
+            {/* Luôn mount, chỉ ẩn: gỡ ra thì phát Bluetooth/ghi NFC đang chạy sẽ dừng. */}
+            <View style={section === 'share' ? undefined : { display: 'none' }}>
+              <SharePanel courseId={courseId} share={share} />
+            </View>
+          </>
+        ) : (
+          lessonsView
+        )}
+
+        <FeedbackPrompt
+          when={Boolean(role?.canEdit) && section === 'lessons' && completedCount > 0}
+          title="Bài học AI soạn thế nào?"
+          items={[
+            {
+              topic: 'LESSON_GENERATION',
+              subjectId: courseId,
+              question: 'USEFULNESS',
+              label: 'Bài học có hữu ích không?',
+            },
+          ]}
+        />
+
+        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)}>
+          <MenuGroup>
+            {role?.canEdit && (
+              <MenuItem
+                icon="edit"
+                label="Đổi ảnh, tên viết tắt"
+                onPress={fromMenu(() => setTimeout(() => setEditingLook(true), SHEET_CLOSE_MS))}
               />
             )}
-          </View>
-
-          {/* Luôn mount, chỉ ẩn: gỡ ra thì phát Bluetooth/ghi NFC đang chạy sẽ dừng. */}
-          <View style={section === 'share' ? undefined : { display: 'none' }}>
-            <SharePanel courseId={courseId} courseTitle={course.data.title} />
-          </View>
-        </>
-      ) : (
-        lessonsView
-      )}
-
-      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)}>
-        <MenuGroup>
-          {role?.canEdit && (
-            <MenuItem
-              icon="edit"
-              label="Đổi ảnh, tên viết tắt"
-              onPress={fromMenu(() => setTimeout(() => setEditingLook(true), SHEET_CLOSE_MS))}
-            />
-          )}
-          {role?.canEdit && lessonList.length > 1 && (
-            <MenuItem
-              icon={sorting ? 'check' : 'list'}
-              label={sorting ? 'Xong sắp xếp' : 'Sắp xếp bài'}
-              onPress={fromMenu(() => {
-                setSection('lessons');
-                setSorting(!sorting);
-              })}
-            />
-          )}
-          {downloaded && (
-            <MenuItem
-              icon="x"
-              label="Xoá bản tải trên máy"
-              onPress={fromMenu(() => removeDownload.mutate(courseId))}
-            />
-          )}
-          {role?.isViewer && (
-            <MenuItem
-              icon="flag"
-              label="Báo cáo vi phạm"
-              onPress={fromMenu(() =>
-                router.push(routes.report('COURSE', courseId, course.data.title)),
-              )}
-            />
-          )}
-          {!role?.isViewer &&
-            (role?.hidden ? (
+            {role?.canEdit && lessonList.length > 1 && (
               <MenuItem
-                icon="eye"
-                label="Hiện lại"
-                disabled={unhideCourse.isPending}
-                onPress={fromMenu(() => unhideCourse.mutate())}
+                icon="list"
+                label="Sắp xếp bài"
+                onPress={fromMenu(() => {
+                  setSection('lessons');
+                  setSorting(true);
+                })}
+              />
+            )}
+            {downloaded && (
+              <MenuItem
+                icon="x"
+                label="Xoá bản tải trên máy"
+                onPress={fromMenu(() => void onRemoveDownload())}
+              />
+            )}
+            {role?.isViewer && (
+              <MenuItem
+                icon="flag"
+                label="Báo cáo vi phạm"
+                onPress={fromMenu(() =>
+                  router.push(routes.report('COURSE', courseId, course.data.title)),
+                )}
+              />
+            )}
+            {!role?.isViewer &&
+              (role?.hidden ? (
+                <MenuItem
+                  icon="eye"
+                  label="Hiện lại"
+                  disabled={unhideCourse.isPending}
+                  onPress={fromMenu(() => unhideCourse.mutate())}
+                />
+              ) : (
+                <MenuItem
+                  icon="eye-off"
+                  label="Ẩn khoá"
+                  disabled={hideCourse.isPending}
+                  onPress={fromMenu(() => void onHideCourse())}
+                />
+              ))}
+          </MenuGroup>
+          <MenuGroup>
+            {role?.isViewer ? (
+              <MenuItem
+                icon="logout"
+                label="Rời khoá học"
+                tone="bad"
+                disabled={leaveCourse.isPending}
+                onPress={fromMenu(() => void onLeaveCourse())}
               />
             ) : (
               <MenuItem
-                icon="eye-off"
-                label="Ẩn khoá"
-                disabled={hideCourse.isPending}
-                onPress={fromMenu(() => void onHideCourse())}
+                icon="trash"
+                label="Xoá khoá học"
+                tone="bad"
+                disabled={deleteCourse.isPending}
+                onPress={fromMenu(() => void onDeleteCourse())}
               />
-            ))}
-        </MenuGroup>
-        <MenuGroup>
-          {role?.isViewer ? (
-            <MenuItem
-              icon="logout"
-              label="Rời khoá học"
-              tone="bad"
-              disabled={leaveCourse.isPending}
-              onPress={fromMenu(() => void onLeaveCourse())}
+            )}
+          </MenuGroup>
+        </Sheet>
+        <CourseLookSheet
+          open={editingLook}
+          onClose={() => setEditingLook(false)}
+          course={course.data}
+        />
+      </Screen>
+      {role?.canEdit && section === 'share' ? (
+        <ActionBar>
+          <View style={{ flex: 1, gap: space.sm }}>
+            {Boolean(share.error) && (
+              <InlineError>
+                {errorText(share.error, 'Không gửi được link, vui lòng thử lại.')}
+              </InlineError>
+            )}
+            <Button
+              label="Gửi link"
+              icon="share"
+              size="lg"
+              fullWidth
+              loading={share.sending}
+              onPress={share.send}
             />
-          ) : (
-            <MenuItem
-              icon="trash"
-              label="Xoá khoá học"
-              tone="bad"
-              disabled={deleteCourse.isPending}
-              onPress={fromMenu(() => void onDeleteCourse())}
-            />
-          )}
-        </MenuGroup>
-      </Sheet>
-      <CourseLookSheet
-        open={editingLook}
-        onClose={() => setEditingLook(false)}
-        course={course.data}
-      />
-    </Screen>
+          </View>
+        </ActionBar>
+      ) : (
+        lessonList.length > 0 && (
+          <ActionBar>
+            <View style={{ flex: 1 }}>
+              {/* Đang sắp xếp thì nút chính là lối thoát, không giấu trong ⋯. */}
+              {sorting && lessonList.length > 1 ? (
+                <Button label="Xong" size="lg" fullWidth onPress={() => setSorting(false)} />
+              ) : (
+                <CourseDownloadButton courseId={courseId}>{study}</CourseDownloadButton>
+              )}
+            </View>
+          </ActionBar>
+        )
+      )}
+    </View>
   );
 }

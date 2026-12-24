@@ -16,7 +16,15 @@ const req = { method: 'POST', path: START } as const;
 const SUBMIT = '/api/v1/lessons/l1/exercise/submit';
 
 function item(id: string, createdAt: number): OutboxItem {
-  return { eventId: id, method: 'POST', path: START, body: null, createdAt, attempts: 0, lastError: null };
+  return {
+    eventId: id,
+    method: 'POST',
+    path: START,
+    body: null,
+    createdAt,
+    attempts: 0,
+    lastError: null,
+  };
 }
 
 describe('isQueueable', () => {
@@ -34,6 +42,7 @@ describe('isQueueable', () => {
   it.each([
     ['POST', '/api/v1/reviews/mistakes/q1'],
     ['POST', '/api/v1/decks'],
+    ['POST', '/api/v1/progress/readings'],
     ['PATCH', '/api/v1/decks/d1'],
     ['DELETE', '/api/v1/decks/d1'],
     ['POST', '/api/v1/decks/d1/cards'],
@@ -60,7 +69,10 @@ describe('queueOrSend ordered', () => {
     expect(sink).toHaveBeenCalledTimes(1);
   });
   it('hàng chờ rỗng thì gửi ngay', async () => {
-    setOutboxSink(async () => undefined, async () => false);
+    setOutboxSink(
+      async () => undefined,
+      async () => false,
+    );
     expect(await queueOrSend(patch, async () => 'ok')).toBe('ok');
   });
 });
@@ -73,11 +85,18 @@ describe('enqueue', () => {
     expect(await store.count()).toBe(1);
   });
   it('ném lỗi với path không queueable', async () => {
-    await expect(enqueue(memoryOutbox(), { method: 'POST', path: '/api/v1/courses' })).rejects.toThrow();
+    await expect(
+      enqueue(memoryOutbox(), { method: 'POST', path: '/api/v1/courses' }),
+    ).rejects.toThrow();
   });
   it('giữ eventId đã dùng cho lần gửi trực tiếp, để server nhận ra lần gửi lại', async () => {
     const store = memoryOutbox();
-    const it = await enqueue(store, { method: 'POST', path: SUBMIT, body: {}, eventId: 'k1' }, 1, () => 'other');
+    const it = await enqueue(
+      store,
+      { method: 'POST', path: SUBMIT, body: {}, eventId: 'k1' },
+      1,
+      () => 'other',
+    );
     expect(it.eventId).toBe('k1');
   });
 });
@@ -120,7 +139,10 @@ describe('flushOutbox', () => {
   it.each([401, 408, 429])('%i là lỗi tạm: giữ mục và dừng', async (status) => {
     const store = memoryOutbox();
     await store.add(item('a', 1));
-    const r = await flushOutbox(store, jest.fn().mockRejectedValue(new ApiClientError(status, undefined, 'x')));
+    const r = await flushOutbox(
+      store,
+      jest.fn().mockRejectedValue(new ApiClientError(status, undefined, 'x')),
+    );
     expect(r).toEqual({ sent: 0, dropped: 0, remaining: 1 });
   });
 
@@ -155,6 +177,9 @@ describe('flushOutbox', () => {
 });
 
 describe('isNetworkError', () => {
+  it.each([502, 503, 504])('máy chủ sập (%i) tính là không tới được: giữ bài để gửi lại', (status) => {
+    expect(isNetworkError(new ApiClientError(status, undefined, 'x'))).toBe(true);
+  });
   it('false với lỗi server, true với lỗi mạng', () => {
     expect(isNetworkError(new ApiClientError(500, undefined, 'x'))).toBe(false);
     expect(isNetworkError(new ApiClientError(409, 'CONFLICT', 'x'))).toBe(false);
@@ -177,23 +202,35 @@ describe('queueOrSend', () => {
   it('lỗi mạng + queueable + có sink: đưa vào sink', async () => {
     const sink = jest.fn().mockResolvedValue(undefined);
     setOutboxSink(sink);
-    await expect(queueOrSend(req, async () => { throw new Error('net'); })).resolves.toBeUndefined();
+    await expect(
+      queueOrSend(req, async () => {
+        throw new Error('net');
+      }),
+    ).resolves.toBeUndefined();
     expect(sink).toHaveBeenCalledWith(req);
   });
   it('không sink thì ném lại', async () => {
-    await expect(queueOrSend(req, async () => { throw new Error('net'); })).rejects.toThrow('net');
+    await expect(
+      queueOrSend(req, async () => {
+        throw new Error('net');
+      }),
+    ).rejects.toThrow('net');
   });
   it('không queueable thì ném lại', async () => {
     setOutboxSink(jest.fn());
     await expect(
-      queueOrSend({ method: 'POST', path: '/api/v1/courses' }, async () => { throw new Error('net'); }),
+      queueOrSend({ method: 'POST', path: '/api/v1/courses' }, async () => {
+        throw new Error('net');
+      }),
     ).rejects.toThrow('net');
   });
   it('lỗi mạng thật của apiFetch thì xếp hàng', async () => {
     const sink = jest.fn().mockResolvedValue(undefined);
     setOutboxSink(sink);
     await expect(
-      queueOrSend(req, async () => { throw new ApiClientError(0, 'NETWORK', 'offline'); }),
+      queueOrSend(req, async () => {
+        throw new ApiClientError(0, 'NETWORK', 'offline');
+      }),
     ).resolves.toBeUndefined();
     expect(sink).toHaveBeenCalledWith(req);
   });
@@ -201,7 +238,9 @@ describe('queueOrSend', () => {
     const sink = jest.fn();
     setOutboxSink(sink);
     await expect(
-      queueOrSend(req, async () => { throw new ApiClientError(500, undefined, 'x'); }),
+      queueOrSend(req, async () => {
+        throw new ApiClientError(500, undefined, 'x');
+      }),
     ).rejects.toBeInstanceOf(ApiClientError);
     expect(sink).not.toHaveBeenCalled();
   });

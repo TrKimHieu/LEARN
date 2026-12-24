@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
-import { Button, InlineError, PasswordField, Screen, Txt } from '@/components/ui';
+import { Button, InlineError, PasswordField, Screen } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
+import { useOffline } from '@/features/offline/offline-provider';
+import { ActionBar } from '@/features/exercises/components/action-bar';
 import { ApiClientError, errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
 
 /** Xoá tài khoản — App Store và Google Play bắt buộc có trong app. */
 export default function DeleteAccountScreen() {
   const { deleteAccount } = useAuth();
+  const { discard } = useOffline();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
@@ -16,7 +19,7 @@ export default function DeleteAccountScreen() {
   async function run() {
     setPending(true);
     try {
-      await deleteAccount(password);
+      await deleteAccount(password, discard);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) setError('Mật khẩu không đúng.');
       else setFailure(err);
@@ -42,32 +45,40 @@ export default function DeleteAccountScreen() {
   }
 
   return (
-    <Screen width="reading">
-      <View style={{ gap: space.lg }}>
-        <PasswordField
-          label="Mật khẩu"
-          value={password}
-          onChangeText={setPassword}
-          error={error ?? undefined}
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={onSubmit}
-        />
-        {Boolean(failure) && (
-          <InlineError>
-            {errorText(failure, 'Chưa xoá được tài khoản, vui lòng thử lại.')}
-          </InlineError>
-        )}
+    <View style={{ flex: 1 }}>
+      <Screen width="reading">
+        <View style={{ gap: space.lg }}>
+          <PasswordField
+            label="Nhập mật khẩu để xác nhận"
+            value={password}
+            onChangeText={(v) => {
+              setPassword(v);
+              setError(null);
+            }}
+            error={error ?? undefined}
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={onSubmit}
+          />
+          {Boolean(failure) && (
+            <InlineError>
+              {errorText(failure, 'Chưa xoá được tài khoản, vui lòng thử lại.')}
+            </InlineError>
+          )}
+        </View>
+      </Screen>
+      <ActionBar>
         <Button
           label="Xoá tài khoản"
           icon="trash"
+          variant="danger"
           size="lg"
-          fullWidth
+          style={{ flex: 1 }}
           loading={pending}
           onPress={onSubmit}
         />
-      </View>
-    </Screen>
+      </ActionBar>
+    </View>
   );
 }

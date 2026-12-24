@@ -45,7 +45,14 @@ module.exports = ({ config }) => {
   return {
     ...config,
     plugins: [...(config.plugins ?? []), ...sentryPlugin(process.env)],
-    android: { ...config.android, ...appLinks(origin) },
+    android: {
+      ...config.android,
+      ...appLinks(origin),
+      // Push từ máy chủ trên Android cần Firebase; EAS cấp tệp này qua biến môi trường kiểu file.
+      ...(process.env.GOOGLE_SERVICES_JSON
+        ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
+        : {}),
+    },
     ios: { ...config.ios, ...associatedDomains(origin) },
     extra: { ...config.extra, appEnvironment: environment },
   };

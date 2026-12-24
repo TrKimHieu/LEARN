@@ -172,9 +172,26 @@ export const generateFlashcardsSchema = z
     message: 'Chọn đúng một nguồn: một bài học hoặc một tài liệu.',
   });
 
+/** Tạo thẻ thẳng từ tài liệu trên máy (chữ đã trích sẵn), không qua khoá học. */
+export const generateFlashcardsFromTextSchema = z
+  .object({
+    sources: z
+      .array(
+        z.object({
+          name: z.string().trim().min(1).max(200),
+          text: z.string().trim().min(1).max(100_000),
+        }),
+      )
+      .min(1)
+      .max(10),
+    count: z.number().int().min(1).max(30).default(10),
+  })
+  .strict();
+
 export const flashcardDraftSchema = z.object({
   id: z.string(),
-  courseId: z.string(),
+  /** null: thẻ tạo thẳng từ tài liệu, không thuộc khoá nào. */
+  courseId: z.string().nullable(),
   aiJobId: z.string(),
   front: z.string(),
   back: z.string(),
@@ -207,6 +224,7 @@ export const acceptFlashcardDraftsResultSchema = z.object({
 });
 
 export type GenerateFlashcardsInput = z.infer<typeof generateFlashcardsSchema>;
+export type GenerateFlashcardsFromTextInput = z.infer<typeof generateFlashcardsFromTextSchema>;
 export type FlashcardDraft = z.infer<typeof flashcardDraftSchema>;
 export type FlashcardDraftList = z.infer<typeof flashcardDraftListSchema>;
 export type FlashcardDraftQuery = z.infer<typeof flashcardDraftQuerySchema>;

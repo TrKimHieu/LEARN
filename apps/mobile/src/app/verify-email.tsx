@@ -1,9 +1,11 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { verifyEmailSchema } from '@/contracts';
-import { Button, Field, InlineError, Txt } from '@/components/ui';
+import { Button, Field } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
 import { AuthLink, AuthShell } from '@/features/auth/components/auth-shell';
+import { ResendCode } from '@/features/auth/components/resend-code';
 import { apiFetch, errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
 
@@ -15,16 +17,15 @@ export default function VerifyEmailScreen() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
-  const [resent, setResent] = useState(false);
 
-  async function onVerify() {
+  async function onVerify(value: string) {
+    if (pending) return;
     setFailure(null);
-    const parsed = verifyEmailSchema.safeParse({ email, code: code.trim() });
+    const parsed = verifyEmailSchema.safeParse({ email, code: value });
     if (!parsed.success) {
       setFieldError('Mã gồm 6 chữ số.');
       return;
     }
-    setFieldError(null);
     setPending(true);
     try {
       // Đúng mã → có phiên, Stack.Protected tự chuyển vào app.
@@ -36,56 +37,63 @@ export default function VerifyEmailScreen() {
     }
   }
 
-  async function onResend() {
-    setFailure(null);
-    setResent(false);
-    try {
-      await apiFetch('/api/v1/auth/verify-email/send', { method: 'POST', body: { email } });
-      setResent(true);
-    } catch (err) {
-      setFailure(err);
-    }
+  /** Bỏ email này, về thẳng màn đăng ký để gõ lại. */
+  function onOtherEmail() {
+    cancelVerify();
+    // Chờ một nhịp: `Stack` còn đang đổi bộ màn theo guard, đi ngay thì lệnh bị bỏ.
+    setTimeout(() => router.replace('/register'), 0);
   }
 
   return (
     <AuthShell
       title="Xác minh email"
-      description={`Nhập mã 6 số vừa gửi tới ${email || 'email của bạn'}. Mã có hiệu lực 15 phút.`}
+      description={`Nhập mã 6 số đã gửi tới ${email || 'email của bạn'}.`}
+      links={
+        <>
+          <ResendCode
+            onResend={() =>
+              apiFetch('/api/v1/auth/verify-email/send', { method: 'POST', body: { email } })
+            }
+          />
+          {pendingEmail ? (
+            <AuthLink lead="Sai email?" label="Dùng email khác" onPress={onOtherEmail} />
+          ) : (
+            <AuthLink lead="Sai email?" label="Đăng xuất" onPress={() => void logout()} />
+          )}
+        </>
+      }
+      error={failure ? errorText(failure, 'Chưa xác minh được, vui lòng thử lại.') : null}
+      action={
+        <Button
+          label={pending ? 'Đang xác minh…' : 'Xác minh'}
+          size="lg"
+          fullWidth
+          loading={pending}
+          onPress={() => void onVerify(code)}
+        />
+      }
     >
       <View style={{ gap: space.lg }}>
         <Field
           label="Mã xác minh"
           value={code}
-          onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
+          onChangeText={(v) => {
+            const next = v.replace(/\D/g, '').slice(0, 6);
+            setCode(next);
+            setFieldError(null);
+            // Đủ 6 số (gõ, dán hay điền từ thư) là gửi luôn.
+            if (next.length === 6 && next !== code) void onVerify(next);
+          }}
           error={fieldError ?? undefined}
+          autoFocus
           placeholder="123456"
           keyboardType="number-pad"
           autoComplete="one-time-code"
           textContentType="oneTimeCode"
           returnKeyType="go"
-          onSubmitEditing={() => void onVerify()}
+          submitBehavior="submit"
+          onSubmitEditing={() => void onVerify(code)}
         />
-        {Boolean(failure) && (
-          <InlineError>{errorText(failure, 'Chưa xác minh được, vui lòng thử lại.')}</InlineError>
-        )}
-        {resent && (
-          <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
-            Đã gửi mã mới. Xem cả thư mục Spam.
-          </Txt>
-        )}
-        <Button
-          label="Xác minh"
-          size="lg"
-          fullWidth
-          loading={pending}
-          onPress={() => void onVerify()}
-        />
-        <AuthLink lead="Không nhận được thư?" label="Gửi lại mã" onPress={() => void onResend()} />
-        {pendingEmail ? (
-          <AuthLink lead="Sai email?" label="Quay lại" onPress={cancelVerify} />
-        ) : (
-          <AuthLink lead="Sai email?" label="Đăng xuất" onPress={() => void logout()} />
-        )}
       </View>
     </AuthShell>
   );

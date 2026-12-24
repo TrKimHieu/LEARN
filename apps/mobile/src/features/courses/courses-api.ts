@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import type { CourseDetail, CourseSummary, CreateCourseInput, DocumentList, PatchCourseInput } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
 
@@ -8,6 +9,14 @@ export function useCourses() {
     queryKey: ['courses'],
     queryFn: ({ signal }) => apiFetch<{ courses: CourseSummary[] }>('/api/v1/workspace', { signal }),
   });
+}
+
+/** Khoá vừa bị gỡ hoặc xoá mà danh sách trên máy còn giữ: tải lại danh sách để khoá đó biến mất. */
+export function useDropMissingCourse(missing: boolean) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (missing) void queryClient.invalidateQueries({ queryKey: ['courses'], exact: true });
+  }, [missing, queryClient]);
 }
 
 export function useCourse(courseId: string) {
@@ -46,6 +55,9 @@ export function useCreateCourse() {
     },
   });
 }
+
+export const renameCourse = (courseId: string, title: string) =>
+  apiFetch<CourseDetail>(`/api/v1/courses/${encodeURIComponent(courseId)}`, { method: 'PATCH', body: { title } });
 
 /** Đổi ảnh, tên viết tắt của khoá. */
 export function useUpdateCourse(courseId: string) {

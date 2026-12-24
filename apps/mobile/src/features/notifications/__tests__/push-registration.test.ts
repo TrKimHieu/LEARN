@@ -6,7 +6,9 @@ import { setServerReviewPush } from '@/features/reviews/server-push';
 import { registerPushToken } from '../push-registration';
 
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
-jest.mock('@/features/reviews/server-push', () => ({ setServerReviewPush: jest.fn(async () => undefined) }));
+jest.mock('@/features/reviews/server-push', () => ({
+  setServerReviewPush: jest.fn(async () => undefined),
+}));
 jest.mock('expo-constants', () => ({
   __esModule: true,
   default: {
@@ -63,9 +65,9 @@ it('bỏ qua trong Expo Go', async () => {
   expect(apiFetch).not.toHaveBeenCalled();
 });
 
-it('không quyền thông báo thì không gửi', async () => {
+it('chưa có quyền thông báo: không gửi, cũng không tự bật hộp xin quyền lúc vào app', async () => {
   (N.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({ granted: false });
-  (N.requestPermissionsAsync as jest.Mock).mockResolvedValueOnce({ granted: false });
   await registerPushToken();
+  expect(N.requestPermissionsAsync).not.toHaveBeenCalled();
   expect(apiFetch).not.toHaveBeenCalled();
 });

@@ -1,25 +1,27 @@
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import { router, type Href } from 'expo-router';
 import { finishAction } from '../review-chain';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useOffline } from '@/features/offline/offline-provider';
 import { markTodayDone } from '@/lib/today-store';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ReviewGrade, ReviewQueueItem } from '@/contracts';
 import {
   Button,
   EmptyState,
   FlipCard,
+  type FlipHandle,
   InlineError,
-  ProgressBar,
   Screen,
   Txt,
 } from '@/components/ui';
-import { errorText } from '@/lib/api-client';
+import { playFeedback } from '@/lib/feedback';
+import { SessionDone } from '@/components/session-done';
+import { errorText, isNotFound } from '@/lib/api-client';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { ActionBar } from '@/features/exercises/components/action-bar';
+import { SessionTop } from '@/components/session-top';
 import { itemId, useSubmitReview } from '../reviews-api';
 import { SwipeCard } from '@/features/flashcards/components/swipe-card';
 import { GRADES } from '@/features/flashcards/review-session';
@@ -36,12 +38,13 @@ export function ReviewSession({
   next?: Href | null;
 }) {
   const p = usePalette();
-  const insets = useSafeAreaInsets();
   const submit = useSubmitReview();
   const [deck] = useState(cards);
   const [index, setIndex] = useState(0);
+  const [reviewed, setReviewed] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const flipCard = useRef<FlipHandle>(null);
   const { kv } = useOffline();
   const finished = deck.length > 0 && index >= deck.length;
   useEffect(() => {
@@ -62,7 +65,11 @@ export function ReviewSession({
 
   if (index >= deck.length) {
     return (
-      <Screen width="reading">
+      <SessionDone
+        title="Xong lượt ôn hôm nay"
+        description={`Bạn đã ôn ${reviewed} thẻ.`}
+        action={finishAction(next, { label: 'Về Ôn tập', onPress: () => router.back() })}
+      >
         <FeedbackPrompt
           title="Ôn thẻ thế nào?"
           items={[
@@ -73,12 +80,7 @@ export function ReviewSession({
             },
           ]}
         />
-        <EmptyState
-          title="Xong lượt ôn hôm nay"
-          description={`Bạn đã ôn ${deck.length} thẻ.`}
-          action={finishAction(next, { label: 'Về Ôn tập', onPress: () => router.back() })}
-        />
-      </Screen>
+      </SessionDone>
     );
   }
 
@@ -86,18 +88,32 @@ export function ReviewSession({
 
   async function grade(g: ReviewGrade) {
     setError(null);
+    playFeedback(g === 'GOOD' ? 'correct' : 'select');
     try {
       await submit.mutateAsync({ kind: card.kind, id: itemId(card), grade: g });
-      setFlipped(false);
-      setIndex((i) => i + 1);
+      setReviewed((n) => n + 1);
     } catch (err) {
-      setError(errorText(err, 'Không lưu được lượt chấm, vui lòng thử lại.'));
+      // Thẻ đã bị xoá ở nơi khác: gửi lại cũng vậy, sang thẻ kế.
+      if (!isNotFound(err)) {
+        setError(errorText(err, 'Không lưu được lượt chấm, vui lòng thử lại.'));
+        return;
+      }
     }
+    setFlipped(false);
+    setIndex((i) => i + 1);
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
-      <Screen width="reading" bottomSpace={130 + insets.bottom}>
+      <SessionTop
+        progress={{
+          done: index,
+          total: deck.length,
+          label: `Đã ôn ${index} trên ${deck.length} thẻ`,
+        }}
+        position={`${index + 1}/${deck.length}`}
+      />
+      <Screen width="reading">
         <Txt variant="small" tone="subtle">
           {card.kind === 'question' ? `${card.courseTitle} · ${card.lessonTitle}` : card.deckTitle}
         </Txt>
@@ -105,9 +121,11 @@ export function ReviewSession({
         <SwipeCard
           enabled={flipped && !submit.isPending}
           onSwipe={(g) => void grade(g)}
+          cardKey={index}
           resetKey={`${index}:${error ?? ''}`}
         >
           <FlipCard
+            ref={flipCard}
             cardId={itemId(card)}
             prompt={card.kind === 'question' ? card.prompt : card.front}
             answer={answerOf(card)}
@@ -118,33 +136,29 @@ export function ReviewSession({
       </Screen>
 
       <ActionBar>
-        <View style={styles.bar}>
-          <View style={{ gap: 6 }}>
-            <Txt variant="caption" tone="subtle">
-              {`${index + 1}/${deck.length}`}
-            </Txt>
-            <ProgressBar
-              value={index}
-              max={deck.length}
-              label={`Đã ôn ${index} trên ${deck.length} thẻ`}
-            />
+        {flipped ? (
+          <View style={styles.grades}>
+            {GRADES.map((g) => (
+              <Button
+                key={g.grade}
+                size="lg"
+                label={g.label}
+                icon={g.grade === 'GOOD' ? 'check' : 'x'}
+                variant={g.grade === 'GOOD' ? 'primary' : 'secondary'}
+                disabled={submit.isPending}
+                onPress={() => void grade(g.grade)}
+                style={{ flex: 1 }}
+              />
+            ))}
           </View>
-          {flipped && (
-            <View style={styles.grades}>
-              {GRADES.map((g) => (
-                <Button
-                  key={g.grade}
-                  label={g.label}
-                  icon={g.grade === 'GOOD' ? 'check' : 'x'}
-                  variant={g.grade === 'GOOD' ? 'primary' : 'secondary'}
-                  disabled={submit.isPending}
-                  onPress={() => void grade(g.grade)}
-                  style={{ flex: 1 }}
-                />
-              ))}
-            </View>
-          )}
-        </View>
+        ) : (
+          <Button
+            label="Lật thẻ xem đáp án"
+            size="lg"
+            style={{ flex: 1 }}
+            onPress={() => flipCard.current?.flip()}
+          />
+        )}
       </ActionBar>
     </View>
   );
@@ -156,6 +170,5 @@ function answerOf(card: ReviewQueueItem): string {
 }
 
 const styles = StyleSheet.create({
-  bar: { flex: 1, gap: space.sm },
-  grades: { flexDirection: 'row', gap: space.sm },
+  grades: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

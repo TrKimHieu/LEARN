@@ -14,7 +14,8 @@ import { space } from '@/theme/tokens';
 import { Txt } from './text';
 
 /**
- * Khung cuộn của một màn: lề 16, kéo xuống để tải lại, chừa chỗ cho thanh hành động dính đáy.
+ * Khung của một màn: nội dung vừa thì đứng yên, dài hơn khung mới cuộn. Lề 16, kéo xuống để tải lại.
+ * Hành động chính đặt trong `ActionBar` ngay sau `Screen` để luôn nằm dưới đáy.
  * `topInset`: màn trong Tabs không có header native nên tự chừa tai thỏ và che nội dung cuộn qua đó.
  */
 export const Screen = forwardRef<
@@ -48,6 +49,8 @@ export const Screen = forwardRef<
       ref={ref}
       {...rest}
       style={{ flex: 1, backgroundColor: p.app }}
+      // iOS mặc định nảy cả khi nội dung vừa khung: màn ngắn phải đứng yên.
+      alwaysBounceVertical={Boolean(onRefresh)}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={[
         styles.content,
@@ -128,9 +131,10 @@ export function PageHeader({
 }
 
 const styles = StyleSheet.create({
-  content: {},
+  // Màn ngắn vẫn cao bằng khung: trạng thái trống/lỗi và nội dung `flexGrow` đứng đúng chỗ.
+  content: { flexGrow: 1 },
   cover: { position: 'absolute', top: 0, left: 0, right: 0 },
-  body: { width: '100%', alignSelf: 'center', gap: space.xl },
+  body: { flexGrow: 1, width: '100%', alignSelf: 'center', gap: space.xl },
   header: { gap: space.xs },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

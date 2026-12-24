@@ -19,13 +19,20 @@ export function dateLabel(iso: string): string {
   return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 }
 
-/** "vừa xong" · "3 phút trước" · "hôm qua" · "12/9/2026". Chuỗi rỗng nếu ngày không hợp lệ. */
+/** "sau 3 ngày" · "vừa xong" · "3 phút trước" · "hôm qua" · "12/9/2026". Chuỗi rỗng nếu ngày không hợp lệ. */
 export function relativeTime(iso: string, now: Date = new Date()): string {
   const then = new Date(iso);
   const ms = then.getTime();
   if (Number.isNaN(ms)) return '';
   const diff = now.getTime() - ms;
 
+  // Tương lai quá một phút là mốc sắp tới; ít hơn thì chỉ là đồng hồ lệch.
+  if (diff <= -MINUTE) {
+    if (-diff < HOUR) return `sau ${Math.round(-diff / MINUTE)} phút`;
+    if (-diff < DAY) return `sau ${Math.round(-diff / HOUR)} giờ`;
+    if (-diff < 7 * DAY) return `sau ${Math.round(-diff / DAY)} ngày`;
+    return dateLabel(iso);
+  }
   if (diff < MINUTE) return 'vừa xong';
   if (diff < HOUR) return `${Math.floor(diff / MINUTE)} phút trước`;
   if (diff < DAY) return `${Math.floor(diff / HOUR)} giờ trước`;

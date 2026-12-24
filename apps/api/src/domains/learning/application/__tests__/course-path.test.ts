@@ -138,3 +138,42 @@ describe('buildCoursePath — tiến trình sinh chương', () => {
     expect(unitOf({ status: 'READY', job: job('SUCCEEDED') }).generation).toBeNull();
   });
 });
+
+describe('chương READY còn bài tạo hỏng', () => {
+  const now = new Date('2026-12-24T10:00:00Z');
+  const clock = { now, staleMs: 60_000 };
+  const partial = {
+    code: 'PARTIAL_FAILURES',
+    detail: { partialFailures: [{ node: 'Grid', errors: [] }] },
+  };
+  const generation = (job: object) =>
+    buildCoursePath(
+      'c1',
+      [
+        {
+          id: 'u1',
+          title: 'CSS',
+          orderIndex: 0,
+          status: 'READY',
+          guidebookMd: null,
+          job: { progress: 0, error: null, queuedAt: now, ...job } as never,
+        },
+      ],
+      [],
+      new Map(),
+      clock,
+    ).units[0]!.generation;
+
+  it('báo số bài còn thiếu', () =>
+    expect(generation({ status: 'SUCCEEDED', error: partial })).toMatchObject({ missing: 1 }));
+  it('đang tạo lại: có tiến độ, vẫn biết còn thiếu mấy bài', () =>
+    expect(
+      generation({ status: 'RUNNING', progress: 40, inputParams: { retryNodes: ['Grid'] } }),
+    ).toMatchObject({ missing: 1, progress: 40, retrying: true }));
+  it('tạo lại hỏng: vẫn còn thiếu, bấm lại được', () =>
+    expect(
+      generation({ status: 'FAILED', error: { code: 'X' }, inputParams: { retryNodes: ['Grid'] } }),
+    ).toMatchObject({ missing: 1, retrying: false }));
+  it('tạo lại xong hết: không báo nữa', () =>
+    expect(generation({ status: 'SUCCEEDED', inputParams: { retryNodes: ['Grid'] } })).toBeNull());
+});

@@ -2,6 +2,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { CONTRACTS_HASH, type CourseAnswerKeys, type CourseDetail, type ExerciseRead, type LessonSummary } from '@/contracts';
 import { apiFetch, ApiClientError } from '@/lib/api-client';
 import type { KvStore } from '@/lib/db/stores';
+import { isUnreachableStatus } from '@/lib/server-connection';
 
 /**
  * Khoá học tải về máy: chụp đúng các query mà màn hình dùng (cùng khoá cache), lưu riêng trong kv của
@@ -76,6 +77,7 @@ export async function downloadCourse(
   const worker = async () => {
     for (let l = pending.shift(); l; l = pending.shift()) {
       await get(['courses', courseId, 'lessons', l.id], `${base}/lessons/${l.id}`);
+      await get(['courses', courseId, 'lessons', l.id, 'sources'], `${base}/lessons/${l.id}/sources`);
       if (l.exerciseCount > 0) {
         const path = `/api/v1/lessons/${l.id}/exercise`;
         const key = (id: string) => ['lessons', l.id, 'exercise', id];
@@ -130,7 +132,7 @@ export async function refreshDownloads(qc: QueryClient, kv: KvStore, now = Date.
     try {
       await downloadCourse(qc, kv, d.courseId);
     } catch (err) {
-      if (!(err instanceof ApiClientError) || err.status === 0) return;
+      if (!(err instanceof ApiClientError) || isUnreachableStatus(err.status)) return;
       if (err.status === 403 || err.status === 404) await removeDownload(qc, kv, d.courseId);
     }
   }

@@ -1,4 +1,6 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { ApiClientError } from '@/lib/api-client';
+import { SwipeCard } from '../components/swipe-card';
 import { CardReviewSession } from '../components/card-review-session';
 
 /**
@@ -11,7 +13,10 @@ import { CardReviewSession } from '../components/card-review-session';
 const mockMutate = jest.fn();
 let mockPending = false;
 jest.mock('../flashcards-api', () => ({
-  useSubmitCardReview: () => ({ mutateAsync: (...a: unknown[]) => mockMutate(...a), isPending: mockPending }),
+  useSubmitCardReview: () => ({
+    mutateAsync: (...a: unknown[]) => mockMutate(...a),
+    isPending: mockPending,
+  }),
 }));
 const mockMarkDone = jest.fn();
 jest.mock('@/lib/today-store', () => ({ markTodayDone: (...a: unknown[]) => mockMarkDone(...a) }));
@@ -19,14 +24,26 @@ jest.mock('@/features/offline/offline-provider', () => ({ useOffline: () => ({ k
 jest.mock('@/lib/speech', () => ({
   useSpeak: () => ({ speaking: false, stop: jest.fn(), toggle: jest.fn() }),
 }));
-jest.mock('expo-router', () => ({ router: { navigate: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
+  router: { navigate: jest.fn() },
+}));
 let mockKey = 0;
 jest.mock('expo-crypto', () => ({ randomUUID: () => `key-${++mockKey}` }));
 jest.mock('../components/spoken-answer', () => ({ SpokenAnswer: () => null }));
-jest.mock('@/components/ui/flip-card', () => ({ FlipCard: () => null }));
+let mockFlip: (revealed: boolean) => void;
+jest.mock('@/components/ui/flip-card', () => ({
+  FlipCard: (p: { onFlip: (revealed: boolean) => void }) => {
+    mockFlip = p.onFlip;
+    return null;
+  },
+}));
+const flip = () => act(() => mockFlip(true));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/components/mascot', () => ({ Mascot: () => null }));
-jest.mock('@/theme/theme', () => ({ usePalette: () => jest.requireActual('@/theme/tokens').light }));
+jest.mock('@/theme/theme', () => ({
+  usePalette: () => jest.requireActual('@/theme/tokens').light,
+}));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -48,7 +65,10 @@ const render = (d = data()) => {
 const text = (r: ReactTestRenderer) => JSON.stringify(r.toJSON());
 const button = (r: ReactTestRenderer, label: string) =>
   r.root.find(
-    (n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === label && typeof n.props.onPress === 'function',
+    (n) =>
+      n.props.accessibilityRole === 'button' &&
+      n.props.accessibilityLabel === label &&
+      typeof n.props.onPress === 'function',
   );
 const press = async (r: ReactTestRenderer, label: string) =>
   act(async () => {
@@ -71,6 +91,9 @@ it('chấm Thuộc từng thẻ: gửi đúng dữ liệu, sang thẻ kế, hế
   mockMutate.mockResolvedValue({});
   const r = render();
   expect(text(r)).toContain('1/2');
+  // Chưa lật thì chưa có nút chấm: không chấm nhầm khi chưa xem đáp án.
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Thuộc')).toHaveLength(0);
+  flip();
 
   await press(r, 'Thuộc');
   expect(mockMutate).toHaveBeenLastCalledWith(
@@ -78,6 +101,7 @@ it('chấm Thuộc từng thẻ: gửi đúng dữ liệu, sang thẻ kế, hế
   );
   expect(text(r)).toContain('2/2');
 
+  flip();
   await press(r, 'Chưa thuộc');
   expect(mockMutate).toHaveBeenLastCalledWith(
     expect.objectContaining({ cardId: 'c2', grade: 'AGAIN', key: 'key-2' }),
@@ -91,6 +115,7 @@ it('lỗi gửi: giữ nguyên thẻ, hiện lỗi, khoá mức còn lại, gử
   mockMutate.mockRejectedValueOnce(new Error('Mất kết nối')).mockResolvedValue({});
   const r = render();
 
+  flip();
   await press(r, 'Thuộc');
   expect(text(r)).toContain('Mất kết nối');
   expect(text(r)).toContain('1/2'); // vẫn ở thẻ đầu
@@ -107,6 +132,27 @@ it('lỗi gửi: giữ nguyên thẻ, hiện lỗi, khoá mức còn lại, gử
 it('đang gửi: cả hai nút bị khoá (chống bấm đúp)', () => {
   mockPending = true;
   const r = render();
+  flip();
   expect(button(r, 'Thuộc').props.disabled).toBe(true);
   expect(button(r, 'Chưa thuộc').props.disabled).toBe(true);
+});
+
+it('nút đọc to nằm trên thẻ, không ở góc trên màn', () => {
+  const r = render();
+  const card = r.root.findByType(SwipeCard);
+  expect(card.findAll((n) => n.props.label === 'Đọc to mặt trước').length).toBeGreaterThan(0);
+});
+
+it('thẻ đã bị xoá ở nơi khác: bỏ qua, sang thẻ kế và không tính là đã ôn', async () => {
+  mockMutate
+    .mockRejectedValueOnce(new ApiClientError(404, 'NOT_FOUND', 'Không tìm thấy thẻ.'))
+    .mockResolvedValue({});
+  const r = render();
+  flip();
+  await press(r, 'Thuộc');
+  expect(text(r)).toContain('2/2');
+  expect(text(r)).not.toContain('Không tìm thấy thẻ.');
+  flip();
+  await press(r, 'Thuộc');
+  expect(text(r)).toContain('Bạn đã ôn 1 thẻ.');
 });

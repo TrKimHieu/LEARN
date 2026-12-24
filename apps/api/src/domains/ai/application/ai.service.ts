@@ -1,9 +1,15 @@
+import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { AIJob, Prisma } from '@learn/db';
 import type { JobsOptions } from 'bullmq';
-import type { GenerateFlashcardsInput, GenerateLessonsInput } from '@learn/contracts';
+import type {
+  GenerateFlashcardsFromTextInput,
+  GenerateFlashcardsInput,
+  GenerateLessonsInput,
+} from '@learn/contracts';
 import { env } from '../../../environment';
 import { ApiError } from '../../../core/exceptions/errors';
+import { missingParts } from '../../../core/missing-parts';
 import { QueueService } from '../../../infra/services';
 import { CreditsService } from '../../credits/application/credits.service';
 import { CourseRepository } from '../../courses/infrastructure/repositories/course.repository';
@@ -16,9 +22,30 @@ import { GenerationRunRepository } from '../infrastructure/repositories/generati
 
 export type { AIJobTypeName } from '../infrastructure/repositories/ai-job.repository';
 
+/** Khớp `MAX_SOURCE_CHARS` của worker: phần dài hơn không được gửi cho mô hình. */
+const MAX_CARD_SOURCE_CHARS = 12_000;
+
+/** Ghép các tài liệu trong giới hạn: tài liệu ngắn lấy hết, phần dư chia đều cho tài liệu dài. */
+export function joinSources(
+  sources: GenerateFlashcardsFromTextInput['sources'],
+  max = MAX_CARD_SOURCE_CHARS,
+): string {
+  const gap = '\n\n';
+  let left = max - gap.length * (sources.length - 1);
+  const share = new Map<number, number>();
+  [...sources.keys()]
+    .sort((a, b) => sources[a]!.text.length - sources[b]!.text.length)
+    .forEach((i, done) => {
+      const take = Math.min(sources[i]!.text.length, Math.floor(left / (sources.length - done)));
+      share.set(i, take);
+      left -= take;
+    });
+  return sources.map((s, i) => s.text.slice(0, share.get(i))).join(gap);
+}
+
 interface JobLike {
   id: string;
-  courseId: string;
+  courseId: string | null;
   documentId: string | null;
   type: AIJobTypeName;
   status: string;
@@ -68,7 +95,7 @@ export class AiService {
     // Từ chối ngay ở API khi không có tài liệu nào đã trích xuất xong: nếu để worker phát hiện
     // thì AIJob vẫn được tạo và credit vẫn bị trừ cho một job chắc chắn thất bại.
     if (!(await this.documents.countExtractedInCourse(userId, courseId, input.documentIds)))
-      throw ApiError.conflict('Chưa có tài liệu nào sẵn sàng trong khóa học này để sinh bài học.');
+      throw ApiError.conflict('Chưa có tài liệu nào sẵn sàng trong khóa học này để tạo bài học.');
 
     const params = {
       documentIds: input.documentIds ?? [],
@@ -127,30 +154,41 @@ export class AiService {
     if (!unit) throw ApiError.notFound('Không tìm thấy chương.');
     const active = await this.jobs.findActiveUnitJob(unitId);
     if (active) return this.summary(active);
-    if (unit.status === 'READY') throw ApiError.conflict('Chương đã sẵn sàng.');
+    const last = unit.aiJobs?.[0];
+    const retryNodes = unit.status === 'READY' ? missingParts(last) : [];
+    if (unit.status === 'READY' && !retryNodes.length)
+      throw ApiError.conflict('Chương đã sẵn sàng.');
     // GENERATING quá 2 lần hạn chót: worker đã chết giữa chừng, cho sinh lại (worker claim cùng mốc).
     const stale = unit.updatedAt.getTime() < Date.now() - 2 * env.AI_JOB_TIMEOUT_MS;
-    if (unit.status === 'GENERATING' && !stale) throw ApiError.conflict('Chương đang được sinh.');
+    if (unit.status === 'GENERATING' && !stale) throw ApiError.conflict('Chương đang được tạo.');
 
-    const params = { documentIds: [], language: unit.course.language, difficulty: 'MEDIUM' };
+    const params = {
+      documentIds: [],
+      language: unit.course.language,
+      difficulty: 'MEDIUM',
+      ...(retryNodes.length ? { retryNodes } : {}),
+    };
     // Khoá cố định theo lần cập nhật chương: hai POST đồng thời thì lượt sau đụng unique, transaction
     // rollback (không trừ credit hai lần) và trả job của lượt trước.
+    // Tạo nốt bài hỏng thì khoá theo job trước, và không trừ credit: cả chương đã được trả rồi.
+    const create = (tx?: Prisma.TransactionClient) =>
+      this.jobs.create(
+        {
+          courseId: unit.courseId,
+          requestedById: userId,
+          type: 'GENERATE_UNIT',
+          unitId,
+          idempotencyKey: retryNodes.length
+            ? `unit:${unitId}:retry:${last!.id}`
+            : `unit:${unitId}:${unit.updatedAt.getTime()}`,
+          params: { ...params, unitId },
+          queuedAt: new Date(),
+        },
+        tx,
+      );
     let job;
     try {
-      job = await this.credits.charge(userId, 'UNIT', (tx) =>
-        this.jobs.create(
-          {
-            courseId: unit.courseId,
-            requestedById: userId,
-            type: 'GENERATE_UNIT',
-            unitId,
-            idempotencyKey: `unit:${unitId}:${unit.updatedAt.getTime()}`,
-            params: { ...params, unitId },
-            queuedAt: new Date(),
-          },
-          tx,
-        ),
-      );
+      job = retryNodes.length ? await create() : await this.credits.charge(userId, 'UNIT', create);
     } catch (err) {
       const winner =
         (err as { code?: string }).code === 'P2002' && (await this.jobs.findActiveUnitJob(unitId));
@@ -184,7 +222,7 @@ export class AiService {
       if ((await this.documents.countOwnedInCourse(userId, courseId, ids)) !== 1)
         throw ApiError.notFound('Không tìm thấy tài liệu trong khóa học này.');
       if (!(await this.documents.countExtractedInCourse(userId, courseId, ids)))
-        throw ApiError.conflict('Tài liệu này chưa sẵn sàng để sinh thẻ.');
+        throw ApiError.conflict('Tài liệu này chưa sẵn sàng để tạo thẻ.');
     }
 
     const params = {
@@ -232,6 +270,50 @@ export class AiService {
     return this.summary(job);
   }
 
+  /** Tạo Thẻ nháp thẳng từ chữ người dùng gửi lên, không cần khoá học. Chữ chỉ đi qua hàng đợi, không lưu. */
+  async generateFlashcardsFromText(userId: string, input: GenerateFlashcardsFromTextInput) {
+    const text = joinSources(input.sources);
+    const params = {
+      title: input.sources
+        .map((s) => s.name)
+        .join(', ')
+        .slice(0, 200),
+      count: input.count,
+      language: 'vi',
+      sourceHash: createHash('sha256').update(text).digest('hex'),
+    };
+    const type = 'GENERATE_FLASHCARDS';
+    const existing = await this.jobs.findPendingGenerate(null, userId, params, undefined, type);
+    if (existing) return this.summary(existing);
+    const { job, fresh } = await this.createOnce(userId, null, params, type, (tx) =>
+      this.jobs.create(
+        {
+          courseId: null,
+          requestedById: userId,
+          type,
+          idempotencyKey: `flash:${userId}:${params.sourceHash}:${Date.now()}`,
+          params,
+          queuedAt: new Date(),
+        },
+        tx,
+      ),
+    );
+    if (!fresh) return this.summary(job);
+    await this.enqueue(
+      this.queue.flashcardGenerate,
+      type,
+      { aiJobId: job.id, courseId: null, userId, params: { ...params, text } },
+      {
+        jobId: `flash-${job.id}`,
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 5000 },
+        removeOnComplete: true,
+        removeOnFail: true,
+      },
+    );
+    return this.summary(job);
+  }
+
   /**
    * Tạo job và trừ credit trong một transaction, khoá theo (loại, khoá, người dùng) rồi kiểm lại job
    * đang chạy cùng tham số. Bước kiểm ngoài transaction không chặn được hai POST đồng thời: lượt sau
@@ -239,7 +321,7 @@ export class AiService {
    */
   private async createOnce(
     userId: string,
-    courseId: string,
+    courseId: string | null,
     params: Record<string, unknown>,
     type: 'GENERATE_LESSONS' | 'GENERATE_FLASHCARDS',
     create: (tx: Prisma.TransactionClient) => Promise<AIJob>,

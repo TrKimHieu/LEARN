@@ -109,3 +109,16 @@ it('đã tải: bấm icon thì hỏi rồi mới xoá', async () => {
   await settle();
   expect(labels()).toContain('Tải về máy');
 });
+
+it('xoá bản tải hỏng: báo ra, không im lặng', async () => {
+  await mockKv!.set(
+    'offline-courses',
+    JSON.stringify([{ courseId: 'c1', title: 'Sinh học', bytes: 1, savedAt: 1, hash: '' }]),
+  );
+  await render();
+  mockConfirm.mockResolvedValueOnce(true);
+  mockKv!.set = () => Promise.reject(new Error('đầy'));
+  await press('Đã tải về máy. Xoá bản tải');
+  await settle();
+  expect(text()).toContain('Không xoá được bản tải');
+});

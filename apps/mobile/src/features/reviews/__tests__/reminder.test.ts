@@ -72,6 +72,14 @@ describe('study reminder (T4-4)', () => {
     expect(notify.scheduleAt).not.toHaveBeenCalled();
   });
 
+  it('hẹn sẵn cả tuần: bỏ app vài ngày vẫn được nhắc', async () => {
+    storage.getItem.mockResolvedValue('1');
+    await syncStudyReminder(['Bài: A'], morning);
+    const days = notify.scheduleAt.mock.calls.map(([, at]) => (at as Date).getDate());
+    expect(days).toEqual([19, 20, 21, 22, 23, 24, 25]);
+    expect(notify.scheduleAt.mock.calls[1]![2]).toBe('Đến giờ học');
+  });
+
   it('mặc định bật khi người dùng chưa chọn trên máy', async () => {
     storage.getItem.mockResolvedValue(null);
     await syncStudyReminder(['Bài: A'], morning);

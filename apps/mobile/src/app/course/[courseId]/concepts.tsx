@@ -12,6 +12,7 @@ import {
   SearchField,
   Txt,
 } from '@/components/ui';
+import { ActionBar } from '@/features/exercises/components/action-bar';
 import { useConcepts, useMakeConceptDeck } from '@/features/study/study-api';
 import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
@@ -29,17 +30,65 @@ export default function ConceptsScreen() {
     matchesSearch([c.term, ...c.aliases, c.definition].join(' '), query),
   );
   return (
-    <ListScreen
-      width="reading"
-      data={shown}
-      keyOf={(c) => c.id}
-      onRefresh={() => concepts.refetch()}
-      header={
-        <>
-          {all.length > 0 && (
+    <View style={{ flex: 1 }}>
+      <ListScreen
+        width="reading"
+        data={shown}
+        keyOf={(c) => c.id}
+        onRefresh={() => concepts.refetch()}
+        header={
+          <>
+            <SearchField
+              label="Tìm thuật ngữ"
+              count={all.length}
+              value={query}
+              onChange={setQuery}
+            />
+            {concepts.isLoading && <LoadingState rows={4} height={72} label="Đang tải thuật ngữ" />}
+            {!concepts.data && !concepts.isLoading && (
+              <ErrorState
+                title="Không tải được thuật ngữ"
+                description={errorText(concepts.error, 'Vui lòng thử lại.')}
+                onRetry={() => void concepts.refetch()}
+              />
+            )}
+            {concepts.data && shown.length === 0 && (
+              <EmptyState
+                compact={all.length > 0}
+                title={all.length ? 'Không có kết quả' : 'Khoá này chưa có thuật ngữ'}
+              />
+            )}
+          </>
+        }
+        renderItem={(c, i) => (
+          <View style={{ gap: space.sm }}>
+            {c.unitTitle && c.unitId !== shown[i - 1]?.unitId && (
+              <Txt variant="heading" accessibilityRole="header">
+                {c.unitTitle}
+              </Txt>
+            )}
+            <Card style={{ gap: space.xs }}>
+              <Txt variant="smallStrong">{c.term}</Txt>
+              <Txt variant="small">{c.definition}</Txt>
+              {c.aliases.length > 0 && (
+                <Txt variant="caption" tone="subtle">{`Còn gọi: ${c.aliases.join(', ')}`}</Txt>
+              )}
+            </Card>
+          </View>
+        )}
+      />
+      {all.length > 0 && (
+        <ActionBar>
+          <View style={{ flex: 1, gap: space.sm }}>
+            {makeDeck.error && (
+              <InlineError>
+                {errorText(makeDeck.error, 'Không tạo được bộ thẻ, vui lòng thử lại.')}
+              </InlineError>
+            )}
             <Button
               label={`Tạo bộ thẻ từ ${all.length} thuật ngữ`}
               icon="layers"
+              size="lg"
               fullWidth
               loading={makeDeck.isPending}
               onPress={() =>
@@ -48,45 +97,9 @@ export default function ConceptsScreen() {
                 })
               }
             />
-          )}
-          {makeDeck.error && (
-            <InlineError>
-              {errorText(makeDeck.error, 'Không tạo được bộ thẻ, vui lòng thử lại.')}
-            </InlineError>
-          )}
-          <SearchField label="Tìm thuật ngữ" count={all.length} value={query} onChange={setQuery} />
-          {concepts.isLoading && <LoadingState rows={4} height={72} label="Đang tải thuật ngữ" />}
-          {concepts.error && (
-            <ErrorState
-              title="Không tải được thuật ngữ"
-              description={errorText(concepts.error, 'Vui lòng thử lại.')}
-              onRetry={() => void concepts.refetch()}
-            />
-          )}
-          {concepts.data && shown.length === 0 && (
-            <EmptyState
-              compact
-              title={all.length ? 'Không có kết quả' : 'Khoá này chưa có thuật ngữ'}
-            />
-          )}
-        </>
-      }
-      renderItem={(c, i) => (
-        <View style={{ gap: space.sm }}>
-          {c.unitTitle && c.unitId !== shown[i - 1]?.unitId && (
-            <Txt variant="heading" accessibilityRole="header">
-              {c.unitTitle}
-            </Txt>
-          )}
-          <Card style={{ gap: space.xs }}>
-            <Txt variant="smallStrong">{c.term}</Txt>
-            <Txt variant="small">{c.definition}</Txt>
-            {c.aliases.length > 0 && (
-              <Txt variant="caption" tone="subtle">{`Còn gọi: ${c.aliases.join(', ')}`}</Txt>
-            )}
-          </Card>
-        </View>
+          </View>
+        </ActionBar>
       )}
-    />
+    </View>
   );
 }

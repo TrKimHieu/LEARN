@@ -20,8 +20,8 @@ import { space } from '@/theme/tokens';
 
 type Filter = 'FAILED' | 'RUNNING' | 'SUCCEEDED' | 'ALL';
 const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'FAILED', label: 'Thất bại' },
-  { value: 'RUNNING', label: 'Đang chạy' },
+  { value: 'FAILED', label: 'Lỗi' },
+  { value: 'RUNNING', label: 'Chạy' },
   { value: 'SUCCEEDED', label: 'Xong' },
   { value: 'ALL', label: 'Tất cả' },
 ];
@@ -42,7 +42,7 @@ export default function AdminAiJobsScreen() {
       />
 
       {jobs.isLoading && <LoadingState rows={4} height={64} label="Đang tải AI Job" />}
-      {jobs.isError && (
+      {!jobs.data && !jobs.isLoading && (
         <ErrorState
           title="Không tải được AI Job"
           description={errorText(jobs.error, 'Vui lòng thử lại.')}
@@ -54,7 +54,6 @@ export default function AdminAiJobsScreen() {
         <EmptyState
           compact
           title={filter === 'FAILED' ? 'Không có job nào thất bại' : 'Không có job nào'}
-          description="Đổi bộ lọc để xem các trạng thái khác."
         />
       )}
       {list.length > 0 && (
@@ -69,10 +68,10 @@ export default function AdminAiJobsScreen() {
                 accessibilityLabel={`${j.courseTitle}, ${jobTypeLabel(j.type)}, ${statusLabel(j.status)}`}
               >
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Txt variant="smallStrong" numberOfLines={1}>
+                  <Txt variant="smallStrong" numberOfLines={2}>
                     {j.courseTitle}
                   </Txt>
-                  <Txt variant="caption" tone="subtle" numberOfLines={1}>
+                  <Txt variant="caption" tone="subtle" numberOfLines={2}>
                     {jobTypeLabel(j.type)} · {j.requesterEmail} · {relativeTime(j.queuedAt)}
                   </Txt>
                 </View>

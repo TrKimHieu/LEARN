@@ -36,7 +36,13 @@ export function SpokenAnswer({ cardId, back }: { cardId: string; back: string })
         label={d.listening ? 'Dừng nghe' : 'Nói đáp án'}
         icon={d.listening ? 'stop' : 'mic'}
         variant="ghost"
-        onPress={() => (d.listening ? d.stop() : void d.start('', langOf(back)))}
+        onPress={() => {
+          if (d.listening) return d.stop();
+          // Nói lại: bỏ chữ và kết quả của lần trước.
+          setHeard('');
+          check.reset();
+          void d.start('', langOf(back));
+        }}
       />
       {(heard || d.listening) && (
         <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>

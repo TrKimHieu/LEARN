@@ -1,6 +1,5 @@
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { LessonNode } from '../lesson-node';
-import { StatChip } from '../stat-chip';
 import { UnitDivider, UnitHeader } from '../unit-header';
 
 jest.mock('@/theme/theme', () => ({
@@ -43,12 +42,12 @@ describe('LessonNode', () => {
 });
 
 describe('UnitHeader', () => {
-  it('đang sinh: "Đang tạo bài…", không có nút tạo', () => {
+  it('đang tạo: "Đang tạo bài…", không có nút tạo', () => {
     const r = render(<UnitHeader title="Chương 2" status="GENERATING" />);
     expect(texts(r)).toContain('Đang tạo bài…');
     expect(texts(r)).not.toContain('Tạo chương này');
   });
-  it('chưa sinh: nút "Tạo chương này" gọi onGenerate', () => {
+  it('chưa tạo: nút "Tạo chương này" gọi onGenerate', () => {
     const fn = jest.fn();
     const r = render(<UnitHeader title="Chương 2" status="PENDING" onGenerate={fn} />);
     act(() => byText(r, 'Tạo chương này').props.onPress());
@@ -93,17 +92,20 @@ describe('UnitHeader', () => {
   });
   it('chương đã có bài: chỉ là dòng tên giữa hai nét kẻ, báo phần còn thiếu', () => {
     const r = render(<UnitDivider title="Chương 2" missing={1} />);
-    expect(texts(r)).toEqual(expect.arrayContaining(['Chương 2', 'Còn 1 phần chưa sinh được']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['Chương 2', 'Còn 1 bài chưa tạo được']));
     expect(r.root.findAll((n) => typeof n.props.onPress === 'function')).toEqual([]);
   });
-});
-
-describe('StatChip', () => {
-  it('nhãn truy cập và giá trị', () => {
-    const r = render(<StatChip icon="flame" value={12} label="Chuỗi 12 ngày" />);
-    expect(
-      r.root.findAll((n) => n.props.accessibilityLabel === 'Chuỗi 12 ngày').length,
-    ).toBeGreaterThan(0);
-    expect(texts(r)).toContain('12');
+  it('chương thiếu bài: tạo lại được ngay tại chỗ', () => {
+    const fn = jest.fn();
+    const r = render(<UnitDivider title="Chương 2" missing={1} onRetry={fn} />);
+    act(() => byText(r, 'Tạo lại').props.onPress());
+    expect(fn).toHaveBeenCalled();
+  });
+  it('đang tạo lại: hiện tiến độ, không bấm được lần nữa', () => {
+    const r = render(
+      <UnitDivider title="Chương 2" missing={1} retrying progress={40} onRetry={jest.fn()} />,
+    );
+    expect(texts(r)).toContain('Đang tạo nốt 1 bài…');
+    expect(texts(r)).not.toContain('Tạo lại');
   });
 });

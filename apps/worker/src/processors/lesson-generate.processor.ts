@@ -37,7 +37,13 @@ export interface LessonGenerateJobData {
   aiJobId: string;
   courseId: string;
   userId: string;
-  params: { documentIds: string[]; language: 'vi' | 'en'; difficulty: 'EASY' | 'MEDIUM' | 'HARD' };
+  params: {
+    documentIds: string[];
+    language: 'vi' | 'en';
+    difficulty: 'EASY' | 'MEDIUM' | 'HARD';
+    /** Chỉ tạo nốt các bài này của chương đã sẵn sàng (lần trước tạo hỏng). */
+    retryNodes?: string[];
+  };
   /** Có = job GENERATE_UNIT sinh đúng chương này từ `Unit.plan`; không = outline + chương đầu. */
   unitId?: string;
 }
@@ -123,13 +129,13 @@ export class LessonGenerateProcessor {
       if (chunks.length === 0)
         throw new JobError(
           'NO_EXTRACTED_CONTENT',
-          'Mọi tài liệu trong khoá đã có bài học. Thêm tài liệu mới để sinh thêm bài.',
+          'Mọi tài liệu trong khoá đã có bài học. Thêm tài liệu mới để tạo thêm bài.',
         );
     }
     if (chunks.length === 0) {
       throw new JobError(
         'NO_EXTRACTED_CONTENT',
-        'Chưa có tài liệu nào trích xuất xong trong khóa học này để sinh bài học.',
+        'Chưa có tài liệu nào trích xuất xong trong khóa học này để tạo bài học.',
       );
     }
     const language = params.language ?? (course.language as 'vi' | 'en');
@@ -201,20 +207,24 @@ export class LessonGenerateProcessor {
     deadline: number,
   ) {
     const { aiJobId, courseId, params } = data;
+    const retry = !!params.retryNodes?.length;
     const claimed = await prisma.unit.updateMany({
       where: {
         id: unitId,
         courseId,
-        OR: [
-          { status: { in: ['PENDING', 'FAILED'] } },
-          // Kẹt GENERATING quá 2 lần hạn chót: job trước đã chết, nhận lại (API dùng cùng mốc).
-          {
-            status: 'GENERATING',
-            updatedAt: { lt: new Date(Date.now() - 2 * env.AI_JOB_TIMEOUT_MS) },
-          },
-        ],
+        // Tạo nốt bài hỏng: chương vẫn READY để người học dùng tiếp các bài đã có.
+        OR: retry
+          ? [{ status: 'READY' }]
+          : [
+              { status: { in: ['PENDING', 'FAILED'] } },
+              // Kẹt GENERATING quá 2 lần hạn chót: job trước đã chết, nhận lại (API dùng cùng mốc).
+              {
+                status: 'GENERATING',
+                updatedAt: { lt: new Date(Date.now() - 2 * env.AI_JOB_TIMEOUT_MS) },
+              },
+            ],
       },
-      data: { status: 'GENERATING' },
+      data: { status: retry ? 'READY' : 'GENERATING' },
     });
     if (claimed.count === 0) {
       // Không sinh gì thì không thu credit.
@@ -241,7 +251,13 @@ export class LessonGenerateProcessor {
     ctx.unitId = unitId;
     const unit = await prisma.unit.findUniqueOrThrow({ where: { id: unitId } });
     const plan = z.array(OutlineNodeOutput).min(1).safeParse(unit.plan);
-    if (!plan.success) throw new JobError('UNIT_PLAN_MISSING', 'Chương không có kế hoạch bài học.');
+    const planned = plan.success
+      ? plan.data
+          .map((node, place) => ({ node, place }))
+          .filter(({ node }) => !params.retryNodes || params.retryNodes.includes(node.title))
+      : [];
+    if (planned.length === 0)
+      throw new JobError('UNIT_PLAN_MISSING', 'Chương không có kế hoạch bài học.');
     const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId } });
     const chunks = await prisma.documentChunk.findMany({
       where: { id: { in: unit.sourceChunkIds } },
@@ -257,7 +273,8 @@ export class LessonGenerateProcessor {
         courseTitle: course.title,
         language: params.language ?? (course.language as 'vi' | 'en'),
         difficulty: params.difficulty,
-        nodes: plan.data,
+        nodes: planned.map((x) => x.node),
+        places: planned.map((x) => x.place),
         chunks,
         label: `Chương ${unit.orderIndex + 1}`,
       },
@@ -275,6 +292,8 @@ export class LessonGenerateProcessor {
       language: 'vi' | 'en';
       difficulty: 'EASY' | 'MEDIUM' | 'HARD';
       nodes: OutlineNodeOutputT[];
+      /** Vị trí của từng node trong kế hoạch chương; bỏ trống = đúng thứ tự `nodes`. */
+      places?: number[];
       chunks: Array<{ id: string; content: string }>;
       label: string;
     },
@@ -347,7 +366,7 @@ export class LessonGenerateProcessor {
       await this.publish(aiJobId, {
         status: 'RUNNING',
         progress: 20 + Math.round((completed / nodes.length) * 70),
-        label: `${input.label}: đã sinh ${completed}/${nodes.length} bài`,
+        label: `${input.label}: đã tạo ${completed}/${nodes.length} bài`,
       });
     });
 
@@ -364,7 +383,7 @@ export class LessonGenerateProcessor {
     );
 
     if (succeeded.length === 0) {
-      throw new JobError('ALL_LESSONS_FAILED', 'Không sinh được bài học nào hợp lệ.', {
+      throw new JobError('ALL_LESSONS_FAILED', 'Không tạo được bài học nào hợp lệ.', {
         failures: failed.map((f) => ({ node: f.node.title, errors: f.errors })),
       });
     }
@@ -417,6 +436,7 @@ export class LessonGenerateProcessor {
             detail: { partialFailures },
           }
         : undefined,
+      slots.flatMap((r, i) => (r?.ok ? [input.places?.[i] ?? i] : [])),
     );
     if (!committed) throw new JobCancelledError();
     await this.publish(aiJobId, {
@@ -492,10 +512,7 @@ export class LessonGenerateProcessor {
         .join('; ');
       if (attempt >= 3) throw new JobError('OUTLINE_SCHEMA_INVALID', previousError);
     }
-    throw new JobError(
-      'OUTLINE_SCHEMA_INVALID',
-      previousError ?? 'Không sinh được outline hợp lệ.',
-    );
+    throw new JobError('OUTLINE_SCHEMA_INVALID', previousError ?? 'Không tạo được outline hợp lệ.');
   }
 
   private async generateLesson(
@@ -573,7 +590,7 @@ export class LessonGenerateProcessor {
         if (ruleAttempts > MAX_RULE_RETRY) return { ok: false, errors: result.errors };
       }
     }
-    return { ok: false, errors: [previousError ?? 'Không sinh được lesson hợp lệ.'] };
+    return { ok: false, errors: [previousError ?? 'Không tạo được lesson hợp lệ.'] };
   }
 
   private async callLlm(prompt: string) {

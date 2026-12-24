@@ -4,7 +4,8 @@ import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { importTextLimits, type ImportTextDocumentInput } from '@/contracts';
-import { errorText } from '@/lib/api-client';
+import { ApiClientError, errorText } from '@/lib/api-client';
+import { isNetworkError } from '@/lib/offline/outbox';
 import { useOffline } from '@/features/offline/offline-provider';
 import { saveSourceCopy } from '@/lib/source-files';
 import { readArticle, useImportText } from './import-api';
@@ -42,6 +43,8 @@ export const PICKER_TYPES = [
   OFFICE_MIME.pptx,
 ];
 
+type FileKind = NonNullable<ReturnType<typeof kindOf>>;
+
 const MIME = {
   text: 'text/plain',
   pdf: 'application/pdf',
@@ -64,12 +67,23 @@ const OCR_UNAVAILABLE_MESSAGE =
 
 type PickedImage = Pick<ImagePicker.ImagePickerAsset, 'uri' | 'mimeType' | 'fileSize'>;
 
-function messageOf(e: unknown): string {
-  return e instanceof Error && e.message ? e.message : 'Không đọc được tệp này.';
-}
-
 /** Khoá nhận tài liệu: id có sẵn, hoặc hàm tạo khoá (gọi một lần, lúc gửi) cho luồng tạo khoá từ tệp. */
-export type ImportTarget = string | { create: (title: string) => Promise<string> };
+export interface ImportedText {
+  name: string;
+  text: string;
+}
+const joinPages = (pages: ExtractedPage[]) =>
+  pages
+    .map((p) => p.text.trim())
+    .filter(Boolean)
+    .join('\n\n');
+
+export type ImportTarget =
+  | string
+  | {
+      create: (title: string) => Promise<string>;
+      rename: (courseId: string, title: string) => Promise<unknown>;
+    };
 
 function imageName(index: number, total: number, ext: string): string {
   const stamp = new Date().toISOString().slice(0, 10);
@@ -84,12 +98,14 @@ function extFromMime(mime: string | null): string {
   return 'jpg';
 }
 
-/** Luồng nhập: chọn tệp, trích chữ tại máy, xem/sửa, gửi văn bản. */
-export function useImport(target: ImportTarget) {
+/** Luồng nhập: chọn tệp, trích chữ tại máy, đặt tên khoá, gửi văn bản. */
+export function useImport(target: ImportTarget, { multiple = false } = {}) {
   const importText = useImportText();
   const lazy = typeof target !== 'string';
   // Khoá đã tạo giữ lại: gửi lỗi rồi gửi lại không tạo khoá thứ hai.
-  const createdRef = useRef<string | null>(null);
+  const createdRef = useRef<{ id: string; title: string } | null>(null);
+  // Lần gửi trước đứt mạng: máy chủ có thể đã nhận, gửi lại bị báo trùng nghĩa là đã xong.
+  const maybeSentRef = useRef(false);
   // Chặn bấm gửi hai lần trước khi `sending` kịp render lại (tạo hai khoá, gửi hai lần).
   const sendingRef = useRef(false);
   const [courseId, setCourseId] = useState<string | null>(lazy ? null : target);
@@ -102,6 +118,8 @@ export function useImport(target: ImportTarget) {
   const [method, setMethod] = useState<Extracted['method']>('TEXT');
   const [filename, setFilename] = useState('');
   const [pages, setPages] = useState<ExtractedPage[]>([]);
+  /** Chữ của từng tài liệu vừa đọc xong; chọn nhiều tệp thì mỗi tệp một mục. */
+  const [files, setFiles] = useState<ImportedText[]>([]);
   const [skippedPages, setSkippedPages] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,8 +135,10 @@ export function useImport(target: ImportTarget) {
     setState({ phase: 'idle' });
     setSource(null);
     setPages([]);
+    setFiles([]);
     setSkippedPages(0);
     setError(null);
+    maybeSentRef.current = false;
   }, [invalidate]);
 
   const { extract } = pdf;
@@ -183,11 +203,38 @@ export function useImport(target: ImportTarget) {
     setSource({ mime, size: Math.max(1, first.fileSize ?? 0), uri: first.uri });
     const name = imageName(0, assets.length, extFromMime(mime));
     setFilename(name);
-    setTitle(stripExt(name));
+    // Tên tệp ảnh không nói được gì; dòng chữ đầu thường là tên bài.
+    const heading = nonEmpty[0]!.text.trim().split('\n')[0]!.replace(/\s+/g, ' ');
+    setTitle(heading.slice(0, 80));
     setMethod('OCR');
     setPages(nonEmpty);
+    setFiles([{ name: heading.slice(0, 80), text: joinPages(nonEmpty) }]);
     setState({ phase: 'review' });
   }, []);
+
+  /** Trích chữ một tệp vừa chọn. */
+  const readAsset = useCallback(
+    async (asset: DocumentPicker.DocumentPickerAsset, run: number) => {
+      const kind = kindOf(asset.name, asset.mimeType ?? null);
+      if (!kind)
+        throw new Error(
+          'Chỉ nhập được PDF, Word (.docx), PowerPoint (.pptx), ảnh hoặc tệp văn bản.',
+        );
+      assertSize(asset.size ?? 0);
+      const out =
+        kind === 'text'
+          ? await extractPlain(asset.uri)
+          : kind === 'image'
+            ? await extractImage(asset.uri)
+            : kind === 'docx' || kind === 'pptx'
+              ? await extractOffice(asset.uri, kind)
+              : await extractPdf(asset.uri, run);
+      if (runRef.current === run && !out.pages.some((p) => p.text.trim()))
+        throw new Error('Không tìm thấy chữ trong tệp này.');
+      return { kind, out };
+    },
+    [extractPdf],
+  );
 
   const start = useCallback(async () => {
     const run = ++runRef.current;
@@ -200,42 +247,46 @@ export function useImport(target: ImportTarget) {
       const res = await DocumentPicker.getDocumentAsync({
         type: PICKER_TYPES,
         copyToCacheDirectory: Platform.OS !== 'android',
+        multiple,
       });
       if (runRef.current !== run) return;
-      const asset = res.canceled ? null : res.assets?.[0];
-      if (!asset) {
+      const assets = res.canceled ? [] : (res.assets ?? []);
+      if (assets.length === 0) {
         setState({ phase: 'idle' });
         return;
       }
-      const kind = kindOf(asset.name, asset.mimeType ?? null);
-      if (!kind)
-        throw new Error(
-          'Chỉ nhập được PDF, Word (.docx), PowerPoint (.pptx), ảnh hoặc tệp văn bản.',
-        );
-      assertSize(asset.size ?? 0);
-      setState({ phase: 'extracting', label: 'Đang đọc tệp' });
-      const out =
-        kind === 'text'
-          ? await extractPlain(asset.uri)
-          : kind === 'image'
-            ? await extractImage(asset.uri)
-            : kind === 'docx' || kind === 'pptx'
-              ? await extractOffice(asset.uri, kind)
-              : await extractPdf(asset.uri, run);
-      if (runRef.current !== run) return;
-      if (!out.pages.some((p) => p.text.trim()))
-        throw new Error('Không tìm thấy chữ trong tệp này.');
+      const read: { asset: (typeof assets)[number]; kind: FileKind; out: Extracted }[] = [];
+      const failed: string[] = [];
+      for (const asset of assets) {
+        setState({
+          phase: 'extracting',
+          label: assets.length > 1 ? `Đang đọc ${asset.name}` : 'Đang đọc tệp',
+        });
+        try {
+          read.push({ asset, ...(await readAsset(asset, run)) });
+        } catch (e) {
+          // Một tệp hỏng không làm mất các tệp đã đọc được.
+          if (assets.length === 1) throw e;
+          failed.push(`${asset.name}: ${errorText(e, 'Không đọc được tệp này.')}`);
+        }
+        if (runRef.current !== run) return;
+      }
+      const first = read[0];
+      if (!first) throw new Error(failed.join('\n'));
+      const { asset, kind, out } = first;
       setSource({ mime: asset.mimeType ?? MIME[kind], size: asset.size ?? 0, uri: asset.uri });
       setFilename(asset.name);
       setTitle(stripExt(asset.name));
       setMethod(out.method);
       setPages(out.pages);
+      setFiles(read.map((r) => ({ name: r.asset.name, text: joinPages(r.out.pages) })));
+      if (failed.length) setError(failed.join('\n'));
       setState({ phase: 'review' });
     } catch (e) {
       if (runRef.current !== run) return;
-      setState({ phase: 'error', message: messageOf(e) });
+      setState({ phase: 'error', message: errorText(e, 'Không đọc được tệp này.') });
     }
-  }, [extractPdf]);
+  }, [readAsset, multiple]);
 
   const startCamera = useCallback(async () => {
     const run = ++runRef.current;
@@ -263,7 +314,7 @@ export function useImport(target: ImportTarget) {
       await runImages([asset], run);
     } catch (e) {
       if (runRef.current !== run) return;
-      setState({ phase: 'error', message: messageOf(e) });
+      setState({ phase: 'error', message: errorText(e, 'Không đọc được tệp này.') });
     }
   }, [runImages]);
 
@@ -299,7 +350,7 @@ export function useImport(target: ImportTarget) {
       await runImages(assets, run);
     } catch (e) {
       if (runRef.current !== run) return;
-      setState({ phase: 'error', message: messageOf(e) });
+      setState({ phase: 'error', message: errorText(e, 'Không đọc được tệp này.') });
     }
   }, [runImages]);
 
@@ -323,6 +374,7 @@ export function useImport(target: ImportTarget) {
           text: article.text.slice(i * size, (i + 1) * size),
         })),
       );
+      setFiles([{ name: article.title.slice(0, 200), text: article.text }]);
       setState({ phase: 'review' });
     } catch (e) {
       if (runRef.current !== run) return;
@@ -347,14 +399,10 @@ export function useImport(target: ImportTarget) {
         await runImages(assets, run);
       } catch (e) {
         if (run === 0 || runRef.current !== run) return;
-        setState({ phase: 'error', message: messageOf(e) });
+        setState({ phase: 'error', message: errorText(e, 'Không đọc được tệp này.') });
       }
     })();
   }, [runImages]);
-
-  const setPageText = useCallback((i: number, text: string) => {
-    setPages((cur) => cur.map((p, j) => (j === i ? { ...p, text } : p)));
-  }, []);
 
   const canSend =
     state.phase === 'review' &&
@@ -375,13 +423,25 @@ export function useImport(target: ImportTarget) {
     setError(null);
     setState({ phase: 'sending' });
     try {
-      const id =
-        typeof target === 'string'
-          ? target
-          : (createdRef.current ??= await target.create(title.trim()));
+      let id: string;
+      if (typeof target === 'string') id = target;
+      else {
+        const name = title.trim();
+        const made = (createdRef.current ??= { id: await target.create(name), title: name });
+        if (made.title !== name) {
+          await target.rename(made.id, name);
+          made.title = name;
+        }
+        id = made.id;
+      }
       setCourseId(id);
-      const doc = await importText.mutateAsync({ courseId: id, input });
-      if (sources && source.uri) {
+      const doc = await importText.mutateAsync({ courseId: id, input }).catch((e: unknown) => {
+        if (maybeSentRef.current && e instanceof ApiClientError && e.status === 409) return null;
+        maybeSentRef.current ||= isNetworkError(e);
+        throw e;
+      });
+      if (!doc) void qc.invalidateQueries({ queryKey: ['courses'] });
+      if (doc && sources && source.uri) {
         // Văn bản đã lên server; lỗi sao chép chỉ làm mất bản gốc trên máy, không hỏng tài liệu.
         await saveSourceCopy({
           store: sources.store,
@@ -403,19 +463,15 @@ export function useImport(target: ImportTarget) {
     }
   }, [canSend, source, filename, method, pages, importText, sources, target, title, qc]);
 
-  const chars = pages.reduce((n, p) => n + p.text.length, 0);
-
   return {
     state,
     filename,
-    setFilename,
     title,
     setTitle,
     courseId,
     pages,
-    setPageText,
+    files,
     skippedPages,
-    chars,
     canSend,
     error,
     method,

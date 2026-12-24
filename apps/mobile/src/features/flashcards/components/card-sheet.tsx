@@ -23,21 +23,30 @@ export function CardSheet({ open, ...props }: Props & { open: boolean }) {
   return (
     <Sheet open={open} onClose={() => void close()} title={props.card ? 'Sửa thẻ' : 'Thêm thẻ'}>
       {/* `key`: mỗi lần mở một thẻ là một form mới, chữ của thẻ trước không sót lại. */}
-      {open && <CardForm key={props.card?.id ?? 'new'} {...props} onDirty={(v) => (dirty.current = v)} />}
+      {open && (
+        <CardForm key={props.card?.id ?? 'new'} {...props} onDirty={(v) => (dirty.current = v)} />
+      )}
     </Sheet>
   );
 }
 
-function CardForm({ onClose, deckId, card, onDirty }: Props & { onDirty: (dirty: boolean) => void }) {
+function CardForm({
+  onClose,
+  deckId,
+  card,
+  onDirty,
+}: Props & { onDirty: (dirty: boolean) => void }) {
   const create = useCreateCard(deckId);
   const patch = usePatchCard();
   const remove = useDeleteCard();
   const decks = useDecks();
   const [front, setFront] = useState(card?.front ?? '');
   const [back, setBack] = useState(card?.back ?? '');
+  const dirty = front !== (card?.front ?? '') || back !== (card?.back ?? '');
   useEffect(() => {
-    onDirty(front !== (card?.front ?? '') || back !== (card?.back ?? ''));
+    onDirty(dirty);
   });
+  const [added, setAdded] = useState(0);
   const [moving, setMoving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const others = (decks.data?.decks ?? []).filter((d) => d.id !== deckId);
@@ -56,10 +65,31 @@ function CardForm({ onClose, deckId, card, onDirty }: Props & { onDirty: (dirty:
         // Giữ bảng mở để gõ luôn thẻ tiếp theo.
         setFront('');
         setBack('');
+        setAdded((n) => n + 1);
       }
     } catch (e) {
       setErr(errorText(e, 'Không lưu được thẻ, vui lòng thử lại.'));
     }
+  }
+
+  function move(target: Flashcard, to: string) {
+    const invalid = dirty && sideError(front, back);
+    if (invalid) return setErr(invalid);
+    // Chữ đang sửa đi cùng thẻ, không bị bỏ lại khi bảng đóng.
+    const edits = dirty ? { front: front.trim(), back: back.trim() } : {};
+    patch.mutate(
+      { cardId: target.id, deckId: to, ...edits },
+      {
+        onSuccess: onClose,
+        onError: (e) => setErr(errorText(e, 'Không chuyển được thẻ, vui lòng thử lại.')),
+      },
+    );
+  }
+
+  async function report(target: Flashcard) {
+    if (dirty && !(await confirmDiscard())) return;
+    onClose();
+    router.push(routes.report('CARD', target.id));
   }
 
   async function del(target: Flashcard) {
@@ -94,6 +124,11 @@ function CardForm({ onClose, deckId, card, onDirty }: Props & { onDirty: (dirty:
         hint={counter(back, CARD_LIMITS.back)}
       />
       {err && <InlineError>{err}</InlineError>}
+      {added > 0 && !err && (
+        <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
+          {`Đã thêm ${added} thẻ`}
+        </Txt>
+      )}
       <Button
         label="Lưu thẻ"
         fullWidth
@@ -122,16 +157,8 @@ function CardForm({ onClose, deckId, card, onDirty }: Props & { onDirty: (dirty:
                 label={o.title}
                 size="sm"
                 variant="secondary"
-                onPress={() =>
-                  patch.mutate(
-                    { cardId: card.id, deckId: o.id },
-                    {
-                      onSuccess: onClose,
-                      onError: (e) =>
-                        setErr(errorText(e, 'Không chuyển được thẻ, vui lòng thử lại.')),
-                    },
-                  )
-                }
+                disabled={patch.isPending}
+                onPress={() => move(card, o.id)}
               />
             ))}
           </ScrollView>
@@ -150,11 +177,8 @@ function CardForm({ onClose, deckId, card, onDirty }: Props & { onDirty: (dirty:
         <Button
           label="Báo cáo nội dung"
           variant="ghost"
-          icon="info"
-          onPress={() => {
-            onClose();
-            router.push(routes.report('CARD', card.id));
-          }}
+          icon="flag"
+          onPress={() => void report(card)}
         />
       )}
     </>

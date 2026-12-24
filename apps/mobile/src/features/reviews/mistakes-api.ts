@@ -75,13 +75,17 @@ function advanceLocally(qc: QueryClient, questionId: string, isCorrect: boolean)
   const item = lists.flatMap(([, d]) => d?.items ?? []).find((i) => i.question.id === questionId);
   const correctStreak = isCorrect ? (item?.correctStreak ?? 0) + 1 : 0;
   const resolved = correctStreak >= RESOLVE_STREAK;
-  qc.setQueriesData<MistakesResponse>({ queryKey: ['mistakes'] }, (old) =>
-    old && {
-      items: old.items.flatMap((i) => {
-        if (i.question.id !== questionId) return [i];
-        return resolved ? [] : [{ ...i, correctStreak, wrongCount: i.wrongCount + (isCorrect ? 0 : 1) }];
-      }),
-    },
+  qc.setQueriesData<MistakesResponse>(
+    { queryKey: ['mistakes'] },
+    (old) =>
+      old && {
+        items: old.items.flatMap((i) => {
+          if (i.question.id !== questionId) return [i];
+          return resolved
+            ? []
+            : [{ ...i, correctStreak, wrongCount: i.wrongCount + (isCorrect ? 0 : 1) }];
+        }),
+      },
   );
   return { correctStreak, resolved };
 }

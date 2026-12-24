@@ -59,10 +59,10 @@ const LABELS: Record<string, string> = {
 /** Loại AI Job — cũng là enum của API, cũng không được hiện thô. */
 const JOB_TYPE_LABELS: Record<string, string> = {
   EXTRACT_DOCUMENT: 'Trích xuất tài liệu',
-  GENERATE_LESSONS: 'Sinh bài học',
-  REGENERATE_LESSON: 'Sinh lại một bài',
-  GENERATE_UNIT: 'Sinh một chương',
-  GENERATE_FLASHCARDS: 'Sinh thẻ',
+  GENERATE_LESSONS: 'Tạo bài học',
+  REGENERATE_LESSON: 'Tạo lại một bài',
+  GENERATE_UNIT: 'Tạo một chương',
+  GENERATE_FLASHCARDS: 'Tạo thẻ',
 };
 
 export function jobTypeLabel(type: string) {

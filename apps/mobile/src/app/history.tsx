@@ -22,7 +22,7 @@ export default function HistoryScreen() {
       header={
         <>
           {history.isLoading && <Skeleton height={240} />}
-          {history.isError && (
+          {!history.data && !history.isLoading && (
             <ErrorState
               title="Không tải được lịch sử"
               description={errorText(history.error, 'Vui lòng thử lại.')}
@@ -30,9 +30,7 @@ export default function HistoryScreen() {
               onRetry={() => void history.refetch()}
             />
           )}
-          {history.data && items.length === 0 && (
-            <EmptyState compact title="Chưa có lần làm bài nào" />
-          )}
+          {history.data && items.length === 0 && <EmptyState title="Chưa có lần làm bài nào" />}
         </>
       }
       footer={

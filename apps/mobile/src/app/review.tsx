@@ -4,12 +4,14 @@ import { ReviewSession } from '@/features/reviews/components/review-session';
 import { nextReviewHref } from '@/features/reviews/review-chain';
 import { useReviewQueue } from '@/features/reviews/reviews-api';
 import { errorDetail, errorText } from '@/lib/api-client';
+import { useSnapshot } from '@/lib/use-snapshot';
 
 export default function ReviewScreen() {
   const next = nextReviewHref(useLocalSearchParams<{ then?: string }>().then);
   const due = useReviewQueue();
+  const data = useSnapshot(due);
 
-  if (due.isLoading) {
+  if (!data && (due.isLoading || due.data)) {
     return (
       <Screen width="reading">
         <LoadingState rows={2} height={160} label="Đang tải thẻ ôn" />
@@ -17,7 +19,7 @@ export default function ReviewScreen() {
     );
   }
 
-  if (due.isError || !due.data) {
+  if (!data) {
     return (
       <Screen width="reading">
         <ErrorState
@@ -32,7 +34,7 @@ export default function ReviewScreen() {
 
   return (
     <>
-      <ReviewSession items={due.data.items} next={next} />
+      <ReviewSession items={data.items} next={next} />
     </>
   );
 }

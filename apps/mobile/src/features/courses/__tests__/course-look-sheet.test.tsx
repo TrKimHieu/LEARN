@@ -1,4 +1,5 @@
 import { TextInput } from 'react-native';
+import { Sheet } from '@/components/ui';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { CourseLookSheet } from '../components/course-look-sheet';
 
@@ -10,6 +11,8 @@ jest.mock('../courses-api', () => ({
     error: null,
   }),
 }));
+const mockConfirm = jest.fn();
+jest.mock('@/lib/use-unsaved', () => ({ confirmDiscard: () => mockConfirm() }));
 const mockPick = jest.fn();
 jest.mock('../pick-cover', () => ({ pickCover: () => mockPick() }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
@@ -82,4 +85,19 @@ it('ảnh đọc lỗi: báo lỗi, không mất tên đang gõ', async () => {
     ),
   ).toContain('Không đọc được ảnh này');
   expect(r.root.findByType(TextInput).props.value).toBe('TS');
+});
+
+it('đang sửa dở mà chạm ra ngoài: hỏi trước; chưa sửa gì thì đóng luôn', async () => {
+  const r = render();
+  const close = () => act(async () => r.root.findByType(Sheet).props.onClose());
+  await close();
+  expect(mockConfirm).not.toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalledTimes(1);
+  mockPick.mockResolvedValue(NEW);
+  await press(r, 'Chọn ảnh');
+  mockConfirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  await close();
+  expect(onClose).toHaveBeenCalledTimes(1);
+  await close();
+  expect(onClose).toHaveBeenCalledTimes(2);
 });

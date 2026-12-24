@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AiService } from '../ai.service';
 
-function setup(unit: { status: string; updatedAt?: Date } | null, hasActive = false) {
+function setup(
+  unit: { status: string; updatedAt?: Date; aiJobs?: unknown[] } | null,
+  hasActive = false,
+) {
   const job = {
     id: 'j1',
     courseId: 'c1',
@@ -75,6 +78,34 @@ describe('AiService.generateUnit', () => {
       await expect(svc.generateUnit('me', 'u1')).rejects.toMatchObject({ status: 409 });
       expect(credits.charge).not.toHaveBeenCalled();
     }
+  });
+
+  it('chương READY còn bài tạo hỏng: tạo lại đúng các bài đó, không trừ credit', async () => {
+    const { svc, credits, queue, jobs } = setup({
+      status: 'READY',
+      aiJobs: [
+        {
+          id: 'j0',
+          status: 'SUCCEEDED',
+          inputParams: {},
+          error: {
+            code: 'PARTIAL_FAILURES',
+            detail: { partialFailures: [{ node: 'Grid', errors: ['x'] }] },
+          },
+        },
+      ],
+    });
+    await svc.generateUnit('me', 'u1');
+    expect(credits.charge).not.toHaveBeenCalled();
+    expect(jobs.create.mock.calls[0]![0]).toMatchObject({
+      type: 'GENERATE_UNIT',
+      unitId: 'u1',
+      idempotencyKey: 'unit:u1:retry:j0',
+      params: { retryNodes: ['Grid'] },
+    });
+    expect(queue.lessonGenerate.add.mock.calls[0]![1]).toMatchObject({
+      params: { retryNodes: ['Grid'] },
+    });
   });
 
   it('không phải chủ khoá (hoặc không tồn tại): 404', async () => {

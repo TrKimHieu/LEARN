@@ -184,6 +184,29 @@ describe('Worker sinh Thẻ nháp', () => {
     expect((await draftsOf(data.aiJobId)).length).toBeGreaterThanOrEqual(1);
   });
 
+  it('từ chữ trích trên máy, không có khoá học: thẻ nháp có courseId null', async () => {
+    const { user } = await fixture('lesson');
+    const params = { text: SOURCE, title: 'Unit 1', count: 3, language: 'vi' };
+    const job = await prisma.aIJob.create({
+      data: {
+        requestedById: user.id,
+        type: 'GENERATE_FLASHCARDS',
+        idempotencyKey: `fc:${newId()}`,
+        inputParams: { count: 3 },
+      },
+    });
+    await processorWith().processor.process({
+      aiJobId: job.id,
+      courseId: null,
+      userId: user.id,
+      params,
+    } as FlashcardGenerateJobData);
+    expect(await jobOf(job.id)).toMatchObject({ status: 'SUCCEEDED', courseId: null });
+    const drafts = await draftsOf(job.id);
+    expect(drafts.length).toBeGreaterThanOrEqual(1);
+    expect(drafts.every((d) => d.courseId === null)).toBe(true);
+  });
+
   it('thẻ sai bị loại, thẻ đúng vẫn được lưu', async () => {
     const { data } = await fixture('lesson');
     const llm = stubLlm(() =>

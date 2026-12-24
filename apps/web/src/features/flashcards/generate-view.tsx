@@ -45,7 +45,7 @@ export function GenerateView() {
 }
 
 function Generate() {
-  usePageTitle('Sinh thẻ bằng AI');
+  usePageTitle('Tạo thẻ bằng AI');
   const courses = useCourseOptions();
   // Mở từ "Tạo thẻ từ bài này": điền sẵn khoá + bài, người học chỉ bấm "Sinh thẻ".
   const params = useSearchParams();
@@ -75,7 +75,7 @@ function Generate() {
     e.preventDefault();
     setError(undefined);
     if (!courseId || !sourceId) {
-      setError('Chọn khóa học và nguồn để sinh thẻ.');
+      setError('Chọn khóa học và nguồn để tạo thẻ.');
       return;
     }
     const parsed = generateFlashcardsSchema.safeParse({
@@ -100,7 +100,7 @@ function Generate() {
   return (
     <>
       <BackLink href="/decks" label="Thẻ" className="mb-4" />
-      <PageHeader title="Sinh thẻ bằng AI" />
+      <PageHeader title="Tạo thẻ bằng AI" />
 
       <Card className="max-w-xl">
         <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -181,7 +181,7 @@ function Generate() {
             loading={generate.isPending}
             disabled={running}
           >
-            {costLabel('Sinh thẻ', 'FLASHCARDS')}
+            {costLabel('Tạo thẻ', 'FLASHCARDS')}
           </Button>
         </form>
       </Card>
@@ -197,7 +197,7 @@ function Generate() {
                 size="xs"
                 value={job.data?.progress ?? 0}
                 max={100}
-                label="Tiến độ sinh thẻ"
+                label="Tiến độ tạo thẻ"
               />
               <Button
                 variant="secondary"
@@ -217,11 +217,11 @@ function Generate() {
                   {
                     topic: 'FLASHCARD_AI',
                     question: 'QUALITY',
-                    label: 'Thẻ AI sinh ra có dùng được không?',
+                    label: 'Thẻ AI tạo ra có dùng được không?',
                   },
                 ]}
               />
-              <p className="font-medium">Đã sinh xong thẻ nháp.</p>
+              <p className="font-medium">Đã tạo xong thẻ nháp.</p>
               <ButtonLink href={`/decks/drafts?job=${jobId}&course=${courseId}`} className="max-md:h-11">
                 Xem thẻ nháp
               </ButtonLink>
@@ -231,7 +231,7 @@ function Generate() {
             <div className="space-y-3">
               <InlineError>{generationErrorText(job.data?.error)}</InlineError>
               <Button variant="secondary" className="max-md:h-11" onClick={() => setJobId(null)}>
-                Sinh lại
+                Tạo lại
               </Button>
             </div>
           )}
@@ -239,7 +239,7 @@ function Generate() {
             <div className="space-y-3">
               <p className="font-medium">Đã huỷ.</p>
               <Button variant="secondary" className="max-md:h-11" onClick={() => setJobId(null)}>
-                Sinh lại
+                Tạo lại
               </Button>
             </div>
           )}

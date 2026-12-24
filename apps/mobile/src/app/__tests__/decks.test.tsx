@@ -1,9 +1,12 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { isPinned } from '@/test/pinned';
 import DecksScreen from '../(tabs)/decks';
 
 const mockPush = jest.fn();
 let mockDecks: unknown[] = [];
 let mockDraftCount = 0;
+let mockJob: string | null = null;
+const mockRefetchDrafts = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
 jest.mock('@/features/flashcards/flashcards-api', () => ({
   useDecks: () => ({
@@ -14,7 +17,10 @@ jest.mock('@/features/flashcards/flashcards-api', () => ({
   }),
   useDueCardCount: () => ({ data: 0, refetch: jest.fn() }),
   useCreateDeck: () => ({ mutateAsync: jest.fn(), isPending: false }),
+  useActiveFlashcardJob: () => (mockJob ? 'j1' : null),
+  useFlashcardJob: () => ({ data: mockJob ? { status: mockJob } : undefined }),
   useDrafts: () => ({
+    refetch: mockRefetchDrafts,
     data: { drafts: Array.from({ length: mockDraftCount }, (_, i) => ({ id: i })) },
   }),
 }));
@@ -36,10 +42,6 @@ const render = () => {
   });
   return r;
 };
-const labels = (r: ReactTestRenderer) =>
-  r.root
-    .findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.onPress)
-    .map((n) => n.props.accessibilityLabel as string);
 const press = (r: ReactTestRenderer, label: string) =>
   act(() =>
     r.root
@@ -60,6 +62,23 @@ beforeEach(() => {
   mockPush.mockClear();
   mockDecks = [deck];
   mockDraftCount = 0;
+  mockJob = null;
+});
+
+it('đang tạo thẻ hoặc tạo hỏng: có dòng cho biết, bấm vào xem', () => {
+  mockJob = 'RUNNING';
+  press(render(), 'Đang tạo thẻ');
+  mockJob = 'FAILED';
+  press(render(), 'Chưa tạo được thẻ');
+  expect(mockPush).toHaveBeenCalledTimes(2);
+});
+
+it('kéo làm mới thì tải lại cả thẻ chờ duyệt', () => {
+  const r = render();
+  act(
+    () => void r.root.findAll((n) => typeof n.props.onRefresh === 'function')[0]!.props.onRefresh(),
+  );
+  expect(mockRefetchDrafts).toHaveBeenCalled();
 });
 
 it('mở tab không có form tạo bộ thẻ', () => {
@@ -67,11 +86,11 @@ it('mở tab không có form tạo bộ thẻ', () => {
   expect(r.root.findAll((n) => n.props.label === 'Tên bộ thẻ')).toHaveLength(0);
 });
 
-it('nút Thêm mở menu: Bộ thẻ mới, Sinh thẻ bằng AI', () => {
+it('Bộ thẻ mới và Tạo thẻ bằng AI ghim dưới đáy, bấm một lần là tới', () => {
   const r = render();
-  press(r, 'Thêm');
-  expect(labels(r)).toEqual(expect.arrayContaining(['Bộ thẻ mới', 'Sinh thẻ bằng AI']));
-  press(r, 'Sinh thẻ bằng AI');
+  expect(isPinned(r, 'Bộ thẻ mới')).toBe(true);
+  expect(isPinned(r, 'Tạo thẻ bằng AI')).toBe(true);
+  press(r, 'Tạo thẻ bằng AI');
   expect(mockPush).toHaveBeenCalledWith('/flashcards-generate');
 });
 
@@ -84,8 +103,9 @@ it('có thẻ nháp: dòng nhắc mở màn duyệt', () => {
   );
 });
 
-it('chưa có bộ thẻ: màn trống có Sinh thẻ bằng AI và Tự tạo bộ thẻ', () => {
+it('chưa có bộ thẻ: vẫn đủ hai nút ở đáy, không lặp lại giữa màn', () => {
   mockDecks = [];
-  const l = labels(render());
-  expect(l).toEqual(expect.arrayContaining(['Sinh thẻ bằng AI', 'Tự tạo bộ thẻ']));
+  const r = render();
+  expect(isPinned(r, 'Tạo thẻ bằng AI')).toBe(true);
+  expect(isPinned(r, 'Bộ thẻ mới')).toBe(true);
 });

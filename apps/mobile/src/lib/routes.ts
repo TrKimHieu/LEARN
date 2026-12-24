@@ -37,8 +37,6 @@ export const routes = {
   deleteAccount: '/delete-account' as Href,
   me: '/me' as Href,
   account: '/account' as Href,
-  appearance: '/appearance' as Href,
-  legal: '/legal' as Href,
   history: '/history' as Href,
   deck: (deckId: string): Href => ({ pathname: '/deck/[deckId]', params: { deckId } }),
   deckReview: (deckId?: string): Href => ({
@@ -50,13 +48,19 @@ export const routes = {
     pathname: '/flashcards-generate',
     params: { courseId, kind, sourceId },
   }),
-  drafts: (jobId?: string): Href => ({
+  /** `title`: tên gợi ý cho bộ thẻ mới. */
+  drafts: (jobId?: string, title?: string): Href => ({
     pathname: '/flashcards-drafts',
-    params: jobId ? { job: jobId } : {},
+    params: { ...(jobId && { job: jobId }), ...(title && { title }) },
   }),
   report: (type: ReportTargetType, id: string, label?: string): Href => ({
     pathname: '/report',
     params: label ? { type, id, label } : { type, id },
+  }),
+  /** Báo lỗi một câu hỏi: gửi dưới dạng báo cáo bài học, kèm đề của câu. Cắt đề cho URL khỏi dài. */
+  reportQuestion: (lessonId: string, prompt: string): Href => ({
+    pathname: '/report',
+    params: { type: 'LESSON', id: lessonId, question: prompt.slice(0, 200) },
   }),
   /** Tài liệu gốc ở đúng chỗ trích `[n]` của bài học. */
   sourceViewer: (courseId: string, lessonId: string, chunkId: string): Href => ({

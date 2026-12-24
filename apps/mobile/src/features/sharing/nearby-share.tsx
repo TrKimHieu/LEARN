@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { isRunningInExpoGo } from 'expo';
 import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, View } from 'react-native';
-import { Button, Card, InlineError, Txt } from '@/components/ui';
+import { ActivityIndicator, Platform, View } from 'react-native';
+import { Button, Card, ErrorState, InlineError, Txt } from '@/components/ui';
 import type { SharePreview } from '@/contracts';
 import { apiFetch, errorText, isNotFound } from '@/lib/api-client';
+import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import {
   NEARBY_SERVICE_UUID,
@@ -20,8 +21,11 @@ type Ble = typeof import('munim-bluetooth');
 const ble = (): Ble | null => (Platform.OS === 'web' ? null : require('munim-bluetooth'));
 
 const OFF_TEXT = 'Chưa bật được Bluetooth. Hãy bật Bluetooth và cho phép quyền "Thiết bị ở gần".';
+const NO_ADVERTISE = 'Máy này không chia sẻ ở gần được. Hãy dùng Gửi link.';
 // Thư viện im lặng khi máy không có bộ phát BLE: không có sự kiện nào sau chừng này thì báo lỗi.
 const START_TIMEOUT_MS = 5000;
+// Dò lâu chừng này mà chưa thấy máy nào thì nói rõ, không để vòng xoay quay mãi.
+const QUIET_MS = 15000;
 
 /** Xin quyền và kiểm Bluetooth đang bật; trả về module hoặc ném lỗi có lời nhắn cho người dùng. */
 async function readyBle(perms: ('scan' | 'advertise' | 'connect')[]): Promise<Ble> {
@@ -60,17 +64,15 @@ export function useNearbySend(url: string | null, ensureUrl: () => Promise<strin
             started = true;
             if (!cancelled) setState('on');
           }),
-          b.addEventListener('advertisingStartFailed', (e) =>
-            fail(`Máy này không phát được Bluetooth (${e.message ?? e.error ?? e.errorCode}).`),
-          ),
+          b.addEventListener('advertisingStartFailed', () => fail(NO_ADVERTISE)),
         );
         const timer = setTimeout(() => {
-          if (!started) fail('Máy này không phát được Bluetooth (không có phản hồi).');
+          if (!started) fail(NO_ADVERTISE);
         }, START_TIMEOUT_MS);
         removers.push(() => clearTimeout(timer));
         b.startAdvertising(advertiseOptions(token, Platform.OS));
       } catch (e) {
-        fail(e instanceof Error && e.message ? e.message : OFF_TEXT);
+        fail(errorText(e, OFF_TEXT));
       }
     })();
     return () => {
@@ -105,6 +107,7 @@ function useNearbyTokens() {
   const [tokens, setTokens] = useState<string[]>([]);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let b: Ble | undefined;
@@ -122,15 +125,15 @@ function useNearbyTokens() {
               return next.length === prev.length ? prev : next;
             });
           }),
-          b.addEventListener('scanFailed', (e) => {
+          b.addEventListener('scanFailed', () => {
             setScanning(false);
-            setError(`Không dò được Bluetooth (${e.message}).`);
+            setError('Không dò được Bluetooth. Tắt rồi bật lại Bluetooth và thử lại.');
           }),
         );
         b.startScan({ serviceUUIDs: [NEARBY_SERVICE_UUID], scanMode: 'lowLatency' });
         setScanning(true);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error && e.message ? e.message : OFF_TEXT);
+        if (!cancelled) setError(errorText(e, OFF_TEXT));
       }
     })();
     return () => {
@@ -138,9 +141,14 @@ function useNearbyTokens() {
       removers.forEach((r) => r());
       b?.stopScan();
     };
-  }, []);
+  }, [attempt]);
 
-  return { tokens, scanning, error };
+  const retry = () => {
+    setError(null);
+    setScanning(false);
+    setAttempt((n) => n + 1);
+  };
+  return { tokens, scanning, error, retry };
 }
 
 function FoundCourse({ token }: { token: string }) {
@@ -177,18 +185,36 @@ function FoundCourse({ token }: { token: string }) {
 
 /** Nội dung màn "Nhận chia sẻ": dò liên tục khi màn đang mở. */
 export function NearbyReceive() {
-  const { tokens, scanning, error } = useNearbyTokens();
+  const p = usePalette();
+  const { tokens, scanning, error, retry } = useNearbyTokens();
+  const [quiet, setQuiet] = useState(false);
+  useEffect(() => {
+    if (!scanning) return;
+    const t = setTimeout(() => setQuiet(true), QUIET_MS);
+    return () => {
+      clearTimeout(t);
+      setQuiet(false);
+    };
+  }, [scanning]);
   return (
-    <View style={{ gap: space.md }}>
+    <View style={{ flexGrow: 1, gap: space.md }}>
       {error ? (
-        <InlineError>{error}</InlineError>
+        <ErrorState title="Chưa dò được máy ở gần" description={error} onRetry={retry} />
       ) : (
         tokens.length === 0 && (
-          <Txt variant="body" accessibilityLiveRegion="polite">
-            {scanning
-              ? 'Đang dò Bluetooth, chưa thấy máy nào đang chia sẻ…'
-              : 'Đang bật Bluetooth…'}
-          </Txt>
+          <View
+            style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }}
+          >
+            <ActivityIndicator size="large" color={p.fg} />
+            <Txt variant="heading" accessibilityLiveRegion="polite">
+              {scanning ? 'Đang tìm máy ở gần…' : 'Đang bật Bluetooth…'}
+            </Txt>
+            {quiet && (
+              <Txt tone="muted" style={{ textAlign: 'center' }}>
+                Chưa thấy máy nào. Người gửi cần mở khoá học, vào Chia sẻ rồi bấm Ở gần.
+              </Txt>
+            )}
+          </View>
         )
       )}
       {tokens.map((t) => (

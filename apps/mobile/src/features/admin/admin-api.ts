@@ -36,8 +36,11 @@ export function useAdminAiJobs(status?: string) {
 export function useAdminAiJobDetail(jobId: string) {
   return useQuery({
     queryKey: ['admin', 'ai-jobs', jobId],
-    queryFn: ({ signal }) => apiFetch<AdminAiJobDetail>(`/api/v1/admin/ai-jobs/${jobId}`, { signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<AdminAiJobDetail>(`/api/v1/admin/ai-jobs/${jobId}`, { signal }),
     enabled: Boolean(jobId),
+    refetchInterval: ({ state }) =>
+      ['QUEUED', 'RUNNING'].includes(state.data?.status ?? '') ? 5000 : false,
   });
 }
 
@@ -45,7 +48,9 @@ export function useAiJobAuditLog(jobId: string) {
   return useQuery({
     queryKey: ['admin', 'ai-jobs', jobId, 'audit-log'],
     queryFn: ({ signal }) =>
-      apiFetch<{ entries: AuditLogEntry[] }>(`/api/v1/admin/ai-jobs/${jobId}/audit-log`, { signal }),
+      apiFetch<{ entries: AuditLogEntry[] }>(`/api/v1/admin/ai-jobs/${jobId}/audit-log`, {
+        signal,
+      }),
     enabled: Boolean(jobId),
   });
 }
@@ -70,11 +75,18 @@ const STATUS_LABELS: Record<string, string> = {
   CANCELLED: 'Đã hủy',
 };
 const JOB_TYPE_LABELS: Record<string, string> = {
+  GENERATE_FLASHCARDS: 'Tạo thẻ ôn',
   EXTRACT_DOCUMENT: 'Trích xuất tài liệu',
-  GENERATE_LESSONS: 'Sinh bài học',
-  REGENERATE_LESSON: 'Sinh lại một bài',
-  GENERATE_UNIT: 'Sinh một chương',
+  GENERATE_LESSONS: 'Tạo bài học',
+  REGENERATE_LESSON: 'Tạo lại một bài',
+  GENERATE_UNIT: 'Tạo một chương',
 };
+
+const AUDIT_LABELS: Record<string, string> = { 'ai_job.retry': 'Chạy lại' };
+
+export function auditLabel(action: string) {
+  return AUDIT_LABELS[action] ?? action;
+}
 
 export function statusLabel(status: string) {
   return STATUS_LABELS[status] ?? humanizeCode(status);
@@ -110,7 +122,8 @@ export function useAdminCourses(q?: string) {
 export function useAdminCreditOrders() {
   return useQuery({
     queryKey: ['admin', 'credit-orders'],
-    queryFn: ({ signal }) => apiFetch<{ orders: AdminCreditOrder[] }>('/api/v1/admin/credit-orders', { signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<{ orders: AdminCreditOrder[] }>('/api/v1/admin/credit-orders', { signal }),
   });
 }
 

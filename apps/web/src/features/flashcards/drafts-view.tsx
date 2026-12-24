@@ -121,7 +121,7 @@ function Drafts() {
         <EmptyState title="Không có thẻ nháp nào" />
         <div className="mt-4">
           <ButtonLink href="/decks/generate" variant="secondary" className="max-md:h-11">
-            Sinh thẻ bằng AI
+            Tạo thẻ bằng AI
           </ButtonLink>
         </div>
       </>

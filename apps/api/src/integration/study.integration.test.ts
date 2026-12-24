@@ -142,6 +142,24 @@ describe('Học tập và trò chơi', () => {
     expect((stats.days as { minutes: number }[]).at(-1)!.minutes).toBe(2);
   });
 
+  it('đọc bài tính vào phút học; gửi lại cùng lượt không cộng đôi; giờ tương lai tính là bây giờ', async () => {
+    const before = (await call('GET', '/progress/overview')).body.minutesToday as number;
+    const reading = { id: newId(), durationMs: 600_000, readAt: '2099-01-01T00:00:00.000Z' };
+    for (let i = 0; i < 2; i++)
+      expect((await call('POST', '/progress/readings', reading)).status).toBe(200);
+    expect((await call('GET', '/progress/overview')).body.minutesToday).toBe(before + 10);
+    expect((await call('POST', '/progress/readings', { ...reading, durationMs: 0 })).status).toBe(
+      400,
+    );
+    // Lượt đọc 8 ngày trước thuộc tuần trước, không nằm trong 7 ngày gần nhất.
+    const readAt = new Date(Date.now() - 8 * 86_400_000).toISOString();
+    await call('POST', '/progress/readings', { id: newId(), durationMs: 180_000, readAt });
+    const stats = (await call('GET', '/progress/stats')).body;
+    expect(stats).toMatchObject({ previousMinutes: 3, units: [{ practiceLessonId: lessonId }] });
+    expect(stats.days).toHaveLength(7);
+    await prisma.readingSession.deleteMany({ where: { userId } });
+  });
+
   it('rương: khoá khi chưa xong bài, mở một lần dù bấm hai lần song song', async () => {
     expect((await call('POST', `/game/chests/${unitId}/open`)).status).toBe(409);
     expect((await submit(true)).body).toMatchObject({ lessonCompleted: true });

@@ -16,18 +16,47 @@ const client = {
 };
 
 describe('createKvPersister', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
   it('persist rồi restore trả lại đúng object', async () => {
     const p = createKvPersister(memoryKv());
     await p.persistClient(client);
+    await p.flush();
     expect(await p.restoreClient()).toEqual(client);
   });
 
-  it('removeClient xoá key', async () => {
+  it('cache đổi dồn dập: mỗi giây chỉ ghi máy một lần, giữ bản mới nhất', async () => {
+    const kv = memoryKv();
+    const set = jest.spyOn(kv, 'set');
+    const p = createKvPersister(kv);
+    for (let i = 0; i < 30; i++) await p.persistClient({ ...client, timestamp: i });
+    expect(set).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(set).toHaveBeenCalledTimes(1);
+    expect((await p.restoreClient())?.timestamp).toBe(29);
+  });
+
+  it('flush ghi ngay phần đang chờ, không ghi lại lần nữa', async () => {
+    const kv = memoryKv();
+    const set = jest.spyOn(kv, 'set');
+    const p = createKvPersister(kv);
+    await p.persistClient(client);
+    await p.flush();
+    await p.flush();
+    await jest.advanceTimersByTimeAsync(2000);
+    expect(set).toHaveBeenCalledTimes(1);
+  });
+
+  it('removeClient xoá key và bỏ phần đang chờ', async () => {
     const kv = memoryKv();
     const p = createKvPersister(kv, 'k');
     await p.persistClient(client);
+    await p.flush();
     expect(await kv.get('k')).not.toBeNull();
+    await p.persistClient(client);
     await p.removeClient();
+    await jest.advanceTimersByTimeAsync(2000);
     expect(await kv.get('k')).toBeNull();
     expect(await p.restoreClient()).toBeUndefined();
   });
@@ -42,7 +71,9 @@ describe('createKvPersister', () => {
 describe('shouldPersistQuery', () => {
   it('chặn meta, admin và lỗi; nhận success', () => {
     expect(shouldPersistQuery({ queryKey: ['meta'], state: { status: 'success' } })).toBe(false);
-    expect(shouldPersistQuery({ queryKey: ['admin', 'x'], state: { status: 'success' } })).toBe(false);
+    expect(shouldPersistQuery({ queryKey: ['admin', 'x'], state: { status: 'success' } })).toBe(
+      false,
+    );
     expect(shouldPersistQuery({ queryKey: ['courses'], state: { status: 'error' } })).toBe(false);
     expect(shouldPersistQuery({ queryKey: ['courses'], state: { status: 'success' } })).toBe(true);
   });

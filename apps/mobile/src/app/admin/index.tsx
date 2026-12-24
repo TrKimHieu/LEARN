@@ -1,17 +1,18 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import {
-  Button,
   Card,
   EmptyState,
   ErrorState,
   Grid,
+  LinkRow,
   Screen,
   SectionTitle,
   Skeleton,
   Txt,
 } from '@/components/ui';
 import { useAdminMetrics } from '@/features/admin/admin-api';
+import { useAdminReports } from '@/features/moderation/moderation-api';
 import { dots, vnd } from '@/features/credits/credit-text';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { relativeTime } from '@/lib/format';
@@ -30,6 +31,8 @@ export default function AdminScreen() {
   const p = usePalette();
   const { statColumns } = useLayout();
   const metrics = useAdminMetrics();
+  const reports = useAdminReports();
+  const waiting = reports.data?.reports.filter((r) => r.status === 'OPEN').length;
 
   if (metrics.isLoading) {
     return (
@@ -43,7 +46,7 @@ export default function AdminScreen() {
     );
   }
 
-  if (metrics.isError || !metrics.data) {
+  if (!metrics.data) {
     return (
       <Screen onRefresh={metrics.refetch}>
         <ErrorState
@@ -72,7 +75,22 @@ export default function AdminScreen() {
   ];
 
   return (
-    <Screen onRefresh={metrics.refetch}>
+    <Screen onRefresh={() => Promise.all([metrics.refetch(), reports.refetch()])}>
+      <Card>
+        <LinkRow
+          icon="flag"
+          label="Báo cáo vi phạm"
+          note={waiting ? `${waiting} chờ xử lý` : undefined}
+          onPress={() => router.push(routes.adminReports)}
+        />
+        <LinkRow icon="sparkles" label="AI Job" onPress={() => router.push(routes.adminAiJobs)} />
+        <LinkRow
+          icon="users"
+          label="Danh bạ và nạp credit"
+          onPress={() => router.push(routes.adminDirectory)}
+        />
+      </Card>
+
       <Txt variant="caption" tone="subtle">{`Cập nhật ${relativeTime(generatedAt)}`}</Txt>
 
       <Grid columns={statColumns}>
@@ -96,11 +114,7 @@ export default function AdminScreen() {
       <View>
         <SectionTitle title="Chi phí LLM 7 ngày" />
         {week.length === 0 ? (
-          <EmptyState
-            compact
-            title="Chưa có lượt gọi LLM nào"
-            description="Chi phí theo ngày sẽ hiện ở đây."
-          />
+          <EmptyState compact title="Chưa có lượt gọi LLM nào" />
         ) : (
           <Card style={{ gap: space.md }}>
             {week.map((d) => (
@@ -134,28 +148,6 @@ export default function AdminScreen() {
           </Card>
         )}
       </View>
-
-      <Button
-        label="Báo cáo vi phạm"
-        iconRight="arrow-right"
-        variant="secondary"
-        fullWidth
-        onPress={() => router.push(routes.adminReports)}
-      />
-      <Button
-        label="AI Job"
-        iconRight="arrow-right"
-        variant="secondary"
-        fullWidth
-        onPress={() => router.push(routes.adminAiJobs)}
-      />
-      <Button
-        label="Người dùng, khoá học, nạp credit"
-        iconRight="arrow-right"
-        variant="secondary"
-        fullWidth
-        onPress={() => router.push(routes.adminDirectory)}
-      />
     </Screen>
   );
 }

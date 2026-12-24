@@ -6,12 +6,12 @@ jest.mock('@/lib/monitoring', () => ({
   startMonitoring: () => undefined,
   reportError: (...a: unknown[]) => mockReport(...a),
 }));
-jest.mock('expo-notifications', () => ({}));
+jest.mock('expo-notifications', () => ({ setNotificationHandler: () => undefined }));
 jest.mock('@/features/auth/auth-context', () => ({}));
 jest.mock('@/features/notifications/push-registration', () => ({}));
 jest.mock('@/features/offline/offline-provider', () => ({}));
 jest.mock('@/lib/offline/network', () => ({}));
-jest.mock('@/components/offline-pill', () => ({}));
+jest.mock('@/components/offline-frame', () => ({}));
 jest.mock('@/components/server-connection-screen', () => ({}));
 jest.mock('@/components/mascot', () => ({}));
 jest.mock('@/components/ui', () => ({}));

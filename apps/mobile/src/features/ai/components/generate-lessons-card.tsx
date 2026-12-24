@@ -44,7 +44,7 @@ export function GenerateLessonsCard({
     const warning = lengthWarning(chunkCount);
     if (
       warning &&
-      !(await confirmAction({ ...warning, confirmLabel: 'Vẫn sinh', destructive: false }))
+      !(await confirmAction({ ...warning, confirmLabel: 'Vẫn tạo', destructive: false }))
     )
       return;
     try {
@@ -58,7 +58,7 @@ export function GenerateLessonsCard({
   return (
     <>
       <Card style={{ gap: space.md, marginBottom: space.lg }}>
-        <Txt variant="smallStrong">Sinh bài học bằng AI</Txt>
+        <Txt variant="smallStrong">Tạo bài học bằng AI</Txt>
         {/* Độ khó bài tập AI sẽ soạn (đi vào prompt `lesson@3`). */}
         <Segmented
           label="Độ khó bài tập"
@@ -68,7 +68,7 @@ export function GenerateLessonsCard({
           disabled={busy || generate.isPending}
         />
         <Button
-          label={generate.isPending ? 'Đang gửi…' : costLabel('Sinh bài học', 'COURSE')}
+          label={generate.isPending ? 'Đang gửi…' : costLabel('Tạo bài học', 'COURSE')}
           icon="sparkles"
           loading={generate.isPending}
           disabled={busy || !hasExtractedDoc}
@@ -84,7 +84,7 @@ export function GenerateLessonsCard({
 
       {Boolean(error) && (
         <InlineError style={{ marginBottom: space.md }}>
-          {errorText(error, 'Không sinh được bài học, vui lòng thử lại.')}
+          {errorText(error, 'Không tạo được bài học, vui lòng thử lại.')}
         </InlineError>
       )}
     </>

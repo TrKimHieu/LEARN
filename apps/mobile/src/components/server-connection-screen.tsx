@@ -1,21 +1,26 @@
-import { useEffect, useState } from 'react';
-import { Modal, ScrollView } from 'react-native';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { Modal, ScrollView, View } from 'react-native';
 import { Mascot } from '@/components/mascot';
 import { Button, Txt } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
+import { ActionBar } from '@/features/exercises/components/action-bar';
 import { apiFetch } from '@/lib/api-client';
+import { useIsOnline } from '@/lib/offline/network';
 import { setServerDisconnected, useServerDisconnected } from '@/lib/server-connection';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
 /**
  * Chỉ che màn khi chưa vào được tài khoản. Đã đăng nhập thì mất mạng hay máy chủ hỏng vẫn học tiếp bằng dữ
- * liệu trên máy; `OfflinePill` báo trạng thái.
+ * liệu trên máy; `OfflineFrame` báo trạng thái.
  */
 export function ServerConnectionScreen() {
   const { status, retry: retryAuth } = useAuth();
   const disconnected = useServerDisconnected();
   const p = usePalette();
+  const blocked = disconnected && status !== 'authed';
+  // Đã đăng nhập mà máy mất mạng thì khỏi hỏi: có mạng lại mới hỏi tiếp.
+  const watching = useIsOnline() ? disconnected : blocked;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -24,16 +29,28 @@ export function ServerConnectionScreen() {
     void apiFetch('/api/v1/health').catch(() => {});
   }, []);
 
+  async function check() {
+    await apiFetch('/api/v1/health');
+    setServerDisconnected(false);
+    if (status === 'offline') retryAuth();
+  }
+
+  // Có mạng lại thì tự vào tiếp, không bắt người dùng bấm.
+  const recheck = useEffectEvent(() => void check().catch(() => undefined));
+  useEffect(() => {
+    if (!watching) return;
+    const t = setInterval(recheck, 5000);
+    return () => clearInterval(t);
+  }, [watching]);
+
   const retry = async () => {
     setBusy(true);
     setError('');
     try {
-      await apiFetch('/api/v1/health');
-      setServerDisconnected(false);
-      if (status === 'offline') retryAuth();
+      await check();
     } catch {
       setServerDisconnected(true);
-      setError('Vẫn chưa kết nối được với server. Vui lòng thử lại sau.');
+      setError('Vẫn chưa kết nối được.');
     } finally {
       setBusy(false);
     }
@@ -41,39 +58,43 @@ export function ServerConnectionScreen() {
 
   return (
     <Modal
-      visible={disconnected && status !== 'authed'}
+      visible={blocked}
       supportedOrientations={['portrait', 'landscape']}
       animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={() => {}}
     >
-      <ScrollView
-        style={{ flex: 1, backgroundColor: p.app }}
-        contentContainerStyle={{
-          flexGrow: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: space.xl,
-          gap: space.lg,
-        }}
-      >
-        <Mascot state="alerting" size={88} />
-        <Txt variant="heading" style={{ textAlign: 'center' }}>
-          Không kết nối được máy chủ
-        </Txt>
-        <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
-          Kiểm tra kết nối Internet rồi thử lại.
-        </Txt>
-        <Button
-          label="Thử lại"
-          onPress={() => void retry()}
-          loading={busy}
-        />
-        {error ? (
-          <Txt variant="small" style={{ textAlign: 'center' }}>
-            {error}
+      <View style={{ flex: 1, backgroundColor: p.app }}>
+        <ScrollView
+          contentContainerStyle={{
+            flexGrow: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: space.xl,
+            gap: space.lg,
+          }}
+        >
+          <Mascot state="alerting" size={88} />
+          <Txt variant="heading" style={{ textAlign: 'center' }}>
+            Không kết nối được máy chủ
           </Txt>
-        ) : null}
-      </ScrollView>
+          <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
+            {error || 'Kiểm tra kết nối Internet rồi thử lại.'}
+          </Txt>
+        </ScrollView>
+        <ActionBar>
+          <View style={{ flex: 1 }}>
+            <Button
+              label="Thử lại"
+              size="lg"
+              fullWidth
+              onPress={() => void retry()}
+              loading={busy}
+            />
+          </View>
+        </ActionBar>
+      </View>
     </Modal>
   );
 }

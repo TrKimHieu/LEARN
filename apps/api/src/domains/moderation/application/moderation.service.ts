@@ -64,13 +64,17 @@ export class ModerationService {
       });
       if (!user) throw ApiError.notFound('Không tìm thấy người dùng.');
     }
-    // Báo cáo lặp lại khi cái cũ chưa xử lý không tạo thêm dòng.
+    // Báo cáo lặp lại khi cái cũ chưa xử lý không tạo thêm dòng. Bài học thì so cả nội dung: báo lỗi
+    // hai câu hỏi khác nhau của một bài là hai việc.
     const open = await this.db.contentReport.findFirst({
       where: {
         reporterId: userId,
         targetType: input.targetType,
         targetId: input.targetId,
         status: 'OPEN',
+        ...(input.targetType === 'LESSON' && input.detail
+          ? { detail: { startsWith: input.detail } }
+          : {}),
       },
       select: { id: true },
     });

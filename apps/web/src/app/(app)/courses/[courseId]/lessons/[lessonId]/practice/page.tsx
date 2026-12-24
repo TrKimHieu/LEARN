@@ -103,7 +103,7 @@ export default function PracticePage({
         ) : is404 ? (
           <EmptyState
             title="Bài học này chưa có bài tập"
-            description="Sinh bài học bằng AI sẽ tạo kèm bài tập cho từng bài."
+            description="Tạo bài học bằng AI sẽ tạo kèm bài tập cho từng bài."
           />
         ) : (
           <ErrorState

@@ -57,6 +57,20 @@ describe('ModerationService', () => {
     ).rejects.toThrow();
   });
 
+  it('báo lỗi hai câu hỏi khác nhau của một bài: chỉ coi là lặp khi cùng nội dung', async () => {
+    const { service, db } = setup();
+    const detail = 'Câu hỏi: “HTML là gì?”\nĐáp án sai';
+    await service.report('u1', { targetType: 'LESSON', targetId: C, reason: 'OTHER', detail });
+    expect(db.contentReport.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ targetId: C, detail: { startsWith: detail } }),
+      }),
+    );
+    await service.report('u1', { targetType: 'COURSE', targetId: C, reason: 'OTHER', detail });
+    const where = (db.contentReport.findFirst.mock.calls.at(-1) as unknown[])[0];
+    expect(where).not.toHaveProperty('where.detail');
+  });
+
   it('báo cáo khoá học tạo một dòng; báo lại khi chưa xử lý thì không tạo thêm', async () => {
     const { service, db } = setup();
     await service.report('u1', { targetType: 'COURSE', targetId: C, reason: 'SPAM' });

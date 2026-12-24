@@ -14,7 +14,6 @@ export function NotificationBell() {
         icon="bell"
         label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
         onPress={() => router.push('/notifications' as Href)}
-        size={44}
       />
       {unread > 0 && (
         <View pointerEvents="none" style={[styles.dot, { backgroundColor: p.primary }]}>

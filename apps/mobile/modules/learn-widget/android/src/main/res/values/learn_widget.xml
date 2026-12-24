@@ -1,0 +1,11 @@
+<resources>
+  <string name="learn_widget_name">Chuỗi ngày học</string>
+  <string name="learn_widget_streak_done">Chuỗi %1$d ngày học, hôm nay đã học</string>
+  <string name="learn_widget_streak_open">Chuỗi %1$d ngày học, hôm nay chưa học</string>
+  <string name="learn_widget_done">Hôm nay học rồi!</string>
+  <string name="learn_widget_review">Ôn tập ngay nào!</string>
+  <string name="learn_widget_learn">Học bài mới nào!</string>
+  <string name="learn_widget_late">Sắp mất chuỗi rồi!</string>
+  <string name="learn_widget_lost">Nhớ bạn quá!</string>
+  <string name="learn_widget_due">%1$d câu cần ôn</string>
+</resources>

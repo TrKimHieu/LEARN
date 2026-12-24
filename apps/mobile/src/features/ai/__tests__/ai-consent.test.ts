@@ -15,7 +15,6 @@ beforeEach(() => {
 });
 
 it('từ chối thì chặn và lần sau hỏi lại; đồng ý thì chỉ hỏi một lần', async () => {
-  // eslint-disable-next-line react-hooks/rules-of-hooks -- hook không dùng state React, gọi thẳng được
   const consent = useAiConsent();
   mockConfirm.mockResolvedValueOnce(false);
   await expect(consent()).rejects.toThrow('chưa đồng ý');

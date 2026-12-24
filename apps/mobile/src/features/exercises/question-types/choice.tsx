@@ -1,7 +1,12 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Txt } from '@/components/ui';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Icon, Txt } from '@/components/ui';
+import { PopIn } from '@/components/ui/pop-in';
+import { playFeedback } from '@/lib/feedback';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { usePalette } from '@/theme/theme';
 import { font, radius, space } from '@/theme/tokens';
+import type { Mark } from '../verdict';
 
 /** Một lựa chọn bấm được — dùng chung cho các dạng câu hỏi chọn đáp án. */
 export function Option({
@@ -9,57 +14,106 @@ export function Option({
   label,
   onPress,
   center = false,
+  mark,
   children,
 }: {
   selected: boolean;
   label: string;
   onPress: () => void;
   center?: boolean;
+  /** Sau khi chấm: ô này đúng hay sai. */
+  mark?: Mark;
   children: React.ReactNode;
 }) {
   const p = usePalette();
+  const reduced = useReducedMotion();
+  const [scale] = useState(() => new Animated.Value(1));
+  const was = useRef(selected);
+  // Vừa được chọn thì nhún một cái; ô đã chọn sẵn lúc mở thì đứng yên.
+  useEffect(() => {
+    const picked = selected && !was.current;
+    was.current = selected;
+    if (!picked || reduced) return;
+    scale.setValue(0.96);
+    const anim = Animated.spring(scale, { toValue: 1, friction: 4, useNativeDriver: true });
+    anim.start();
+    return () => {
+      anim.stop();
+      scale.setValue(1);
+    };
+  }, [selected, reduced, scale]);
+
+  const [border, background] =
+    mark === 'ok'
+      ? [p.okLine, p.okSoft]
+      : mark === 'bad'
+        ? [p.badLine, p.badSoft]
+        : selected
+          ? [p.primary, p.brandSoft]
+          : [p.line, null];
   return (
-    <Pressable
-      onPress={onPress}
-      role="radio"
-      aria-checked={selected}
-      accessibilityLabel={label}
-      style={({ pressed }) => [
-        styles.option,
-        {
-          justifyContent: center ? 'center' : 'flex-start',
-          borderColor: selected ? p.fgMuted : p.line,
-          borderWidth: selected ? 1.5 : 1,
-          backgroundColor: selected ? p.muted : pressed ? p.panel2 : p.panel,
-        },
-      ]}
-    >
-      {children}
-    </Pressable>
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Pressable
+        onPress={() => {
+          playFeedback('select');
+          onPress();
+        }}
+        role="radio"
+        aria-checked={selected}
+        accessibilityLabel={
+          mark ? `${label}, ${mark === 'ok' ? 'đáp án đúng' : 'bạn chọn sai'}` : label
+        }
+        style={({ pressed }) => [
+          styles.option,
+          // Ô nổi có gờ đáy; nhấn thì lún xuống đúng phần gờ mất đi, chiều cao không đổi.
+          {
+            borderBottomWidth: pressed ? 2 : 4,
+            transform: [{ translateY: pressed ? 2 : 0 }],
+            marginBottom: pressed ? 2 : 0,
+            justifyContent: center ? 'center' : 'flex-start',
+            borderColor: border,
+            backgroundColor: background ?? (pressed ? p.panel2 : p.panel),
+          },
+        ]}
+      >
+        {children}
+        {mark && (
+          <PopIn style={[styles.mark, { backgroundColor: mark === 'ok' ? p.ok : p.bad }]}>
+            <Icon name={mark === 'ok' ? 'check' : 'x'} size={14} weight="bold" color={p.panel} />
+          </PopIn>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
 export function LetterChip({
   selected,
+  mark,
   children,
 }: {
   selected: boolean;
+  mark?: Mark;
   children: React.ReactNode;
 }) {
   const p = usePalette();
+  const fill = mark === 'ok' ? p.ok : mark === 'bad' ? p.bad : selected ? p.primary : null;
   return (
     <View
       style={[
         styles.letter,
         {
-          backgroundColor: selected ? p.primary : p.panel,
-          borderColor: selected ? p.primary : p.lineStrong,
+          backgroundColor: fill ?? p.panel,
+          borderColor: fill ?? p.lineStrong,
         },
       ]}
     >
       <Txt
         variant="caption"
-        style={{ color: selected ? p.primaryFg : p.fgMuted, fontFamily: font.semibold }}
+        style={{
+          color: mark ? p.panel : selected ? p.primaryFg : p.fgMuted,
+          fontFamily: font.semibold,
+        }}
       >
         {children}
       </Txt>
@@ -72,10 +126,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    minHeight: 52,
+    minHeight: 56,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderRadius: radius.control,
+    borderWidth: 2,
+  },
+  mark: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   letter: {
     width: 30,

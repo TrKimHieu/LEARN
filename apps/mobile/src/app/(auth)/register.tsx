@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, View, type TextInputInstance } from 'react-native';
 import { registerSchema } from '@/contracts';
-import { Button, Field, InlineError, PasswordField, Txt } from '@/components/ui';
+import { Button, Field, PasswordField, Txt } from '@/components/ui';
 import { AuthLink, AuthShell } from '@/features/auth/components/auth-shell';
 import { useAuth } from '@/features/auth/auth-context';
 import { errorText } from '@/lib/api-client';
@@ -16,7 +16,8 @@ type FieldName = (typeof FIELDS)[number];
 export default function RegisterScreen() {
   const { register } = useAuth();
   const [displayName, setDisplayName] = useState('');
-  const [email, setEmail] = useState('');
+  const params = useLocalSearchParams<{ email?: string }>();
+  const [email, setEmail] = useState(params.email ?? '');
   const [password, setPassword] = useState('');
   const [fieldError, setFieldError] = useState<Partial<Record<FieldName, string>>>({});
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +27,9 @@ export default function RegisterScreen() {
     email: useRef<TextInputInstance>(null),
     password: useRef<TextInputInstance>(null),
   };
+
+  /** Đang sửa ô nào thì bỏ lỗi của ô đó. */
+  const clearError = (field: FieldName) => setFieldError((e) => ({ ...e, [field]: undefined }));
 
   async function onSubmit() {
     setError(null);
@@ -57,25 +61,49 @@ export default function RegisterScreen() {
   return (
     <AuthShell
       title="Tạo tài khoản"
+      links={
+        <AuthLink
+          lead="Đã có tài khoản?"
+          label="Đăng nhập"
+          onPress={() => router.replace({ pathname: '/login', params: { email: email.trim() } })}
+        />
+      }
+      error={error}
+      action={
+        <Button
+          label={submitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
+          size="lg"
+          fullWidth
+          loading={submitting}
+          onPress={() => void onSubmit()}
+        />
+      }
     >
       <View style={{ gap: space.lg }}>
         <Field
           ref={refs.displayName}
           label="Tên hiển thị"
           value={displayName}
-          onChangeText={setDisplayName}
+          onChangeText={(v) => {
+            setDisplayName(v);
+            clearError('displayName');
+          }}
           error={fieldError.displayName}
           placeholder="Nguyễn Văn A"
           autoComplete="name"
           textContentType="name"
           returnKeyType="next"
+          submitBehavior="submit"
           onSubmitEditing={() => refs.email.current?.focus()}
         />
         <Field
           ref={refs.email}
           label="Email"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(v) => {
+            setEmail(v);
+            clearError('email');
+          }}
           error={fieldError.email}
           placeholder="ban@vidu.com"
           keyboardType="email-address"
@@ -84,6 +112,7 @@ export default function RegisterScreen() {
           autoComplete="email"
           textContentType="emailAddress"
           returnKeyType="next"
+          submitBehavior="submit"
           onSubmitEditing={() => refs.password.current?.focus()}
         />
         <PasswordField
@@ -91,14 +120,17 @@ export default function RegisterScreen() {
           label="Mật khẩu"
           hint="Ít nhất 8 ký tự."
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(v) => {
+            setPassword(v);
+            clearError('password');
+          }}
           error={fieldError.password}
           autoComplete="new-password"
           textContentType="newPassword"
           returnKeyType="go"
+          submitBehavior="submit"
           onSubmitEditing={() => void onSubmit()}
         />
-        {error && <InlineError>{error}</InlineError>}
         <Txt variant="caption" tone="subtle">
           Khi tạo tài khoản, bạn đồng ý với{' '}
           <Txt
@@ -120,18 +152,6 @@ export default function RegisterScreen() {
           </Txt>
           .
         </Txt>
-        <Button
-          label={submitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
-          size="lg"
-          fullWidth
-          loading={submitting}
-          onPress={() => void onSubmit()}
-        />
-        <AuthLink
-          lead="Đã có tài khoản?"
-          label="Đăng nhập"
-          onPress={() => router.replace('/login')}
-        />
       </View>
     </AuthShell>
   );

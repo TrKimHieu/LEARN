@@ -2,7 +2,7 @@ import type { Concept } from '@learn/contracts';
 import { StyleSheet, View } from 'react-native';
 import { Card, Icon, Txt } from '@/components/ui';
 import { usePalette } from '@/theme/theme';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { TermText } from '@/features/study/components/term-text';
 import { passageOf, type Answer, type Question } from '../answers';
 import { questionTypeOf } from '../question-types/registry';
@@ -43,7 +43,7 @@ export function QuestionCard({
         />
       </View>
       {passage && (
-        <View style={[styles.passage, { borderColor: p.primary, backgroundColor: p.panel2 }]}>
+        <View style={[styles.passage, { backgroundColor: p.muted }]}>
           <Txt>{passage}</Txt>
         </View>
       )}
@@ -59,6 +59,6 @@ export function QuestionCard({
 }
 
 const styles = StyleSheet.create({
-  passage: { borderLeftWidth: 4, borderRadius: 8, padding: space.md },
+  passage: { borderRadius: radius.control, padding: space.md },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

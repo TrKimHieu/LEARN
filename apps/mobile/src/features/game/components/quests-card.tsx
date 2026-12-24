@@ -1,66 +1,72 @@
-import { StyleSheet, View } from 'react-native';
-import { Button, Card, Icon, InlineError, ProgressBar, Txt } from '@/components/ui';
-import { errorText } from '@/lib/api-client';
+import { router, type Href } from 'expo-router';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Card, Icon, ProgressBar, SectionTitle, Txt } from '@/components/ui';
+import type { NextUp } from '@/features/learning/path/use-next-up';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { useClaimQuest, useGame } from '../game-api';
 
-/** 3 nhiệm vụ hôm nay và số đã xong trong tháng (spec §4 4.3). */
-export function QuestsCard() {
+/** Nhiệm vụ hôm nay: chạm là đi làm. Số phút học đã có ở vòng tròn phía trên nên không nhắc lại. */
+export function QuestsCard({ next }: { next: NextUp }) {
   const p = usePalette();
   const game = useGame().data;
   const claim = useClaimQuest();
-  if (!game) return null;
+  const { mutate, isPending, isError } = claim;
+
+  // Làm xong là được tính, không bắt bấm nhận.
+  const unclaimed = game?.quests.find((q) => q.progress >= q.target && !q.claimed)?.code;
+  useEffect(() => {
+    if (unclaimed && !isPending && !isError) mutate(unclaimed);
+  }, [unclaimed, isPending, isError, mutate]);
+
+  const quests = game?.quests.filter((q) => q.code !== 'GOAL') ?? [];
+  if (quests.length === 0) return null;
+  const open = (code: string) =>
+    code === 'REVIEW_10' ? router.navigate('/practice' as Href) : router.push(next.practice);
   return (
-    <Card style={{ gap: space.md }}>
-      <View style={{ gap: 2 }}>
-        <Txt variant="heading">Nhiệm vụ hôm nay</Txt>
-        {game.questsThisMonth > 0 && (
-          <Txt variant="caption" tone="subtle">
-            {`Tháng này xong ${game.questsThisMonth} nhiệm vụ`}
-          </Txt>
-        )}
-      </View>
-      {game.quests.map((q) => {
-        const done = q.progress >= q.target;
-        return (
-          <View key={q.code} style={styles.row}>
-            <View style={{ flex: 1, gap: space.xs }}>
-              <Txt variant="smallStrong">{q.title}</Txt>
-              <ProgressBar
-                value={q.progress}
-                max={q.target}
-                height={8}
-                label={`${q.title}: ${q.progress} trên ${q.target}`}
-              />
-            </View>
-            {q.claimed ? (
-              <View accessible accessibilityLabel={`Đã nhận ${q.xp} XP`} style={styles.done}>
-                <Icon name="check" size={18} color={p.ok} />
-                <Txt variant="smallStrong" style={{ color: p.ok }}>{`${q.xp} XP`}</Txt>
+    <View>
+      <SectionTitle title="Nhiệm vụ hôm nay" />
+      <Card style={{ gap: space.sm }}>
+        {quests.map((q) => {
+          const done = q.progress >= q.target;
+          return (
+            <Pressable
+              key={q.code}
+              onPress={() => open(q.code)}
+              disabled={done}
+              accessibilityRole="button"
+              accessibilityLabel={`${q.title}: ${done ? 'đã xong' : `${q.progress} trên ${q.target}`}`}
+              style={styles.row}
+            >
+              <View style={{ flex: 1, gap: space.xs }}>
+                <View style={styles.title}>
+                  <Txt variant="smallStrong" style={{ flex: 1 }}>
+                    {q.title}
+                  </Txt>
+                  {!done && <Txt variant="small" tone="subtle">{`${q.progress}/${q.target}`}</Txt>}
+                </View>
+                <ProgressBar
+                  value={q.progress}
+                  max={q.target}
+                  height={8}
+                  fill={done ? p.ok : undefined}
+                />
               </View>
-            ) : done ? (
-              <Button
-                label={`Nhận ${q.xp} XP`}
-                size="sm"
-                loading={claim.isPending && claim.variables === q.code}
-                disabled={claim.isPending}
-                onPress={() => claim.mutate(q.code)}
-              />
-            ) : (
-              <Txt variant="small" tone="subtle">{`${q.progress}/${q.target}`}</Txt>
-            )}
-          </View>
-        );
-      })}
-      {claim.error && (
-        <InlineError>{errorText(claim.error, 'Không nhận được, vui lòng thử lại.')}</InlineError>
-      )}
-    </Card>
+              {done ? (
+                <Icon name="circle-check" size={22} filled color={p.ok} />
+              ) : (
+                <Icon name="chevron-right" size={18} color={p.fg} />
+              )}
+            </Pressable>
+          );
+        })}
+      </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  done: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
+  title: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

@@ -56,6 +56,9 @@ export function CourseDownloadButton({
           </Pressable>
         )}
       </View>
+      {remove.error && downloaded && (
+        <InlineError>Không xoá được bản tải, vui lòng thử lại.</InlineError>
+      )}
       {error && percent === null && (
         <InlineError>{`Không tải được khoá học. ${errorText(error, 'Vui lòng thử lại.')}`}</InlineError>
       )}

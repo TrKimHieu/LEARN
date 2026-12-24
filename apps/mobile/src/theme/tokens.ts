@@ -36,9 +36,12 @@ export type Palette = {
   ok: string;
   okSoft: string;
   okLine: string;
+  /** Gờ đáy của nút xanh/đỏ trong bảng kết quả. */
+  okEdge: string;
   bad: string;
   badSoft: string;
   badLine: string;
+  badEdge: string;
   warn: string;
   warnSoft: string;
   warnLine: string;
@@ -82,9 +85,11 @@ export const light: Palette = {
   ok: '#16704f',
   okSoft: '#e6f4ec',
   okLine: '#5cb88a',
+  okEdge: '#0e4b35',
   bad: '#c72d53',
   badSoft: '#fde8ed',
   badLine: '#ef476f',
+  badEdge: '#8f1f3b',
   warn: '#8a6100',
   warnSoft: '#fff4d6',
   warnLine: '#ddae3c',
@@ -125,9 +130,11 @@ export const dark: Palette = {
   ok: '#7fd6a4',
   okSoft: '#16332a',
   okLine: '#2f7a55',
+  okEdge: '#4fa877',
   bad: '#f58aa5',
   badSoft: '#3a1d2a',
   badLine: '#ef476f',
+  badEdge: '#cf5f7d',
   warn: '#ffd166',
   warnSoft: '#3a3220',
   warnLine: '#8a7430',
@@ -152,17 +159,24 @@ export const font = {
 
 /** Bóng thẻ như web `--sh-card` (tông tối gần như tắt, viền gánh việc tách lớp). */
 export const shadow = {
-  card: { shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 15, shadowOffset: { width: 0, height: 8 }, elevation: 1 },
+  card: {
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 15,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 1,
+  },
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
 export const radius = { control: 14, card: 20, panel: 24, pill: 9999 } as const;
 
 /** Chữ nhỏ nhất 14px cho nội dung đọc — NFR-UX-07 của LEARN; 12–13px chỉ cho nhãn phụ. */
+/** Dòng của title/display cao hơn thường lệ: Android phóng chữ to không tuyến tính, dòng thấp thì mất dấu nặng. */
 export const text = {
-  display: { fontFamily: font.displayBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.5 },
-  title: { fontFamily: font.displayBold, fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
-  heading: { fontFamily: font.displaySemibold, fontSize: 18, lineHeight: 24 },
+  display: { fontFamily: font.displayBold, fontSize: 30, lineHeight: 42, letterSpacing: -0.5 },
+  title: { fontFamily: font.displayBold, fontSize: 24, lineHeight: 34, letterSpacing: -0.3 },
+  heading: { fontFamily: font.displaySemibold, fontSize: 18, lineHeight: 27 },
   body: { fontFamily: font.regular, fontSize: 16, lineHeight: 24 },
   bodyStrong: { fontFamily: font.semibold, fontSize: 16, lineHeight: 24 },
   small: { fontFamily: font.regular, fontSize: 14, lineHeight: 20 },

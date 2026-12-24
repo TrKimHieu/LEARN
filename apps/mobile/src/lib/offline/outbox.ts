@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { ApiClientError } from '@/lib/api-client';
 import type { OutboxItem, OutboxStore } from '@/lib/db/stores';
+import { isUnreachableStatus } from '@/lib/server-connection';
 
 export type OutboxRequest = {
   method: OutboxItem['method'];
@@ -16,7 +17,7 @@ export type OutboxRequest = {
  * Chỉ request server xử lý idempotent mới được xếp hàng: bắt đầu bài (idempotent sẵn) và nộp bài
  * (server nhận `Idempotency-Key` = `eventId`, LEARN_backend#7), chấm thẻ ôn tập (R5, cùng cơ chế key),
  * chấm thẻ tự tạo (W1; spec flashcards: idempotency key phát lại phản hồi đã lưu), luyện lỗi sai (cùng cơ
- * chế key), tạo bộ thẻ và thẻ (`id` do máy đặt), sửa và xoá (lặp lại không đổi kết quả).
+ * chế key), tạo bộ thẻ và thẻ, ghi lượt đọc bài (`id` do máy đặt), sửa và xoá (lặp lại không đổi kết quả).
  */
 const QUEUEABLE: readonly [methods: string, path: RegExp][] = [
   ['POST', /^\/api\/v1\/courses\/[^/]+\/lessons\/[^/]+\/start$/],
@@ -24,6 +25,7 @@ const QUEUEABLE: readonly [methods: string, path: RegExp][] = [
   ['POST', /^\/api\/v1\/reviews\/(mistakes\/)?[^/]+$/],
   ['POST', /^\/api\/v1\/cards\/[^/]+\/review$/],
   ['POST', /^\/api\/v1\/decks(\/[^/]+\/cards)?$/],
+  ['POST', /^\/api\/v1\/progress\/readings$/],
   ['PATCH DELETE', /^\/api\/v1\/(decks|cards)\/[^/]+$/],
 ];
 
@@ -31,9 +33,9 @@ export function isQueueable(method: string, path: string): boolean {
   return QUEUEABLE.some(([methods, re]) => methods.split(' ').includes(method) && re.test(path));
 }
 
-/** Không tới được server: lỗi ném thẳng từ fetch, hoặc `ApiClientError` status 0 do `apiFetch` bọc lại. */
+/** Không tới được server: lỗi ném thẳng từ fetch, hoặc `ApiClientError` mất mạng / máy chủ sập. */
 export function isNetworkError(err: unknown): boolean {
-  return !(err instanceof ApiClientError) || err.status === 0;
+  return !(err instanceof ApiClientError) || isUnreachableStatus(err.status);
 }
 
 export async function enqueue(
@@ -76,7 +78,12 @@ async function runFlush(
       sent += 1;
     } catch (err) {
       // 401/408/429 là tạm thời: giữ mục để gửi lại, không mất bài người học đã làm.
-      if (err instanceof ApiClientError && err.status >= 400 && err.status < 500 && ![401, 408, 429].includes(err.status)) {
+      if (
+        err instanceof ApiClientError &&
+        err.status >= 400 &&
+        err.status < 500 &&
+        ![401, 408, 429].includes(err.status)
+      ) {
         await store.remove(item.eventId);
         dropped += 1;
         continue;
@@ -104,7 +111,10 @@ type Sink = (req: OutboxRequest) => Promise<void>;
 let sink: Sink | null = null;
 let hasPending: () => Promise<boolean> = async () => false;
 
-export function setOutboxSink(next: Sink | null, pending: () => Promise<boolean> = async () => false): void {
+export function setOutboxSink(
+  next: Sink | null,
+  pending: () => Promise<boolean> = async () => false,
+): void {
   sink = next;
   hasPending = pending;
 }

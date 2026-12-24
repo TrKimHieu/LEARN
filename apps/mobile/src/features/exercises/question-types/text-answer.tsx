@@ -4,15 +4,17 @@ import { useDictation } from '@/lib/dictation';
 import { langOf } from '@/lib/speech';
 import { usePalette } from '@/theme/theme';
 import { font, radius, space } from '@/theme/tokens';
+import { markOf } from '../verdict';
 import { payloadOf } from './arrange';
 import { Option } from './choice';
 import type { QuestionInputProps, QuestionTypeModule } from './types';
 
 /** Câu trả lời tự gõ. `multiline`: câu trả lời ngắn cần nhiều dòng; điền chỗ trống chỉ một dòng. */
 function textAnswer(type: 'SHORT_ANSWER' | 'FILL_BLANK', multiline: boolean): QuestionTypeModule {
-  function Input({ index, question, value, onChange }: QuestionInputProps) {
+  function Input({ index, question, value, onChange, verdict }: QuestionInputProps) {
     const p = usePalette();
     const text = value && 'text' in value ? value.text : '';
+    const mark = markOf(verdict, true, false);
     const input = (
       <TextInput
         value={text}
@@ -25,8 +27,9 @@ function textAnswer(type: 'SHORT_ANSWER' | 'FILL_BLANK', multiline: boolean): Qu
           styles.input,
           {
             color: p.fg,
-            borderColor: p.lineInput,
-            backgroundColor: p.panel,
+            borderColor: mark === 'ok' ? p.okLine : mark === 'bad' ? p.badLine : p.lineInput,
+            borderWidth: mark ? 2 : 1,
+            backgroundColor: mark === 'ok' ? p.okSoft : mark === 'bad' ? p.badSoft : p.panel,
             minHeight: multiline ? 88 : 48,
           },
         ]}
@@ -47,6 +50,7 @@ function textAnswer(type: 'SHORT_ANSWER' | 'FILL_BLANK', multiline: boolean): Qu
               <Option
                 key={w}
                 selected={text === w}
+                mark={text === w ? mark : undefined}
                 label={`Điền "${w}"`}
                 onPress={() => onChange({ type, questionId: question.id, text: w })}
               >
@@ -103,7 +107,6 @@ export const fillBlank = textAnswer('FILL_BLANK', false);
 
 const styles = StyleSheet.create({
   input: {
-    borderWidth: 1,
     borderRadius: radius.control,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,

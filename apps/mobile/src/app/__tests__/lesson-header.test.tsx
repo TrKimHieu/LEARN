@@ -1,11 +1,18 @@
 import { Modal } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { isPinned } from '@/test/pinned';
 import LessonScreen from '../course/[courseId]/lesson/[lessonId]/index';
 
 const mockReplace = jest.fn();
+const mockMark = jest.fn();
+let mockQuizLoading = false;
+let mockStep: string | null = null;
 let mockHeader: (() => React.ReactNode) | undefined;
 jest.mock('@/features/study/components/save-sheet', () => ({ SaveSheet: () => null }));
-jest.mock('@/features/study/study-api', () => ({ useBookmarks: () => ({ data: undefined }), findBookmark: () => undefined }));
+jest.mock('@/features/study/study-api', () => ({
+  useBookmarks: () => ({ data: undefined }),
+  findBookmark: () => undefined,
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: (...a: unknown[]) => mockReplace(...a), back: jest.fn() },
   Stack: {
@@ -27,25 +34,40 @@ const lesson = {
   sourceChunkIds: [],
   progress: { status: 'IN_PROGRESS', bestScore: null },
 };
+jest.mock('@/features/learning/use-reading-time', () => ({ useReadingTime: () => () => {} }));
 jest.mock('@/features/learning/learning-api', () => ({
   useLesson: () => ({ data: lesson, isLoading: false, isError: false, refetch: jest.fn() }),
   useLessons: () => ({
-    data: { lessons: [{ id: 'l1', title: 'Tế bào' }, { id: 'l2', title: 'Nhân' }] },
+    data: {
+      lessons: [
+        { id: 'l1', title: 'Tế bào' },
+        { id: 'l2', title: 'Nhân' },
+      ],
+    },
   }),
   useStartLesson: () => ({ mutate: jest.fn() }),
   useDeleteLesson: () => ({ mutateAsync: jest.fn(), isPending: false }),
 }));
-jest.mock('@/features/exercises/exercises-api', () => ({ useExercise: () => ({ data: undefined }) }));
+let mockAccess = 'OWNER';
+jest.mock('@/features/courses/courses-api', () => ({
+  useCourse: () => ({ data: { access: mockAccess, ownerHidden: false } }),
+}));
+jest.mock('@/features/exercises/exercises-api', () => ({
+  useExercise: () => ({ data: undefined, isLoading: mockQuizLoading }),
+}));
 jest.mock('@/features/offline/offline-provider', () => ({ useOffline: () => ({ kv: null }) }));
 jest.mock('@/lib/today-store', () => ({
-  readToday: async () => null,
+  readToday: async () => mockStep,
   writeToday: async () => undefined,
-  markTodayDone: async () => undefined,
+  markTodayDone: async (...a: unknown[]) => mockMark(...a),
 }));
 jest.mock('@/lib/speech', () => ({
   useSpeak: () => ({ speaking: false, stop: jest.fn(), toggle: jest.fn() }),
 }));
-jest.mock('@/components/markdown', () => ({ Markdown: () => null, useMarkdown: () => ({ tokens: [] }) }));
+jest.mock('@/components/markdown', () => ({
+  Markdown: () => null,
+  useMarkdown: () => ({ tokens: [] }),
+}));
 jest.mock('@/features/learning/components/quick-question', () => ({ QuickQuestion: () => null }));
 jest.mock('@/features/learning/components/lesson-sources', () => ({
   CitationDetail: () => null,
@@ -78,17 +100,21 @@ const labels = (root: ReactTestRenderer['root']) => [
 const press = (r: ReactTestRenderer, label: string) =>
   act(() =>
     r.root
-      .findAll((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0]!
+      .findAll(
+        (n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function',
+      )[0]!
       .props.onPress(),
   );
 
-it('header chỉ có đọc to và Thêm; thanh đáy không còn nút sang bài', async () => {
+it('header chỉ có Thêm; đọc to và sang bước ghim dưới đáy, không có nút sang bài', async () => {
   const r = await render();
   let header!: ReactTestRenderer;
   act(() => {
     header = create(<>{mockHeader!()}</>);
   });
-  expect(labels(header.root)).toEqual(['Đọc to bước này', 'Thêm']);
+  expect(labels(header.root)).toEqual(['Thêm']);
+  expect(isPinned(r, 'Đọc to bước này')).toBe(true);
+  expect(isPinned(r, 'Tiếp')).toBe(true);
   expect(labels(r.root).some((l) => l.startsWith('Bài sau'))).toBe(false);
 });
 
@@ -109,6 +135,23 @@ it('menu Thêm: Bài sau thay route; có Sửa và Xoá', async () => {
   });
 });
 
+it('người được chia sẻ không thấy Sửa và Xoá', async () => {
+  mockAccess = 'VIEWER';
+  const r = await render();
+  press(r, 'Thêm');
+  mockAccess = 'OWNER';
+  const all = labels(r.root);
+  expect(all).toContain('Báo cáo nội dung');
+  expect(all).not.toContain('Sửa bài học');
+  expect(all).not.toContain('Xoá bài học');
+});
+
+it('bước đầu tiên không có nút Bước trước', async () => {
+  const r = await render();
+  const back = () => r.root.findAll((n) => n.props.label === 'Bước trước').length;
+  expect(back()).toBe(0);
+});
+
 it('Mục lục hiện ngay trong bảng Thêm, không mở Modal thứ hai', async () => {
   const r = await render();
   press(r, 'Thêm');
@@ -118,4 +161,15 @@ it('Mục lục hiện ngay trong bảng Thêm, không mở Modal thứ hai', as
   // Vẫn là bảng Thêm (có nút Đóng), không phải Modal Mục lục riêng.
   expect(open[0]!.findAll((n) => n.props.accessibilityLabel === 'Đóng').length).toBeGreaterThan(0);
   expect(r.root.findAll((n) => n.props.children === '2. Bào quan').length).toBeGreaterThan(0);
+});
+
+it('câu hỏi nhanh chưa tải xong thì chưa tính là đọc hết bài', async () => {
+  mockStep = '1';
+  mockQuizLoading = true;
+  await render();
+  expect(mockMark).not.toHaveBeenCalled();
+  mockQuizLoading = false;
+  await render();
+  expect(mockMark).toHaveBeenCalled();
+  mockStep = null;
 });

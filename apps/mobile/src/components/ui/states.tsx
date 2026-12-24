@@ -44,13 +44,8 @@ export function EmptyState({
   const p = usePalette();
   return (
     <View
-      style={[
-        styles.center,
-        {
-          borderColor: p.lineStrong,
-          paddingVertical: compact ? space.xl : space.xxl,
-        },
-      ]}
+      testID="state"
+      style={[styles.center, compact ? [styles.box, { borderColor: p.lineStrong }] : styles.whole]}
     >
       {!compact && <Mascot state="sleeping" size={84} />}
       <Txt variant="heading" style={styles.centerText}>
@@ -84,12 +79,8 @@ export function ErrorState({
   detail?: string;
   onRetry?: () => void;
 }) {
-  const p = usePalette();
   return (
-    <View
-      accessibilityRole="alert"
-      style={[styles.center, { borderColor: p.fgSubtle, paddingVertical: space.xxl }]}
-    >
+    <View testID="state" accessibilityRole="alert" style={[styles.center, styles.whole]}>
       <Mascot state="alerting" size={80} />
       <Txt variant="heading" style={styles.centerText}>
         {title}
@@ -184,10 +175,12 @@ export function QuotaNotice({
 }
 
 const styles = StyleSheet.create({
-  center: {
-    alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.xl,
+  center: { alignItems: 'center', gap: space.sm, paddingHorizontal: space.xl },
+  /** Trạng thái của cả màn: đứng giữa phần khung còn trống. */
+  whole: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl },
+  /** Trạng thái của một khối nằm giữa nội dung khác. */
+  box: {
+    paddingVertical: space.xl,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderRadius: radius.card,
