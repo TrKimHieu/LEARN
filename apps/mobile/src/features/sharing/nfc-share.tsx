@@ -1,6 +1,6 @@
 import { isRunningInExpoGo } from 'expo';
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Button, InlineError, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
@@ -13,6 +13,20 @@ type Nfc = typeof import('react-native-nfc-manager');
 const nfc = (): Nfc | null =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   Platform.OS === 'android' && !isRunningInExpoGo() ? require('react-native-nfc-manager') : null;
+
+/** Người dùng tự bấm Huỷ: thư viện ném `UserCancel` không kèm chữ nào, phải nhận theo loại lỗi. */
+const isCancel = (e: unknown) => e instanceof nfc()!.NfcError.UserCancel;
+
+/** Rời màn lúc đang chờ thẻ thì thôi chờ: chạm thẻ sau đó không được ghi hay mở khoá học nữa. */
+function useStopOnLeave(waiting: boolean) {
+  useEffect(() => {
+    if (!waiting) return;
+    return () =>
+      void nfc()
+        ?.default.cancelTechnologyRequest()
+        .catch(() => {});
+  }, [waiting]);
+}
 
 async function writeUri(uri: string): Promise<void> {
   const { default: NfcManager, NfcTech, Ndef } = nfc()!;
@@ -38,6 +52,7 @@ async function writeUri(uri: string): Promise<void> {
 /** Chủ khoá: ghi link chia sẻ vào thẻ NFC; ai chạm thẻ là mở khoá học. */
 export function useNfcWrite(url: string | null, ensureUrl: () => Promise<string>) {
   const [state, setState] = useState<'idle' | 'waiting' | 'done'>('idle');
+  useStopOnLeave(state === 'waiting');
   const [error, setError] = useState<string | null>(null);
 
   const toggle = async () => {
@@ -61,7 +76,8 @@ export function useNfcWrite(url: string | null, ensureUrl: () => Promise<string>
       await writeUri(uri!);
       setState('done');
     } catch (e) {
-      setError(nfcErrorText(e));
+      // Tự bấm Huỷ thì không phải lỗi.
+      if (!isCancel(e)) setError(nfcErrorText(e));
       setState('idle');
     }
   };
@@ -93,6 +109,7 @@ async function readUris(): Promise<string[]> {
 /** Người nhận: chạm thẻ đã ghi link chia sẻ để mở khoá học. */
 export function NfcReceiveButton() {
   const [waiting, setWaiting] = useState(false);
+  useStopOnLeave(waiting);
   const [error, setError] = useState<string | null>(null);
   if (!nfc()) return null;
 
@@ -104,7 +121,8 @@ export function NfcReceiveButton() {
       if (token) router.push(`/share/${token}` as Href);
       else setError('Thẻ này không chứa link chia sẻ khoá học LEARN.');
     } catch (e) {
-      setError(nfcErrorText(e).replace('Ghi thẻ', 'Đọc thẻ').replace('ghi thẻ', 'đọc thẻ'));
+      if (!isCancel(e))
+        setError(nfcErrorText(e).replace('Ghi thẻ', 'Đọc thẻ').replace('ghi thẻ', 'đọc thẻ'));
     } finally {
       setWaiting(false);
     }

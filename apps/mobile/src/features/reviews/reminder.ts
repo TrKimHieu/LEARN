@@ -1,9 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { apiFetch } from '@/lib/api-client';
-import { cancelScheduled, ensureNotificationPermission, scheduleAt } from '@/lib/notifications';
+import {
+  cancelScheduled,
+  ensureNotificationPermission,
+  hasNotificationPermission,
+  scheduleAt,
+} from '@/lib/notifications';
 import { useAuth } from '@/features/auth/auth-context';
-import { NOTIFY_ID, hasServerReviewPush } from './server-push';
+import { registerPushToken } from '@/features/notifications/push-registration';
+import { cancelReminders, hasServerReviewPush, REMINDER_DAYS, reminderId } from './server-push';
 
 export { setServerReviewPush } from './server-push';
 
@@ -32,14 +39,28 @@ export function useReviewReminder() {
       .then((v) => setStored(v === null ? null : v === '1'))
       .catch(() => undefined);
   }, []);
-  const enabled = stored ?? account;
+  // Máy chưa cho phép thì không có nhắc nào tới, dù tài khoản đang bật. Xem lại khi từ Cài đặt về.
+  const [allowed, setAllowed] = useState(true);
+  useEffect(() => {
+    const look = () => void hasNotificationPermission().then(setAllowed);
+    look();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && look());
+    return () => sub.remove();
+  }, []);
+  const enabled = allowed && (stored ?? account);
   const setEnabled = setStored;
   const set = useCallback(async (on: boolean) => {
     const ok = on ? await ensureNotificationPermission() : true;
     const next = on && ok;
     setEnabled(next);
+    if (next) {
+      setAllowed(true);
+      void registerPushToken();
+    }
     await AsyncStorage.setItem(KEY, next ? '1' : '0').catch(() => undefined);
-    if (!next) await cancelScheduled(NOTIFY_ID);
+    if (!next) await cancelReminders();
+    // Lần đồng bộ lúc mở app chạy khi chưa có quyền nên chưa hẹn được gì.
+    else if (lastSync) await syncStudyReminder(...lastSync);
     await apiFetch('/api/v1/auth/me', { method: 'PATCH', body: { reviewReminder: next } }).catch(
       () => undefined,
     );
@@ -60,9 +81,7 @@ export function studyReminderText(
   streakAtRisk = 0,
 ): { title: string; body: string } | null {
   if (at.getDate() !== now.getDate()) {
-    return remaining.length > 0 || streakAtRisk > 0
-      ? { title: 'Đến giờ học', body: 'Mở LEARN để xem việc hôm nay.' }
-      : null;
+    return remaining.length > 0 || streakAtRisk > 0 ? GENERIC : null;
   }
   // Không trách móc (phản mục tiêu của spec): chỉ nói chuỗi còn giữ được.
   if (streakAtRisk > 0) {
@@ -78,16 +97,29 @@ export function studyReminderText(
   return { title: `Còn ${remaining.length} việc hôm nay`, body: remaining.join(' · ') };
 }
 
-/** Gọi khi màn Học biết danh sách việc hôm nay: còn việc (hoặc chuỗi sắp đứt) thì hẹn nhắc lúc `hour` giờ, không thì huỷ. */
+const GENERIC = { title: 'Đến giờ học', body: 'Mở LEARN để xem việc hôm nay.' };
+let lastSync: [remaining: string[], now: undefined, streakAtRisk: number, hour: number] | null =
+  null;
+
+/**
+ * Gọi khi màn Học biết danh sách việc hôm nay: còn việc (hoặc chuỗi sắp đứt) thì hẹn nhắc lúc `hour` giờ,
+ * không thì bỏ lần nhắc đó. Các ngày sau hẹn sẵn bằng câu chung, vì chưa biết việc của ngày ấy.
+ */
 export async function syncStudyReminder(
   remaining: string[],
   now = new Date(),
   streakAtRisk = 0,
   hour = REMINDER_HOUR,
 ): Promise<void> {
+  lastSync = [remaining, undefined, streakAtRisk, hour];
   const on = !hasServerReviewPush() && (await AsyncStorage.getItem(KEY).catch(() => null)) !== '0'; // mặc định bật
   const at = nextReminderAt(now, hour);
-  const text = on ? studyReminderText(remaining, now, at, streakAtRisk) : null;
-  if (!text) return cancelScheduled(NOTIFY_ID);
-  return scheduleAt(NOTIFY_ID, at, text.title, text.body);
+  if (!on) return cancelReminders();
+  for (let i = 0; i < REMINDER_DAYS; i++) {
+    const day = new Date(at);
+    day.setDate(at.getDate() + i);
+    const text = i === 0 ? studyReminderText(remaining, now, at, streakAtRisk) : GENERIC;
+    if (text) await scheduleAt(reminderId(i), day, text.title, text.body);
+    else await cancelScheduled(reminderId(i));
+  }
 }

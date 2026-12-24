@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
 
@@ -16,7 +16,8 @@ export function PopIn({
   style?: StyleProp<ViewStyle>;
 }) {
   const reduced = useReducedMotion();
-  const t = useRef(new Animated.Value(1)).current;
+  // Bắt đầu từ 0 ngay khung đầu, nếu không sẽ loé đủ cỡ rồi mới nảy.
+  const [t] = useState(() => new Animated.Value(active ? 0 : 1));
   useEffect(() => {
     if (!active || reduced) {
       t.setValue(1);

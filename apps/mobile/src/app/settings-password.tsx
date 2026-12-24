@@ -1,13 +1,15 @@
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View, type TextInputInstance } from 'react-native';
+import { Alert, View, type TextInputInstance } from 'react-native';
 import type { NativeAuthResponse } from '@/contracts';
-import { Button, InlineError, PasswordField, Screen, Txt } from '@/components/ui';
+import { Button, InlineError, PasswordField, Screen } from '@/components/ui';
 import { ApiClientError, apiFetch, errorText, storeSession } from '@/lib/api-client';
 import {
   validateChangePassword,
   type ChangePasswordErrors,
   type ChangePasswordFields,
 } from '@/features/auth/change-password';
+import { ActionBar } from '@/features/exercises/components/action-bar';
 import { space } from '@/theme/tokens';
 
 const EMPTY: ChangePasswordFields = { current: '', next: '', confirm: '' };
@@ -18,14 +20,14 @@ export default function ChangePasswordScreen() {
   const [errors, setErrors] = useState<ChangePasswordErrors>({});
   const [failure, setFailure] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
-  const [done, setDone] = useState(false);
   const nextRef = useRef<TextInputInstance>(null);
   const confirmRef = useRef<TextInputInstance>(null);
-  const set = (k: keyof ChangePasswordFields) => (v: string) =>
+  const set = (k: keyof ChangePasswordFields) => (v: string) => {
     setFields((f) => ({ ...f, [k]: v }));
+    setErrors((e) => ({ ...e, [k]: undefined }));
+  };
 
   async function onSubmit() {
-    setDone(false);
     setFailure(null);
     const found = validateChangePassword(fields);
     setErrors(found);
@@ -38,7 +40,9 @@ export default function ChangePasswordScreen() {
       });
       await storeSession(data);
       setFields(EMPTY);
-      setDone(true);
+      Alert.alert('Đã đổi mật khẩu', 'Các thiết bị khác đã đăng xuất.', [
+        { text: 'Xong', onPress: () => router.back() },
+      ]);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401)
         setErrors({ current: errorText(err, 'Mật khẩu hiện tại không đúng.') });
@@ -49,58 +53,57 @@ export default function ChangePasswordScreen() {
   }
 
   return (
-    <Screen width="reading">
-      <View style={{ gap: space.lg }}>
-        <PasswordField
-          label="Mật khẩu hiện tại"
-          value={fields.current}
-          onChangeText={set('current')}
-          error={errors.current}
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="next"
-          onSubmitEditing={() => nextRef.current?.focus()}
-        />
-        <PasswordField
-          ref={nextRef}
-          label="Mật khẩu mới"
-          value={fields.next}
-          onChangeText={set('next')}
-          error={errors.next}
-          autoComplete="new-password"
-          textContentType="newPassword"
-          returnKeyType="next"
-          onSubmitEditing={() => confirmRef.current?.focus()}
-        />
-        <PasswordField
-          ref={confirmRef}
-          label="Nhập lại mật khẩu mới"
-          value={fields.confirm}
-          onChangeText={set('confirm')}
-          error={errors.confirm}
-          autoComplete="new-password"
-          textContentType="newPassword"
-          returnKeyType="go"
-          onSubmitEditing={() => void onSubmit()}
-        />
-        {Boolean(failure) && (
-          <InlineError>
-            {errorText(failure, 'Chưa đổi được mật khẩu, vui lòng thử lại.')}
-          </InlineError>
-        )}
-        {done && (
-          <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
-            Đã đổi. Các thiết bị khác đã đăng xuất.
-          </Txt>
-        )}
+    <View style={{ flex: 1 }}>
+      <Screen width="reading">
+        <View style={{ gap: space.lg }}>
+          <PasswordField
+            label="Mật khẩu hiện tại"
+            value={fields.current}
+            onChangeText={set('current')}
+            error={errors.current}
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="next"
+            onSubmitEditing={() => nextRef.current?.focus()}
+          />
+          <PasswordField
+            ref={nextRef}
+            label="Mật khẩu mới"
+            value={fields.next}
+            onChangeText={set('next')}
+            error={errors.next}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="next"
+            onSubmitEditing={() => confirmRef.current?.focus()}
+          />
+          <PasswordField
+            ref={confirmRef}
+            label="Nhập lại mật khẩu mới"
+            value={fields.confirm}
+            onChangeText={set('confirm')}
+            error={errors.confirm}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="go"
+            onSubmitEditing={() => void onSubmit()}
+          />
+          {Boolean(failure) && (
+            <InlineError>
+              {errorText(failure, 'Chưa đổi được mật khẩu, vui lòng thử lại.')}
+            </InlineError>
+          )}
+        </View>
+      </Screen>
+      <ActionBar>
         <Button
           label="Đổi mật khẩu"
           size="lg"
-          fullWidth
+          style={{ flex: 1 }}
           loading={pending}
           onPress={() => void onSubmit()}
         />
-      </View>
-    </Screen>
+      </ActionBar>
+    </View>
   );
 }

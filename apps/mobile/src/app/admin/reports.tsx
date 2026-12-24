@@ -24,9 +24,16 @@ const STATUS_LABEL = { OPEN: 'Chờ xử lý', DISMISSED: 'Đã bỏ qua', REMOV
 export default function AdminReportsScreen() {
   const reports = useAdminReports();
 
-  if (reports.isError) {
+  if (reports.isLoading) {
     return (
       <Screen>
+        <LoadingState rows={3} height={96} label="Đang tải báo cáo" />
+      </Screen>
+    );
+  }
+  if (!reports.data) {
+    return (
+      <Screen onRefresh={reports.refetch}>
         <ErrorState
           title="Không tải được báo cáo"
           description={errorText(reports.error, 'Vui lòng thử lại.')}
@@ -36,24 +43,13 @@ export default function AdminReportsScreen() {
       </Screen>
     );
   }
-  if (!reports.data) {
-    return (
-      <Screen>
-        <LoadingState rows={3} height={96} label="Đang tải báo cáo" />
-      </Screen>
-    );
-  }
   const open = reports.data.reports.filter((r) => r.status === 'OPEN');
   const done = reports.data.reports.filter((r) => r.status !== 'OPEN');
   return (
     <Screen width="reading" onRefresh={reports.refetch}>
       <SectionTitle title={`Chờ xử lý (${open.length})`} />
       {open.length === 0 ? (
-        <EmptyState
-          compact
-          title="Không có báo cáo chờ xử lý"
-          description="Báo cáo mới từ người dùng sẽ hiện ở đây."
-        />
+        <EmptyState compact title="Không có báo cáo chờ xử lý" />
       ) : (
         open.map((r) => <ReportCard key={r.id} report={r} />)
       )}
@@ -65,7 +61,12 @@ export default function AdminReportsScreen() {
   );
 }
 
-const KIND = { COURSE: 'Khoá học', USER: 'Người dùng', LESSON: 'Bài học AI', CARD: 'Thẻ AI' } as const;
+const KIND = {
+  COURSE: 'Khoá học',
+  USER: 'Người dùng',
+  LESSON: 'Bài học AI',
+  CARD: 'Thẻ AI',
+} as const;
 
 function ReportCard({ report: r }: { report: AdminReport }) {
   const resolve = useResolveReport();
@@ -86,7 +87,7 @@ function ReportCard({ report: r }: { report: AdminReport }) {
     <Card style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Badge label={kind} tone="outline" />
-        <Txt variant="smallStrong" numberOfLines={1} style={{ flex: 1 }}>
+        <Txt variant="smallStrong" numberOfLines={3} style={{ flex: 1 }}>
           {r.targetLabel ?? '(không còn tồn tại)'}
         </Txt>
       </View>
@@ -97,7 +98,11 @@ function ReportCard({ report: r }: { report: AdminReport }) {
         </Txt>
       )}
       <Txt variant="caption" tone="subtle">
-        {`${r.reporterName} · ${relativeTime(r.createdAt)} · ${STATUS_LABEL[r.status]}`}
+        {[
+          r.reporterName,
+          relativeTime(r.createdAt),
+          ...(r.status === 'OPEN' ? [] : [STATUS_LABEL[r.status]]),
+        ].join(' · ')}
       </Txt>
       {r.status === 'OPEN' && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>

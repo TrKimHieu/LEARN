@@ -1,4 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { isPinned } from '@/test/pinned';
 import CoursesScreen from '../(tabs)/courses';
 
 const mockPush = jest.fn();
@@ -17,7 +18,9 @@ jest.mock('@/features/learning/path/path-api', () => ({
   usePrefs: () => ({ data: { activeCourseId: 'c1' } }),
 }));
 let mockDownloads: unknown[] = [];
-jest.mock('@/features/offline/downloads-api', () => ({ useDownloads: () => ({ data: mockDownloads }) }));
+jest.mock('@/features/offline/downloads-api', () => ({
+  useDownloads: () => ({ data: mockDownloads }),
+}));
 jest.mock('@/components/course-cover', () => ({ CourseCover: () => null }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/components/mascot', () => ({ Mascot: () => null }));
@@ -62,7 +65,10 @@ const texts = (r: ReactTestRenderer) =>
 
 beforeEach(() => {
   mockPush.mockClear();
-  mockCourses = [course('c1', 'Mạng máy tính'), course('c2', 'Sinh học', 'VIEWER')];
+  mockCourses = [
+    course('c1', 'Mạng máy tính'),
+    { ...course('c2', 'Sinh học', 'VIEWER'), ownerName: 'Lan' },
+  ];
 });
 
 it('Tạo khoá mới mở màn tạo khoá từ tài liệu', () => {
@@ -78,6 +84,16 @@ it('chạm khoá mở Quản lý khoá; khoá đang học có nhãn', () => {
     pathname: '/course/[courseId]',
     params: { courseId: 'c1' },
   });
+});
+
+it('khoá đang học đứng đầu; khoá chưa có bài thì nói rõ, không ghi 0/0', () => {
+  mockCourses = [
+    { ...course('c2', 'Sinh học'), progress: { completed: 0, total: 0 }, updatedAt: '2026-12-09' },
+    course('c1', 'Mạng máy tính'),
+  ];
+  const all = texts(render());
+  expect(all.indexOf('Mạng máy tính')).toBeLessThan(all.indexOf('Sinh học'));
+  expect(all).toContain('Chưa có bài học · 2 tài liệu');
 });
 
 it('thẻ khoá không còn nút Thêm tài liệu (đã nằm trong chi tiết khoá)', () => {
@@ -97,4 +113,19 @@ it('khoá đã tải về máy có nhãn', () => {
   expect(texts(render())).not.toContain('Đã tải');
   mockDownloads = [{ courseId: 'c2' }];
   expect(texts(render())).toContain('Đã tải');
+});
+
+it('Tạo khoá mới và Nhận chia sẻ ghim dưới đáy, cả khi chưa có khoá', () => {
+  for (const list of [mockCourses, []]) {
+    mockCourses = list;
+    const r = render();
+    expect(isPinned(r, 'Tạo khoá mới')).toBe(true);
+    expect(isPinned(r, 'Nhận chia sẻ')).toBe(true);
+  }
+});
+
+it('khoá được chia sẻ ghi tên chủ khoá, không ghi số tài liệu không xem được', () => {
+  const shown = texts(render());
+  expect(shown).toContain('1/4 bài · Của Lan');
+  expect(shown).toContain('1/4 bài · 2 tài liệu');
 });

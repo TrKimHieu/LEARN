@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { OncePopup } from '@/components/once-popup';
 import {
-  Badge,
   Button,
   Card,
   Divider,
@@ -17,13 +16,7 @@ import {
   SectionTitle,
   Txt,
 } from '@/components/ui';
-import {
-  creditText,
-  dots,
-  ORDER_STATUS,
-  transactionTitle,
-  vnd,
-} from '@/features/credits/credit-text';
+import { creditText, dots, transactionTitle, vnd } from '@/features/credits/credit-text';
 import {
   useCreateCreditOrder,
   useCreditOrders,
@@ -36,6 +29,9 @@ import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
+/** Đơn hết hạn còn hiện chừng này: người đã chuyển tiền phải tìm lại được mã đơn. */
+const EXPIRED_SHOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** Credit: số dư, gói nạp, đơn đang chờ và lịch sử cộng trừ. */
 export default function CreditsScreen() {
   const p = usePalette();
@@ -43,9 +39,19 @@ export default function CreditsScreen() {
   const orders = useCreditOrders();
   const history = useCreditTransactions();
   const create = useCreateCreditOrder();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ code: string; text: string } | null>(null);
   const items = history.data?.pages.flatMap((page) => page.items) ?? [];
-  const pending = orders.data?.orders.filter((o) => o.status === 'PENDING') ?? [];
+  const [openedAt] = useState(Date.now);
+  // Chế độ thử nghiệm không có tiền thật nên đơn hết hạn không còn ý nghĩa.
+  const showExpired = credits.data?.mode === 'live';
+  const pending =
+    orders.data?.orders.filter(
+      (o) =>
+        o.status === 'PENDING' ||
+        (showExpired &&
+          o.status === 'EXPIRED' &&
+          openedAt - Date.parse(o.expiresAt) < EXPIRED_SHOWN_MS),
+    ) ?? [];
   const refresh = () => Promise.all([credits.refetch(), orders.refetch(), history.refetch()]);
 
   async function buy(code: string) {
@@ -54,7 +60,7 @@ export default function CreditsScreen() {
       const order = await create.mutateAsync(code);
       router.push(routes.creditOrder(order.id));
     } catch (e) {
-      setError(errorText(e, 'Không tạo được đơn nạp, vui lòng thử lại.'));
+      setError({ code, text: errorText(e, 'Không tạo được đơn nạp, vui lòng thử lại.') });
     }
   }
 
@@ -96,7 +102,7 @@ export default function CreditsScreen() {
 
       {pending.length > 0 && (
         <View>
-          <SectionTitle title="Đang chờ chuyển khoản" />
+          <SectionTitle title="Đơn chưa nhận được tiền" />
           <Card padded={false}>
             {pending.map((o, i) => (
               <View key={o.id}>
@@ -110,10 +116,9 @@ export default function CreditsScreen() {
                   <View style={{ flex: 1 }}>
                     <Txt variant="smallStrong">{`${creditText(o.credits)} · ${vnd(o.amountVnd)}`}</Txt>
                     <Txt variant="caption" tone="subtle">
-                      {relativeTime(o.createdAt)}
+                      {`Hết hạn ${relativeTime(o.expiresAt)}`}
                     </Txt>
                   </View>
-                  <Badge label={ORDER_STATUS[o.status]} tone="outline" />
                   <Icon name="chevron-right" size={18} color={p.fgSubtle} />
                 </Pressable>
               </View>
@@ -136,22 +141,33 @@ export default function CreditsScreen() {
                 message="Nạp credit ở đây không có giao dịch thật, bạn không bị trừ tiền."
               />
             )}
-            {error && <InlineError>{error}</InlineError>}
             {packages.map((pack) => (
-              <View
-                key={pack.code}
-                style={[styles.pack, { borderColor: p.line, backgroundColor: p.panel }]}
-              >
-                <Txt variant="bodyStrong" style={{ flex: 1 }}>
-                  {creditText(pack.credits)}
-                </Txt>
-                <Button
-                  label={vnd(pack.amountVnd)}
-                  accessibilityLabel={`Nạp ${creditText(pack.credits)}, giá ${vnd(pack.amountVnd)}`}
-                  loading={create.isPending && create.variables === pack.code}
+              <View key={pack.code} style={{ gap: space.sm }}>
+                {/* Cả hàng bấm được; nút giá giữ vai trò cho trình đọc màn hình. */}
+                <Pressable
+                  accessible={false}
                   disabled={create.isPending}
                   onPress={() => void buy(pack.code)}
-                />
+                  style={[styles.pack, { borderColor: p.line, backgroundColor: p.panel }]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Txt variant="bodyStrong">{creditText(pack.credits)}</Txt>
+                    {/* 1 credit = 1đ: phần dôi ra là quà của gói. */}
+                    {pack.credits > pack.amountVnd && (
+                      <Txt variant="small" style={{ color: p.ok }}>
+                        {`Tặng ${dots(pack.credits - pack.amountVnd)}`}
+                      </Txt>
+                    )}
+                  </View>
+                  <Button
+                    label={vnd(pack.amountVnd)}
+                    accessibilityLabel={`Nạp ${creditText(pack.credits)}, giá ${vnd(pack.amountVnd)}`}
+                    loading={create.isPending && create.variables === pack.code}
+                    disabled={create.isPending}
+                    onPress={() => void buy(pack.code)}
+                  />
+                </Pressable>
+                {error?.code === pack.code && <InlineError>{error.text}</InlineError>}
               </View>
             ))}
           </View>
@@ -161,7 +177,7 @@ export default function CreditsScreen() {
       <View>
         <SectionTitle title="Lịch sử" />
         {history.isLoading && <LoadingState rows={3} height={56} label="Đang tải lịch sử" />}
-        {history.isError && (
+        {!history.data && !history.isLoading && (
           <ErrorState
             title="Không tải được lịch sử"
             description={errorText(history.error, 'Vui lòng thử lại.')}

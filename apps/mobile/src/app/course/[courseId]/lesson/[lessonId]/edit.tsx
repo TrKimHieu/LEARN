@@ -1,14 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { ModalKeyboardFrame } from '@/components/keyboard-frame';
 import { Button, ErrorState, Field, InlineError, LoadingState, Screen } from '@/components/ui';
+import { ActionBar } from '@/features/exercises/components/action-bar';
 import { useLesson, usePatchLesson } from '@/features/learning/learning-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { useUnsavedGuard } from '@/lib/use-unsaved';
-import { space } from '@/theme/tokens';
 
 /** Ràng buộc của `patchLessonSchema` trong contracts. */
 const TITLE_MIN = 5;
+const CONTENT_MIN = 10;
+const MAX = { title: 200, summary: 500, content: 12_000 };
 
 /** Sửa nội dung bài học — user story C-01, modal (tác vụ tạm thời, cần tập trung). */
 export default function EditLessonScreen() {
@@ -43,6 +45,7 @@ export default function EditLessonScreen() {
   }, [saved]);
 
   const titleTooShort = title.trim().length < TITLE_MIN;
+  const contentTooShort = content.trim().length < CONTENT_MIN;
 
   async function save() {
     try {
@@ -64,7 +67,7 @@ export default function EditLessonScreen() {
       </Screen>
     );
   }
-  if (lesson.isError || !lesson.data) {
+  if (!lesson.data) {
     return (
       <Screen width="reading">
         <ErrorState
@@ -78,24 +81,28 @@ export default function EditLessonScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <ModalKeyboardFrame>
       <Screen width="reading">
         <Field
           label="Tiêu đề"
           value={title}
           onChangeText={setTitle}
-          // Quy tắc luôn hiển thị; thành lỗi khi vi phạm.
-          hint={titleTooShort ? undefined : `Tiêu đề cần ít nhất ${TITLE_MIN} ký tự.`}
+          maxLength={MAX.title}
           error={titleTooShort ? `Tiêu đề cần ít nhất ${TITLE_MIN} ký tự.` : undefined}
         />
-        <Field label="Tóm tắt" value={summary} onChangeText={setSummary} />
         <Field
-          label="Nội dung (Markdown)"
+          label="Tóm tắt"
+          value={summary}
+          onChangeText={setSummary}
+          maxLength={MAX.summary}
+          multiline
+        />
+        <Field
+          label="Nội dung"
           value={content}
           onChangeText={setContent}
+          maxLength={MAX.content}
+          error={contentTooShort ? `Nội dung cần ít nhất ${CONTENT_MIN} ký tự.` : undefined}
           multiline
           mono
           autoCapitalize="none"
@@ -105,24 +112,17 @@ export default function EditLessonScreen() {
         {patch.isError && (
           <InlineError>{errorText(patch.error, 'Không lưu được, vui lòng thử lại.')}</InlineError>
         )}
-        <View style={{ gap: space.sm }}>
-          <Button
-            label={patch.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}
-            size="lg"
-            fullWidth
-            loading={patch.isPending}
-            disabled={titleTooShort}
-            onPress={() => void save()}
-          />
-          <Button
-            label="Huỷ"
-            variant="ghost"
-            fullWidth
-            disabled={patch.isPending}
-            onPress={() => router.back()}
-          />
-        </View>
       </Screen>
-    </KeyboardAvoidingView>
+      <ActionBar>
+        <Button
+          label={patch.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}
+          size="lg"
+          style={{ flex: 1 }}
+          loading={patch.isPending}
+          disabled={titleTooShort || contentTooShort}
+          onPress={() => void save()}
+        />
+      </ActionBar>
+    </ModalKeyboardFrame>
   );
 }

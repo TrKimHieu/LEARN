@@ -1,18 +1,19 @@
 import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ExerciseRead, SubmissionResult } from '@/contracts';
 import { Button, Icon, InlineError, Notice, ProgressBar, Screen, Txt } from '@/components/ui';
 import { useTermHints } from '@/features/study/study-api';
 import { errorText } from '@/lib/api-client';
 import { useIsOnline } from '@/lib/offline/network';
+import { STOP_PRACTICE, useUnsavedGuard } from '@/lib/use-unsaved';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import type { Answer, AnswerState } from '../answers';
 import { useOffline } from '@/features/offline/offline-provider';
 import { markTodayDone } from '@/lib/today-store';
 import { useGradesOffline, useSubmitExercise } from '../exercises-api';
+import { canCheck } from '../quick-queue';
 import { ActionBar } from './action-bar';
 import { ExercisePicker } from './exercise-picker';
 import { QuestionCard } from './question-card';
@@ -40,7 +41,6 @@ export function ExerciseSession({
   onOpenExercise: (id: string) => void;
 }) {
   const p = usePalette();
-  const insets = useSafeAreaInsets();
   const concepts = useTermHints(courseId);
   const submit = useSubmitExercise(courseId, lessonId);
   const { kv, pendingCount } = useOffline();
@@ -57,7 +57,14 @@ export function ExerciseSession({
   /** Lượt nộp đã vào hàng chờ vì mất mạng; app tự gửi khi có mạng lại. */
   const [queued, setQueued] = useState(false);
 
+  useUnsavedGuard(!result && !queued && Object.keys(answers).length > 0, STOP_PRACTICE);
+
+  const isAnswered = (q: ExerciseRead['questions'][number]) => canCheck(answers[q.id], q);
+
   function setAnswer(a: Answer) {
+    // Bài đang nộp hoặc đã xếp hàng: sửa nữa cũng không vào bài đã nộp.
+    if (submit.isPending || queued) return;
+    setSubmitError(null);
     setAnswers((prev) => ({ ...prev, [a.questionId]: a }));
     setMissingId((cur) => (cur === a.questionId ? null : cur));
   }
@@ -68,10 +75,9 @@ export function ExerciseSession({
 
   async function handleSubmit() {
     setSubmitError(null);
-    const list = Object.values(answers);
-    if (list.length < data.questions.length) {
+    if (!data.questions.every(isAnswered)) {
       // Đưa người học tới đúng câu còn thiếu và đánh dấu tại chỗ.
-      const at = data.questions.findIndex((q) => !answers[q.id]);
+      const at = data.questions.findIndex((q) => !isAnswered(q));
       const first = data.questions[at];
       setSubmitError(`Câu ${at + 1} chưa được trả lời. Trả lời hết rồi mới nộp được.`);
       if (first) {
@@ -85,7 +91,7 @@ export function ExerciseSession({
     setMissingId(null);
     try {
       const res = await submit.mutateAsync({
-        answers: list,
+        answers: Object.values(answers),
         exerciseId: data.id,
         durationMs: Math.min(3_600_000, Math.max(1, Date.now() - startedAt.current)),
       });
@@ -97,11 +103,8 @@ export function ExerciseSession({
         return;
       }
       setResult(res);
-      haptic(
-        res.passed
-          ? Haptics.NotificationFeedbackType.Success
-          : Haptics.NotificationFeedbackType.Warning,
-      );
+      // Đạt thì màn kết quả tự rung và phát tiếng ăn mừng.
+      if (!res.passed) haptic(Haptics.NotificationFeedbackType.Warning);
       scrollTop();
     } catch (err) {
       setSubmitError(errorText(err, 'Nộp bài thất bại, vui lòng thử lại.'));
@@ -132,13 +135,13 @@ export function ExerciseSession({
     );
   }
 
-  const answered = Object.keys(answers).length;
+  const answered = data.questions.filter(isAnswered).length;
   const total = data.questions.length;
   const position = data.exercises.findIndex((e) => e.id === data.id);
 
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
-      <Screen ref={scrollRef} bottomSpace={130 + insets.bottom}>
+      <Screen ref={scrollRef}>
         <ExercisePicker data={data} onOpen={onOpenExercise} />
 
         <View style={{ gap: space.sm }}>

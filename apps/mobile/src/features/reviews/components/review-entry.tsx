@@ -1,74 +1,74 @@
 import { useState } from 'react';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
-import { Button, Card, InlineError, Segmented, Sheet, Txt } from '@/components/ui';
+import { Alert, Linking } from 'react-native';
+import {
+  Button,
+  InlineError,
+  LinkRow,
+  MenuGroup,
+  MenuItem,
+  Sheet,
+  SHEET_CLOSE_MS,
+} from '@/components/ui';
+import { TimeWheel, hourText } from '@/components/ui/time-wheel';
 import { usePatchPrefs, usePrefs } from '@/features/learning/path/path-api';
-import { space } from '@/theme/tokens';
 import { REMINDER_HOUR, useReviewReminder } from '../reminder';
 
 /** Khớp `reminderHourSchema` (5–23). */
 const HOURS = Array.from({ length: 19 }, (_, i) => i + 5);
-const hourText = (h: number) => `${String(h).padStart(2, '0')}:00`;
 
-/** Công tắc và giờ nhắc học trong Cài đặt (W3, spec §4 5.2). */
+/** Hàng "Nhắc học" (đặt trong `Card`): bấm vào chọn giờ hoặc tắt (W3, spec §4 5.2). */
 export function ReminderToggle() {
   const r = useReviewReminder();
   const hour = usePrefs().data?.reminderHour ?? REMINDER_HOUR;
   const patch = usePatchPrefs();
   const [picking, setPicking] = useState(false);
+  /** Giờ đang cuộn tới, chưa lưu. */
+  const [picked, setPicked] = useState<number | null>(null);
+
+  async function turn(on: boolean) {
+    // Người dùng từ chối quyền thì vẫn là Tắt; phải nói vì sao.
+    if (!(await r.set(on)) && on) {
+      Alert.alert('Chưa được phép thông báo', undefined, [
+        { text: 'Huỷ', style: 'cancel' },
+        { text: 'Mở Cài đặt', onPress: () => void Linking.openSettings() },
+      ]);
+    }
+  }
+  // Hộp thoại xin quyền chỉ hiện được sau khi bảng đã đóng hẳn (iOS).
+  const choose = (on: boolean) => {
+    setPicking(false);
+    setTimeout(() => void turn(on), SHEET_CLOSE_MS);
+  };
+
   return (
-    <Card style={{ gap: space.md }}>
-      <Txt variant="heading">{`Nhắc học lúc ${hourText(hour)}`}</Txt>
-      <Segmented
+    <>
+      <LinkRow
+        icon="clock"
         label="Nhắc học"
-        value={r.enabled ? 'on' : 'off'}
-        options={
-          [
-            { value: 'off', label: 'Tắt' },
-            { value: 'on', label: 'Bật' },
-          ] as const
-        }
-        onChange={async (v) => {
-          // Người dùng từ chối quyền thì công tắc tự về Tắt; phải nói vì sao.
-          if (!(await r.set(v === 'on')) && v === 'on') {
-            Alert.alert('Chưa được phép thông báo', undefined, [
-              { text: 'Huỷ', style: 'cancel' },
-              { text: 'Mở Cài đặt', onPress: () => void Linking.openSettings() },
-            ]);
-          }
+        note={r.enabled ? hourText(hour) : 'Tắt'}
+        onPress={() => {
+          setPicked(null);
+          setPicking(true);
         }}
       />
-      {r.enabled && (
-        <Button
-          label="Đổi giờ nhắc"
-          icon="clock"
-          variant="secondary"
-          onPress={() => setPicking(true)}
-        />
-      )}
       {patch.isError && <InlineError>Không lưu được giờ nhắc, vui lòng thử lại.</InlineError>}
       <Sheet open={picking} onClose={() => setPicking(false)} title="Giờ nhắc học">
-        <View style={styles.hours}>
-          {HOURS.map((h) => (
-            <View key={h} style={styles.hour}>
-              <Button
-                label={hourText(h)}
-                size="sm"
-                fullWidth
-                variant={h === hour ? 'primary' : 'secondary'}
-                onPress={() => {
-                  setPicking(false);
-                  patch.mutate({ reminderHour: h });
-                }}
-              />
-            </View>
-          ))}
-        </View>
+        <TimeWheel hours={HOURS} value={hour} onChange={setPicked} />
+        <Button
+          label={`Nhắc lúc ${hourText(picked ?? hour)}`}
+          size="lg"
+          fullWidth
+          onPress={() => {
+            patch.mutate({ reminderHour: picked ?? hour });
+            choose(true);
+          }}
+        />
+        {r.enabled && (
+          <MenuGroup>
+            <MenuItem icon="prohibit" label="Tắt nhắc học" onPress={() => choose(false)} />
+          </MenuGroup>
+        )}
       </Sheet>
-    </Card>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  hours: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  hour: { width: '23%' },
-});

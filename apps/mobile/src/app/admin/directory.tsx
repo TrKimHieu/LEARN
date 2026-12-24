@@ -100,19 +100,17 @@ export default function AdminDirectoryScreen() {
         <Field
           label={tab === 'users' ? 'Tìm theo email' : 'Tìm theo tên khoá học'}
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={(v) => {
+            setDraft(v);
+            if (!v.trim()) setQ('');
+          }}
           returnKeyType="search"
           autoCapitalize="none"
           onSubmitEditing={() => setQ(draft.trim())}
         />
       )}
-      {settle.isError && (
-        <InlineError>
-          {errorText(settle.error, 'Không xác nhận được, vui lòng thử lại.')}
-        </InlineError>
-      )}
       {active.isLoading && <LoadingState rows={4} height={64} label="Đang tải" />}
-      {active.isError && (
+      {!active.data && !active.isLoading && (
         <ErrorState
           title="Không tải được danh sách"
           description={errorText(active.error, 'Vui lòng thử lại.')}
@@ -130,11 +128,6 @@ export default function AdminDirectoryScreen() {
                 ? 'Chưa có đơn nạp nào'
                 : 'Chưa có dữ liệu'
           }
-          description={
-            q
-              ? 'Thử một phần của từ khoá, hoặc xoá ô tìm.'
-              : 'Dữ liệu sẽ xuất hiện khi có người dùng.'
-          }
         />
       )}
       {rows.length > 0 && (
@@ -144,7 +137,7 @@ export default function AdminDirectoryScreen() {
               {i > 0 && <Divider />}
               <View style={{ padding: space.md, gap: space.xs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                  <Txt variant="smallStrong" numberOfLines={1} style={{ flex: 1 }}>
+                  <Txt variant="smallStrong" numberOfLines={2} style={{ flex: 1 }}>
                     {r.title}
                   </Txt>
                   {r.badge && <Badge label={r.badge} tone="outline" />}
@@ -157,10 +150,16 @@ export default function AdminDirectoryScreen() {
                     label="Đã nhận tiền"
                     size="sm"
                     variant="secondary"
+                    loading={settle.isPending && settle.variables === r.id}
                     disabled={settle.isPending}
                     onPress={r.settle}
                     style={{ alignSelf: 'flex-start' }}
                   />
+                )}
+                {settle.isError && settle.variables === r.id && (
+                  <InlineError>
+                    {errorText(settle.error, 'Không xác nhận được, vui lòng thử lại.')}
+                  </InlineError>
                 )}
               </View>
             </View>

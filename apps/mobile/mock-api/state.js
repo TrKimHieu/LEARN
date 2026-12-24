@@ -18,6 +18,8 @@ const CREDIT_COSTS = { COURSE: 5000, UNIT: 3000, FLASHCARDS: 2000 };
 const CREDIT_PACKAGES = [
   { code: 'P20', credits: 20000, amountVnd: 20000 },
   { code: 'P50', credits: 55000, amountVnd: 50000 },
+  { code: 'P100', credits: 120000, amountVnd: 100000 },
+  { code: 'P200', credits: 260000, amountVnd: 200000 },
 ];
 
 function makeUser(email, displayName, role, password, now) {
@@ -75,12 +77,12 @@ function createState(options = {}) {
     gitDoc.chunks.map((c) => c.id),
   ).map((l) => ({ ...l, courseId: git.id }));
   state.lessons.push(...gitLessons);
-  setProgress(state, demo.id, gitLessons[0].id, 'COMPLETED', 8);
+  setProgress(state, demo.id, gitLessons[0].id, 'COMPLETED', 80);
   setProgress(state, demo.id, gitLessons[1].id, 'IN_PROGRESS', null);
   [
-    [gitLessons[0], 8, 3 * DAY],
-    [gitLessons[0], 6, 2 * DAY],
-    [gitLessons[0], 8, DAY],
+    [gitLessons[0], 80, 3 * DAY],
+    [gitLessons[0], 60, 2 * DAY],
+    [gitLessons[0], 80, DAY],
   ].forEach(([lesson, score, ago], i) => {
     const ex = lesson.exercises[0];
     state.submissions.push({
@@ -91,7 +93,7 @@ function createState(options = {}) {
       exerciseId: ex.id,
       attemptNo: i + 1,
       score,
-      maxScore: 10,
+      maxScore: 100,
       passed: score >= ex.passScore,
       createdAt: iso(now - ago),
     });
@@ -126,7 +128,7 @@ function createState(options = {}) {
   state.audit.push({
     id: randomUUID(),
     actorEmail: admin.email,
-    action: 'AI_JOB_VIEWED',
+    action: 'ai_job.retry',
     entityType: 'AIJob',
     entityId: failed.id,
     metadata: null,
@@ -138,8 +140,8 @@ function createState(options = {}) {
 
 /** Chương của khoá mẫu: đủ mọi trạng thái mà lộ trình có thể gặp. `scores[i]`: điểm bài i, null = đang học. */
 const WEB_UNITS = [
-  { title: 'Tổng quan về Web', status: 'READY', scores: [9, 10, 8], lessons: ['Internet và World Wide Web', 'Trình duyệt và máy chủ', 'Tên miền và DNS'] },
-  { title: 'HTML', status: 'READY', scores: [9, 6, 3, null], lessons: ['Cấu trúc một trang HTML', 'Thẻ văn bản và liên kết', 'Hình ảnh và bảng', 'Biểu mẫu', 'HTML ngữ nghĩa'] },
+  { title: 'Tổng quan về Web', status: 'READY', scores: [90, 100, 80], lessons: ['Internet và World Wide Web', 'Trình duyệt và máy chủ', 'Tên miền và DNS'] },
+  { title: 'HTML', status: 'READY', scores: [90, 60, 30, null], lessons: ['Cấu trúc một trang HTML', 'Thẻ văn bản và liên kết', 'Hình ảnh và bảng', 'Biểu mẫu', 'HTML ngữ nghĩa'] },
   { title: 'CSS: bố cục Flexbox, Grid và thiết kế đáp ứng', status: 'READY', missing: 1, lessons: ['Bộ chọn và độ ưu tiên', 'Mô hình hộp', 'Flexbox', 'Grid'] },
   { title: 'JavaScript cơ bản', status: 'PENDING', lessons: ['Biến và kiểu dữ liệu', 'Hàm', 'Mảng và đối tượng', 'Vòng lặp'] },
   { title: 'DOM và sự kiện', status: 'FAILED', error: 'AI chưa tạo được bài cho chương này.', lessons: ['Cây DOM', 'Bắt sự kiện', 'Biểu mẫu và kiểm tra dữ liệu'] },
@@ -196,7 +198,12 @@ function addUnitLessons(state, unit, difficulty) {
 
 function materializeUnit(state, job) {
   const unit = state.units.find((u) => u.id === job.unitId);
-  addUnitLessons(state, unit, job.difficulty);
+  if (unit.status === 'READY') {
+    // Tạo nốt: mẫu không ghi tên bài hỏng nên bài mới đứng cuối chương.
+    const own = state.lessons.filter((l) => l.unitId === unit.id);
+    const [lesson] = addUnitLessons(state, { ...unit, lessonTitles: ['Thiết kế đáp ứng'] }, job.difficulty);
+    lesson.orderIndex = Math.max(...own.map((l) => l.orderIndex)) + 1;
+  } else addUnitLessons(state, unit, job.difficulty);
   Object.assign(unit, { status: 'READY', generation: null });
   job.materialized = true;
 }
@@ -310,7 +317,8 @@ function tick(state, now = Date.now()) {
 
   for (const job of state.jobs) {
     if (job.status !== 'QUEUED' && job.status !== 'RUNNING') continue;
-    const course = state.courses.find((c) => c.id === job.courseId);
+    const course = state.courses.find((c) => c.id === job.courseId)
+      ?? (job.courseId ? undefined : { id: null, title: job.inputParams.title });
     const elapsed = now - job.queuedAtMs;
     const run = state.options.jobMs;
     if (elapsed < 1000) {

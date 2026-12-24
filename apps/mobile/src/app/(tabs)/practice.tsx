@@ -4,21 +4,26 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
   Icon,
+  LoadingState,
   Screen,
   SectionTitle,
   Txt,
   type IconName,
 } from '@/components/ui';
+import { ActionBar } from '@/features/exercises/components/action-bar';
 import { useCourses } from '@/features/courses/courses-api';
 import { useDueCardCount } from '@/features/flashcards/flashcards-api';
 import { useCoursePath, usePrefs } from '@/features/learning/path/path-api';
 import { pickActiveCourse } from '@/features/learning/path/path-logic';
 import { crackedLessons } from '@/features/reviews/mistake-logic';
 import { useMistakes } from '@/features/reviews/mistakes-api';
+import { useReviewQueue } from '@/features/reviews/reviews-api';
 import { reviewChain, stepHref } from '@/features/reviews/review-chain';
 import { reviewCounts } from '@/features/reviews/review-counts';
 import { useTodayPlan } from '@/features/home/use-today-plan';
+import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
@@ -33,6 +38,9 @@ export default function PracticeTab() {
   const t = useTodayPlan();
   const mistakes = useMistakes();
   const dueCards = useDueCardCount();
+  const queue = useReviewQueue();
+  // Chưa đọc được số nào đó thì chưa được nói "ôn xong rồi".
+  const unknown = [mistakes, dueCards, queue].filter((q) => q.data === undefined);
   const courses = useCourses();
   const prefs = usePrefs();
   const activeId = pickActiveCourse(
@@ -56,83 +64,94 @@ export default function PracticeTab() {
   });
 
   return (
-    <Screen
-      topInset
-      onRefresh={async () =>
-        void (await Promise.all([
-          mistakes.refetch(),
-          dueCards.refetch(),
-          activeId ? path.refetch() : null,
-          t.overview.refetch(),
-        ]))
-      }
-    >
-      {chain.length > 0 ? (
-        <Card emphasis="strong">
-          <View style={{ gap: space.md }}>
-            <Txt variant="heading">{`Hôm nay cần ôn ${total} mục`}</Txt>
-            <Button
-              label="Ôn ngay"
-              size="lg"
-              fullWidth
-              onPress={() => router.push(stepHref(chain[0]!, chain.slice(1)))}
-            />
+    <View style={{ flex: 1 }}>
+      <Screen
+        topInset
+        onRefresh={async () =>
+          void (await Promise.all([
+            mistakes.refetch(),
+            dueCards.refetch(),
+            queue.refetch(),
+            activeId ? path.refetch() : null,
+            t.overview.refetch(),
+          ]))
+        }
+      >
+        {chain.length > 0 ? (
+          <Txt variant="title" accessibilityRole="header">{`Hôm nay cần ôn ${total} mục`}</Txt>
+        ) : unknown.some((q) => q.isLoading) ? (
+          <LoadingState rows={3} height={64} label="Đang tải phần ôn tập" />
+        ) : unknown.length > 0 ? (
+          <ErrorState
+            title="Không tải được phần ôn tập"
+            description={errorText(unknown.find((q) => q.error)?.error, 'Vui lòng thử lại.')}
+            onRetry={() => unknown.forEach((q) => void q.refetch())}
+          />
+        ) : (
+          <EmptyState
+            title="Hôm nay bạn ôn xong rồi"
+            action={{ label: 'Học bài tiếp', onPress: () => router.push('/') }}
+          />
+        )}
+        {/* Chỉ hiện phần đang có việc: mục 0 câu chỉ dẫn tới màn trống. */}
+        {(mistakeCount > 0 || questions > 0 || cardCount > 0) && (
+          <View>
+            <SectionTitle title="Chọn riêng" />
+            <View style={{ gap: space.md }}>
+              {mistakeCount > 0 && (
+                <Entry
+                  icon="alert"
+                  title="Lỗi sai"
+                  hint={`${mistakeCount} câu`}
+                  href={routes.mistakes}
+                />
+              )}
+              {questions > 0 && (
+                <Entry
+                  icon="target"
+                  title="Câu hỏi đến hạn"
+                  hint={`${questions} câu`}
+                  href={routes.review}
+                />
+              )}
+              {cardCount > 0 && (
+                <Entry
+                  icon="layers"
+                  title="Thẻ đến hạn"
+                  hint={`${cardCount} thẻ`}
+                  href={routes.deckReview()}
+                />
+              )}
+            </View>
           </View>
-        </Card>
-      ) : (
-        <EmptyState
-          title="Hôm nay bạn ôn xong rồi"
-          action={{ label: 'Học bài tiếp', onPress: () => router.push('/') }}
-        />
-      )}
-      {/* Chỉ hiện phần đang có việc: mục 0 câu chỉ dẫn tới màn trống. */}
-      {(mistakeCount > 0 || t.questionsDue > 0 || cardCount > 0) && (
-        <SectionTitle title="Chọn riêng" />
-      )}
-      <View style={{ gap: space.md }}>
-        {mistakeCount > 0 && (
-          <Entry
-            icon="alert"
-            title="Lỗi sai"
-            hint={`${mistakeCount} câu làm sai`}
-            href={routes.mistakes}
-          />
-        )}
-        {questions > 0 && (
-          <Entry
-            icon="target"
-            title="Câu hỏi đến hạn"
-            hint={`${questions} câu đến hạn ôn`}
-            href={routes.review}
-          />
-        )}
-        {cardCount > 0 && (
-          <Entry
-            icon="layers"
-            title="Ôn bộ thẻ"
-            hint={`${cardCount} thẻ đến hạn`}
-            href={routes.deckReview()}
-          />
         )}
         {cracked.length > 0 && path.data && (
-          <Card>
-            <View style={{ gap: space.sm }}>
-              <Txt variant="heading">Bài cần ôn lại</Txt>
+          <View>
+            <SectionTitle title="Bài cần ôn lại" />
+            <View style={{ gap: space.md }}>
               {cracked.map((l) => (
-                <Button
+                <Entry
                   key={l.id}
-                  label={l.title}
                   icon="bolt"
-                  variant="secondary"
-                  fullWidth
-                  onPress={() => router.push(routes.lesson(path.data!.courseId, l.id))}
+                  title={l.title}
+                  href={routes.lesson(path.data!.courseId, l.id)}
                 />
               ))}
             </View>
-          </Card>
+          </View>
         )}
-      </View>
-    </Screen>
+      </Screen>
+      {chain.length > 0 && (
+        <ActionBar inTabs>
+          <Button
+            label="Ôn ngay"
+            size="lg"
+            style={{ flex: 1 }}
+            onPress={() => router.push(stepHref(chain[0]!, chain.slice(1)))}
+          />
+        </ActionBar>
+      )}
+    </View>
   );
 }
 
@@ -144,7 +163,7 @@ function Entry({
 }: {
   icon: IconName;
   title: string;
-  hint: string;
+  hint?: string;
   href: Href;
 }) {
   const p = usePalette();
@@ -152,7 +171,7 @@ function Entry({
     <Pressable
       onPress={() => router.push(href)}
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${hint}`}
+      accessibilityLabel={hint ? `${title}. ${hint}` : title}
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
     >
       <Card>
@@ -160,10 +179,12 @@ function Entry({
           <Icon name={icon} size={24} color={p.fg} />
           <View style={{ flex: 1 }}>
             <Txt variant="bodyStrong">{title}</Txt>
+          </View>
+          {hint && (
             <Txt variant="small" tone="subtle">
               {hint}
             </Txt>
-          </View>
+          )}
           <Icon name="chevron-right" size={18} color={p.fgSubtle} />
         </View>
       </Card>

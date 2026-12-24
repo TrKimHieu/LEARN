@@ -1,7 +1,7 @@
 import { CLIENT_HEADER, NATIVE_CLIENT, type NativeAuthResponse } from '@/contracts';
 import { config } from './config';
 import { readRefreshToken, writeRefreshToken } from './token-store';
-import { setServerDisconnected } from './server-connection';
+import { isUnreachableStatus, setServerDisconnected } from './server-connection';
 
 /** Access token chỉ sống trong bộ nhớ — HANDBOOK §10.1. */
 let accessToken: string | null = null;
@@ -46,9 +46,12 @@ export function isQuotaExceededError(
   return err instanceof ApiClientError && err.code === 'QUOTA_EXCEEDED';
 }
 
-/** Câu chữ hiển thị cho một lỗi bất kỳ — cùng quy ước với web. */
+/**
+ * Câu chữ hiển thị cho một lỗi bất kỳ. Câu của app và máy chủ đều có dấu tiếng Việt; câu không dấu là
+ * lỗi thô của thư viện (PDF, Bluetooth, SQLite…) nên thay bằng `fallback`.
+ */
 export function errorText(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
+  return err instanceof Error && /[À-ỹ]/.test(err.message) ? err.message : fallback;
 }
 
 /** `requestId` để người dùng đọc lại khi báo lỗi (HANDBOOK §12.3). */
@@ -68,6 +71,8 @@ export interface ApiRequestOptions {
   headers?: Record<string, string>;
   /** React Query huỷ khi rời màn: dừng tải, không coi là mất mạng. */
   signal?: AbortSignal;
+  /** Mặc định 8 giây; việc nặng (gửi tài liệu, đọc link) cần lâu hơn. */
+  timeoutMs?: number;
 }
 
 /** Envelope lỗi chuẩn HANDBOOK §7.3: {type, title, status, code, detail, requestId, meta}. */
@@ -86,22 +91,21 @@ async function readError(res: Response): Promise<ErrorEnvelope> {
   }
 }
 
-const NETWORK_MESSAGE =
-  'Không kết nối được máy chủ. Kiểm tra kết nối Internet rồi thử lại.';
+const NETWORK_MESSAGE = 'Không kết nối được máy chủ. Kiểm tra kết nối Internet rồi thử lại.';
 
 /** Gọi API kèm Bearer token + tự refresh một lần khi nhận 401. */
 export async function apiFetch<T = unknown>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { method = 'GET', body, retried = false, signal } = options;
+  const { method = 'GET', body, retried = false, signal, timeoutMs = 8_000 } = options;
   const headers: Record<string, string> = { ...options.headers, [CLIENT_HEADER]: NATIVE_CLIENT };
   if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   let res: Response;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const cancel = () => controller.abort();
   if (signal?.aborted) cancel();
   signal?.addEventListener('abort', cancel);
@@ -121,7 +125,7 @@ export async function apiFetch<T = unknown>(
     signal?.removeEventListener('abort', cancel);
   }
 
-  setServerDisconnected(res.status >= 500);
+  setServerDisconnected(isUnreachableStatus(res.status));
 
   if (res.status === 401 && !retried && !path.startsWith('/api/v1/auth/')) {
     const ok = await refreshSession();
@@ -135,7 +139,7 @@ export async function apiFetch<T = unknown>(
     throw new ApiClientError(
       res.status,
       envelope.code,
-      envelope.detail ?? `Yêu cầu thất bại (${res.status}).`,
+      envelope.detail ?? 'Máy chủ đang gặp lỗi, vui lòng thử lại sau.',
       envelope.requestId,
       envelope.meta,
     );

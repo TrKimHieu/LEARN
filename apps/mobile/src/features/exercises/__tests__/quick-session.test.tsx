@@ -6,19 +6,33 @@ import { QuickSession } from '../components/quick-session';
 const mockCheck = jest.fn();
 const mockSubmit = jest.fn();
 const mockMark = jest.fn(async () => undefined);
+let mockPending = false;
+let mockValue: unknown;
 let mockChange: ((a: unknown) => void) | null = null;
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'session-key' }));
-jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, router: { back: jest.fn() } }));
+const mockFeedback = jest.fn();
+jest.mock('@/lib/feedback', () => ({
+  warmSounds: () => undefined,
+  playFeedback: (k: string) => mockFeedback(k),
+}));
+const mockGuard = jest.fn();
+jest.mock('@/lib/use-unsaved', () => ({ useUnsavedGuard: (on: boolean) => mockGuard(on) }));
+jest.mock('@/features/study/components/question-actions', () => ({ QuestionActions: () => null }));
 jest.mock('@/features/study/study-api', () => ({ useTermHints: () => undefined }));
 jest.mock('../exercises-api', () => ({
-  useCheckAnswer: () => ({ mutateAsync: (...a: unknown[]) => mockCheck(...a), isPending: false }),
+  useCheckAnswer: () => ({
+    mutateAsync: (...a: unknown[]) => mockCheck(...a),
+    isPending: mockPending,
+  }),
   useSubmitExercise: (_c: string, _l: string, key: string) => ({
     mutateAsync: (input: unknown) => mockSubmit(input, key),
   }),
 }));
-jest.mock('../components/question-card', () => ({
-  QuestionCard: (p: { onChange: (a: unknown) => void }) => {
+jest.mock('../components/question-stage', () => ({
+  QuestionStage: (p: { value: unknown; onChange: (a: unknown) => void }) => {
+    mockValue = p.value;
     mockChange = p.onChange;
     return null;
   },
@@ -86,7 +100,10 @@ it('checks each answer, requeues a wrong one once, and submits the first answers
   });
 
   answer('q1', false);
+  // Chưa chấm câu nào thì rời màn thoải mái; chấm rồi thì phải hỏi.
+  expect(mockGuard).toHaveBeenLastCalledWith(false);
   await press('Kiểm tra');
+  expect(mockGuard).toHaveBeenLastCalledWith(true);
   expect(mockCheck).toHaveBeenLastCalledWith({
     exerciseId: 'EX',
     answer: { type: 'TRUE_FALSE', questionId: 'q1', value: false },
@@ -156,4 +173,41 @@ it('đúng: tông đúng, không có nguồn thì không hiện khung nguồn', 
   expect(
     tree.root.findAll((n) => n.props.accessibilityLabel === 'Chính xác').length,
   ).toBeGreaterThan(0);
+});
+
+it('chấm xong: rung và phát tiếng theo kết quả, chuỗi 3 câu đúng được ăn mừng riêng', async () => {
+  const three = { ...data, questions: [tf('q1'), tf('q2'), tf('q3')] } as unknown as ExerciseRead;
+  mockCheck.mockResolvedValue({ questionId: 'q', isCorrect: true, correctAnswer: null });
+  act(() => {
+    tree = create(<QuickSession courseId="C" lessonId="L" data={three} onFinished={jest.fn()} />);
+  });
+  for (const id of ['q1', 'q2', 'q3']) {
+    answer(id, true);
+    await press('Kiểm tra');
+    if (id !== 'q3') await press('Tiếp');
+  }
+  expect(mockFeedback.mock.calls.flat()).toEqual(['correct', 'correct', 'streak']);
+  expect(JSON.stringify(tree.toJSON())).toContain('3 câu đúng liên tiếp!');
+});
+
+it('đang chấm thì không đổi được đáp án', () => {
+  mockPending = true;
+  act(() => {
+    tree = create(<QuickSession courseId="C" lessonId="L" data={data} onFinished={jest.fn()} />);
+  });
+  act(() => mockChange!({ type: 'TRUE_FALSE', questionId: 'q1', value: true }));
+  mockPending = false;
+  const check = tree.root.findAllByType(Button).find((n) => n.props.label === 'Kiểm tra')!;
+  expect(check.props.disabled).toBe(true);
+});
+
+it('đã chấm rồi thì chữ đọc chính tả tới muộn không đổi được đáp án', async () => {
+  mockCheck.mockResolvedValue({ questionId: 'q1', isCorrect: true, correctAnswer: null });
+  act(() => {
+    tree = create(<QuickSession courseId="C" lessonId="L" data={data} onFinished={jest.fn()} />);
+  });
+  answer('q1', true);
+  await press('Kiểm tra');
+  answer('q1', false);
+  expect(mockValue).toMatchObject({ value: true });
 });

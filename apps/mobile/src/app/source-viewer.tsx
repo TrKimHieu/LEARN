@@ -5,7 +5,15 @@ import { Image, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { OncePopup } from '@/components/once-popup';
-import { Button, InlineError, LoadingState, Screen, Txt } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  InlineError,
+  LoadingState,
+  Screen,
+  Txt,
+} from '@/components/ui';
 import { useLocalSources, useReattachSource } from '@/features/documents/source-files-api';
 import {
   PDFJS_LIB_SOURCE,
@@ -48,21 +56,24 @@ export default function SourceViewerScreen() {
         <LoadingState rows={2} height={90} label="Đang mở tài liệu nguồn" />
       </Screen>
     );
-  if (sources.isError)
+  if (!sources.data)
     return (
       <Screen>
-        <InlineError>
-          {errorText(sources.error, 'Không tải được tài liệu nguồn, vui lòng thử lại.')}
-        </InlineError>
+        <ErrorState
+          title="Không tải được tài liệu nguồn"
+          description={errorText(sources.error, 'Vui lòng thử lại.')}
+          onRetry={() => void sources.refetch()}
+        />
       </Screen>
     );
   if (!source)
     return (
       <Frame>
         <Screen>
-          <Txt tone="subtle">
-            Không còn đoạn nguồn này. Tài liệu gốc có thể đã bị xoá khỏi khoá học.
-          </Txt>
+          <EmptyState
+            title="Không còn đoạn nguồn này"
+            description="Tài liệu gốc có thể đã bị xoá khỏi khoá học."
+          />
         </Screen>
       </Frame>
     );
@@ -74,6 +85,7 @@ export default function SourceViewerScreen() {
         page={source.pageFrom}
         pageTo={source.pageTo}
         quote={searchableQuote(source.excerpt)}
+        fallback={<SourceCard source={source} />}
       />
     );
   if (mode === 'image' && rec)
@@ -160,11 +172,14 @@ function PdfView({
   page,
   pageTo,
   quote,
+  fallback,
 }: {
   uri: string;
   page: number | null;
   pageTo: number | null;
   quote: string;
+  /** Đoạn trích, hiện khi tệp hỏng. */
+  fallback: React.ReactNode;
 }) {
   const p = usePalette();
   const web = useRef<React.ComponentRef<typeof WebView>>(null);
@@ -218,8 +233,9 @@ function PdfView({
   if (status === 'error')
     return (
       <Frame>
-        <Screen>
+        <Screen width="reading">
           <InlineError>Không mở được tệp PDF trên máy.</InlineError>
+          {fallback}
         </Screen>
       </Frame>
     );

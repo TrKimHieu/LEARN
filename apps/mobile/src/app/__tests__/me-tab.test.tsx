@@ -1,3 +1,4 @@
+import { Linking } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import MeScreen from '../(tabs)/me';
 import SettingsScreen from '../settings';
@@ -25,6 +26,7 @@ jest.mock('@/features/notifications/notifications-api', () => ({
   useNotifications: () => ({ data: { unread: 2 } }),
 }));
 jest.mock('@/features/reviews/components/review-entry', () => ({ ReminderToggle: () => null }));
+jest.mock('@/features/settings/components/theme-picker', () => ({ ThemePicker: () => null }));
 jest.mock('@/lib/server-meta', () => ({
   APP_VERSION: '1.0.0',
   useServerMeta: () => ({ meta: null, contractsDiffer: false }),
@@ -61,14 +63,21 @@ it('các mục mở đúng màn', () => {
   const r = render();
   for (const [label, href] of [
     ['Thông báo, 2 chưa đọc', '/notifications'],
-    ['Tài khoản và bảo mật', '/account'],
-    ['Giao diện', '/appearance'],
     ['Dung lượng', '/storage'],
-    ['Điều khoản và quyền riêng tư', '/legal'],
+    ['Hồ sơ Hiếu', '/account'],
   ]) {
     press(r, label!);
     expect(mockPush).toHaveBeenLastCalledWith(href);
   }
+});
+
+it('điều khoản và quyền riêng tư mở thẳng trang web, không qua màn trung gian', () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const r = render();
+  press(r, 'Điều khoản sử dụng');
+  expect(open).toHaveBeenLastCalledWith(expect.stringMatching(/\/terms$/));
+  press(r, 'Chính sách quyền riêng tư');
+  expect(open).toHaveBeenLastCalledWith(expect.stringMatching(/\/privacy$/));
 });
 
 it('Quản trị chỉ hiện với ADMIN', () => {
@@ -87,7 +96,7 @@ it('Đăng xuất đi qua useEndSession', () => {
   expect(mockEndSession).toHaveBeenCalledWith(mockLogout);
 });
 
-it('/settings chuyển sang tab Tôi', () => {
+it('/settings chuyển sang tab Hồ sơ', () => {
   act(() => {
     create(<SettingsScreen />);
   });

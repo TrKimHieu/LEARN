@@ -1,76 +1,84 @@
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LogoMark } from "@/components/mascot";
-import { Txt } from "@/components/ui";
-import { authModeFor } from "@/features/navigation/screen-modes";
-import { contentWidth, useLayout } from "@/theme/layout";
-import { usePalette } from "@/theme/theme";
-import { space } from "@/theme/tokens";
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardOpen } from '@/components/keyboard-frame';
+import { LogoMark } from '@/components/mascot';
+import { InlineError, Txt } from '@/components/ui';
+import { ActionBar } from '@/features/exercises/components/action-bar';
+import { authModeFor } from '@/features/navigation/screen-modes';
+import { contentWidth, useLayout } from '@/theme/layout';
+import { usePalette } from '@/theme/theme';
+import { space } from '@/theme/tokens';
 
-/** Khung chung của các màn đăng nhập/đăng ký/quên mật khẩu. */
+/**
+ * Khung chung của các màn đăng nhập/đăng ký/quên mật khẩu. `action`: nút chính, ghim dưới đáy nên
+ * luôn nằm ngay trên bàn phím. `links`: lối sang màn khác, đứng sát trên nút chính.
+ */
 export function AuthShell({
   title,
   description,
   children,
+  action,
+  error,
+  links,
 }: {
   title: string;
   description?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
+  action: React.ReactNode;
+  /** Lỗi máy chủ trả về, hiện sát trên nút chính để bàn phím không che. */
+  error?: string | null;
+  links?: React.ReactNode;
 }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
-  const split = authModeFor(layout) === "split";
+  const split = authModeFor(layout) === 'split';
+  // Đang gõ thì nhường chỗ của logo cho ô nhập, để lời nhắc dưới ô không bị nút chính che.
+  const typing = useKeyboardOpen();
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: p.app }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <View style={{ flex: 1, backgroundColor: p.app }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
           {
             paddingTop: insets.top + (split ? space.lg : space.xxl),
-            paddingBottom: insets.bottom + space.xl,
+            paddingBottom: space.sm,
             paddingLeft: insets.left + layout.gutter,
             paddingRight: insets.right + layout.gutter,
           },
         ]}
       >
         <View style={[styles.column, split && styles.split]}>
-          <View style={[styles.pane, split && styles.paneSplit]}>
-            <View style={styles.brand}>
-              <LogoMark size={32} />
-              <Txt variant="heading" style={{ letterSpacing: 1.5 }}>
-                LEARN
-              </Txt>
+          {(split || !typing) && (
+            <View style={[styles.pane, split && styles.paneSplit]}>
+              <View style={styles.brand}>
+                <LogoMark size={32} />
+                <Txt variant="heading" style={{ letterSpacing: 1.5 }}>
+                  LEARN
+                </Txt>
+              </View>
+              {split && <TitleBlock title={title} description={description} />}
             </View>
-            {split && <TitleBlock title={title} description={description} />}
-          </View>
-          <View style={[styles.pane, split && styles.paneSplit]}>
+          )}
+          <View style={[styles.pane, split ? styles.paneSplit : { flexGrow: 1 }]}>
             {!split && <TitleBlock title={title} description={description} />}
             {children}
+            {links && <View style={styles.links}>{links}</View>}
           </View>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+      <ActionBar>
+        <View style={{ flex: 1, gap: space.md }}>
+          {error ? <InlineError>{error}</InlineError> : null}
+          {action}
+        </View>
+      </ActionBar>
+    </View>
   );
 }
 
-function TitleBlock({
-  title,
-  description,
-}: {
-  title: string;
-  description?: string;
-}) {
+function TitleBlock({ title, description }: { title: string; description?: string }) {
   return (
     <View style={{ gap: space.xs }}>
       <Txt variant="title" accessibilityRole="header">
@@ -85,40 +93,51 @@ function TitleBlock({
   );
 }
 
+/** Lối phụ dạng chữ, cả hàng bấm được (cao 44). Không có `onPress` thì chỉ là chữ. */
 export function AuthLink({
   lead,
   label,
   onPress,
 }: {
-  lead: string;
+  lead?: string;
   label: string;
-  onPress: () => void;
+  onPress?: () => void;
 }) {
   return (
-    <Txt variant="small" tone="subtle" style={{ textAlign: "center" }}>
-      {lead}{" "}
-      <Txt
-        variant="smallStrong"
-        accessibilityRole="link"
-        onPress={onPress}
-        style={{ textDecorationLine: "underline" }}
-      >
-        {label}
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'link' : 'text'}
+      accessibilityLabel={label}
+      accessibilityHint={lead}
+      style={styles.link}
+    >
+      <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
+        {lead ? `${lead} ` : ''}
+        <Txt
+          variant={onPress ? 'smallStrong' : 'small'}
+          tone={onPress ? undefined : 'subtle'}
+          style={onPress && { textDecorationLine: 'underline' }}
+        >
+          {label}
+        </Txt>
       </Txt>
-    </Txt>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, alignItems: "center" },
-  column: { width: "100%", maxWidth: contentWidth.narrow, gap: space.xl },
+  content: { flexGrow: 1, alignItems: 'center' },
+  column: { width: '100%', flexGrow: 1, maxWidth: contentWidth.narrow, gap: space.xl },
   split: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     maxWidth: contentWidth.narrow * 2,
     gap: space.xxl,
   },
   pane: { gap: space.xl },
   paneSplit: { flex: 1 },
-  brand: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  link: { minHeight: 44, justifyContent: 'center' },
+  links: { marginTop: 'auto' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

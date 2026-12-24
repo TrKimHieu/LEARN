@@ -64,6 +64,7 @@ gọi được. Sau đó chạy app như bình thường (`npm start`) — khôn
 | Biến môi trường | Mặc định | Ý nghĩa |
 | --- | --- | --- |
 | `PORT` | `4000` | Cổng lắng nghe. Đổi cổng thì phải đặt `EXPO_PUBLIC_API_URL` cho app |
+| `MOCK_BILLING` | `demo` | `live`: đơn nạp có mã QR và thông tin chuyển khoản giả, để xem màn chuyển khoản |
 | `MOCK_LATENCY_MS` | `0` | Độ trễ cộng thêm cho mỗi request |
 | `MOCK_ACCESS_TTL_S` | `900` | Thời hạn access token (giây) |
 | `MOCK_JOB_MS` | `6000` | Thời gian chạy một AI Job giả (mili giây) |
@@ -77,10 +78,10 @@ Mọi endpoint mà app đang dùng (xem các file `src/features/*/*-api.ts` và 
 | Nhóm | Đường dẫn |
 | --- | --- |
 | Hệ thống | `GET /api/v1/health`, `GET /api/v1/meta` |
-| Xác thực | `POST /api/v1/auth/{register,login,refresh,logout,logout-all,forgot-password,reset-password}` |
+| Xác thực | `POST /api/v1/auth/{register,login,refresh,logout,logout-all,forgot-password,reset-password,reset-password-code}` |
 | Khóa học | `GET /api/v1/workspace`, `POST /api/v1/courses`, `GET /api/v1/courses/:id` |
 | Tài liệu | `GET /api/v1/courses/:id/documents`, `POST …/documents/upload-url`, `PUT /mock-storage/:docId`, `POST /api/v1/documents/:id/confirm` |
-| AI | `POST /api/v1/ai/courses/:id/generate-lessons`, `GET /api/v1/ai/jobs/:id`, `POST …/cancel` |
+| AI | `POST /api/v1/ai/courses/:id/generate-lessons`, `GET /api/v1/ai/jobs`, `GET /api/v1/ai/jobs/:id`, `POST …/cancel` |
 | Bài học | `GET /api/v1/courses/:id/lessons`, `GET/PATCH/DELETE …/lessons/:lessonId`, `GET …/sources`, `POST …/start`, `PATCH …/lessons/reorder` |
 | Bài tập | `GET /api/v1/lessons/:id/exercise`, `POST …/exercise/submit` |
 | Tiến trình | `GET /api/v1/progress/{overview,courses,history}` |
@@ -89,7 +90,7 @@ Mọi endpoint mà app đang dùng (xem các file `src/features/*/*-api.ts` và 
 | Công cụ mock | `POST /__mock/reset` |
 
 Quên mật khẩu: mock **in đường dẫn đặt lại** (`learn://reset-password?token=…`) ra terminal đang chạy
-`npm run mock`, thay cho việc gửi thư.
+`npm run mock`, thay cho việc gửi thư. Trong app, mã 6 số luôn là `123456`.
 
 ## Giữ mock khớp với backend thật
 

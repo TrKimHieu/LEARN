@@ -9,7 +9,7 @@ export function lengthWarning(chunks: number): { title: string; message: string 
     return {
       title: 'Tài liệu khá ngắn',
       message:
-        'AI có thể chỉ sinh được một bài mà vẫn tốn đủ credit. Thêm tài liệu để có nhiều bài hơn.',
+        'AI có thể chỉ tạo được một bài mà vẫn tốn đủ credit. Thêm tài liệu để có nhiều bài hơn.',
     };
   if (chunks > LONG_CHUNKS)
     return {

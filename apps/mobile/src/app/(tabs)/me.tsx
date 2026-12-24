@@ -1,20 +1,25 @@
 import { router, type Href } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Button, Card, Icon, Screen, Txt, type IconName } from '@/components/ui';
+import { Linking, Pressable, View } from 'react-native';
+import { Button, Card, Icon, LinkRow, Screen, Txt } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
+import { Avatar } from '@/features/auth/components/profile-card';
 import { dots } from '@/features/credits/credit-text';
 import { useCredits } from '@/features/credits/credits-api';
 import { useEndSession } from '@/features/auth/use-end-session';
 import { useNotifications } from '@/features/notifications/notifications-api';
 import { ReminderToggle } from '@/features/reviews/components/review-entry';
+import { SoundToggle } from '@/features/settings/components/sound-toggle';
+import { ThemePicker } from '@/features/settings/components/theme-picker';
+import { canPinWidget, pinWidget } from '@/features/widget/widget';
 import { config } from '@/lib/config';
 import { routes } from '@/lib/routes';
 import { APP_VERSION, useServerMeta } from '@/lib/server-meta';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
-/** Tab Tôi: thông báo, tài khoản, cài đặt. Mỗi hàng mở một màn con. */
+/** Tab Hồ sơ: thông báo, tài khoản, cài đặt. Mỗi hàng mở một màn con. */
 export default function MeScreen() {
+  const p = usePalette();
   const { user, logout } = useAuth();
   const endSession = useEndSession();
   const unread = useNotifications().data?.unread ?? 0;
@@ -23,42 +28,64 @@ export default function MeScreen() {
 
   return (
     <Screen width="reading" topInset>
-      <Card>
-        <View style={{ gap: 2 }}>
-          <Txt variant="heading" numberOfLines={1}>
-            {user?.displayName}
-          </Txt>
-          <Txt variant="small" tone="subtle" numberOfLines={1}>
-            {user?.email}
-          </Txt>
-        </View>
-      </Card>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Hồ sơ ${user?.displayName ?? ''}`.trim()}
+        onPress={() => router.push(routes.account)}
+      >
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <Avatar name={user?.displayName} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt variant="heading" numberOfLines={1}>
+              {user?.displayName}
+            </Txt>
+            <Txt variant="small" tone="subtle" numberOfLines={1}>
+              {user?.email}
+            </Txt>
+          </View>
+          <Icon name="chevron-right" size={18} color={p.fgSubtle} />
+        </Card>
+      </Pressable>
 
       <Card>
-        <Row
+        <LinkRow
           icon="bell"
           label="Thông báo"
           note={unread > 0 ? `${unread} chưa đọc` : undefined}
-          href={'/notifications' as Href}
+          onPress={() => router.push('/notifications' as Href)}
         />
-        <Row
+        <LinkRow
           icon="coins"
           label="Credit"
           note={credits ? `Còn ${dots(credits.balance)}` : undefined}
-          href={routes.credits}
+          onPress={() => router.push(routes.credits)}
         />
-        <Row icon="bookmark" label="Đã lưu" href={routes.saved} />
-        <Row icon="user" label="Tài khoản và bảo mật" href={routes.account} />
+        <LinkRow icon="bookmark" label="Đã lưu" onPress={() => router.push(routes.saved)} />
+        <ReminderToggle />
+        <SoundToggle />
+        {canPinWidget() && (
+          <LinkRow icon="plus" label="Thêm widget ra màn hình chính" onPress={pinWidget} />
+        )}
       </Card>
 
-      <ReminderToggle />
+      <ThemePicker />
 
       <Card>
-        <Row icon="eye" label="Giao diện" href={routes.appearance} />
-        <Row icon="file" label="Dung lượng" href={routes.storage} />
-        <Row icon="info" label="Điều khoản và quyền riêng tư" href={routes.legal} />
+        <LinkRow icon="download" label="Dung lượng" onPress={() => router.push(routes.storage)} />
+        <LinkRow
+          icon="file"
+          label="Điều khoản sử dụng"
+          onPress={() => void Linking.openURL(`${config.apiUrl}/terms`)}
+        />
+        <LinkRow
+          icon="file"
+          label="Chính sách quyền riêng tư"
+          onPress={() => void Linking.openURL(`${config.apiUrl}/privacy`)}
+        />
         {/* Server vẫn chặn thật bằng RolesGuard; đây chỉ ẩn lối vào. */}
-        {user?.role === 'ADMIN' && <Row icon="shield" label="Quản trị" href={routes.admin} />}
+        {user?.role === 'ADMIN' && (
+          <LinkRow icon="shield" label="Quản trị" onPress={() => router.push(routes.admin)} />
+        )}
       </Card>
 
       <Button
@@ -86,40 +113,3 @@ export default function MeScreen() {
     </Screen>
   );
 }
-
-function Row({
-  icon,
-  label,
-  note,
-  href,
-}: {
-  icon: IconName;
-  label: string;
-  note?: string;
-  href: Href;
-}) {
-  const p = usePalette();
-  return (
-    <Pressable
-      onPress={() => router.push(href)}
-      accessibilityRole="button"
-      accessibilityLabel={note ? `${label}, ${note}` : label}
-      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}
-    >
-      <Icon name={icon} size={22} color={p.fg} />
-      <Txt variant="bodyStrong" style={{ flex: 1 }}>
-        {label}
-      </Txt>
-      {note && (
-        <Txt variant="small" tone="subtle">
-          {note}
-        </Txt>
-      )}
-      <Icon name="chevron-right" size={18} color={p.fgSubtle} />
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md },
-});

@@ -8,7 +8,7 @@ import { tabBarOptionsFor } from '@/features/navigation/tab-bar-options';
 import { useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 
-/** Thanh tab: Học · Khoá · Ôn · Thẻ · Tiến độ · Tôi (`features/navigation/tabs.ts`). */
+/** Thanh tab: Học · Khoá · Ôn · Thẻ · Tiến độ · Hồ sơ (`features/navigation/tabs.ts`). */
 export default function TabsLayout() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
@@ -38,7 +38,16 @@ export default function TabsLayout() {
               ...(t.name === 'practice' && toReview > 0
                 ? {
                     tabBarBadge: toReview > 99 ? '99+' : toReview,
-                    tabBarBadgeStyle: { backgroundColor: p.primary, color: p.primaryFg },
+                    // Đẩy ra góc: mặc định huy hiệu đè gần kín icon.
+                    tabBarBadgeStyle: {
+                      backgroundColor: p.primary,
+                      color: p.primaryFg,
+                      minWidth: 17,
+                      height: 17,
+                      fontSize: 10,
+                      lineHeight: 16,
+                      transform: [{ translateX: 8 }, { translateY: -3 }],
+                    },
                   }
                 : {}),
               // Nhãn mặc định bị ép cao ~11px, cắt chân chữ tiếng Việt ("g", "q") của Hanken Grotesk.

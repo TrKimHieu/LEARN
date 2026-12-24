@@ -1,4 +1,6 @@
 import type { SubmitExerciseInput } from '@/contracts';
+import type { Question } from './answers';
+import { payloadOf } from './question-types/arrange';
 
 type Answer = SubmitExerciseInput['answers'][number];
 
@@ -57,10 +59,12 @@ export function submissionAnswers(s: QuickState): Answer[] {
   return Object.values(s.firstAnswers);
 }
 
-export function canCheck(answer: Answer | undefined): boolean {
+/** Câu đã trả lời đủ để chấm. */
+export function canCheck(answer: Answer | undefined, question: Question): boolean {
   if (!answer) return false;
-  // API từ chối mảng rỗng (`min(1)`): bỏ chọn hết cặp/bước thì chưa kiểm được.
-  if (answer.type === 'MATCHING') return answer.pairs.length > 0;
+  // Nối thiếu cặp là chắc chắn sai: chờ nối đủ. API cũng từ chối mảng rỗng (`min(1)`).
+  if (answer.type === 'MATCHING')
+    return answer.pairs.length >= (payloadOf(question, 'left')?.left.length || 1);
   if (answer.type === 'ORDERING') return answer.order.length > 0;
   return !('text' in answer) || answer.text.trim() !== '';
 }

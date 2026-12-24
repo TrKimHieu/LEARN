@@ -4,7 +4,6 @@ import type { SubmissionResult } from '@/contracts';
 import {
   EmptyState,
   ErrorState,
-  IconButton,
   LoadingState,
   Screen,
   MenuGroup,
@@ -20,6 +19,7 @@ import { useLessons } from '@/features/learning/learning-api';
 import { errorDetail, errorText, isNotFound } from '@/lib/api-client';
 import { useIsOnline } from '@/lib/offline/network';
 import { routes } from '@/lib/routes';
+import { confirmDiscard, STOP_PRACTICE } from '@/lib/use-unsaved';
 
 export default function PracticeScreen() {
   const {
@@ -42,6 +42,7 @@ export default function PracticeScreen() {
   const [mode, setMode] = useState<'quick' | 'exam'>(online || gradesOffline ? 'quick' : 'exam');
   const [run, setRun] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [quick, setQuick] = useState<{
     exerciseId: string;
     result: SubmissionResult | undefined;
@@ -49,6 +50,8 @@ export default function PracticeScreen() {
     summary: QuickSummary;
   } | null>(null);
 
+  // Vào từ tab Tiến độ thì chưa có màn bài học bên dưới để lùi về.
+  const toLesson = () => router.dismissTo(routes.lesson(courseId, lessonId));
   const list = lessons.data?.lessons ?? [];
   const lessonIndex = list.findIndex((l) => l.id === lessonId);
   const next = lessonIndex >= 0 ? list[lessonIndex + 1] : undefined;
@@ -70,7 +73,7 @@ export default function PracticeScreen() {
   }
 
   // Mất mạng mà bài chưa có trên máy: React Query tạm dừng, không báo lỗi cũng không có dữ liệu.
-  if (exercise.isError || !exercise.data) {
+  if (!exercise.data) {
     return (
       <Screen width="reading">
         {isNotFound(exercise.error) && exerciseParam ? (
@@ -85,7 +88,7 @@ export default function PracticeScreen() {
         ) : isNotFound(exercise.error) ? (
           <EmptyState
             title="Bài học này chưa có bài tập"
-            description="Sinh bài học bằng AI sẽ tạo kèm bài tập cho từng bài."
+            action={{ label: 'Về bài học', onPress: toLesson }}
           />
         ) : (
           <ErrorState
@@ -106,18 +109,19 @@ export default function PracticeScreen() {
     if (!quick.result) {
       return (
         <Screen width="reading">
+          <Stack.Screen options={{ headerShown: true }} />
           <EmptyState
             title="Đã lưu bài làm"
             description="Bài nộp sẽ gửi khi có mạng; điểm hiện sau đó."
-            action={{ label: 'Về bài học', onPress: () => router.back() }}
+            action={{ label: 'Về bài học', onPress: toLesson }}
           />
         </Screen>
       );
     }
     return (
       <>
-        <Stack.Screen options={{ headerRight: undefined }} />
         <ResultView
+          ownHeader
           courseId={courseId}
           data={data}
           result={quick.result}
@@ -138,36 +142,29 @@ export default function PracticeScreen() {
     );
   }
 
-  const examMode = () => setMode('exam');
+  const examMode = async () => {
+    setMenuOpen(false);
+    if (!dirty || (await confirmDiscard(STOP_PRACTICE))) setMode('exam');
+  };
   if (mode === 'quick') {
     return (
       <>
-        <Stack.Screen
-          options={{
-            headerRight: () => (
-              <IconButton icon="more" label="Thêm" onPress={() => setMenuOpen(true)} />
-            ),
-          }}
-        />
         <QuickSession
           key={`${data.id}:${run}`}
           courseId={courseId}
           lessonId={lessonId}
           data={data}
+          onMenu={(started) => {
+            setDirty(started);
+            setMenuOpen(true);
+          }}
           onFinished={(result, answers, summary) =>
             setQuick({ exerciseId: data.id, result, answers, summary })
           }
         />
         <Sheet open={menuOpen} onClose={() => setMenuOpen(false)}>
           <MenuGroup>
-            <MenuItem
-              icon="book-check"
-              label="Làm kiểu kiểm tra"
-              onPress={() => {
-                setMenuOpen(false);
-                examMode();
-              }}
-            />
+            <MenuItem icon="book-check" label="Làm kiểu kiểm tra" onPress={() => void examMode()} />
           </MenuGroup>
         </Sheet>
       </>
@@ -177,7 +174,7 @@ export default function PracticeScreen() {
   // `key`: đổi bài tập là một phiên làm bài mới, câu trả lời của bài trước không sót lại.
   return (
     <>
-      <Stack.Screen options={{ headerRight: undefined }} />
+      <Stack.Screen options={{ headerShown: true }} />
       <ExerciseSession
         key={data.id}
         courseId={courseId}

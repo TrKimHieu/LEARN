@@ -128,7 +128,7 @@ function DocumentRow({
         <View style={styles.row}>
           <Icon name="file" size={20} color={p.fg} />
           <View style={{ flex: 1 }}>
-            <Txt variant="smallStrong" numberOfLines={1}>
+            <Txt variant="smallStrong" numberOfLines={2}>
               {doc.filename}
             </Txt>
             <Txt variant="caption" tone="subtle">
@@ -137,18 +137,19 @@ function DocumentRow({
               {doc.createdAt ? ` · ${relativeTime(doc.createdAt)}` : ''}
             </Txt>
           </View>
-          <Badge
-            label={STATUS_LABEL[doc.status] ?? humanizeCode(doc.status)}
-            tone={failed ? 'strong' : doc.status === 'EXTRACTED' ? 'neutral' : 'outline'}
-            icon={failed ? 'alert' : doc.status === 'EXTRACTED' ? 'check' : undefined}
-          />
+          {/* Đọc xong là bình thường: chỉ báo khi đang đọc hoặc lỗi. */}
+          {doc.status !== 'EXTRACTED' && (
+            <Badge
+              label={STATUS_LABEL[doc.status] ?? humanizeCode(doc.status)}
+              tone={failed ? 'strong' : 'outline'}
+              icon={failed ? 'alert' : undefined}
+            />
+          )}
         </View>
         {failed && doc.errorMessage && <InlineError>{doc.errorMessage}</InlineError>}
-        {source && (
+        {missing && (
           <Txt variant="caption" tone="subtle">
-            {missing
-              ? 'Tệp gốc không còn trên máy này. Văn bản đã trích vẫn dùng được.'
-              : `Bản gốc đang lưu trên máy này · ${formatSize(source.sizeBytes)}`}
+            Tệp gốc không còn trên máy này
           </Txt>
         )}
         {reattach.error && (

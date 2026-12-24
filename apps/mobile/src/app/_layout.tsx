@@ -3,26 +3,18 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Txt } from '@/components/ui';
 import { LogoMark, Mascot } from '@/components/mascot';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { releaseLink, safePushPath } from '@/lib/deep-link';
 import { registerPushToken } from '@/features/notifications/push-registration';
-import * as Notifications from 'expo-notifications';
+import { onNotificationTap, showWhileOpen } from '@/lib/notifications';
 import { reportError, startMonitoring } from '@/lib/monitoring';
 import { queryClient } from '@/lib/query-client';
-import { OfflinePill } from '@/components/offline-pill';
+import { KeyboardFrame } from '@/components/keyboard-frame';
+import { OfflineFrame } from '@/components/offline-frame';
 import { ServerConnectionScreen } from '@/components/server-connection-screen';
 import { OfflineProvider } from '@/features/offline/offline-provider';
 import { startNetworkSync } from '@/lib/offline/network';
@@ -32,6 +24,7 @@ import { dark, font, light, space } from '@/theme/tokens';
 
 // Trước mọi màn, để bắt được cả lỗi lúc khởi động.
 startMonitoring();
+showWhileOpen();
 
 // Mở thẳng từ link vẫn có tab bên dưới để quay lại (F4-1).
 export const unstable_settings = { anchor: '(tabs)' };
@@ -52,16 +45,12 @@ export default function RootLayout() {
         <ThemeProvider>
           <AuthProvider>
             <OfflineProvider>
-              {/* Android edge-to-edge bỏ qua `adjustResize`, bàn phím che ô nhập ở mọi màn: co cả app
-                  tại đây. iOS do từng màn tự lo. */}
-              <KeyboardAvoidingView
-                style={{ flex: 1 }}
-                behavior={Platform.OS === 'android' ? 'padding' : undefined}
-              >
-                <RootNavigator />
-                <ServerConnectionScreen />
-              </KeyboardAvoidingView>
-              <OfflineBadge />
+              <OfflineFrame>
+                <KeyboardFrame>
+                  <RootNavigator />
+                  <ServerConnectionScreen />
+                </KeyboardFrame>
+              </OfflineFrame>
             </OfflineProvider>
           </AuthProvider>
         </ThemeProvider>
@@ -115,19 +104,6 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
  * - Chi tiết khoá học / đọc bài / bài tập nằm ở Root Stack, ngoài Tabs → che tab bar khi đi sâu.
  * - Tạo khoá học, sửa bài học: `modal` — tác vụ tạm thời cần tập trung.
  */
-/** Viên "Offline" nổi ở góc trên, không chặn chạm vào nội dung bên dưới. */
-function OfflineBadge() {
-  const insets = useSafeAreaInsets();
-  return (
-    <View
-      pointerEvents="none"
-      style={{ position: 'absolute', top: insets.top + space.xs, right: insets.right + space.lg }}
-    >
-      <OfflinePill />
-    </View>
-  );
-}
-
 function RootNavigator() {
   const { status, retry, user, pendingEmail } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
@@ -135,8 +111,7 @@ function RootNavigator() {
   const signedIn = status === 'authed';
   // Email chưa xác minh: chỉ vào được màn nhập mã.
   // `pendingEmail`: vừa đăng ký (hoặc đăng nhập tài khoản chưa xác minh) — chưa có phiên.
-  const needsVerify =
-    (signedIn && !user?.emailVerifiedAt) || (!signedIn && pendingEmail != null);
+  const needsVerify = (signedIn && !user?.emailVerifiedAt) || (!signedIn && pendingEmail != null);
   const authed = signedIn && !needsVerify;
 
   const path = usePathname();
@@ -166,11 +141,10 @@ function RootNavigator() {
   useEffect(() => {
     if (!authed) return;
     void registerPushToken();
-    const sub = Notifications.addNotificationResponseReceivedListener((res) => {
-      const url = safePushPath(res.notification.request.content.data?.url);
+    return onNotificationTap((target) => {
+      const url = safePushPath(target);
       if (url) router.navigate(url as Href);
     });
-    return () => sub.remove();
   }, [authed]);
 
   if (status === 'loading') {
@@ -215,7 +189,8 @@ function RootNavigator() {
         <Stack.Protected guard={authed}>
           {/* `title` không hiện (header ẩn) nhưng là nhãn nút quay lại của màn con; thiếu thì trình đọc màn hình đọc "(tabs)". */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Trang chính' }} />
-          <Stack.Screen name="review" options={{ title: 'Ôn tập' }} />
+          {/* Hai màn ôn chấm bằng vuốt ngang: tắt vuốt để quay lại, kẻo vuốt "Thuộc" là rời màn. */}
+          <Stack.Screen name="review" options={{ title: 'Ôn tập', gestureEnabled: false }} />
           <Stack.Screen name="mistakes" options={{ title: 'Luyện lỗi sai' }} />
           <Stack.Screen name="storage" options={{ title: 'Quản lý dung lượng' }} />
 
@@ -234,8 +209,8 @@ function RootNavigator() {
           <Stack.Screen name="share/nearby" options={{ title: 'Nhận chia sẻ' }} />
           <Stack.Screen name="share/[token]" options={{ title: 'Khoá học được chia sẻ' }} />
           <Stack.Screen name="deck/[deckId]" options={{ title: 'Bộ thẻ' }} />
-          <Stack.Screen name="deck-review" options={{ title: 'Ôn thẻ' }} />
-          <Stack.Screen name="flashcards-generate" options={{ title: 'Sinh thẻ bằng AI' }} />
+          <Stack.Screen name="deck-review" options={{ title: 'Ôn thẻ', gestureEnabled: false }} />
+          <Stack.Screen name="flashcards-generate" options={{ title: 'Tạo thẻ bằng AI' }} />
           <Stack.Screen name="flashcards-drafts" options={{ title: 'Duyệt thẻ' }} />
           <Stack.Screen name="credits/index" options={{ title: 'Credit' }} />
           <Stack.Screen name="credits/[orderId]" options={{ title: 'Nạp credit' }} />
@@ -244,8 +219,6 @@ function RootNavigator() {
           <Stack.Screen name="course/[courseId]/concepts" options={{ title: 'Thuật ngữ' }} />
           <Stack.Screen name="history" options={{ title: 'Lịch sử làm bài' }} />
           <Stack.Screen name="account" options={{ title: 'Tài khoản và bảo mật' }} />
-          <Stack.Screen name="appearance" options={{ title: 'Giao diện' }} />
-          <Stack.Screen name="legal" options={{ title: 'Điều khoản' }} />
           <Stack.Screen name="course/new" options={{ presentation: 'modal', title: 'Tài liệu' }} />
           <Stack.Screen name="course/[courseId]/index" options={{ title: 'Quản lý khoá' }} />
           <Stack.Screen
@@ -265,7 +238,7 @@ function RootNavigator() {
         <Stack.Protected guard={authed && isAdmin}>
           <Stack.Screen name="admin/index" options={{ title: 'Quản trị' }} />
           <Stack.Screen name="admin/ai-jobs/index" options={{ title: 'AI Job' }} />
-          <Stack.Screen name="admin/directory" options={{ title: 'Quản trị' }} />
+          <Stack.Screen name="admin/directory" options={{ title: 'Danh bạ và nạp credit' }} />
           <Stack.Screen name="admin/reports" options={{ title: 'Báo cáo vi phạm' }} />
           <Stack.Screen name="admin/ai-jobs/[jobId]" options={{ title: 'AI Job' }} />
         </Stack.Protected>

@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
-import { Image, Linking, StyleSheet, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { useEffect, useRef, useState } from 'react';
+import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Mascot } from '@/components/mascot';
 import { OncePopup } from '@/components/once-popup';
 import {
@@ -9,16 +10,30 @@ import {
   Card,
   Divider,
   ErrorState,
+  Icon,
   InlineError,
   LoadingState,
   Screen,
   Txt,
 } from '@/components/ui';
 import { creditText, vnd } from '@/features/credits/credit-text';
-import { refreshCredits, useCreditOrder, usePayDemoOrder } from '@/features/credits/credits-api';
+import {
+  refreshCredits,
+  useCreditOrder,
+  useCredits,
+  usePayDemoOrder,
+} from '@/features/credits/credits-api';
+import { saveQr } from '@/features/credits/save-qr';
+import { ActionBar } from '@/features/exercises/components/action-bar';
 import { errorDetail, errorText } from '@/lib/api-client';
+import { playFeedback } from '@/lib/feedback';
+import { relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
+import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+
+/** Bảng chia sẻ của iOS có mục lưu ảnh, của Android thì không. */
+const SAVE_LABEL = Platform.OS === 'ios' ? 'Lưu hoặc gửi mã QR' : 'Gửi mã QR';
 
 /** Một đơn nạp: mã QR và thông tin chuyển khoản, tự đổi sang "đã nạp" khi tiền về. */
 export default function CreditOrderScreen() {
@@ -26,12 +41,21 @@ export default function CreditOrderScreen() {
   const client = useQueryClient();
   const order = useCreditOrder(orderId);
   const demo = usePayDemoOrder(orderId);
-  const paid = order.data?.status === 'PAID';
+  const balance = useCredits().data?.balance;
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [qrFailed, setQrFailed] = useState(false);
+  const status = order.data?.status;
+  const paid = status === 'PAID';
 
-  // Tiền về trong lúc đang chờ: số dư và lịch sử ở màn trước cũng phải mới.
+  // Tiền về trong lúc đang chờ: báo cho biết, số dư và lịch sử ở màn trước cũng phải mới.
+  const waited = useRef(false);
   useEffect(() => {
-    if (paid) void refreshCredits(client);
-  }, [paid, client]);
+    if (status && !paid) waited.current = true;
+    if (!paid) return;
+    if (waited.current) playFeedback('finish');
+    void refreshCredits(client);
+  }, [status, paid, client]);
 
   if (order.isLoading)
     return (
@@ -54,105 +78,188 @@ export default function CreditOrderScreen() {
   const o = order.data;
   if (o.status !== 'PENDING')
     return (
-      <Screen width="reading">
-        <Card>
+      <View style={{ flex: 1 }}>
+        <Screen width="reading">
           <View style={styles.center} accessibilityLiveRegion="polite">
             <Mascot state={paid ? 'celebrate' : 'idle'} size={96} />
             <Txt variant="heading">
               {paid ? `Đã nạp ${creditText(o.credits)}` : 'Đơn nạp đã hết hạn'}
             </Txt>
-            <Button
-              label={paid ? 'Xong' : 'Tạo đơn mới'}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace(routes.credits))}
-            />
+            <Txt tone="subtle" style={{ textAlign: 'center' }}>
+              {paid
+                ? balance !== undefined && `Số dư: ${creditText(balance)}`
+                : o.mode === 'live' &&
+                  'Đã chuyển đúng số tiền và nội dung thì credit vẫn được cộng khi tiền về.'}
+            </Txt>
           </View>
-        </Card>
-      </Screen>
+          {!paid && o.mode === 'live' && (
+            <Card padded={false}>
+              <Detail label="Mã đơn" value={o.code} copy={o.code} />
+            </Card>
+          )}
+        </Screen>
+        <ActionBar>
+          <Button
+            label={paid ? 'Xong' : 'Tạo đơn mới'}
+            size="lg"
+            style={{ flex: 1 }}
+            onPress={() => {
+              if (!router.canGoBack()) router.replace(routes.credits);
+              // Nạp xong: bỏ qua cả màn Credit, về thẳng chỗ đang làm dở.
+              else if (paid) router.dismiss(2);
+              else router.back();
+            }}
+          />
+        </ActionBar>
+      </View>
     );
 
   const t = o.transfer;
+
+  async function onSave(url: string) {
+    setSaveFailed(false);
+    setSaving(true);
+    try {
+      await saveQr(url, o.code);
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <Screen width="reading" onRefresh={() => order.refetch()}>
-      <Card style={{ gap: space.md }}>
-        <Txt variant="heading">{`${creditText(o.credits)} · ${vnd(o.amountVnd)}`}</Txt>
-        {t ? (
-          <>
-            <Image
-              source={{ uri: t.qrUrl }}
-              style={styles.qr}
-              resizeMode="contain"
-              accessibilityLabel="Mã QR chuyển khoản"
-            />
-            <Button
-              label="Mở ảnh mã QR để lưu"
-              icon="link"
-              variant="secondary"
-              onPress={() => void Linking.openURL(t.qrUrl)}
-            />
+    <View style={{ flex: 1 }}>
+      <Screen width="reading" onRefresh={() => order.refetch()}>
+        <Card style={{ gap: space.md }}>
+          <Txt variant="heading" style={{ textAlign: 'center' }}>
+            {`${creditText(o.credits)} · ${vnd(o.amountVnd)}`}
+          </Txt>
+          {t &&
+            (qrFailed ? (
+              <Button
+                label="Tải lại mã QR"
+                icon="retry"
+                variant="secondary"
+                onPress={() => setQrFailed(false)}
+              />
+            ) : (
+              <Image
+                source={{ uri: t.qrUrl }}
+                style={styles.qr}
+                resizeMode="contain"
+                accessibilityLabel="Mã QR chuyển khoản"
+                onError={() => setQrFailed(true)}
+              />
+            ))}
+          <Txt
+            variant="small"
+            tone="subtle"
+            accessibilityLiveRegion="polite"
+            style={{ textAlign: 'center' }}
+          >
+            {`${t ? 'Đang chờ tiền về… ' : ''}Đơn hết hạn ${relativeTime(o.expiresAt)}`}
+          </Txt>
+        </Card>
+        {t && (
+          <Card padded={false}>
+            <Detail label="Chuyển tới" value={`${t.bankName} · ${t.accountName}`} />
             <Divider />
-            <Detail label="Ngân hàng" value={t.bankName} />
-            <Detail label="Số tài khoản" value={t.accountNumber} />
-            <Detail label="Chủ tài khoản" value={t.accountName} />
-            <Detail label="Số tiền" value={vnd(o.amountVnd)} />
-            <Detail label="Nội dung" value={t.content} />
-            {/* Liên quan tới tiền: mỗi đơn nhắc lại một lần. */}
-            <OncePopup
-              id={`credit-transfer.${o.id}`}
-              icon="alert"
-              title="Giữ đúng nội dung chuyển khoản"
-              message={`Ghi đúng "${t.content}". Sai nội dung thì credit không được cộng tự động.`}
-            />
-            <Txt
-              variant="small"
-              tone="subtle"
-              accessibilityLiveRegion="polite"
-              style={{ textAlign: 'center' }}
-            >
-              Đang chờ tiền về…
-            </Txt>
-          </>
+            <Detail label="Số tài khoản" value={t.accountNumber} copy={t.accountNumber} />
+            <Divider />
+            <Detail label="Số tiền" value={vnd(o.amountVnd)} copy={String(o.amountVnd)} />
+            <Divider />
+            <Detail label="Nội dung" value={t.content} copy={t.content} />
+          </Card>
+        )}
+        {t ? (
+          <OncePopup
+            id="credit-transfer"
+            icon="alert"
+            title="Chuyển đúng số tiền và nội dung"
+            message="Sai một trong hai thì credit không được cộng tự động."
+          />
         ) : (
-          <>
-            <OncePopup
-              id="credit-demo"
-              icon="coins"
-              title="Chế độ thử nghiệm"
-              message="Nạp credit ở đây không có giao dịch thật, bạn không bị trừ tiền."
+          <OncePopup
+            id="credit-demo"
+            icon="coins"
+            title="Chế độ thử nghiệm"
+            message="Nạp credit ở đây không có giao dịch thật, bạn không bị trừ tiền."
+          />
+        )}
+      </Screen>
+      <ActionBar>
+        <View style={{ flex: 1, gap: space.sm }}>
+          {saveFailed && <InlineError>Chưa lấy được mã QR, vui lòng thử lại.</InlineError>}
+          {demo.isError && (
+            <InlineError>{errorText(demo.error, 'Không nạp được, vui lòng thử lại.')}</InlineError>
+          )}
+          {t ? (
+            <Button
+              label={SAVE_LABEL}
+              icon="share"
+              size="lg"
+              fullWidth
+              loading={saving}
+              onPress={() => void onSave(t.qrUrl)}
             />
-            {demo.isError && (
-              <InlineError>
-                {errorText(demo.error, 'Không nạp được, vui lòng thử lại.')}
-              </InlineError>
-            )}
+          ) : (
             <Button
               label="Nạp thử"
               icon="coins"
+              size="lg"
+              fullWidth
               loading={demo.isPending}
               onPress={() => demo.mutate()}
             />
-          </>
-        )}
-      </Card>
-    </Screen>
-  );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.detail}>
-      <Txt variant="small" tone="subtle">
-        {label}
-      </Txt>
-      {/* Giữ để sao chép vào app ngân hàng. */}
-      <Txt variant="bodyStrong" selectable style={{ flexShrink: 1, textAlign: 'right' }}>
-        {value}
-      </Txt>
+          )}
+        </View>
+      </ActionBar>
     </View>
   );
 }
 
+/** Một dòng thông tin chuyển khoản; có `copy` thì bấm cả dòng để chép. */
+function Detail({ label, value, copy }: { label: string; value: string; copy?: string }) {
+  const p = usePalette();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <Pressable
+      disabled={!copy}
+      accessibilityRole={copy ? 'button' : 'text'}
+      accessibilityLabel={copy ? `Sao chép ${label.toLowerCase()}` : `${label}: ${value}`}
+      accessibilityValue={copy ? { text: copied ? 'Đã chép' : value } : undefined}
+      onPress={() =>
+        void Clipboard.setStringAsync(copy!).then(() => {
+          playFeedback('select');
+          setCopied(true);
+        })
+      }
+      style={({ pressed }) => [styles.detail, { opacity: pressed ? 0.7 : 1 }]}
+    >
+      <View style={{ flex: 1 }}>
+        <Txt variant="caption" tone="subtle">
+          {label}
+        </Txt>
+        <Txt variant="bodyStrong">{value}</Txt>
+      </View>
+      {copied && (
+        <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
+          Đã chép
+        </Txt>
+      )}
+      {copy && <Icon name={copied ? 'check' : 'copy'} size={20} color={p.fg} />}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', gap: space.md, paddingVertical: space.lg },
+  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.md },
   qr: {
     width: 240,
     height: 240,
@@ -160,5 +267,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     backgroundColor: '#ffffff',
   },
-  detail: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
+  detail: {
+    minHeight: 56,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
 });

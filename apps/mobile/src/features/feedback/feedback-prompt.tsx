@@ -85,7 +85,7 @@ export function FeedbackPrompt({
     return () => clearTimeout(id);
   }, [thanked]);
 
-  if (!shown || shown.length === 0 || !kv) return null;
+  if (!when || !shown || shown.length === 0 || !kv) return null;
   const pending = shown;
   const store = kv;
   const complete = pending.every((i) => scores[itemKey(i)] !== undefined);

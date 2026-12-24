@@ -21,7 +21,19 @@ jest.mock('@/features/exercises/exercises-api', () => ({
 jest.mock('@/features/learning/learning-api', () => ({
   useLessons: () => ({ data: { lessons: [] } }),
 }));
-jest.mock('@/features/exercises/components/quick-session', () => ({ QuickSession: () => 'quick' }));
+let mockOpenMenu: (dirty: boolean) => void;
+let mockMenu: Record<string, () => void> = {};
+const mockConfirm = jest.fn();
+jest.mock('@/lib/use-unsaved', () => ({
+  STOP_PRACTICE: 'stop',
+  confirmDiscard: (t: unknown) => mockConfirm(t),
+}));
+jest.mock('@/features/exercises/components/quick-session', () => ({
+  QuickSession: (p: { onMenu: (dirty: boolean) => void }) => {
+    mockOpenMenu = p.onMenu;
+    return 'quick';
+  },
+}));
 jest.mock('@/features/exercises/components/exercise-session', () => ({
   ExerciseSession: () => 'exam',
 }));
@@ -33,7 +45,12 @@ jest.mock('@/components/ui', () => ({
   IconButton: () => null,
   LoadingState: () => null,
   Screen: ({ children }: { children: React.ReactNode }) => children,
-  Sheet: () => null,
+  Sheet: (p: { open: boolean; children: React.ReactNode }) => (p.open ? p.children : null),
+  MenuGroup: (p: { children: React.ReactNode }) => p.children,
+  MenuItem: (p: { label: string; onPress: () => void }) => {
+    mockMenu[p.label] = p.onPress;
+    return null;
+  },
 }));
 
 afterEach(() => act(() => onlineManager.setOnline(true)));
@@ -70,4 +87,23 @@ it('mất mạng nhưng khoá đã tải: vẫn chấm từng câu', () => {
 it('mất mạng, bài tập chưa có trên máy: báo lỗi, không để màn trắng', () => {
   mockExercise = { data: undefined, isLoading: false, isError: false, error: null };
   expect(renderOffline().toJSON()).toBe('Không tải được bài tập');
+});
+
+it('đang luyện dở mà chuyển Làm kiểu kiểm tra: hỏi trước; chưa làm câu nào thì chuyển luôn', async () => {
+  let r!: ReactTestRenderer;
+  const switchMode = async (dirty: boolean) => {
+    act(() => {
+      r = create(<PracticeScreen />);
+    });
+    act(() => mockOpenMenu(dirty));
+    await act(async () => mockMenu['Làm kiểu kiểm tra']!());
+  };
+  mockConfirm.mockResolvedValue(false);
+  await switchMode(true);
+  expect(mockConfirm).toHaveBeenCalledWith('stop');
+  expect(r.toJSON()).toBe('quick');
+  mockConfirm.mockClear();
+  await switchMode(false);
+  expect(mockConfirm).not.toHaveBeenCalled();
+  expect(r.toJSON()).toBe('exam');
 });

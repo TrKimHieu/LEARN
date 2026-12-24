@@ -46,7 +46,9 @@ jest.mock('@/lib/offline/network', () => ({ startNetworkSync: () => undefined })
 jest.mock('@/features/offline/offline-provider', () => ({
   OfflineProvider: ({ children }: { children: unknown }) => children,
 }));
-jest.mock('@/components/offline-pill', () => ({ OfflinePill: () => null }));
+jest.mock('@/components/offline-frame', () => ({
+  OfflineFrame: ({ children }: { children: unknown }) => children,
+}));
 jest.mock('@/components/server-connection-screen', () => ({
   ServerConnectionScreen: () => null,
 }));
@@ -58,6 +60,8 @@ jest.mock('@/features/notifications/push-registration', () => ({
 }));
 jest.mock('expo-notifications', () => ({
   addNotificationResponseReceivedListener: () => ({ remove: () => undefined }),
+  setNotificationHandler: () => undefined,
+  getLastNotificationResponse: () => null,
 }));
 
 const Empty = () => null;
@@ -70,8 +74,6 @@ const screens = [
   'settings',
   'settings-password',
   'account',
-  'appearance',
-  'legal',
   'history',
   '(tabs)/me',
   'delete-account',

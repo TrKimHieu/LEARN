@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
+import { usePalette } from '@/theme/theme';
 
 /**
- * Pháo giấy khi qua bài — bản mobile của `apps/web/src/lib/celebrate.ts`. Cùng phạm vi hẹp:
- * CHỈ khi đạt điểm qua bài (HANDBOOK §13.2), không phải gamification. Thang xám như web nhưng bỏ hai
- * đầu gần-đen/gần-trắng (ADR 001 của app). Không chặn chạm; tắt hẳn khi bật giảm chuyển động.
+ * Pháo giấy khi qua bài hoặc xong một phiên ôn. Màu lấy từ bảng màu thương hiệu (ADR 002). Không chặn
+ * chạm; tắt hẳn khi bật giảm chuyển động.
  */
-const COLORS = ['#3d3d3d', '#5c5c5c', '#8a8a8a', '#b5b5b5', '#d6d6d6'];
-const COUNT = 32;
+const COUNT = 48;
 
 export function Confetti({ fire }: { fire: number }) {
+  const p = usePalette();
+  const colors = [p.primary, p.amber, p.okLine, p.badLine, p.flameIcon];
   const reduced = useReducedMotion();
   const { width, height } = useWindowDimensions();
   const progress = useRef(new Animated.Value(0)).current;
@@ -24,7 +25,7 @@ export function Confetti({ fire }: { fire: number }) {
         size: 6 + Math.random() * 6,
         delay: Math.random() * 0.25,
         spin: (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360),
-        color: COLORS[i % COLORS.length]!,
+        color: i,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [fire, width],
@@ -63,13 +64,23 @@ export function Confetti({ fire }: { fire: number }) {
               left: pc.x,
               width: pc.size,
               height: pc.size * 0.6,
-              backgroundColor: pc.color,
+              backgroundColor: colors[pc.color % colors.length],
               borderRadius: 1,
               opacity: t.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }),
               transform: [
-                { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.75] }) },
+                {
+                  translateY: t.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0, height * 0.75],
+                  }),
+                },
                 { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, pc.drift] }) },
-                { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${pc.spin}deg`] }) },
+                {
+                  rotate: t.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['0deg', `${pc.spin}deg`],
+                  }),
+                },
               ],
             }}
           />

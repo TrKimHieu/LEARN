@@ -1,12 +1,13 @@
 import { PopIn } from '@/components/ui/pop-in';
 import type { CoursePath } from '@learn/contracts';
-import { router } from 'expo-router';
-import { useEffect, useState, useRef } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { memo, useCallback, useEffect, useState, useRef } from 'react';
 import {
   Pressable,
   StyleSheet,
   View,
   AccessibilityInfo,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type ScrollViewInstance,
@@ -32,9 +33,14 @@ import { UpdateNotice } from '@/components/update-notice';
 import { AiJobProgress } from '@/features/ai/components/ai-job-progress';
 import { useCostLabel } from '@/features/credits/credits-api';
 import { GenerateLessonsCard } from '@/features/ai/components/generate-lessons-card';
+import { useLessonJob } from '@/features/ai/lesson-job';
 import { totalChunks } from '@/features/ai/length-warning';
 import { useWelcome } from '@/features/onboarding/use-welcome';
-import { useCourseDocuments, useCourses } from '@/features/courses/courses-api';
+import {
+  useCourseDocuments,
+  useCourses,
+  useDropMissingCourse,
+} from '@/features/courses/courses-api';
 import { nodeKind } from '@/features/learning/path/node-look';
 import {
   useCoursePath,
@@ -50,7 +56,8 @@ import {
   pathCurve,
   unitAt,
 } from '@/features/learning/path/path-logic';
-import { errorText } from '@/lib/api-client';
+import { useWidgetSync } from '@/features/widget/widget';
+import { errorText, isNotFound } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { contentWidth, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
@@ -65,6 +72,8 @@ import { UnitList, unitProgress } from './unit-list';
 /** Độ lệch ngang tối đa của lộ trình uốn cong. */
 const SWING = 72;
 const MASCOT = 80;
+/** Chừa lại phía trên bài học tiếp, để còn thấy bài vừa xong. */
+const LEAD = 160;
 
 /**
  * Màn Học (G7 §5.1): thanh chỉ số và banner dính đầu màn (đổi tên khi dòng tên chương sau vừa khuất), lộ trình. Chưa có khoá thì màn trống mời
@@ -77,14 +86,23 @@ export function LearnHome() {
   const list = courses.data?.courses ?? [];
   const activeId = pickActiveCourse(prefs.data?.activeCourseId ?? null, list);
   const path = useCoursePath(activeId);
+  const gone = isNotFound(path.error);
+  useDropMissingCourse(gone);
   const patchPrefs = usePatchPrefs();
   const [switching, setSwitching] = useState(false);
+  const openSwitcher = useCallback(() => setSwitching(true), []);
+  const closeSwitcher = useCallback(() => setSwitching(false), []);
+  const setPrefs = patchPrefs.mutate;
+  const pickCourse = useCallback((id: string) => setPrefs({ activeCourseId: id }), [setPrefs]);
   useReminderSync(t, prefs.data?.reminderHour);
-  const empty = courses.isSuccess && list.length === 0;
+  useWidgetSync(t.overview.data, t.questionsDue, path.data);
+  const empty = courses.data != null && list.length === 0;
   useWelcome(empty);
 
   const overview = t.overview.data;
   const active = list.find((c) => c.id === activeId);
+  // Người được chia sẻ chỉ học: máy chủ từ chối sinh bài.
+  const viewer = active?.access === 'VIEWER';
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
@@ -96,6 +114,28 @@ export function LearnHome() {
   const tops = useRef(new Map<string, number>());
   // Mép dưới dòng tên chương, tính từ đầu chương đó.
   const dividers = useRef(new Map<string, number>());
+  // Bài học tiếp: vị trí trong chương của nó, và khoá đã được cuộn tới sẵn.
+  const nextAt = useRef<{ unitId: string; y: number } | null>(null);
+  const shownCourse = useRef<string | null>(null);
+  // Các hàm này giữ nguyên giữa các lần vẽ để `PathView` không vẽ lại khi banner đổi chương.
+  const onUnitLayout = useCallback((id: string, y: number) => void tops.current.set(id, y), []);
+  const onNameLayout = useCallback(
+    (id: string, bottom: number) => void dividers.current.set(id, bottom),
+    [],
+  );
+  const onNextLayout = useCallback(
+    (unitId: string, nextY: number) => {
+      nextAt.current = { unitId, y: nextY };
+      setTimeout(() => {
+        const top = nextAt.current && tops.current.get(nextAt.current.unitId);
+        if (top == null || !activeId || shownCourse.current === activeId) return;
+        shownCourse.current = activeId;
+        const y = pathTop.current + top + nextAt.current!.y - LEAD;
+        if (y > 0) scroller.current?.scrollTo({ y, animated: false });
+      });
+    },
+    [activeId],
+  );
   const [seen, setSeen] = useState<string | null>(null);
   const [listing, setListing] = useState(false);
   const [guide, setGuide] = useState<Guide | null>(null);
@@ -138,7 +178,7 @@ export function LearnHome() {
       course={active}
       streak={overview?.activeStreak}
       studiedToday={(overview?.lastStudyDay ?? '') >= t.day}
-      onSwitch={() => setSwitching(true)}
+      onSwitch={openSwitcher}
     />
   );
 
@@ -182,14 +222,18 @@ export function LearnHome() {
         onScroll={onScroll}
         scrollEventThrottle={32}
         onRefresh={async () =>
-          void (await Promise.all([activeId ? path.refetch() : null, t.overview.refetch()]))
+          void (await Promise.all([
+            courses.refetch(),
+            activeId ? path.refetch() : null,
+            t.overview.refetch(),
+          ]))
         }
       >
         <UpdateNotice />
         {patchPrefs.isError && (
           <InlineError>Không đổi được khoá đang học, vui lòng thử lại.</InlineError>
         )}
-        {courses.error ? (
+        {!courses.data && !courses.isLoading ? (
           <ErrorState
             title="Không tải được khoá học"
             description={errorText(courses.error, 'Vui lòng thử lại.')}
@@ -204,7 +248,7 @@ export function LearnHome() {
               onPress: () => router.push(routes.newCourse),
             }}
           />
-        ) : path.error ? (
+        ) : (gone ? !courses.isFetching : activeId && !path.data && !path.isLoading) ? (
           <ErrorState
             title="Không tải được lộ trình"
             description={errorText(path.error, 'Vui lòng thử lại.')}
@@ -216,23 +260,29 @@ export function LearnHome() {
             <Skeleton height={260} />
           </View>
         ) : path.data.units.every((u) => u.lessons.length === 0) ? (
-          <FirstLessons courseId={path.data.courseId} onDone={() => void path.refetch()} />
+          viewer ? (
+            <EmptyState title="Chủ khoá chưa tạo bài học nào" />
+          ) : (
+            <FirstLessons key={path.data.courseId} courseId={path.data.courseId} />
+          )
         ) : (
           <View testID="path" onLayout={(e) => (pathTop.current = e.nativeEvent.layout.y)}>
             <PathView
               path={path.data}
+              canGenerate={!viewer}
               mascot={pathMascot(overview, t.day)}
-              onUnitLayout={(id, y) => tops.current.set(id, y)}
-              onNameLayout={(id, bottom) => dividers.current.set(id, bottom)}
+              onUnitLayout={onUnitLayout}
+              onNameLayout={onNameLayout}
+              onNextLayout={onNextLayout}
             />
           </View>
         )}
         <CourseSwitcher
           open={switching}
-          onClose={() => setSwitching(false)}
+          onClose={closeSwitcher}
           courses={list}
           activeId={activeId}
-          onPick={(id) => patchPrefs.mutate({ activeCourseId: id })}
+          onPick={pickCourse}
         />
         <Sheet open={listing} onClose={() => setListing(false)} title="Các chương">
           {listing && units && (
@@ -268,20 +318,28 @@ function useFreshUnits(path: CoursePath): ReadonlySet<string> {
 
 type Guide = { title: string; md: string };
 
-function PathView({
+const PathView = memo(function PathView({
   path,
+  canGenerate,
   mascot,
   onUnitLayout,
   onNameLayout,
+  onNextLayout,
 }: {
   path: CoursePath;
+  canGenerate: boolean;
   mascot: MascotState;
   onUnitLayout: (unitId: string, y: number) => void;
   onNameLayout: (unitId: string, bottom: number) => void;
+  onNextLayout: (unitId: string, y: number) => void;
 }) {
   const p = usePalette();
   const generate = useGenerateUnit(path.courseId);
   const costLabel = useCostLabel();
+  const failed = (unitId: string) =>
+    generate.isError && generate.variables === unitId
+      ? errorText(generate.error, 'Không tạo được, thử lại sau.')
+      : null;
   const next = nextLessonId(path);
   const fresh = useFreshUnits(path);
   // Số thứ tự bài và đường cong chạy liên tục qua các chương.
@@ -323,6 +381,12 @@ function PathView({
                 testID={`divider-${u.id}`}
                 title={k > 0 ? u.title : undefined}
                 missing={u.generation?.missing}
+                retrying={
+                  !!u.generation?.retrying || (generate.isPending && generate.variables === u.id)
+                }
+                progress={u.generation?.progress}
+                error={failed(u.id)}
+                onRetry={canGenerate ? () => generate.mutate(u.id) : undefined}
                 onLayout={({ nativeEvent: { layout } }) =>
                   onNameLayout(u.id, layout.y + layout.height)
                 }
@@ -332,15 +396,13 @@ function PathView({
             <UnitHeader
               title={u.title}
               status={u.status}
-              onGenerate={u.id === 'default' ? undefined : () => generate.mutate(u.id)}
+              onGenerate={
+                u.id === 'default' || !canGenerate ? undefined : () => generate.mutate(u.id)
+              }
               generateLabel={costLabel('Tạo chương', 'UNIT')}
               generating={generate.isPending && generate.variables === u.id}
               generation={u.generation}
-              error={
-                generate.isError && generate.variables === u.id
-                  ? errorText(generate.error, 'Không tạo được chương, thử lại sau.')
-                  : null
-              }
+              error={failed(u.id)}
             />
           )}
           {u.lessons.map((l, i) => {
@@ -348,39 +410,48 @@ function PathView({
             const shift = pathCurve(position - 1) * SWING;
             const isNext = l.id === next;
             return (
-              <PopIn key={l.id} style={styles.nodeRow} active={fresh.has(u.id)} delay={i * 120}>
-                <View style={[styles.node, { transform: [{ translateX: shift }] }]}>
-                  <LessonNode
-                    kind={nodeKind(l.strength, isNext)}
-                    position={position}
-                    title={l.title}
-                    onPress={() => router.push(routes.lesson(path.courseId, l.id))}
-                  />
-                  {/* Nút tròn không tự nói được là bài nào. Trình đọc màn hình đã có tên ở nút. */}
-                  <Txt
-                    variant="caption"
-                    tone={isNext ? 'fg' : 'subtle'}
-                    numberOfLines={2}
-                    style={styles.nodeName}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no"
-                    onPress={() => router.push(routes.lesson(path.courseId, l.id))}
-                  >
-                    {l.title}
-                  </Txt>
-                </View>
-                {/* Mascot đứng ở phía trống, xa nút bài; chạm vào thì nó hào hứng một lúc. */}
-                {isNext && <PathMascot state={mascot} side={shift > 0 ? 'left' : 'right'} />}
-              </PopIn>
+              <View
+                key={l.id}
+                {...(isNext && {
+                  testID: 'next-lesson',
+                  onLayout: (e: LayoutChangeEvent) => onNextLayout(u.id, e.nativeEvent.layout.y),
+                })}
+              >
+                <PopIn style={styles.nodeRow} active={fresh.has(u.id)} delay={i * 120}>
+                  <View style={[styles.node, { transform: [{ translateX: shift }] }]}>
+                    <LessonNode
+                      kind={nodeKind(l.strength, isNext)}
+                      position={position}
+                      title={l.title}
+                      onPress={() => router.push(routes.lesson(path.courseId, l.id))}
+                    />
+                    {/* Nút tròn không tự nói được là bài nào. Trình đọc màn hình đã có tên ở nút. */}
+                    <Txt
+                      variant="caption"
+                      tone={isNext ? 'fg' : 'subtle'}
+                      numberOfLines={2}
+                      style={styles.nodeName}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no"
+                      onPress={() => router.push(routes.lesson(path.courseId, l.id))}
+                    >
+                      {l.title}
+                    </Txt>
+                  </View>
+                  {/* Mascot đứng ở phía trống, xa nút bài; chạm vào thì nó hào hứng một lúc. */}
+                  {isNext && <PathMascot state={mascot} side={shift > 0 ? 'left' : 'right'} />}
+                </PopIn>
+              </View>
             );
           })}
         </View>
       ))}
     </View>
   );
-}
+});
 
 function PathMascot({ state, side }: { state: MascotState; side: 'left' | 'right' }) {
+  const focused = useIsFocused();
   const [poked, setPoked] = useState(false);
   useEffect(() => {
     if (!poked) return;
@@ -394,33 +465,60 @@ function PathMascot({ state, side }: { state: MascotState; side: 'left' | 'right
       accessibilityLabel="Linh vật"
       style={[styles.mascot, side === 'left' ? { left: space.lg } : { right: space.lg }]}
     >
-      <Mascot state={poked ? 'excited' : state} size={MASCOT} />
+      <Mascot state={poked ? 'excited' : state} size={MASCOT} paused={!focused} />
     </Pressable>
   );
 }
 
 /** Khoá mới chưa có bài: sinh bài ngay tại màn Học (G7 — tạo khoá từ tệp xong về đây). */
-function FirstLessons({ courseId, onDone }: { courseId: string; onDone: () => void }) {
+function FirstLessons({ courseId }: { courseId: string }) {
   const docs = useCourseDocuments(courseId);
-  const [jobId, setJobId] = useState<string | null>(null);
-  const hasExtractedDoc = Boolean(docs.data?.documents.some((d) => d.status === 'EXTRACTED'));
-  return jobId ? (
-    <AiJobProgress
-      jobId={jobId}
-      onDone={() => {
-        setJobId(null);
-        onDone();
-      }}
-    />
-  ) : (
-    <GenerateLessonsCard
-      courseId={courseId}
-      hasExtractedDoc={hasExtractedDoc}
-      chunkCount={totalChunks(docs.data?.documents)}
-      documentsLoading={docs.isLoading}
-      busy={false}
-      onStarted={setJobId}
-    />
+  const { jobId, checking, setJobId } = useLessonJob(courseId);
+  const finish = useCallback(() => setJobId(null), [setJobId]);
+  const list = docs.data?.documents;
+  if (jobId) {
+    return (
+      <View style={styles.first}>
+        <AiJobProgress jobId={jobId} onDone={finish} />
+      </View>
+    );
+  }
+  if (checking || docs.isLoading) return <Skeleton height={160} />;
+  if (!list) {
+    return (
+      <ErrorState
+        title="Không tải được tài liệu của khoá"
+        description={errorText(docs.error, 'Vui lòng thử lại.')}
+        onRetry={() => void docs.refetch()}
+      />
+    );
+  }
+  if (list.every((d) => d.status === 'FAILED')) {
+    return (
+      <EmptyState
+        title="Khoá chưa có tài liệu nào đọc được"
+        action={{
+          label: 'Thêm tài liệu',
+          icon: 'upload',
+          onPress: () => router.push(routes.addDocument(courseId)),
+        }}
+      />
+    );
+  }
+  return (
+    <View style={styles.first}>
+      <View style={styles.celebrate}>
+        <Mascot state="excited" size={96} />
+      </View>
+      <GenerateLessonsCard
+        courseId={courseId}
+        hasExtractedDoc={list.some((d) => d.status === 'EXTRACTED')}
+        chunkCount={totalChunks(list)}
+        documentsLoading={docs.isLoading}
+        busy={false}
+        onStarted={setJobId}
+      />
+    </View>
   );
 }
 
@@ -434,6 +532,7 @@ function GuideSheet({ guide, onClose }: { guide: Guide | null; onClose: () => vo
 }
 
 const styles = StyleSheet.create({
+  first: { flexGrow: 1, justifyContent: 'center', gap: space.lg },
   top: { width: '100%', alignSelf: 'center', gap: space.md },
   celebrate: { alignItems: 'center', gap: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

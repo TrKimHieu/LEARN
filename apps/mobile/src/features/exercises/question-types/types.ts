@@ -1,4 +1,5 @@
 import type { Answer, AnswerState, Question } from '../answers';
+import type { Verdict } from '../verdict';
 
 export interface QuestionInputProps {
   /** Số thứ tự hiển thị, bắt đầu từ 1. */
@@ -6,6 +7,8 @@ export interface QuestionInputProps {
   question: Question;
   value: Answer | undefined;
   onChange: (a: Answer) => void;
+  /** Có sau khi chấm từng câu: tô đúng/sai ngay trên ô đáp án. */
+  verdict?: Verdict;
 }
 
 export interface QuestionReviewProps {

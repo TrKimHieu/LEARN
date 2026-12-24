@@ -27,6 +27,7 @@ import {
   Skeleton,
   Txt,
 } from '@/components/ui';
+import { useCourse } from '@/features/courses/courses-api';
 import { useExercise } from '@/features/exercises/exercises-api';
 import { QuickQuestion } from '@/features/learning/components/quick-question';
 import { tocModeFor } from '@/features/navigation/screen-modes';
@@ -48,23 +49,20 @@ import {
   eligibleQuizIds,
   isLastItem,
   splitSteps,
+  withoutTitle,
 } from '@/features/learning/lesson-steps';
+import { useReadingTime } from '@/features/learning/use-reading-time';
+import { courseRole } from '@/features/sharing/course-permissions';
 import { SaveSheet } from '@/features/study/components/save-sheet';
 import { findBookmark, useBookmarks } from '@/features/study/study-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
-import { humanizeCode, relativeTime } from '@/lib/format';
+import { relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { markTodayDone, readToday, writeToday } from '@/lib/today-store';
 import { ALL_ORIENTATIONS, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
-
-const STATUS_LABEL: Record<string, string> = {
-  NOT_STARTED: 'Chưa bắt đầu',
-  IN_PROGRESS: 'Đang học',
-  COMPLETED: 'Đã hoàn thành',
-};
 
 const stepKey = (lessonId: string) => `lesson-step:${lessonId}`;
 
@@ -84,11 +82,15 @@ export default function LessonScreen() {
     lessonId: string;
   }>();
   const lesson = useLesson(courseId, lessonId);
+  const course = useCourse(courseId).data;
+  // Người được chia sẻ chỉ học: máy chủ từ chối sửa và xoá.
+  const canEdit = course ? courseRole(course).canEdit : false;
   const lessons = useLessons(courseId); // cùng key với màn khoá học — thường có sẵn trong cache
   const exercise = useExercise(lessonId);
   const start = useStartLesson(courseId, lessonId);
   const del = useDeleteLesson(courseId);
   const startMutate = start.mutate;
+  const onTouch = useReadingTime(Boolean(lesson.data));
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [tocOpen, setTocOpen] = useState(false);
@@ -112,7 +114,10 @@ export default function LessonScreen() {
     setSourcesOpen(lesson.data?.confidence === 'LOW');
   }, [lesson.data?.id, lesson.data?.confidence]);
 
-  const steps = useMemo(() => splitSteps(lesson.data?.contentMd ?? ''), [lesson.data?.contentMd]);
+  const steps = useMemo(
+    () => splitSteps(withoutTitle(lesson.data?.contentMd ?? '', lesson.data?.title ?? '')),
+    [lesson.data?.contentMd, lesson.data?.title],
+  );
   const quizQuestions = useMemo(() => exercise.data?.questions ?? [], [exercise.data?.questions]);
   const sequence = useMemo(
     () => buildSequence(steps.length, eligibleQuizIds(quizQuestions)),
@@ -148,8 +153,10 @@ export default function LessonScreen() {
 
   // Tới bước cuối là xong việc "học bài" hôm nay.
   useEffect(() => {
-    if (lesson.data && sequence.length > 0 && last) void markTodayDone(kv, `lesson:${lessonId}`);
-  }, [lesson.data, sequence.length, last, kv, lessonId]);
+    // Câu hỏi nhanh chưa về thì chuỗi bước còn ngắn: chưa biết đâu là bước cuối.
+    if (lesson.data && !exercise.isLoading && sequence.length > 0 && last)
+      void markTodayDone(kv, `lesson:${lessonId}`);
+  }, [lesson.data, exercise.isLoading, sequence.length, last, kv, lessonId]);
 
   /** Vị trí trong khoá + bài sau — màn này không được là ngõ cụt. */
   const position = useMemo(() => {
@@ -178,27 +185,17 @@ export default function LessonScreen() {
 
   const titled = steps.filter((s) => s.title);
   const title = position ? `Bài ${position.index + 1}/${position.total}` : 'Bài học';
-  const headerRight = () => (
-    <View style={styles.headerActions}>
-      {stepIndex !== null && (
-        <IconButton
-          icon={speech.speaking ? 'stop' : 'speaker'}
-          label={speech.speaking ? 'Dừng đọc' : 'Đọc to bước này'}
-          onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? '')}
-        />
-      )}
-      {lesson.data && (
-        <IconButton
-          icon="more"
-          label="Thêm"
-          onPress={() => {
-            setTocOpen(false);
-            setMenuOpen(true);
-          }}
-        />
-      )}
-    </View>
-  );
+  const headerRight = () =>
+    lesson.data ? (
+      <IconButton
+        icon="more"
+        label="Thêm"
+        onPress={() => {
+          setTocOpen(false);
+          setMenuOpen(true);
+        }}
+      />
+    ) : null;
   // Đóng menu trước khi mở bảng, hộp xác nhận hoặc màn khác.
   const fromMenu = (run: () => void) => () => {
     setMenuOpen(false);
@@ -219,7 +216,7 @@ export default function LessonScreen() {
     );
   }
 
-  if (lesson.isError || !lesson.data) {
+  if (!lesson.data) {
     return (
       <Screen onRefresh={() => lesson.refetch()}>
         <Stack.Screen options={{ title }} />
@@ -234,7 +231,6 @@ export default function LessonScreen() {
   }
 
   const data = lesson.data;
-  const status = data.progress.status;
   const quizQuestion =
     item?.kind === 'quiz' ? quizQuestions.find((q) => q.id === item.questionId) : undefined;
 
@@ -251,7 +247,7 @@ export default function LessonScreen() {
           }}
           style={({ pressed }) => [
             styles.tocItem,
-            stepIndex === i && { backgroundColor: p.muted, borderLeftColor: p.fgMuted },
+            stepIndex === i && { backgroundColor: p.muted },
             pressed && { backgroundColor: p.muted },
           ]}
         >
@@ -265,6 +261,17 @@ export default function LessonScreen() {
       ) : null,
     );
 
+  const progressBar = sequence.length > 1 && (
+    <ProgressBar
+      value={current + 1}
+      max={sequence.length}
+      label={`Bước ${current + 1} trên ${sequence.length}`}
+    />
+  );
+  const deleteNotice = Boolean(deleteError) && (
+    <InlineError>{errorText(deleteError, 'Không xoá được, vui lòng thử lại.')}</InlineError>
+  );
+
   const practice = () => {
     void markTodayDone(kv, `lesson:${lessonId}`);
     // Bài nhiều bài tập: mở thẳng bài chưa đạt đầu tiên, không bắt làm lại bài đã đạt.
@@ -273,84 +280,77 @@ export default function LessonScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: p.app }}>
+    <View style={{ flex: 1, backgroundColor: p.app }} onTouchStart={onTouch}>
       <Stack.Screen options={{ title, headerRight }} />
       <View style={styles.body}>
-        <Screen
-          width="reading"
-          ref={scrollRef}
-          onRefresh={() => lesson.refetch()}
-          bottomSpace={120 + insets.bottom}
-        >
-          {sequence.length > 1 && (
-            <ProgressBar
-              value={current + 1}
-              max={sequence.length}
-              label={`Bước ${current + 1} trên ${sequence.length}`}
-            />
-          )}
+        {quizQuestion && exercise.data ? (
+          <QuickQuestion
+            key={quizQuestion.id}
+            lessonId={lessonId}
+            exerciseId={exercise.data.id}
+            question={quizQuestion}
+            header={
+              <>
+                {progressBar}
+                {deleteNotice}
+              </>
+            }
+            onBack={() => go(current - 1)}
+            onDone={() => go(current + 1)}
+          />
+        ) : (
+          <Screen width="reading" ref={scrollRef} onRefresh={() => lesson.refetch()}>
+            {progressBar}
 
-          {current === 0 && (
-            <View style={{ gap: space.md }}>
-              <Badge
-                label={STATUS_LABEL[status] ?? humanizeCode(status)}
-                tone={status === 'COMPLETED' ? 'neutral' : 'outline'}
-                icon={status === 'COMPLETED' ? 'check' : undefined}
-              />
-              <Txt variant="display" accessibilityRole="header" selectable>
-                {data.title}
-              </Txt>
-              {data.summary && (
-                <Txt variant="body" tone="subtle" style={{ fontSize: 18, lineHeight: 27 }}>
-                  {data.summary}
-                </Txt>
-              )}
-              <View style={[styles.meta, { borderColor: p.line }]}>
-                {data.estimatedMinutes ? (
-                  <Meta icon="clock" text={`Khoảng ${data.estimatedMinutes} phút`} />
-                ) : null}
-                {data.progress.bestScore !== null && (
-                  <Meta icon="star" text={`Điểm cao nhất ${data.progress.bestScore}`} />
+            {current === 0 && (
+              <View style={{ gap: space.md }}>
+                {data.progress.status === 'COMPLETED' && (
+                  <Badge label="Đã hoàn thành" icon="check" />
                 )}
-                {data.editedByUserAt && (
-                  <Meta icon="edit" text={`Đã chỉnh sửa ${relativeTime(data.editedByUserAt)}`} />
+                <Txt variant="display" accessibilityRole="header" selectable>
+                  {data.title}
+                </Txt>
+                {data.summary && (
+                  <Txt variant="body" tone="subtle" style={{ fontSize: 18, lineHeight: 27 }}>
+                    {data.summary}
+                  </Txt>
+                )}
+                <View style={[styles.meta, { borderColor: p.line }]}>
+                  {data.estimatedMinutes ? (
+                    <Meta icon="clock" text={`Khoảng ${data.estimatedMinutes} phút`} />
+                  ) : null}
+                  {data.progress.bestScore !== null && (
+                    <Meta icon="star" text={`Điểm cao nhất ${data.progress.bestScore}/100`} />
+                  )}
+                  {data.editedByUserAt && (
+                    <Meta icon="edit" text={`Đã chỉnh sửa ${relativeTime(data.editedByUserAt)}`} />
+                  )}
+                </View>
+                {data.confidence === 'LOW' && (
+                  <LowConfidenceNotice onShowSources={() => go(sequence.length - 1)} />
                 )}
               </View>
-              {data.confidence === 'LOW' && (
-                <LowConfidenceNotice onShowSources={() => go(sequence.length - 1)} />
-              )}
-            </View>
-          )}
+            )}
 
-          {Boolean(deleteError) && (
-            <InlineError>{errorText(deleteError, 'Không xoá được, vui lòng thử lại.')}</InlineError>
-          )}
+            {deleteNotice}
 
-          {item?.kind === 'step' && <Markdown tokens={tokens} onCite={setCite} />}
-          {item?.kind === 'quiz' && quizQuestion && exercise.data && (
-            <QuickQuestion
-              key={quizQuestion.id}
-              lessonId={lessonId}
-              exerciseId={exercise.data.id}
-              question={quizQuestion}
-              onDone={() => go(current + 1)}
-            />
-          )}
+            {item?.kind === 'step' && <Markdown tokens={tokens} onCite={setCite} />}
 
-          {last && (
-            <>
-              {data.sourceChunkIds.length > 0 && (
-                <LessonSources
-                  courseId={courseId}
-                  lessonId={lessonId}
-                  sourceChunkIds={data.sourceChunkIds}
-                  open={sourcesOpen}
-                  onToggle={() => setSourcesOpen((v) => !v)}
-                />
-              )}
-            </>
-          )}
-        </Screen>
+            {last && (
+              <>
+                {data.sourceChunkIds.length > 0 && (
+                  <LessonSources
+                    courseId={courseId}
+                    lessonId={lessonId}
+                    sourceChunkIds={data.sourceChunkIds}
+                    open={sourcesOpen}
+                    onToggle={() => setSourcesOpen((v) => !v)}
+                  />
+                )}
+              </>
+            )}
+          </Screen>
+        )}
         {tocSide && titled.length > 1 && (
           <ScrollView
             style={[styles.side, { borderColor: p.line, backgroundColor: p.panel }]}
@@ -364,36 +364,40 @@ export default function LessonScreen() {
         )}
       </View>
 
-      {/* Thanh hành động dính đáy — bước trước · Tiếp / Luyện tập ngay. Câu hỏi nhanh tự dẫn bằng nút của nó. */}
-      <View
-        style={[
-          styles.bar,
-          {
-            backgroundColor: p.panel,
-            borderColor: p.line,
-            paddingBottom: insets.bottom + space.sm,
-          },
-        ]}
-      >
-        <Button
-          label="Bước trước"
-          variant="ghost"
-          disabled={current === 0}
-          onPress={() => go(current - 1)}
-        />
-        {last ? (
-          <Button label="Luyện tập ngay" icon="target" style={{ flex: 1 }} onPress={practice} />
-        ) : item?.kind === 'quiz' ? (
-          <View style={{ flex: 1 }} />
-        ) : (
-          <Button
-            label="Tiếp"
-            iconRight="arrow-right"
-            style={{ flex: 1 }}
-            onPress={() => go(current + 1)}
-          />
-        )}
-      </View>
+      {/* Thanh dính đáy: bước trước · đọc to · Tiếp / Luyện tập ngay. Câu hỏi nhanh có thanh riêng. */}
+      {!quizQuestion && (
+        <View
+          style={[
+            styles.bar,
+            {
+              backgroundColor: p.panel,
+              borderColor: p.line,
+              paddingBottom: insets.bottom + space.sm,
+            },
+          ]}
+        >
+          {current > 0 && (
+            <IconButton icon="arrow-left" label="Bước trước" onPress={() => go(current - 1)} />
+          )}
+          {stepIndex !== null && (
+            <IconButton
+              icon={speech.speaking ? 'stop' : 'speaker'}
+              label={speech.speaking ? 'Dừng đọc' : 'Đọc to bước này'}
+              onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? '')}
+            />
+          )}
+          {last ? (
+            <Button label="Luyện tập ngay" icon="target" style={{ flex: 1 }} onPress={practice} />
+          ) : (
+            <Button
+              label="Tiếp"
+              iconRight="arrow-right"
+              style={{ flex: 1 }}
+              onPress={() => go(current + 1)}
+            />
+          )}
+        </View>
+      )}
 
       {/* Mục lục nằm ngay trong bảng: iOS không mở được Modal mới khi Modal cũ đang đóng. */}
       <Sheet
@@ -441,11 +445,13 @@ export default function LessonScreen() {
               />
             </MenuGroup>
             <MenuGroup>
-              <MenuItem
-                icon="edit"
-                label="Sửa bài học"
-                onPress={fromMenu(() => router.push(routes.editLesson(courseId, lessonId)))}
-              />
+              {canEdit && (
+                <MenuItem
+                  icon="edit"
+                  label="Sửa bài học"
+                  onPress={fromMenu(() => router.push(routes.editLesson(courseId, lessonId)))}
+                />
+              )}
               <MenuItem
                 icon="flag"
                 label="Báo cáo nội dung"
@@ -453,13 +459,15 @@ export default function LessonScreen() {
                   router.push(routes.report('LESSON', lessonId, lesson.data?.title)),
                 )}
               />
-              <MenuItem
-                icon="trash"
-                label="Xoá bài học"
-                tone="bad"
-                disabled={del.isPending}
-                onPress={fromMenu(() => void confirmDelete())}
-              />
+              {canEdit && (
+                <MenuItem
+                  icon="trash"
+                  label="Xoá bài học"
+                  tone="bad"
+                  disabled={del.isPending}
+                  onPress={fromMenu(() => void confirmDelete())}
+                />
+              )}
             </MenuGroup>
           </>
         )}
@@ -523,7 +531,6 @@ const styles = StyleSheet.create({
   body: { flex: 1, flexDirection: 'row' },
   side: { width: 280, flexGrow: 0, borderLeftWidth: StyleSheet.hairlineWidth * 2 },
   pair: { flexDirection: 'row', gap: space.md },
-  headerActions: { flexDirection: 'row', alignItems: 'center' },
   meta: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -534,11 +541,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
   },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // Không đè lên khung cuộn, cùng lý do với `ActionBar`.
   bar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
@@ -556,7 +560,5 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     paddingHorizontal: space.md,
     borderRadius: radius.control,
-    borderLeftWidth: 3,
-    borderLeftColor: 'transparent',
   },
 });

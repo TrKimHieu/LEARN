@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { Pressable, View } from 'react-native';
-import { Button, EmptyState, ErrorState, LoadingState, Screen, Txt } from '@/components/ui';
+import { EmptyState, ErrorState, Icon, LoadingState, Screen, Txt } from '@/components/ui';
 import { useCourses } from '@/features/courses/courses-api';
 import { useDecks } from '@/features/flashcards/flashcards-api';
 import { useMarkAllRead, useNotifications } from '@/features/notifications/notifications-api';
@@ -14,11 +15,20 @@ export default function NotificationsScreen() {
   const p = usePalette();
   const list = useNotifications();
   const markAll = useMarkAllRead();
+  // Rời màn là đã đọc hết. Lúc còn đang xem thì giữ nguyên để dòng mới vẫn nổi bật.
+  const leave = useRef(() => {});
+  leave.current = () => {
+    if ((list.data?.unread ?? 0) > 0) markAll.mutate();
+  };
+  useEffect(() => () => leave.current(), []);
   const items = list.data?.notifications ?? [];
   const courses = useCourses().data?.courses ?? [];
   const decks = useDecks().data?.decks ?? [];
   // Gộp các dòng giống hệt nhau; dòng mới nhất đứng đại diện.
-  const rows = new Map<string, { n: (typeof items)[number]; text: string; href: Href | null; count: number; unread: boolean }>();
+  const rows = new Map<
+    string,
+    { n: (typeof items)[number]; text: string; href: Href | null; count: number; unread: boolean }
+  >();
   for (const n of items) {
     const ai = 'kind' in n.payload ? n.payload : null;
     const name = ai
@@ -37,29 +47,15 @@ export default function NotificationsScreen() {
 
   return (
     <Screen onRefresh={() => list.refetch()}>
-      {(list.data?.unread ?? 0) > 0 && (
-        <Button
-          label="Đánh dấu đã đọc tất cả"
-          variant="secondary"
-          size="sm"
-          loading={markAll.isPending}
-          onPress={() => markAll.mutate()}
-          style={{ alignSelf: 'flex-start' }}
-        />
-      )}
       {list.isLoading && <LoadingState label="Đang tải thông báo" />}
-      {list.isError && (
+      {!list.data && !list.isLoading && (
         <ErrorState
           title="Không tải được thông báo"
           description={errorText(list.error, 'Vui lòng thử lại.')}
           onRetry={() => void list.refetch()}
         />
       )}
-      {list.data && items.length === 0 && (
-        <EmptyState
-          title="Chưa có thông báo"
-        />
-      )}
+      {list.data && items.length === 0 && <EmptyState title="Chưa có thông báo" />}
       <View>
         {[...rows.values()].map(({ n, text, href, count, unread }) => {
           return (
@@ -68,13 +64,23 @@ export default function NotificationsScreen() {
               disabled={!href}
               accessibilityRole={href ? 'link' : undefined}
               onPress={() => href && router.push(href as Href)}
-              style={{ paddingVertical: space.md, borderBottomWidth: 1, borderColor: p.line }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                paddingVertical: space.md,
+                borderBottomWidth: 1,
+                borderColor: p.line,
+              }}
             >
-              <Txt variant={unread ? 'bodyStrong' : 'body'}>{text}</Txt>
-              <Txt variant="caption" tone="subtle">
-                {relativeTime(n.createdAt)}
-                {count > 1 ? ` · ${count} lần` : ''}
-              </Txt>
+              <View style={{ flex: 1 }}>
+                <Txt variant={unread ? 'bodyStrong' : 'body'}>{text}</Txt>
+                <Txt variant="caption" tone="subtle">
+                  {relativeTime(n.createdAt)}
+                  {count > 1 ? ` · ${count} lần` : ''}
+                </Txt>
+              </View>
+              {href && <Icon name="chevron-right" size={18} color={p.fgSubtle} />}
             </Pressable>
           );
         })}

@@ -33,7 +33,7 @@ export function CourseHeader({
         {course.title}
       </Txt>
       <Txt variant="smallStrong" style={{ fontVariant: ['tabular-nums'] }}>
-        {completedCount}/{lessonCount} bài
+        {lessonCount > 0 ? `${completedCount}/${lessonCount} bài` : 'Chưa có bài học'}
       </Txt>
       {lessonCount > 0 && (
         <ProgressBar

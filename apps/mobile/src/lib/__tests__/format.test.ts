@@ -17,6 +17,13 @@ describe('relativeTime', () => {
     expect(relativeTime(ago(-4_000), now)).toBe('vừa xong');
   });
 
+  it('mốc sắp tới (thẻ đến hạn) nói "sau …", không phải "vừa xong"', () => {
+    expect(relativeTime(ago(-5 * 60_000), now)).toBe('sau 5 phút');
+    expect(relativeTime(ago(-3 * 3_600_000), now)).toBe('sau 3 giờ');
+    expect(relativeTime(ago(-3 * 86_400_000), now)).toBe('sau 3 ngày');
+    expect(relativeTime(ago(-10 * 86_400_000), now)).toBe(dateLabel(ago(-10 * 86_400_000)));
+  });
+
   it('chuỗi ngày hỏng trả rỗng, không in "Invalid Date"', () => {
     expect(relativeTime('không phải ngày', now)).toBe('');
     expect(absoluteTime('x')).toBe('');

@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { Modal } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { setServerDisconnected } from '@/lib/server-connection';
+import { isServerDisconnected, setServerDisconnected } from '@/lib/server-connection';
 import { ServerConnectionScreen } from '../server-connection-screen';
 
 let mockStatus = 'authed';
@@ -11,9 +11,11 @@ jest.mock('@/features/auth/auth-context', () => ({
     retry: jest.fn(),
   }),
 }));
-jest.mock('@/lib/api-client', () => ({ apiFetch: () => Promise.resolve() }));
+const mockFetch = jest.fn(() => Promise.resolve());
+jest.mock('@/lib/api-client', () => ({ apiFetch: () => mockFetch() }));
 jest.mock('@/components/mascot', () => ({ Mascot: () => null }));
 jest.mock('@/components/ui', () => ({ Button: () => null, Txt: () => null }));
+jest.mock('@/features/exercises/components/action-bar', () => ({ ActionBar: () => null }));
 jest.mock('@/theme/theme', () => ({
   usePalette: () => jest.requireActual('@/theme/tokens').light,
 }));
@@ -42,4 +44,38 @@ it.each([
   await act(async () => setServerDisconnected(true));
   expect(r.root.findByType(Modal).props.visible).toBe(visible);
   act(() => r.unmount());
+});
+
+it('có mạng lại thì tự đóng, không bắt bấm Thử lại', async () => {
+  jest.useFakeTimers();
+  mockStatus = 'guest';
+  let r!: ReactTestRenderer;
+  await act(async () => {
+    r = create(<ServerConnectionScreen />);
+  });
+  mockFetch.mockRejectedValue(new Error('mạng'));
+  await act(async () => setServerDisconnected(true));
+  await act(async () => jest.advanceTimersByTime(5000));
+  expect(r.root.findByType(Modal).props.visible).toBe(true);
+  mockFetch.mockResolvedValue(undefined);
+  await act(async () => jest.advanceTimersByTime(5000));
+  expect(r.root.findByType(Modal).props.visible).toBe(false);
+  act(() => r.unmount());
+  jest.useRealTimers();
+});
+
+it('đã đăng nhập: máy chủ sống lại thì tự hết báo mất kết nối', async () => {
+  jest.useFakeTimers();
+  mockStatus = 'authed';
+  mockFetch.mockResolvedValue(undefined);
+  let r!: ReactTestRenderer;
+  await act(async () => {
+    r = create(<ServerConnectionScreen />);
+  });
+  await act(async () => setServerDisconnected(true));
+  await act(async () => jest.advanceTimersByTime(5000));
+  const still = isServerDisconnected();
+  act(() => r.unmount());
+  jest.useRealTimers();
+  expect(still).toBe(false);
 });

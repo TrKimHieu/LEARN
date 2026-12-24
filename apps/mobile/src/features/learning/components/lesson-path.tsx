@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { LessonSummary } from '@/contracts';
 import { Icon, IconButton, Txt } from '@/components/ui';
@@ -22,11 +23,14 @@ const STATE_LABEL: Record<NodeState, string> = {
 export function LessonPath({
   lessons,
   courseId,
+  headings,
   onMove,
   reordering,
 }: {
   lessons: LessonSummary[];
   courseId: string;
+  /** Tên chương đặt trước bài đầu của chương, theo id bài. */
+  headings?: ReadonlyMap<string, string>;
   /** Không có thì ẩn nút lên/xuống (người được chia sẻ chỉ học). */
   onMove?: (index: number, direction: -1 | 1) => void;
   reordering: boolean;
@@ -38,80 +42,92 @@ export function LessonPath({
         const state = lesson.progressStatus as NodeState;
         const last = i === lessons.length - 1;
         return (
-          <View key={lesson.id} style={styles.item}>
-            <View style={styles.rail}>
-              {state === 'COMPLETED' ? (
-                <Icon name="circle-check" size={32} filled color={p.ok} />
-              ) : (
-                <View
-                  style={[
-                    styles.marker,
-                    {
-                      borderColor: state === 'IN_PROGRESS' ? p.fgMuted : p.lineStrong,
-                      backgroundColor: p.panel,
-                    },
-                  ]}
-                >
-                  <Txt variant="caption" tone={state === 'IN_PROGRESS' ? 'fg' : 'subtle'}>
-                    {i + 1}
-                  </Txt>
-                </View>
-              )}
-              {!last && (
-                <View
-                  style={[
-                    styles.line,
-                    {
-                      borderColor: state === 'COMPLETED' ? p.fgMuted : p.lineStrong,
-                      borderStyle: state === 'COMPLETED' ? 'solid' : 'dashed',
-                    },
-                  ]}
-                />
-              )}
-            </View>
-
-            {/* Vùng bấm mở bài và nút sắp xếp là anh em, không lồng nhau. */}
-            <View style={[styles.body, state === 'IN_PROGRESS' && { backgroundColor: p.muted }]}>
-              <Pressable
-                onPress={() => router.push(routes.lesson(courseId, lesson.id))}
-                accessibilityRole="button"
-                accessibilityLabel={`Bài ${i + 1}: ${lesson.title}, ${STATE_LABEL[state]}`}
-                style={({ pressed }) => [styles.open, pressed && { opacity: 0.6 }]}
+          <Fragment key={lesson.id}>
+            {headings?.has(lesson.id) && (
+              <Txt
+                variant="heading"
+                accessibilityRole="header"
+                style={i > 0 && { marginTop: space.lg }}
               >
-                <Txt variant="bodyStrong">{lesson.title}</Txt>
-                <Txt variant="caption" tone="subtle">
-                  {STATE_LABEL[state]}
-                  {lesson.bestScore !== null ? ` · ${lesson.bestScore} điểm` : ''}
-                  {lesson.exerciseCount > 1 ? ` · ${lesson.exerciseCount} bài tập` : ''}
-                </Txt>
-                {lesson.confidence === 'LOW' && (
-                  // NFR-AI-02: bài lệch nguồn phải lộ ra ngay ở danh sách.
-                  <View style={styles.flag}>
-                    <Icon name="alert" size={13} />
-                    <Txt variant="caption">Cần kiểm tra</Txt>
+                {headings.get(lesson.id)}
+              </Txt>
+            )}
+            <View style={styles.item}>
+              <View style={styles.rail}>
+                {state === 'COMPLETED' ? (
+                  <Icon name="circle-check" size={32} filled color={p.ok} />
+                ) : (
+                  <View
+                    style={[
+                      styles.marker,
+                      {
+                        borderColor: state === 'IN_PROGRESS' ? p.fgMuted : p.lineStrong,
+                        backgroundColor: p.panel,
+                      },
+                    ]}
+                  >
+                    <Txt variant="caption" tone={state === 'IN_PROGRESS' ? 'fg' : 'subtle'}>
+                      {i + 1}
+                    </Txt>
                   </View>
                 )}
-              </Pressable>
-              {onMove && (
-              <View style={styles.moves}>
-                <IconButton
-                  icon="chevron-up"
-                  label={`Chuyển "${lesson.title}" lên trên`}
-                  disabled={i === 0 || reordering}
-                  onPress={() => onMove(i, -1)}
-                  size={36}
-                />
-                <IconButton
-                  icon="chevron-down"
-                  label={`Chuyển "${lesson.title}" xuống dưới`}
-                  disabled={last || reordering}
-                  onPress={() => onMove(i, 1)}
-                  size={36}
-                />
+                {!last && !headings?.has(lessons[i + 1]!.id) && (
+                  <View
+                    style={[
+                      styles.line,
+                      {
+                        borderColor: state === 'COMPLETED' ? p.fgMuted : p.lineStrong,
+                        borderStyle: state === 'COMPLETED' ? 'solid' : 'dashed',
+                      },
+                    ]}
+                  />
+                )}
               </View>
-              )}
+
+              {/* Vùng bấm mở bài và nút sắp xếp là anh em, không lồng nhau. */}
+              <View style={[styles.body, state === 'IN_PROGRESS' && { backgroundColor: p.muted }]}>
+                <Pressable
+                  onPress={() => router.push(routes.lesson(courseId, lesson.id))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Bài ${i + 1}: ${lesson.title}, ${STATE_LABEL[state]}`}
+                  style={({ pressed }) => [styles.open, pressed && { opacity: 0.6 }]}
+                >
+                  <Txt variant="bodyStrong">{lesson.title}</Txt>
+                  {state !== 'NOT_STARTED' && (
+                    <Txt variant="caption" tone="subtle">
+                      {STATE_LABEL[state]}
+                      {lesson.bestScore !== null ? ` · ${lesson.bestScore}/100 điểm` : ''}
+                    </Txt>
+                  )}
+                  {lesson.confidence === 'LOW' && (
+                    // NFR-AI-02: bài lệch nguồn phải lộ ra ngay ở danh sách.
+                    <View style={styles.flag}>
+                      <Icon name="alert" size={13} />
+                      <Txt variant="caption">Cần kiểm tra</Txt>
+                    </View>
+                  )}
+                </Pressable>
+                {onMove && (
+                  <View style={styles.moves}>
+                    <IconButton
+                      icon="chevron-up"
+                      label={`Chuyển "${lesson.title}" lên trên`}
+                      disabled={i === 0 || reordering}
+                      onPress={() => onMove(i, -1)}
+                      size="sm"
+                    />
+                    <IconButton
+                      icon="chevron-down"
+                      label={`Chuyển "${lesson.title}" xuống dưới`}
+                      disabled={last || reordering}
+                      onPress={() => onMove(i, 1)}
+                      size="sm"
+                    />
+                  </View>
+                )}
+              </View>
             </View>
-          </View>
+          </Fragment>
         );
       })}
     </View>
@@ -121,7 +137,14 @@ export function LessonPath({
 const styles = StyleSheet.create({
   item: { flexDirection: 'row', gap: space.md },
   rail: { width: 32, alignItems: 'center', paddingTop: space.md },
-  marker: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  marker: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   line: { flex: 1, width: 0, borderLeftWidth: 2, marginTop: 4 },
   body: {
     flex: 1,

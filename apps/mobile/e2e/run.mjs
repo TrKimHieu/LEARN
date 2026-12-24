@@ -152,7 +152,7 @@ async function admin(browser) {
   await page.getByRole('radio', { name: 'Tất cả' }).click();
   await page.waitForTimeout(1500);
   await shot(page, 'admin-02-ai-jobs');
-  const first = page.getByRole('button', { name: /Sinh bài học|Trích xuất|Sinh lại/ }).first();
+  const first = page.getByRole('button', { name: /Tạo bài học|Trích xuất|Tạo lại/ }).first();
   if (await first.count()) {
     await first.click();
     await page.getByText('Lịch sử thao tác admin').waitFor({ timeout: 15000 });

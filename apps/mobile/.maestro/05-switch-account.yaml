@@ -8,8 +8,8 @@ name: Đăng xuất rồi đăng nhập tài khoản khác, không thấy dữ l
 - runFlow: subflows/login.yaml
 - tapOn: "Khoá"
 - assertVisible: ${COURSE_A}
-# Đăng xuất ở tab Tôi.
-- tapOn: "Tôi"
+# Đăng xuất ở tab Hồ sơ.
+- tapOn: "Hồ sơ"
 - scrollUntilVisible:
     element: "Đăng xuất"
 - tapOn: "Đăng xuất"

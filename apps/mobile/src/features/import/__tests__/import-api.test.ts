@@ -24,6 +24,7 @@ it('POSTs text to the course endpoint and invalidates documents', async () => {
   expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/courses/c1/documents/text', {
     method: 'POST',
     body: input,
+    timeoutMs: 60_000,
   });
   onSuccess(undefined, { courseId: 'c1', input });
   expect(mockInvalidate).toHaveBeenCalledWith({ queryKey: ['courses'] });

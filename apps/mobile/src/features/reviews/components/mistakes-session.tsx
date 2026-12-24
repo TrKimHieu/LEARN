@@ -2,26 +2,21 @@ import { randomUUID } from 'expo-crypto';
 import { router, type Href } from 'expo-router';
 import { finishAction } from '../review-chain';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import type { MistakeItem, PracticeMistakeResult } from '@/contracts';
-import { Mascot } from '@/components/mascot';
-import {
-  Badge,
-  Button,
-  EmptyState,
-  Icon,
-  InlineError,
-  ProgressBar,
-  Screen,
-  Txt,
-} from '@/components/ui';
+import { SlideIn } from '@/components/motion';
+import { SessionTop } from '@/components/session-top';
+import { SessionDone } from '@/components/session-done';
+import { Badge, Button, EmptyState, InlineError, Screen, Txt } from '@/components/ui';
 import { type Answer, describeCorrect } from '@/features/exercises/answers';
 import { ActionBar } from '@/features/exercises/components/action-bar';
-import { QuestionCard } from '@/features/exercises/components/question-card';
+import { QuestionStage } from '@/features/exercises/components/question-stage';
+import { VerdictPanel } from '@/features/exercises/components/verdict-panel';
+import { isMilestone } from '@/features/exercises/verdict';
+import { playFeedback } from '@/lib/feedback';
 import { canCheck } from '@/features/exercises/quick-queue';
 import { useTermHints } from '@/features/study/study-api';
-import { errorText } from '@/lib/api-client';
+import { errorText, isNotFound } from '@/lib/api-client';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { mistakeSummary } from '../mistake-logic';
@@ -40,22 +35,31 @@ export function MistakesSession({
   next?: Href | null;
 }) {
   const p = usePalette();
-  const insets = useSafeAreaInsets();
   const practice = usePracticeMistake();
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState<Answer | undefined>();
   const [verdict, setVerdict] = useState<PracticeMistakeResult | null>(null);
   const [key, setKey] = useState(() => randomUUID());
   const [done, setDone] = useState<PracticeMistakeResult[]>([]);
+  const [streak, setStreak] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const item = items[index];
   const concepts = useTermHints(item?.courseId);
+  if (!item && items.length > 0) {
+    return (
+      <SessionDone
+        title="Xong phiên luyện lỗi sai"
+        description={mistakeSummary(done)}
+        action={finishAction(nextStep, { label: 'Về Ôn tập', onPress: () => router.back() })}
+      />
+    );
+  }
   if (!item) {
     return (
       <Screen width="reading">
         <EmptyState
-          title={items.length === 0 ? 'Không còn lỗi sai nào' : 'Xong phiên luyện lỗi sai'}
+          title="Không còn lỗi sai nào"
           description={mistakeSummary(done)}
           action={finishAction(nextStep, { label: 'Về Ôn tập', onPress: () => router.back() })}
         />
@@ -64,21 +68,34 @@ export function MistakesSession({
   }
 
   async function check() {
-    if (practice.isPending || !answer || !canCheck(answer)) return;
+    if (practice.isPending || !answer || !canCheck(answer, item!.question)) return;
     setError(null);
     try {
       // Cùng `key` khi bấm lại sau lỗi mạng: server phát lại kết quả, không đếm hai lần.
-      setVerdict(
-        await practice.mutateAsync({ questionId: item!.question.id, key, body: { answer } }),
-      );
+      const res = await practice.mutateAsync({
+        questionId: item!.question.id,
+        key,
+        body: { answer },
+      });
+      const run = res.isCorrect ? streak + 1 : 0;
+      setStreak(run);
+      setVerdict(res);
+      Keyboard.dismiss();
+      playFeedback(res.isCorrect ? (isMilestone(run) ? 'streak' : 'correct') : 'wrong');
     } catch (err) {
-      setError(errorText(err, 'Không kiểm tra được, vui lòng thử lại.'));
+      // Câu đã rời kho lỗi sai (bài bị tạo lại, luyện xong ở máy khác): gửi lại cũng vậy.
+      if (isNotFound(err)) advance();
+      else setError(errorText(err, 'Không kiểm tra được, vui lòng thử lại.'));
     }
   }
 
   function next() {
     if (!verdict) return;
     setDone((d) => [...d, verdict]);
+    advance();
+  }
+
+  function advance() {
     setIndex((i) => i + 1);
     setAnswer(undefined);
     setVerdict(null);
@@ -90,12 +107,16 @@ export function MistakesSession({
 
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
-      <Screen width="reading" bottomSpace={260 + insets.bottom}>
-        <ProgressBar
-          value={index}
-          max={items.length}
-          label={`Câu ${index + 1} trên ${items.length}`}
-        />
+      <SessionTop
+        progress={{
+          done: index + (verdict ? 1 : 0),
+          total: items.length,
+          label: `Đã ôn ${index + (verdict ? 1 : 0)} trên ${items.length} câu`,
+        }}
+        position={`${index + 1}/${items.length}`}
+        combo={streak}
+      />
+      <Screen width="reading">
         <Txt variant="caption" tone="subtle">
           {`${item.courseTitle} · ${item.lessonTitle} · sai ${item.wrongCount} lần`}
         </Txt>
@@ -103,53 +124,44 @@ export function MistakesSession({
           pointerEvents={verdict ? 'none' : 'auto'}
           accessibilityState={{ disabled: Boolean(verdict) }}
         >
-          <QuestionCard
-            index={index + 1}
-            question={item.question}
-            value={answer}
-            missing={false}
-            concepts={concepts}
-            onChange={(a) => {
-              setAnswer(a);
-              // Đáp án đổi sau lỗi mạng là lượt mới: khoá cũ gắn với đáp án cũ.
-              if (error) setKey(randomUUID());
-              setError(null);
-            }}
-          />
+          <SlideIn key={index} x={48}>
+            <QuestionStage
+              streak={streak}
+              verdict={verdict ?? undefined}
+              index={index + 1}
+              question={item.question}
+              value={answer}
+              concepts={concepts}
+              onChange={(a) => {
+                if (practice.isPending || verdict) return;
+                setAnswer(a);
+                // Đáp án đổi sau lỗi mạng là lượt mới: khoá cũ gắn với đáp án cũ.
+                if (error) setKey(randomUUID());
+                setError(null);
+              }}
+            />
+          </SlideIn>
         </View>
         {error && <InlineError>{error}</InlineError>}
       </Screen>
       <ActionBar tone={verdict ? (verdict.isCorrect ? 'ok' : 'bad') : undefined}>
         <View style={styles.panel}>
           {verdict && (
-            <View style={styles.row} accessibilityLiveRegion="polite">
-              <Mascot state={verdict.isCorrect ? 'happy' : 'confused'} size={44} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <View style={styles.row}>
-                  <Icon
-                    name={verdict.isCorrect ? 'check' : 'x'}
-                    size={18}
-                    color={verdict.isCorrect ? p.ok : p.bad}
-                  />
-                  <Txt variant="bodyStrong" style={{ color: verdict.isCorrect ? p.ok : p.bad }}>
-                    {verdict.isCorrect ? 'Chính xác!' : 'Chưa đúng'}
-                  </Txt>
-                  {verdict.resolved && <Badge label="Đã xong" icon="check" />}
-                </View>
-                {correctText && (
-                  <Txt variant="smallStrong" numberOfLines={3}>{`Đáp án: ${correctText}`}</Txt>
-                )}
-                {verdict.explanation && (
-                  <Txt variant="caption" tone="muted" numberOfLines={3}>
-                    {verdict.explanation}
-                  </Txt>
-                )}
-              </View>
-            </View>
+            <VerdictPanel
+              lessonId={item.lessonId}
+              question={item.question}
+              correct={verdict.isCorrect}
+              turn={index}
+              streak={streak}
+              correctText={correctText}
+              explanation={verdict.explanation}
+              badge={verdict.resolved && <Badge label="Đã xong" icon="check" />}
+            />
           )}
           {verdict ? (
             <Button
               label={verdict.isCorrect ? 'Tiếp' : 'Hiểu rồi'}
+              variant={verdict.isCorrect ? 'ok' : 'bad'}
               size="lg"
               fullWidth
               onPress={next}
@@ -160,7 +172,7 @@ export function MistakesSession({
               size="lg"
               fullWidth
               loading={practice.isPending}
-              disabled={!canCheck(answer)}
+              disabled={!canCheck(answer, item.question)}
               onPress={() => void check()}
             />
           )}
@@ -172,5 +184,4 @@ export function MistakesSession({
 
 const styles = StyleSheet.create({
   panel: { flex: 1, gap: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

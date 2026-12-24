@@ -77,7 +77,7 @@ it('pathCurve uốn theo hình sin, 8 bài một chu kỳ', () => {
   expect([0, 1, 2, 3, 4, 6, 8].map(pathCurve)).toEqual([0, -0.71, -1, -0.71, 0, 1, 0]);
 });
 
-it('anyGenerating: có chương đang sinh thì hỏi lại', () => {
+it('anyGenerating: có chương đang tạo thì hỏi lại', () => {
   expect(anyGenerating({ courseId: 'c', units: [U('u', [], 'GENERATING')] })).toBe(true);
   expect(anyGenerating({ courseId: 'c', units: [U('u', [])] })).toBe(false);
 });

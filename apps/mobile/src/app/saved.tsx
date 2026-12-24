@@ -44,7 +44,7 @@ export default function SavedScreen() {
               onChange={setQuery}
             />
             {saved.isLoading && <LoadingState rows={3} height={84} label="Đang tải mục đã lưu" />}
-            {saved.error && (
+            {!saved.data && !saved.isLoading && (
               <ErrorState
                 title="Không tải được mục đã lưu"
                 description={errorText(saved.error, 'Vui lòng thử lại.')}
@@ -52,7 +52,10 @@ export default function SavedScreen() {
               />
             )}
             {saved.data && shown.length === 0 && (
-              <EmptyState compact title={all.length ? 'Không có kết quả' : 'Chưa lưu mục nào'} />
+              <EmptyState
+                compact={all.length > 0}
+                title={all.length ? 'Không có kết quả' : 'Chưa lưu mục nào'}
+              />
             )}
           </>
         }
@@ -70,7 +73,7 @@ export default function SavedScreen() {
                 {b.prompt ? `${b.courseTitle} · ${b.lessonTitle}` : b.courseTitle}
               </Txt>
             </Pressable>
-            <IconButton icon="edit" label="Sửa ghi chú" size={44} onPress={() => setEditing(b)} />
+            <IconButton icon="edit" label="Sửa ghi chú" onPress={() => setEditing(b)} />
           </Card>
         )}
       />

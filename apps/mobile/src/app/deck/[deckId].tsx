@@ -19,6 +19,7 @@ import {
   Sheet,
   Txt,
 } from '@/components/ui';
+import { ActionBar } from '@/features/exercises/components/action-bar';
 import { CardSheet } from '@/features/flashcards/components/card-sheet';
 import { CourseChips } from '@/features/flashcards/components/course-chips';
 import { CARD_LIMITS } from '@/features/flashcards/card-limits';
@@ -28,6 +29,7 @@ import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
 import { matchesSearch } from '@/lib/text-search';
+import { confirmDiscard } from '@/lib/use-unsaved';
 import { space } from '@/theme/tokens';
 
 export default function DeckScreen() {
@@ -47,7 +49,7 @@ export default function DeckScreen() {
         <LoadingState rows={3} height={64} label="Đang tải bộ thẻ" />
       </Screen>
     );
-  if (deck.error || !deck.data) {
+  if (!deck.data) {
     return (
       <Screen width="reading">
         <ErrorState
@@ -61,6 +63,18 @@ export default function DeckScreen() {
   const d = deck.data.deck;
   const cards = deck.data.cards;
   const shown = cards.filter((c) => matchesSearch(`${c.front} ${c.back}`, query));
+
+  function openMenu() {
+    patchDeck.reset();
+    deleteDeck.reset();
+    setMenuOpen(true);
+  }
+
+  async function closeMenu() {
+    if (renaming !== null && renaming !== d.title && !(await confirmDiscard())) return;
+    setMenuOpen(false);
+    setRenaming(null);
+  }
 
   async function onDeleteDeck() {
     const ok = await confirmAction({
@@ -76,16 +90,11 @@ export default function DeckScreen() {
   }
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <Stack.Screen
         options={{
           title: d.title,
-          headerRight: () => (
-            <View style={{ flexDirection: 'row' }}>
-              <IconButton icon="plus" label="Thêm thẻ" onPress={() => setEditing('new')} />
-              <IconButton icon="more" label="Thêm" onPress={() => setMenuOpen(true)} />
-            </View>
-          ),
+          headerRight: () => <IconButton icon="more" label="Thêm" onPress={openMenu} />,
         }}
       />
       <ListScreen
@@ -96,24 +105,14 @@ export default function DeckScreen() {
         header={
           <>
             <Txt variant="caption" tone="subtle">
-              {cardCountLabel(d.cardCount)} ·{' '}
-              {deckStats(d)
-                .map((x) => `${x.label} ${x.value}`)
-                .join(' · ')}
+              {[
+                cardCountLabel(d.cardCount),
+                ...deckStats(d)
+                  .filter((x) => x.value > 0)
+                  .map((x) => `${x.label} ${x.value}`),
+              ].join(' · ')}
             </Txt>
-            {d.dueCount > 0 && (
-              <Button
-                label="Ôn bộ này"
-                fullWidth
-                onPress={() => router.push(routes.deckReview(d.id))}
-              />
-            )}
-            {cards.length === 0 && (
-              <EmptyState
-                title="Chưa có thẻ"
-                action={{ label: 'Thêm thẻ', icon: 'plus', onPress: () => setEditing('new') }}
-              />
-            )}
+            {cards.length === 0 && <EmptyState title="Chưa có thẻ" />}
             <SearchField label="Tìm thẻ" count={cards.length} value={query} onChange={setQuery} />
             {cards.length > 0 && shown.length === 0 && (
               <EmptyState compact title="Không có kết quả" />
@@ -141,6 +140,24 @@ export default function DeckScreen() {
         )}
       />
 
+      <ActionBar>
+        <Button
+          label="Thêm thẻ"
+          variant={d.dueCount > 0 ? 'secondary' : 'primary'}
+          size="lg"
+          style={{ flex: 1 }}
+          onPress={() => setEditing('new')}
+        />
+        {d.dueCount > 0 && (
+          <Button
+            label="Ôn bộ này"
+            size="lg"
+            style={{ flex: 1 }}
+            onPress={() => router.push(routes.deckReview(d.id))}
+          />
+        )}
+      </ActionBar>
+
       <CardSheet
         open={editing !== null}
         card={editing === 'new' ? null : editing}
@@ -150,10 +167,7 @@ export default function DeckScreen() {
 
       <Sheet
         open={menuOpen}
-        onClose={() => {
-          setMenuOpen(false);
-          setRenaming(null);
-        }}
+        onClose={() => void closeMenu()}
         title={renaming === null ? undefined : 'Đổi tên bộ thẻ'}
       >
         {renaming === null ? (
@@ -206,6 +220,6 @@ export default function DeckScreen() {
           </InlineError>
         )}
       </Sheet>
-    </>
+    </View>
   );
 }

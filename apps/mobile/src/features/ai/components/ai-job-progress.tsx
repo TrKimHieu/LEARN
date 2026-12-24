@@ -3,8 +3,8 @@ import { useEffect } from 'react';
 import { refreshCredits } from '@/features/credits/credits-api';
 import { StyleSheet, View } from 'react-native';
 import { Mascot } from '@/components/mascot';
-import { Button, Card, Icon, ProgressBar, Txt } from '@/components/ui';
-import { errorText } from '@/lib/api-client';
+import { Button, Card, Icon, InlineError, ProgressBar, Txt } from '@/components/ui';
+import { errorText, isNotFound } from '@/lib/api-client';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { confirmStopAi } from '../confirm-stop';
@@ -24,13 +24,7 @@ function Panel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function AiJobProgress({
-  jobId,
-  onDone,
-}: {
-  jobId: string;
-  onDone: (r: { succeeded: boolean }) => void;
-}) {
+export function AiJobProgress({ jobId, onDone }: { jobId: string; onDone: () => void }) {
   const p = usePalette();
   const job = useAiJob(jobId);
   const cancel = useCancelAiJob(jobId);
@@ -46,7 +40,7 @@ export function AiJobProgress({
   useEffect(() => {
     // Xong trọn vẹn thì tự đi tiếp sau một nhịp; xong MỘT PHẦN thì để người dùng đọc phần thiếu.
     if (status === 'SUCCEEDED' && partial.length === 0) {
-      const t = setTimeout(() => onDone({ succeeded: true }), 900);
+      const t = setTimeout(() => onDone(), 900);
       return () => clearTimeout(t);
     }
   }, [status, partial.length, onDone]);
@@ -62,14 +56,24 @@ export function AiJobProgress({
     );
   }
 
-  if (job.isError || !job.data) {
+  // Rớt mạng giữa chừng vẫn còn tiến độ đã biết; lượt hỏi sau tự nối lại.
+  if (!job.data) {
     return (
       <Panel>
         <Mascot state="alerting" size={80} />
         <Txt variant="smallStrong" style={styles.center}>
           {errorText(job.error, 'Không tải được tiến độ.')}
         </Txt>
-        <Button label="Đóng" variant="secondary" onPress={() => onDone({ succeeded: false })} />
+        {isNotFound(job.error) ? (
+          <Button label="Đóng" variant="secondary" onPress={() => onDone()} />
+        ) : (
+          <Button
+            label="Thử lại"
+            icon="retry"
+            variant="secondary"
+            onPress={() => void job.refetch()}
+          />
+        )}
       </Panel>
     );
   }
@@ -91,12 +95,15 @@ export function AiJobProgress({
           <ProgressBar
             value={Math.max(4, j.progress)}
             max={100}
-            label={`Tiến độ sinh bài học: ${j.progress}%`}
+            label={`Tiến độ tạo bài học: ${j.progress}%`}
           />
           <Txt variant="caption" tone="subtle" style={styles.center}>
             {j.progress}%
           </Txt>
         </View>
+        {cancel.error && (
+          <InlineError>{`Chưa dừng được. ${errorText(cancel.error, 'Vui lòng thử lại.')}`}</InlineError>
+        )}
         <Button
           label={cancel.isPending ? 'Đang dừng…' : 'Dừng'}
           variant="ghost"
@@ -115,7 +122,7 @@ export function AiJobProgress({
         <Panel>
           <Mascot state="alerting" size={80} />
           <Txt variant="smallStrong" style={styles.center}>
-            Còn {partial.length} phần chưa sinh được
+            Còn {partial.length} phần chưa tạo được
           </Txt>
           <View style={{ alignSelf: 'stretch', gap: space.xs }}>
             {partial.map((f) => (
@@ -123,20 +130,11 @@ export function AiJobProgress({
                 key={f.node}
                 style={[styles.failure, { borderColor: p.line, backgroundColor: p.panel2 }]}
               >
-                <Txt variant="caption">
-                  <Txt variant="caption" style={{ fontWeight: '600' }}>
-                    {f.node}
-                  </Txt>
-                  {f.errors.length > 0 && (
-                    <Txt variant="caption" tone="subtle">
-                      : {f.errors.join('; ')}
-                    </Txt>
-                  )}
-                </Txt>
+                <Txt variant="caption">{f.node}</Txt>
               </View>
             ))}
           </View>
-          <Button label="Xem bài học đã sinh" onPress={() => onDone({ succeeded: true })} />
+          <Button label="Xem bài học đã tạo" onPress={() => onDone()} />
         </Panel>
       );
     }
@@ -157,14 +155,15 @@ export function AiJobProgress({
     <Panel>
       <Mascot state={cancelled ? 'idle' : 'alerting'} size={80} />
       <Txt variant="smallStrong">
-        {cancelled ? 'Đã dừng sinh bài.' : 'Sinh bài học thất bại. Credit đã được hoàn.'}
+        {cancelled ? 'Đã dừng tạo bài.' : 'Tạo bài học thất bại. Credit đã được hoàn.'}
       </Txt>
-      {j.error?.message && !cancelled && (
+      {/* AI_GENERATION_FAILED mang thông báo thô của thư viện: không đưa cho người học. */}
+      {j.error?.message && j.error.code !== 'AI_GENERATION_FAILED' && !cancelled && (
         <Txt variant="caption" tone="subtle" style={styles.center}>
           {j.error.message}
         </Txt>
       )}
-      <Button label="Thử lại" icon="retry" onPress={() => onDone({ succeeded: false })} />
+      <Button label="Thử lại" icon="retry" onPress={() => onDone()} />
     </Panel>
   );
 }

@@ -13,7 +13,8 @@ import { apiFetch } from '@/lib/api-client';
 export function useConcepts(courseId: string | null | undefined) {
   return useQuery({
     queryKey: ['courses', courseId, 'concepts'],
-    queryFn: ({ signal }) => apiFetch<ConceptList>(`/api/v1/courses/${courseId}/concepts`, { signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<ConceptList>(`/api/v1/courses/${courseId}/concepts`, { signal }),
     enabled: Boolean(courseId),
   });
 }
@@ -59,6 +60,8 @@ export const findBookmark = (
 export function useSaveBookmark() {
   const qc = useQueryClient();
   return useMutation({
+    // Mất mạng thì báo ngay, không treo nút chờ có mạng lại.
+    networkMode: 'always',
     mutationFn: (body: SaveBookmarkInput) =>
       apiFetch<Bookmark>('/api/v1/bookmarks', { method: 'POST', body }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['bookmarks'] }),
@@ -68,6 +71,7 @@ export function useSaveBookmark() {
 export function useRemoveBookmark() {
   const qc = useQueryClient();
   return useMutation({
+    networkMode: 'always',
     mutationFn: (id: string) => apiFetch(`/api/v1/bookmarks/${id}`, { method: 'DELETE' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['bookmarks'] }),
   });

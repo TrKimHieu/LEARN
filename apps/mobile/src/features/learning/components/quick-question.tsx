@@ -1,14 +1,15 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import type { CheckResult } from '@/contracts';
-import { Mascot } from '@/components/mascot';
-import { Button, Card, Icon, InlineError, Txt } from '@/components/ui';
+import { Button, IconButton, InlineError, Screen } from '@/components/ui';
 import { type Answer, type Question, describeCorrect } from '@/features/exercises/answers';
-import { QuestionCard } from '@/features/exercises/components/question-card';
+import { ActionBar } from '@/features/exercises/components/action-bar';
+import { QuestionStage } from '@/features/exercises/components/question-stage';
+import { VerdictPanel } from '@/features/exercises/components/verdict-panel';
 import { useCheckAnswer } from '@/features/exercises/exercises-api';
 import { canCheck } from '@/features/exercises/quick-queue';
 import { errorText } from '@/lib/api-client';
-import { usePalette } from '@/theme/theme';
+import { playFeedback, warmSounds } from '@/lib/feedback';
 import { space } from '@/theme/tokens';
 
 /**
@@ -19,65 +20,97 @@ export function QuickQuestion({
   lessonId,
   exerciseId,
   question,
+  header,
+  onBack,
   onDone,
 }: {
   lessonId: string;
   exerciseId: string;
   question: Question;
+  /** Phần đầu màn bài học (thanh tiến độ), cuộn cùng câu hỏi. */
+  header?: React.ReactNode;
+  onBack: () => void;
   onDone: () => void;
 }) {
-  const p = usePalette();
   const check = useCheckAnswer(lessonId);
   const [answer, setAnswer] = useState<Answer | undefined>();
   const [result, setResult] = useState<CheckResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useEffect(warmSounds, []);
 
   async function run() {
-    if (!answer || !canCheck(answer) || check.isPending) return;
+    if (!answer || !canCheck(answer, question) || check.isPending) return;
     setError(null);
     try {
-      setResult(await check.mutateAsync({ exerciseId, answer }));
+      const res = await check.mutateAsync({ exerciseId, answer });
+      setResult(res);
+      Keyboard.dismiss();
+      playFeedback(res.isCorrect ? 'correct' : 'wrong');
     } catch (err) {
       setError(errorText(err, 'Không kiểm tra được, vui lòng thử lại.'));
     }
   }
 
-  const correctText = result && !result.isCorrect ? describeCorrect(question, result.correctAnswer) : null;
+  const correctText =
+    result && !result.isCorrect ? describeCorrect(question, result.correctAnswer) : null;
 
   return (
-    <View style={{ gap: space.md }}>
-      <View style={styles.head}>
-        <Mascot state={result ? (result.isCorrect ? 'happy' : 'confused') : 'listening'} size={48} />
-        <Txt variant="heading">Câu hỏi nhanh</Txt>
-      </View>
-      <View pointerEvents={result ? 'none' : 'auto'} accessibilityState={{ disabled: Boolean(result) }}>
-        <QuestionCard index={1} question={question} value={answer} missing={false} onChange={setAnswer} />
-      </View>
-      {result && (
-        <Card style={{ gap: space.xs }}>
-          <View style={styles.head} accessibilityLiveRegion="polite">
-            <Icon name={result.isCorrect ? 'check' : 'x'} size={18} color={result.isCorrect ? p.ok : p.bad} />
-            <Txt variant="smallStrong">
-              {result.isCorrect ? 'Chính xác!' : correctText ? `Đáp án: ${correctText}` : 'Chưa đúng'}
-            </Txt>
-          </View>
-          {result.explanation && <Txt variant="small" tone="subtle">{result.explanation}</Txt>}
-        </Card>
-      )}
-      {error && <InlineError>{error}</InlineError>}
-      {result ? (
-        <Button label="Tiếp" onPress={onDone} />
-      ) : (
-        <View style={styles.actions}>
-          <Button label="Bỏ qua" variant="ghost" onPress={onDone} />
-          <Button label="Kiểm tra" loading={check.isPending} disabled={!canCheck(answer)} onPress={() => void run()} style={{ flex: 1 }} />
+    <View style={{ flex: 1 }}>
+      <Screen width="reading">
+        {header}
+        <View
+          pointerEvents={result ? 'none' : 'auto'}
+          accessibilityState={{ disabled: Boolean(result) }}
+        >
+          <QuestionStage
+            verdict={result ?? undefined}
+            index={1}
+            question={question}
+            value={answer}
+            onChange={(a) => {
+              if (!check.isPending && !result) setAnswer(a);
+            }}
+          />
         </View>
-      )}
+        {error && <InlineError>{error}</InlineError>}
+      </Screen>
+      <ActionBar tone={result ? (result.isCorrect ? 'ok' : 'bad') : undefined}>
+        {result ? (
+          <View style={styles.panel}>
+            <VerdictPanel
+              lessonId={lessonId}
+              question={question}
+              correct={result.isCorrect}
+              correctText={correctText}
+              explanation={result.explanation}
+            />
+            <Button
+              label="Tiếp"
+              variant={result.isCorrect ? 'ok' : 'bad'}
+              size="lg"
+              fullWidth
+              onPress={onDone}
+            />
+          </View>
+        ) : (
+          <>
+            <IconButton icon="arrow-left" label="Bước trước" onPress={onBack} />
+            <Button label="Bỏ qua" variant="ghost" onPress={onDone} />
+            <Button
+              label="Kiểm tra"
+              size="lg"
+              loading={check.isPending}
+              disabled={!canCheck(answer, question)}
+              onPress={() => void run()}
+              style={{ flex: 1 }}
+            />
+          </>
+        )}
+      </ActionBar>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  actions: { flexDirection: 'row', gap: space.sm },
+  panel: { flex: 1, gap: space.sm },
 });

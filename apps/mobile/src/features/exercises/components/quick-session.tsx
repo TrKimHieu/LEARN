@@ -1,25 +1,24 @@
 import { randomUUID } from 'expo-crypto';
-import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Keyboard, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import type { CheckResult, ExerciseRead, SubmissionResult } from '@/contracts';
-import { Mascot, type MascotState } from '@/components/mascot';
+import { SlideIn } from '@/components/motion';
+import { SessionTop } from '@/components/session-top';
 import {
   Button,
   EmptyState,
-  Icon,
+  IconButton,
   InlineError,
   LoadingState,
-  Notice,
-  ProgressBar,
   Screen,
   Txt,
 } from '@/components/ui';
+import { playFeedback } from '@/lib/feedback';
 import { useOffline } from '@/features/offline/offline-provider';
 import { useTermHints } from '@/features/study/study-api';
 import { errorText } from '@/lib/api-client';
 import { markTodayDone } from '@/lib/today-store';
+import { STOP_PRACTICE, useUnsavedGuard } from '@/lib/use-unsaved';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { type Answer, type AnswerState, describeCorrect } from '../answers';
@@ -34,8 +33,10 @@ import {
   submissionAnswers,
   type QuickState,
 } from '../quick-queue';
+import { isMilestone } from '../verdict';
 import { ActionBar } from './action-bar';
-import { QuestionCard } from './question-card';
+import { QuestionStage } from './question-stage';
+import { VerdictPanel } from './verdict-panel';
 
 const MAX_DURATION_MS = 3_600_000;
 
@@ -53,6 +54,7 @@ export function QuickSession({
   lessonId,
   data,
   onFinished,
+  onMenu,
 }: {
   courseId: string;
   lessonId: string;
@@ -63,9 +65,10 @@ export function QuickSession({
     answers: AnswerState,
     summary: QuickSummary,
   ) => void;
+  /** Mở menu ⋯ của màn; `dirty` = đã có câu trả lời, bỏ phiên là mất. */
+  onMenu?: (dirty: boolean) => void;
 }) {
   const p = usePalette();
-  const insets = useSafeAreaInsets();
   const { kv } = useOffline();
   const concepts = useTermHints(courseId);
   const check = useCheckAnswer(lessonId);
@@ -74,24 +77,33 @@ export function QuickSession({
   const [state, setState] = useState<QuickState>(() => startQuick(data.questions.map((q) => q.id)));
   const [answer, setAnswer] = useState<Answer | undefined>();
   const [verdict, setVerdict] = useState<{ answer: Answer; result: CheckResult } | null>(null);
-  const [mood, setMood] = useState<MascotState>('listening');
   const [error, setError] = useState<string | null>(null);
   const [startedAt] = useState(() => Date.now());
   const durationMs = useRef(0);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const questionId = currentQuestion(state);
   const question = data.questions.find((q) => q.id === questionId);
-  const { done, total } = progress(state);
+  // Thanh tiến độ chạy ngay lúc chấm, không đợi bấm Tiếp.
+  const { done, total } = progress(
+    verdict ? recordCheck(state, verdict.answer, verdict.result.isCorrect) : state,
+  );
   const streak = verdict ? (verdict.result.isCorrect ? state.streak + 1 : 0) : state.streak;
 
+  // Rời giữa chừng là mất cả lượt: hỏi trước khi có câu đã trả lời.
+  const dirty = Boolean(verdict) || Object.keys(state.firstAnswers).length > 0;
+  useUnsavedGuard(dirty, STOP_PRACTICE);
+
   async function runCheck() {
-    if (check.isPending || !answer || !canCheck(answer)) return;
+    if (check.isPending || !question || !answer || !canCheck(answer, question)) return;
     setError(null);
     try {
       const result = await check.mutateAsync({ exerciseId: data.id, answer });
       const nextStreak = result.isCorrect ? state.streak + 1 : 0;
       setVerdict({ answer, result });
-      setMood(result.isCorrect ? (nextStreak >= 3 ? 'celebrate' : 'happy') : 'confused');
+      // Bàn phím còn mở sẽ che mất kết quả.
+      Keyboard.dismiss();
+      playFeedback(result.isCorrect ? (isMilestone(nextStreak) ? 'streak' : 'correct') : 'wrong');
     } catch (err) {
       setError(errorText(err, 'Không kiểm tra được, vui lòng thử lại.'));
     }
@@ -119,7 +131,7 @@ export function QuickSession({
     setState(s);
     setAnswer(undefined);
     setVerdict(null);
-    setMood('listening');
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
     if (isFinished(s)) {
       durationMs.current = Math.max(1, Date.now() - startedAt);
       void finish(s);
@@ -131,23 +143,34 @@ export function QuickSession({
       <Screen width="reading">
         <EmptyState
           title="Bài tập này chưa có câu hỏi"
-          description="Sinh lại bài học để có bài tập."
+          description="Tạo lại bài học để có bài tập."
         />
       </Screen>
     );
   }
+  const top = (
+    <SessionTop
+      progress={{ done, total, label: `Đã làm ${done} trên ${total} câu` }}
+      combo={streak}
+    >
+      {onMenu && <IconButton icon="more" label="Thêm" onPress={() => onMenu(dirty)} />}
+    </SessionTop>
+  );
   if (!question) {
     return (
-      <Screen width="reading">
-        {error ? (
-          <View style={{ gap: space.md }}>
-            <InlineError>{error}</InlineError>
-            <Button label="Thử lại" onPress={() => void finish(state)} />
-          </View>
-        ) : (
-          <LoadingState rows={2} height={120} label="Đang nộp bài" />
-        )}
-      </Screen>
+      <View style={{ flex: 1, backgroundColor: p.app }}>
+        {top}
+        <Screen width="reading">
+          {error ? (
+            <View style={{ gap: space.md }}>
+              <InlineError>{error}</InlineError>
+              <Button label="Thử lại" onPress={() => void finish(state)} />
+            </View>
+          ) : (
+            <LoadingState rows={2} height={120} label="Đang nộp bài" />
+          )}
+        </Screen>
+      </View>
     );
   }
 
@@ -158,34 +181,29 @@ export function QuickSession({
 
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
-      <Screen width="reading" bottomSpace={300 + insets.bottom}>
-        <View style={styles.top}>
-          <View style={{ flex: 1 }}>
-            <ProgressBar value={done} max={total} label={`Đã làm ${done} trên ${total} câu`} />
-          </View>
-          {streak >= 2 && (
-            <View style={styles.streak} accessible accessibilityLabel={`Chuỗi đúng ${streak} câu`}>
-              <Icon name="flame" size={16} color={p.flameIcon} weight="fill" />
-              <Txt variant="smallStrong">{streak}</Txt>
-            </View>
-          )}
-        </View>
+      {top}
+      <Screen ref={scrollRef} width="reading">
         {/* Đã kiểm tra thì khoá đáp án: lần trả lời được ghi là lần vừa chấm. */}
         <View
           pointerEvents={verdict ? 'none' : 'auto'}
           accessibilityState={{ disabled: Boolean(verdict) }}
         >
-          <QuestionCard
-            index={data.questions.indexOf(question) + 1}
-            question={question}
-            value={answer}
-            missing={false}
-            concepts={concepts}
-            onChange={(a) => {
-              setAnswer(a);
-              setError(null);
-            }}
-          />
+          <SlideIn key={state.checked} x={48}>
+            <QuestionStage
+              streak={streak}
+              verdict={verdict?.result}
+              index={data.questions.indexOf(question) + 1}
+              question={question}
+              value={answer}
+              concepts={concepts}
+              onChange={(a) => {
+                // Đổi lúc đang chấm hoặc đã chấm (chữ đọc chính tả tới muộn): màn hiện một đằng, điểm một nẻo.
+                if (check.isPending || verdict) return;
+                setAnswer(a);
+                setError(null);
+              }}
+            />
+          </SlideIn>
         </View>
         {error && (
           <View style={{ gap: space.sm }}>
@@ -204,41 +222,18 @@ export function QuickSession({
       <ActionBar tone={verdict ? (verdict.result.isCorrect ? 'ok' : 'bad') : undefined}>
         <View style={styles.panel}>
           {verdict && (
-            <View style={styles.bar} accessibilityLiveRegion="polite">
-              <Mascot state={mood} size={44} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <View
-                  style={styles.inline}
-                  accessible
-                  accessibilityLabel={verdict.result.isCorrect ? 'Chính xác' : 'Chưa đúng'}
-                >
-                  <Icon
-                    name={verdict.result.isCorrect ? 'check' : 'x'}
-                    size={18}
-                    color={verdict.result.isCorrect ? p.ok : p.bad}
-                  />
-                  <Txt
-                    variant="bodyStrong"
-                    style={{ color: verdict.result.isCorrect ? p.ok : p.bad }}
-                  >
-                    {verdict.result.isCorrect ? 'Chính xác!' : 'Chưa đúng'}
-                  </Txt>
-                </View>
-                {correctText && (
-                  <Txt variant="smallStrong" numberOfLines={3}>
-                    {`Đáp án: ${correctText}`}
-                  </Txt>
-                )}
-                {verdict.result.explanation && (
-                  <Txt variant="caption" tone="muted" numberOfLines={3}>
-                    {verdict.result.explanation}
-                  </Txt>
-                )}
-              </View>
-            </View>
+            <VerdictPanel
+              lessonId={lessonId}
+              question={question}
+              correct={verdict.result.isCorrect}
+              turn={state.checked}
+              streak={streak}
+              correctText={correctText}
+              explanation={verdict.result.explanation}
+            />
           )}
           {verdict?.result.source && (
-            <View style={[styles.source, { borderColor: p.primary, backgroundColor: p.panel }]}>
+            <View style={[styles.source, { backgroundColor: p.panel }]}>
               <Txt variant="caption" tone="subtle">
                 {verdict.result.source.page !== null
                   ? `Nguồn · trang ${verdict.result.source.page}`
@@ -249,15 +244,10 @@ export function QuickSession({
               </Txt>
             </View>
           )}
-          {!verdict && (
-            <View style={styles.bar}>
-              <Mascot state={mood} size={44} />
-              <View style={{ flex: 1 }} />
-            </View>
-          )}
           {verdict ? (
             <Button
               label={verdict.result.isCorrect ? 'Tiếp' : 'Hiểu rồi'}
+              variant={verdict.result.isCorrect ? 'ok' : 'bad'}
               size="lg"
               fullWidth
               onPress={next}
@@ -268,7 +258,7 @@ export function QuickSession({
               size="lg"
               fullWidth
               loading={check.isPending}
-              disabled={!canCheck(answer)}
+              disabled={!canCheck(answer, question)}
               onPress={() => void runCheck()}
             />
           )}
@@ -279,16 +269,11 @@ export function QuickSession({
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  panel: { flex: 1, gap: space.sm },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  panel: { flex: 1, gap: space.md },
   source: {
-    borderLeftWidth: 4,
-    paddingHorizontal: space.sm,
-    paddingVertical: space.xs,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: 8,
     gap: 2,
   },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
 });

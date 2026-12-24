@@ -5,7 +5,7 @@
  */
 const { randomUUID } = require('./uuid');
 
-const DIFFICULTY_PASS = { EASY: 5, MEDIUM: 6, HARD: 7 };
+const DIFFICULTY_PASS = { EASY: 50, MEDIUM: 60, HARD: 70 };
 
 /** Bài tập 4 câu (đủ 4 loại câu hỏi), tổng 10 điểm. `q` mô tả đáp án đúng để chấm. */
 function buildExercise({ title, difficulty = 'MEDIUM', orderIndex = 0, topic, keyword }) {
@@ -16,7 +16,7 @@ function buildExercise({ title, difficulty = 'MEDIUM', orderIndex = 0, topic, ke
     title,
     instruction: 'Chọn hoặc nhập đáp án cho từng câu rồi nộp bài. Điểm đạt được tính trên 10.',
     difficulty,
-    passScore: DIFFICULTY_PASS[difficulty] ?? 6,
+    passScore: DIFFICULTY_PASS[difficulty] ?? 60,
     orderIndex,
     questions: [
       {
@@ -80,13 +80,13 @@ function buildLessonMarkdown({ topic, heading, points }) {
   return [
     `## ${heading}`,
     '',
-    `Bài này giới thiệu **${topic}** theo từng bước dễ theo dõi. Nội dung do **API mock** sinh ra để thử giao diện, không phải kết quả của AI thật.`,
+    `Bài này giới thiệu **${topic}** theo từng bước dễ theo dõi. Nội dung do **API mock** tạo ra để thử giao diện, không phải kết quả của AI thật.`,
     '',
-    '### Ý chính',
+    '## Ý chính',
     '',
     ...points.map((p) => `- ${p}`),
     '',
-    '### Ví dụ',
+    '## Ví dụ',
     '',
     '```bash',
     `echo "Học ${topic}"`,
@@ -94,7 +94,7 @@ function buildLessonMarkdown({ topic, heading, points }) {
     '',
     '> **Ghi nhớ:** học ít nhưng đều mỗi ngày hiệu quả hơn học dồn.',
     '',
-    '### Bảng tóm tắt',
+    '## Bảng tóm tắt',
     '',
     '| Bước | Việc làm |',
     '| --- | --- |',
@@ -160,7 +160,7 @@ function buildChunks(documentId, filename, count) {
     pageFrom: i + 1,
     pageTo: i + 1,
     headingPath: `Chương ${Math.floor(i / 2) + 1} > Mục ${i + 1}`,
-    excerpt: `Đoạn ${i + 1} của "${filename}" (nội dung giả do API mock tạo). Đây là văn bản mà AI thật sẽ dùng làm nguồn khi sinh bài học.`,
+    excerpt: `Đoạn ${i + 1} của "${filename}" (nội dung giả do API mock tạo). Đây là văn bản mà AI thật sẽ dùng làm nguồn khi tạo bài học.`,
     truncated: i % 3 === 2,
   }));
 }

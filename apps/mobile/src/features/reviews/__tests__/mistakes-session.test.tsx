@@ -1,23 +1,27 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Button } from '@/components/ui';
+import { ApiClientError } from '@/lib/api-client';
 import { MistakesSession } from '../components/mistakes-session';
 
 const mockPractice = jest.fn();
+let mockPending = false;
 let mockChange: ((a: unknown) => void) | null = null;
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'k' }));
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
   router: { back: jest.fn(), replace: (...a: unknown[]) => mockReplace(...a) },
 }));
+jest.mock('@/features/study/components/question-actions', () => ({ QuestionActions: () => null }));
 jest.mock('@/features/study/study-api', () => ({ useTermHints: () => undefined }));
 jest.mock('../mistakes-api', () => ({
   usePracticeMistake: () => ({
     mutateAsync: (...a: unknown[]) => mockPractice(...a),
-    isPending: false,
+    isPending: mockPending,
   }),
 }));
-jest.mock('@/features/exercises/components/question-card', () => ({
-  QuestionCard: (p: { onChange: (a: unknown) => void }) => {
+jest.mock('@/features/exercises/components/question-stage', () => ({
+  QuestionStage: (p: { onChange: (a: unknown) => void }) => {
     mockChange = p.onChange;
     return null;
   },
@@ -120,4 +124,28 @@ it('Ôn ngay: hết lỗi sai thì nút "Tiếp tục ôn" sang phần kế', ()
   );
   act(() => btn.props.onPress());
   expect(mockReplace).toHaveBeenCalledWith({ pathname: '/review', params: {} });
+});
+
+it('đang chấm thì không đổi được đáp án', () => {
+  mockPending = true;
+  act(() => {
+    tree = create(<MistakesSession items={[item('q1')] as never} />);
+  });
+  act(() => mockChange!({ type: 'TRUE_FALSE', questionId: 'q1', value: true }));
+  mockPending = false;
+  const check = tree.root.findAllByType(Button).find((n) => n.props.label === 'Kiểm tra')!;
+  expect(check.props.disabled).toBe(true);
+});
+
+it('câu không còn trong kho lỗi sai: bỏ qua, sang câu kế', async () => {
+  mockPractice
+    .mockReset()
+    .mockRejectedValueOnce(new ApiClientError(404, 'NOT_FOUND', 'Không có câu này.'));
+  act(() => {
+    tree = create(<MistakesSession items={[item('q1'), item('q2')] as never} />);
+  });
+  act(() => mockChange!({ type: 'TRUE_FALSE', questionId: 'q1', value: true }));
+  await press('Kiểm tra');
+  expect(JSON.stringify(tree.toJSON())).toContain('2/2');
+  expect(JSON.stringify(tree.toJSON())).not.toContain('Không có câu này.');
 });

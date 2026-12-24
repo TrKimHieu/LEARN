@@ -3,6 +3,7 @@ import { ErrorState, LoadingState, Screen } from '@/components/ui';
 import { CardReviewSession } from '@/features/flashcards/components/card-review-session';
 import { useDueCards } from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
+import { useSnapshot } from '@/lib/use-snapshot';
 import { nextReviewHref } from '@/features/reviews/review-chain';
 
 /** `?deck=<id>` ôn một bộ; không có thì "Ôn hôm nay" gom mọi thẻ đến hạn. */
@@ -10,14 +11,15 @@ export default function DeckReviewScreen() {
   const { deck, then } = useLocalSearchParams<{ deck?: string; then?: string }>();
   const next = nextReviewHref(then);
   const due = useDueCards(deck ?? null);
-  if (due.isLoading) {
+  const data = useSnapshot(due);
+  if (!data && (due.isLoading || due.data)) {
     return (
       <Screen width="reading">
         <LoadingState rows={1} height={220} label="Đang tải thẻ cần ôn" />
       </Screen>
     );
   }
-  if (due.error || !due.data) {
+  if (!data) {
     return (
       <Screen width="reading">
         <ErrorState
@@ -30,7 +32,7 @@ export default function DeckReviewScreen() {
   }
   return (
     <>
-      <CardReviewSession data={due.data} next={next} />
+      <CardReviewSession data={data} next={next} />
     </>
   );
 }

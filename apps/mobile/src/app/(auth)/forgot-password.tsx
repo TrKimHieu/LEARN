@@ -1,10 +1,12 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { View, type TextInputInstance } from 'react-native';
 import { forgotPasswordSchema, resetPasswordWithCodeSchema } from '@/contracts';
-import { Button, Field, InlineError, PasswordField, Txt } from '@/components/ui';
+import { Button, Field, PasswordField } from '@/components/ui';
+import { useAuth } from '@/features/auth/auth-context';
 import { useForgotPassword, useResetPasswordWithCode } from '@/features/auth/auth-api';
 import { AuthLink, AuthShell } from '@/features/auth/components/auth-shell';
+import { ResendCode } from '@/features/auth/components/resend-code';
 import { errorText } from '@/lib/api-client';
 import { emailError } from '@/lib/form-errors';
 import { space } from '@/theme/tokens';
@@ -14,7 +16,8 @@ import { space } from '@/theme/tokens';
  * đã đăng ký). Thư có mã 6 số; bước 2 nhập mã + mật khẩu mới ngay trong app.
  */
 export default function ForgotPasswordScreen() {
-  const [email, setEmail] = useState('');
+  const params = useLocalSearchParams<{ email?: string }>();
+  const [email, setEmail] = useState(params.email ?? '');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const forgot = useForgotPassword();
@@ -37,30 +40,30 @@ export default function ForgotPasswordScreen() {
   }
 
   if (submitted) {
-    return <ResetWithCode email={email.trim()} onResend={() => setSubmitted(false)} />;
+    return (
+      <ResetWithCode
+        email={email.trim()}
+        onResend={() => forgot.mutateAsync({ email: email.trim() })}
+        onEditEmail={() => {
+          forgot.reset();
+          setSubmitted(false);
+        }}
+      />
+    );
   }
 
   return (
     <AuthShell
       title="Quên mật khẩu"
-    >
-      <View style={{ gap: space.lg }}>
-        <Field
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          error={fieldError ?? undefined}
-          placeholder="ban@vidu.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          returnKeyType="send"
-          onSubmitEditing={() => void onSubmit()}
+      links={
+        <AuthLink
+          lead="Nhớ ra mật khẩu rồi?"
+          label="Đăng nhập"
+          onPress={() => router.replace({ pathname: '/login', params: { email: email.trim() } })}
         />
-        {Boolean(error) && (
-          <InlineError>{errorText(error, 'Không gửi được yêu cầu, vui lòng thử lại.')}</InlineError>
-        )}
+      }
+      error={error ? errorText(error, 'Không gửi được yêu cầu, vui lòng thử lại.') : null}
+      action={
         <Button
           label={submitting ? 'Đang gửi…' : 'Gửi mã đặt lại'}
           size="lg"
@@ -68,41 +71,86 @@ export default function ForgotPasswordScreen() {
           loading={submitting}
           onPress={() => void onSubmit()}
         />
-        <AuthLink
-          lead="Nhớ ra mật khẩu rồi?"
-          label="Đăng nhập"
-          onPress={() => router.replace('/login')}
+      }
+    >
+      <View style={{ gap: space.lg }}>
+        <Field
+          label="Email"
+          value={email}
+          onChangeText={(v) => {
+            setEmail(v);
+            setFieldError(null);
+          }}
+          error={fieldError ?? undefined}
+          autoFocus={!email}
+          placeholder="ban@vidu.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+          returnKeyType="send"
+          submitBehavior="submit"
+          onSubmitEditing={() => void onSubmit()}
         />
       </View>
     </AuthShell>
   );
 }
 
-/** Bước 2: nhập mã trong thư + mật khẩu mới. Xong thì mọi phiên cũ bị đăng xuất, quay về đăng nhập. */
-function ResetWithCode({ email, onResend }: { email: string; onResend: () => void }) {
+/** Bước 2: nhập mã trong thư + mật khẩu mới. Xong thì mọi phiên cũ bị đăng xuất, máy này vào luôn. */
+function ResetWithCode({
+  email,
+  onResend,
+  onEditEmail,
+}: {
+  email: string;
+  onResend: () => Promise<unknown>;
+  onEditEmail: () => void;
+}) {
+  const { login } = useAuth();
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
-  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<{ code?: string; password?: string }>({});
+  const [entering, setEntering] = useState(false);
   const [done, setDone] = useState(false);
+  const codeRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
   const reset = useResetPasswordWithCode();
+  const busy = reset.isPending || entering;
 
   async function onSubmit() {
     reset.reset();
-    const parsed = resetPasswordWithCodeSchema.safeParse({
-      email,
-      code: code.trim(),
-      newPassword: password,
-    });
+    const parsed = resetPasswordWithCodeSchema.safeParse({ email, code, newPassword: password });
     if (!parsed.success) {
-      setFieldError(code.trim().length !== 6 ? 'Mã gồm 6 chữ số.' : 'Mật khẩu mới cần 8–72 ký tự.');
+      const errors = {
+        code: code.length === 6 ? undefined : 'Mã gồm 6 chữ số.',
+        password:
+          password.length < 8
+            ? 'Mật khẩu cần ít nhất 8 ký tự.'
+            : password.length > 72
+              ? 'Mật khẩu tối đa 72 ký tự.'
+              : undefined,
+      };
+      setFieldError(errors);
+      (errors.code ? codeRef : passwordRef).current?.focus();
       return;
     }
-    setFieldError(null);
+    setFieldError({});
+    setEntering(true);
     try {
       await reset.mutateAsync(parsed.data);
-      setDone(true);
     } catch {
       // Lỗi hiển thị qua `reset.error`.
+      setEntering(false);
+      return;
+    }
+    try {
+      // Stack.Protected tự chuyển vào app khi trạng thái thành `authed`.
+      await login({ email, password });
+    } catch {
+      // Mật khẩu đã đổi, chỉ đăng nhập hụt (rớt mạng): để người dùng tự đăng nhập.
+      setDone(true);
     }
   }
 
@@ -110,62 +158,77 @@ function ResetWithCode({ email, onResend }: { email: string; onResend: () => voi
     return (
       <AuthShell
         title="Đã đặt lại mật khẩu"
-        description="Đăng nhập bằng mật khẩu mới. Các thiết bị khác đã bị đăng xuất."
-      >
-        <Button label="Đăng nhập" size="lg" fullWidth onPress={() => router.replace('/login')} />
-      </AuthShell>
+        description="Đăng nhập bằng mật khẩu mới."
+        action={
+          <Button
+            label="Đăng nhập"
+            size="lg"
+            fullWidth
+            onPress={() => router.replace({ pathname: '/login', params: { email } })}
+          />
+        }
+      />
     );
   }
 
   return (
     <AuthShell
       title="Nhập mã đặt lại"
-      description={`Nếu ${email} có tài khoản LEARN, thư chứa mã 6 số vừa được gửi tới đó. Mã hết hạn sau 30 phút.`}
+      description={`Nếu ${email} có tài khoản, mã 6 số đã được gửi tới đó.`}
+      links={
+        <>
+          <ResendCode onResend={onResend} />
+          <AuthLink lead="Sai email?" label="Sửa email" onPress={onEditEmail} />
+        </>
+      }
+      error={
+        reset.error ? errorText(reset.error, 'Chưa đặt lại được mật khẩu, vui lòng thử lại.') : null
+      }
+      action={
+        <Button
+          label={busy ? 'Đang lưu…' : 'Đặt mật khẩu mới'}
+          size="lg"
+          fullWidth
+          loading={busy}
+          onPress={() => void onSubmit()}
+        />
+      }
     >
       <View style={{ gap: space.lg }}>
         <Field
+          ref={codeRef}
           label="Mã trong thư"
           value={code}
-          onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
+          onChangeText={(v) => {
+            const next = v.replace(/\D/g, '').slice(0, 6);
+            setCode(next);
+            setFieldError((e) => ({ ...e, code: undefined }));
+            // Bàn phím số không có nút "tiếp": đủ mã thì sang ô mật khẩu.
+            if (next.length === 6 && code.length < 6) passwordRef.current?.focus();
+          }}
+          error={fieldError.code}
+          autoFocus
           placeholder="123456"
           keyboardType="number-pad"
           autoComplete="one-time-code"
           textContentType="oneTimeCode"
         />
         <PasswordField
+          ref={passwordRef}
           label="Mật khẩu mới"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(v) => {
+            setPassword(v);
+            setFieldError((e) => ({ ...e, password: undefined }));
+          }}
+          error={fieldError.password}
+          hint="Ít nhất 8 ký tự."
           autoComplete="new-password"
           textContentType="newPassword"
           returnKeyType="go"
+          submitBehavior="submit"
           onSubmitEditing={() => void onSubmit()}
         />
-        {fieldError && <InlineError>{fieldError}</InlineError>}
-        {Boolean(reset.error) && (
-          <InlineError>
-            {errorText(reset.error, 'Chưa đặt lại được mật khẩu, vui lòng thử lại.')}
-          </InlineError>
-        )}
-        <Button
-          label="Đặt mật khẩu mới"
-          size="lg"
-          fullWidth
-          loading={reset.isPending}
-          onPress={() => void onSubmit()}
-        />
-        <Txt variant="small" tone="subtle">
-          Không thấy thư? Xem thư mục Spam, hoặc{' '}
-          <Txt
-            variant="smallStrong"
-            accessibilityRole="link"
-            onPress={onResend}
-            style={{ textDecorationLine: 'underline' }}
-          >
-            gửi lại
-          </Txt>
-          .
-        </Txt>
       </View>
     </AuthShell>
   );

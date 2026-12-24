@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { CourseCover } from '@/components/course-cover';
 import { Button, Field, InlineError, Sheet } from '@/components/ui';
 import { COURSE_CODE_MAX, courseCode, type CourseDetail } from '@/contracts';
 import { errorText } from '@/lib/api-client';
+import { confirmDiscard } from '@/lib/use-unsaved';
 import { radius, space } from '@/theme/tokens';
 import { useUpdateCourse } from '../courses-api';
 import { pickCover } from '../pick-cover';
@@ -20,24 +21,45 @@ export function CourseLookSheet({
   onClose: () => void;
   course: Look;
 }) {
+  const dirty = useRef(false);
+  const done = () => {
+    dirty.current = false;
+    onClose();
+  };
+  const close = async () => {
+    if (dirty.current && !(await confirmDiscard())) return;
+    done();
+  };
   return (
-    <Sheet open={open} onClose={onClose} title="Ảnh và tên viết tắt">
+    <Sheet open={open} onClose={() => void close()} title="Ảnh và tên viết tắt">
       {/* Gắn lại mỗi lần mở để bỏ phần sửa dở. */}
-      {open && <LookForm course={course} onDone={onClose} />}
+      {open && <LookForm course={course} onDone={done} onEdit={() => (dirty.current = true)} />}
     </Sheet>
   );
 }
 
-function LookForm({ course, onDone }: { course: Look; onDone: () => void }) {
+function LookForm({
+  course,
+  onDone,
+  onEdit,
+}: {
+  course: Look;
+  onDone: () => void;
+  onEdit: () => void;
+}) {
   const update = useUpdateCourse(course.id);
   const [code, setCode] = useState(course.code ?? '');
   const [cover, setCover] = useState(course.coverImage ?? null);
   const [pickFailed, setPickFailed] = useState(false);
+  const changeCover = (next: string | null) => {
+    setCover(next);
+    onEdit();
+  };
   const pick = async () => {
     setPickFailed(false);
     try {
       const next = await pickCover();
-      if (next) setCover(next);
+      if (next) changeCover(next);
     } catch {
       setPickFailed(true);
     }
@@ -60,7 +82,7 @@ function LookForm({ course, onDone }: { course: Look; onDone: () => void }) {
             onPress={pick}
           />
           {cover && (
-            <Button label="Bỏ ảnh" variant="ghost" fullWidth onPress={() => setCover(null)} />
+            <Button label="Bỏ ảnh" variant="ghost" fullWidth onPress={() => changeCover(null)} />
           )}
         </View>
       </View>
@@ -68,7 +90,10 @@ function LookForm({ course, onDone }: { course: Look; onDone: () => void }) {
       <Field
         label="Tên viết tắt"
         value={code}
-        onChangeText={setCode}
+        onChangeText={(v) => {
+          setCode(v);
+          onEdit();
+        }}
         placeholder={courseCode(course.title)}
         maxLength={COURSE_CODE_MAX}
         autoCapitalize="characters"

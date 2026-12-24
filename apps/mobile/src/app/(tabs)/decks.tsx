@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import {
   Icon,
-  IconButton,
+  type IconName,
   Button,
   Card,
   EmptyState,
@@ -11,15 +11,18 @@ import {
   LoadingState,
   ListScreen,
   SearchField,
-  MenuGroup,
-  MenuItem,
-  SHEET_CLOSE_MS,
-  Sheet,
   Txt,
 } from '@/components/ui';
+import { ActionBar } from '@/features/exercises/components/action-bar';
 import { NewDeckSheet } from '@/features/flashcards/components/new-deck-sheet';
 import { cardCountLabel } from '@/features/flashcards/deck-stats';
-import { useDecks, useDrafts } from '@/features/flashcards/flashcards-api';
+import { generationState } from '@/features/flashcards/drafts-logic';
+import {
+  useActiveFlashcardJob,
+  useDecks,
+  useDrafts,
+  useFlashcardJob,
+} from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { matchesSearch } from '@/lib/text-search';
@@ -27,77 +30,55 @@ import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
 /**
- * Tab Thẻ (G7 §5.5): thẻ đến hạn, nhắc thẻ nháp, danh sách bộ thẻ. Tạo bộ thẻ và sinh thẻ AI nằm sau
- * nút "+" — không còn form chiếm chỗ đầu màn.
+ * Tab Thẻ (G7 §5.5): nhắc thẻ nháp, danh sách bộ thẻ. Tạo bộ thẻ và sinh thẻ AI là hai nút ở đáy.
  */
 export default function DecksScreen() {
   const p = usePalette();
   const decks = useDecks();
   const drafts = useDrafts();
+  const active = useActiveFlashcardJob();
+  const job = generationState(useFlashcardJob(active).data);
   const draftCount = drafts.data?.drafts.length ?? 0;
-  const [menu, setMenu] = useState(false);
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState('');
   const list = decks.data?.decks ?? [];
   const shown = list.filter((d) => matchesSearch(d.title, query));
-  const goGenerate = () => {
-    setMenu(false);
-    router.push(routes.generateCards);
-  };
-  const newDeck = () => {
-    setMenu(false);
-    // Đợi bảng ⋯ đóng hẳn (iOS).
-    setTimeout(() => setCreating(true), menu ? SHEET_CLOSE_MS : 0);
-  };
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <ListScreen
         width="reading"
         topInset
         data={shown}
         keyOf={(d) => d.id}
-        onRefresh={() => decks.refetch()}
+        onRefresh={() => Promise.all([decks.refetch(), drafts.refetch()])}
         header={
           <>
-            <View style={{ alignSelf: 'flex-end' }}>
-              <IconButton icon="plus" label="Thêm" onPress={() => setMenu(true)} size={44} />
-            </View>
-
+            {active && (job === 'running' || job === 'failed') && (
+              <AiRow
+                icon={job === 'failed' ? 'alert' : 'sparkles'}
+                label={job === 'failed' ? 'Chưa tạo được thẻ' : 'Đang tạo thẻ'}
+                onPress={() => router.push(routes.generateCards)}
+              />
+            )}
             {draftCount > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${draftCount} thẻ AI đang chờ duyệt`}
+              <AiRow
+                icon="sparkles"
+                label={`${draftCount} thẻ AI đang chờ duyệt`}
                 onPress={() => router.push(routes.drafts())}
-              >
-                <Card>
-                  <View style={styles.row}>
-                    <Icon name="sparkles" size={20} color={p.fg} />
-                    <Txt variant="bodyStrong" style={{ flex: 1 }}>
-                      {`${draftCount} thẻ AI đang chờ duyệt`}
-                    </Txt>
-                    <Icon name="chevron-right" size={18} color={p.fgSubtle} />
-                  </View>
-                </Card>
-              </Pressable>
+              />
             )}
 
             {decks.isLoading ? (
               <LoadingState rows={3} height={72} label="Đang tải bộ thẻ" />
-            ) : decks.error ? (
+            ) : !decks.data ? (
               <ErrorState
                 title="Không tải được danh sách bộ thẻ"
                 description={errorText(decks.error, 'Vui lòng thử lại.')}
                 onRetry={() => decks.refetch()}
               />
-            ) : !decks.data?.decks.length ? (
-              <View style={{ gap: space.sm }}>
-                <EmptyState
-                  title="Chưa có bộ thẻ nào"
-                  action={{ label: 'Sinh thẻ bằng AI', icon: 'sparkles', onPress: goGenerate }}
-                />
-                <Button label="Tự tạo bộ thẻ" variant="ghost" onPress={newDeck} />
-              </View>
+            ) : !list.length ? (
+              <EmptyState title="Chưa có bộ thẻ nào" />
             ) : shown.length === 0 ? (
               <EmptyState compact title="Không có kết quả" />
             ) : null}
@@ -121,7 +102,7 @@ export default function DecksScreen() {
                   </Txt>
                   <Txt variant="caption" tone="subtle">
                     {cardCountLabel(d.cardCount)}
-                    {d.dueCount > 0 ? ` · ${d.dueCount} thẻ đến hạn` : ''}
+                    {d.dueCount > 0 ? ` · ${d.dueCount} đến hạn` : ''}
                   </Txt>
                 </View>
                 <Icon name="chevron-right" size={18} color={p.fgSubtle} />
@@ -131,14 +112,39 @@ export default function DecksScreen() {
         )}
       />
 
-      <Sheet open={menu} onClose={() => setMenu(false)}>
-        <MenuGroup>
-          <MenuItem icon="plus" label="Bộ thẻ mới" onPress={newDeck} />
-          <MenuItem icon="sparkles" label="Sinh thẻ bằng AI" onPress={goGenerate} />
-        </MenuGroup>
-      </Sheet>
+      <ActionBar inTabs>
+        <Button
+          label="Bộ thẻ mới"
+          variant="secondary"
+          style={{ flex: 1 }}
+          onPress={() => setCreating(true)}
+        />
+        <Button
+          label="Tạo bằng AI"
+          accessibilityLabel="Tạo thẻ bằng AI"
+          style={{ flex: 1 }}
+          onPress={() => router.push(routes.generateCards)}
+        />
+      </ActionBar>
       <NewDeckSheet open={creating} onClose={() => setCreating(false)} />
-    </>
+    </View>
+  );
+}
+
+function AiRow({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const p = usePalette();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+      <Card>
+        <View style={styles.row}>
+          <Icon name={icon} size={20} color={p.fg} />
+          <Txt variant="bodyStrong" style={{ flex: 1 }}>
+            {label}
+          </Txt>
+          <Icon name="chevron-right" size={18} color={p.fgSubtle} />
+        </View>
+      </Card>
+    </Pressable>
   );
 }
 

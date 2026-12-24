@@ -37,7 +37,10 @@ export function NewDeckSheet({ open, onClose }: { open: boolean; onClose: () => 
         <Field
           label="Tên bộ thẻ"
           value={name}
-          onChangeText={setName}
+          onChangeText={(v) => {
+            setName(v);
+            setError(null);
+          }}
           maxLength={CARD_LIMITS.title}
           error={error ?? undefined}
           autoFocus

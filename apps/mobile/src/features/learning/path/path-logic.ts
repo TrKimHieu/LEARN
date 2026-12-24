@@ -39,7 +39,7 @@ export function unitAt(tops: readonly (number | undefined)[], y: number): number
 
 /** Còn chương đang sinh bài: màn Học hỏi lại định kỳ. */
 export function anyGenerating(path: CoursePath): boolean {
-  return path.units.some((u) => u.status === 'GENERATING');
+  return path.units.some((u) => u.status === 'GENERATING' || !!u.generation?.retrying);
 }
 
 /**

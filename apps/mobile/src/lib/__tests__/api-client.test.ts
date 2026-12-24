@@ -53,6 +53,21 @@ describe('apiFetch + refreshSession', () => {
       expect(mockStored).toBe('refresh-token-number-0-xxxxxxxx');
     } finally { jest.useRealTimers(); }
   });
+  it('việc nặng được chờ lâu hơn 8 giây (`timeoutMs`)', async () => {
+    jest.useFakeTimers();
+    globalThis.fetch = jest.fn((_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    })) as typeof fetch;
+    try {
+      const failed = jest.fn();
+      const result = apiFetch('/api/v1/health', { timeoutMs: 60_000 }).catch(failed);
+      await jest.advanceTimersByTimeAsync(59_000);
+      expect(failed).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(1_000);
+      await result;
+      expect(failed).toHaveBeenCalled();
+    } finally { jest.useRealTimers(); }
+  });
   describe('người gọi huỷ request (rời màn)', () => {
     /** fetch treo cho tới khi bị huỷ, như mạng chậm. */
     const hang = () => {
@@ -85,6 +100,19 @@ describe('apiFetch + refreshSession', () => {
       caller.abort();
       await expect(apiFetch('/x', { signal: caller.signal })).rejects.toMatchObject({ name: 'AbortError' });
     });
+  });
+
+  it.each([
+    [500, false], // máy chủ vẫn trả lời, chỉ một yêu cầu hỏng
+    [502, true],
+    [503, true],
+    [504, true],
+  ])('máy chủ trả %s: coi là mất kết nối = %s', async (status, down) => {
+    setServerDisconnected(false);
+    mockFetch(() => json(status, {}));
+    await expect(apiFetch('/api/v1/meta')).rejects.toMatchObject({ status });
+    expect(isServerDisconnected()).toBe(down);
+    setServerDisconnected(false);
   });
 
   it('mọi request gửi header client native', async () => {

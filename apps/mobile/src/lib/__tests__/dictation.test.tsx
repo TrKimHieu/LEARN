@@ -12,7 +12,7 @@ const mockModule = {
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/theme/theme', () => ({ usePalette: () => jest.requireActual('@/theme/tokens').light }));
 jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }));
-jest.mock('@/features/flashcards/flashcards-api', () => ({ useCheckCardAnswer: () => ({ mutate: jest.fn() }) }));
+jest.mock('@/features/flashcards/flashcards-api', () => ({ useCheckCardAnswer: () => ({ mutate: jest.fn(), reset: jest.fn() }) }));
 jest.mock('expo-speech-recognition', () => ({
   ExpoSpeechRecognitionModule: mockModule,
   useSpeechRecognitionEvent: (name: string, fn: (e: unknown) => void) => {

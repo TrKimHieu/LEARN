@@ -27,6 +27,8 @@ const RESPONSES: Record<string, unknown> = {
   '/api/v1/courses/c1/answer-keys': { keys: [{ questionId: 'q1' }] },
   '/api/v1/courses/c1/lessons/l1': { id: 'l1', contentMd: 'Tế bào' },
   '/api/v1/courses/c1/lessons/l2': { id: 'l2', contentMd: 'Mô' },
+  '/api/v1/courses/c1/lessons/l1/sources': { sources: [{ chunkId: 'k1' }] },
+  '/api/v1/courses/c1/lessons/l2/sources': { sources: [] },
   '/api/v1/lessons/l1/exercise': { id: 'e1', exercises: [{ id: 'e1' }, { id: 'e2' }] },
   '/api/v1/lessons/l1/exercise?exerciseId=e2': { id: 'e2', exercises: [{ id: 'e1' }, { id: 'e2' }] },
 };
@@ -67,6 +69,9 @@ it('tải đủ khoá, bài học, mọi bài tập và đáp án; mở lại b�
   expect(cached(['courses', 'c1', 'concepts'])).toBeDefined();
   expect(cached(['courses', 'c1', 'lessons'])).toBeDefined();
   expect(cached(['courses', 'c1', 'lessons', 'l2'])).toEqual({ id: 'l2', contentMd: 'Mô' });
+  expect(cached(['courses', 'c1', 'lessons', 'l1', 'sources'])).toEqual({
+    sources: [{ chunkId: 'k1' }],
+  });
   expect(cached(['lessons', 'l1', 'exercise', 'first'])).toMatchObject({ id: 'e1' });
   expect(cached(['lessons', 'l1', 'exercise', 'e1'])).toMatchObject({ id: 'e1' });
   expect(cached(['lessons', 'l1', 'exercise', 'e2'])).toMatchObject({ id: 'e2' });

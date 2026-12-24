@@ -3,13 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { patchMeSchema } from '@/contracts';
 import { Badge, Button, Card, Field, IconButton, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
-import { humanizeCode } from '@/lib/format';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { useAuth } from '../auth-context';
-
-/** Nhãn tiếng Việt cho enum của API — không đổ mã máy ra màn hình (NN/g H2). */
-const ROLE_LABEL: Record<string, string> = { LEARNER: 'Người học', ADMIN: 'Quản trị viên' };
 
 /** Hồ sơ người dùng đang đăng nhập, đổi tên hiển thị. */
 export function ProfileCard() {
@@ -25,14 +21,16 @@ export function ProfileCard() {
             <Txt variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>
               {user?.displayName}
             </Txt>
-            {!editing && <IconButton icon="edit" label="Đổi tên hiển thị" size={40} onPress={() => setEditing(true)} />}
+            {!editing && (
+              <IconButton icon="edit" label="Đổi tên hiển thị" onPress={() => setEditing(true)} />
+            )}
           </View>
           <Txt variant="small" tone="subtle" numberOfLines={1}>
             {user?.email}
           </Txt>
-          {user?.role && (
+          {user?.role === 'ADMIN' && (
             <View style={{ marginTop: 4 }}>
-              <Badge label={ROLE_LABEL[user.role] ?? humanizeCode(user.role)} icon={user.role === 'ADMIN' ? 'shield' : 'user'} />
+              <Badge label="Quản trị viên" icon="shield" />
             </View>
           )}
         </View>
@@ -82,14 +80,20 @@ function NameForm({ initial, onDone }: { initial: string; onDone: () => void }) 
         error={error}
       />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Button label="Lưu" size="sm" loading={saving} disabled={name.trim() === initial} onPress={() => void save()} />
+        <Button
+          label="Lưu"
+          size="sm"
+          loading={saving}
+          disabled={name.trim() === initial}
+          onPress={() => void save()}
+        />
         <Button label="Huỷ" size="sm" variant="ghost" onPress={onDone} />
       </View>
     </View>
   );
 }
 
-function Avatar({ name }: { name?: string }) {
+export function Avatar({ name }: { name?: string }) {
   const p = usePalette();
   const initial = (name?.trim().split(/\s+/).pop() ?? '?').charAt(0).toUpperCase();
   return (

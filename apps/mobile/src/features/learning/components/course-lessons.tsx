@@ -3,6 +3,7 @@ import { EmptyState, ErrorState, InlineError, LoadingState } from '@/components/
 import { errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
 import { useLessons, useReorderLessons } from '../learning-api';
+import { useCoursePath } from '../path/path-api';
 import { LessonPath } from './lesson-path';
 
 /** Lộ trình bài học của khoá, kèm đổi thứ tự bằng mũi tên. */
@@ -25,6 +26,12 @@ export function CourseLessons({
   const reorder = useReorderLessons(courseId);
   const [reorderError, setReorderError] = useState<unknown>(null);
   const list = lessons.data?.lessons ?? [];
+  const units = useCoursePath(courseId).data?.units ?? [];
+  // Một chương thì không cần tên chương; đang sắp xếp thì thứ tự đổi liên tục.
+  const headings =
+    units.length > 1 && !sorting
+      ? new Map(units.flatMap((u) => (u.lessons[0] ? [[u.lessons[0].id, u.title] as const] : [])))
+      : undefined;
 
   async function moveLesson(index: number, direction: -1 | 1) {
     const target = index + direction;
@@ -48,7 +55,7 @@ export function CourseLessons({
         </InlineError>
       )}
       {lessons.isLoading && <LoadingState rows={3} height={64} label="Đang tải bài học" />}
-      {lessons.isError && (
+      {!lessons.data && !lessons.isLoading && (
         <ErrorState
           title="Không tải được bài học"
           description={errorText(lessons.error, 'Vui lòng thử lại.')}
@@ -60,7 +67,10 @@ export function CourseLessons({
           title="Chưa có bài học nào"
           action={
             canEdit && onOpenDocuments
-              ? { label: hasExtractedDoc ? 'Sinh bài học' : 'Thêm tài liệu', onPress: onOpenDocuments }
+              ? {
+                  label: hasExtractedDoc ? 'Tạo bài học' : 'Thêm tài liệu',
+                  onPress: onOpenDocuments,
+                }
               : undefined
           }
         />
@@ -69,6 +79,7 @@ export function CourseLessons({
         <LessonPath
           lessons={list}
           courseId={courseId}
+          headings={headings}
           onMove={canEdit && sorting ? (i, d) => void moveLesson(i, d) : undefined}
           reordering={reorder.isPending}
         />

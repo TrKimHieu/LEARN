@@ -6,7 +6,6 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { AppState } from 'react-native';
 import type {
   CreditAction,
   CreditOrder,
@@ -72,20 +71,22 @@ export function useCreditTransactions() {
 export function useCreditOrders() {
   return useQuery({
     queryKey: [...CREDITS, 'orders'],
-    queryFn: ({ signal }) => apiFetch<{ orders: CreditOrder[] }>('/api/v1/credits/orders', { signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<{ orders: CreditOrder[] }>('/api/v1/credits/orders', { signal }),
   });
 }
 
-/** Chờ tiền về: hỏi lại khi app đang mở; quay lại từ app ngân hàng thì lượt hỏi kế tiếp thấy ngay. */
+/**
+ * Chờ tiền về: hỏi lại khi app đang mở, quay lại từ app ngân hàng thì hỏi ngay. Đơn hết hạn vẫn hỏi:
+ * tiền tới muộn máy chủ vẫn cộng credit.
+ */
 export function useCreditOrder(id: string) {
   return useQuery({
     queryKey: [...CREDITS, 'order', id],
-    queryFn: ({ signal }) => apiFetch<CreditOrderDetail>(`/api/v1/credits/orders/${id}`, { signal }),
-    refetchInterval: (q) =>
-      q.state.data?.status === 'PENDING' && AppState.currentState === 'active'
-        ? ORDER_POLL_MS
-        : false,
-    refetchIntervalInBackground: true,
+    queryFn: ({ signal }) =>
+      apiFetch<CreditOrderDetail>(`/api/v1/credits/orders/${id}`, { signal }),
+    refetchInterval: (q) => (q.state.data?.status === 'PAID' ? false : ORDER_POLL_MS),
+    refetchOnWindowFocus: (q) => (q.state.data?.status === 'PAID' ? false : 'always'),
   });
 }
 

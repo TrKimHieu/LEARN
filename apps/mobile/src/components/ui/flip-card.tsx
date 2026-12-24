@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -11,16 +11,21 @@ import {
 import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
-import { Button } from './button';
 import { Txt } from './text';
 
-/** Mọi thẻ cùng một khung: chữ dài bị cắt bằng dấu "…" thay vì làm thẻ cao thấp khác nhau. */
+/** Thẻ giãn hết phần khung còn lại; đây là chiều cao tối thiểu trên máy thấp (thẻ dài cần cao hơn). */
 export const FLIP_CARD_HEIGHT = 240;
-const PROMPT_LINES = 6;
-const ANSWER_LINES = 7;
+const LONG_HEIGHT = 480;
+const LONG_TEXT = 180;
 const FLIP_MS = 420;
+/** Chữ ngắn hơn mức này thì hiện cỡ lớn, giữa thẻ. */
+const SHORT_TEXT = 60;
+
+/** Nút lật nằm ở thanh đáy của màn, ngoài thẻ. */
+export type FlipHandle = { flip: () => void };
 
 type FlipCardProps = {
+  ref?: Ref<FlipHandle>;
   cardId?: string;
   prompt: string;
   answer: string;
@@ -40,7 +45,7 @@ export function FlipCard(props: FlipCardProps) {
   );
 }
 
-function FlipCardFace({ prompt, answer, onFlip }: FlipCardProps) {
+function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
   const p = usePalette();
   const reduced = useReducedMotion();
   const [revealed, setRevealed] = useState(false);
@@ -56,6 +61,9 @@ function FlipCardFace({ prompt, answer, onFlip }: FlipCardProps) {
     }).start();
   }, [revealed, reduced, turn]);
 
+  const long = Math.max(prompt.length, answer.length) > LONG_TEXT;
+  const lines = long ? 14 : 7;
+
   const flip = () => {
     const next = !revealed;
     setBackMounted(true);
@@ -66,60 +74,65 @@ function FlipCardFace({ prompt, answer, onFlip }: FlipCardProps) {
     }
   };
 
+  useImperativeHandle(ref, () => ({ flip }));
+
   const face = { backgroundColor: p.panel, borderColor: p.line };
   const frontRotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
   const backRotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['180deg', '360deg'] });
 
   return (
-    <View style={{ gap: space.md }}>
-      {/* Chạm vào thẻ cũng lật; nút bên dưới là lối chính cho trình đọc màn hình. */}
-      <Pressable onPress={flip} accessible={false} style={{ height: FLIP_CARD_HEIGHT }}>
+    // Lật lần đầu bằng nút ở thanh đáy; lật lại thì chạm thẻ, nên lúc đó thẻ mới là một nút.
+    <Pressable
+      onPress={flip}
+      accessible={revealed}
+      accessibilityRole="button"
+      accessibilityLabel={revealed ? `Đáp án: ${answer}` : undefined}
+      accessibilityHint="Lật lại xem câu hỏi"
+      style={{ flexGrow: 1, minHeight: long ? LONG_HEIGHT : FLIP_CARD_HEIGHT }}
+    >
+      <Animated.View
+        style={[
+          styles.face,
+          face,
+          { transform: [{ perspective: 1000 }, { rotateY: frontRotate }] },
+        ]}
+        {...hiddenWhen(revealed)}
+      >
+        <Txt variant="caption" tone="subtle" style={styles.text}>
+          Câu hỏi
+        </Txt>
+        <Txt
+          variant={prompt.length > SHORT_TEXT ? 'bodyStrong' : 'title'}
+          style={styles.text}
+          numberOfLines={lines - 1}
+          aria-live={Platform.OS === 'web' ? 'polite' : undefined}
+        >
+          {prompt}
+        </Txt>
+      </Animated.View>
+      {backMounted && (
         <Animated.View
           style={[
             styles.face,
             face,
-            { transform: [{ perspective: 1000 }, { rotateY: frontRotate }] },
+            { transform: [{ perspective: 1000 }, { rotateY: backRotate }] },
           ]}
-          {...hiddenWhen(revealed)}
+          {...hiddenWhen(!revealed)}
         >
-          <Txt variant="caption" tone="subtle">
-            Câu hỏi
+          <Txt variant="caption" tone="subtle" style={styles.text}>
+            Đáp án
           </Txt>
           <Txt
-            variant="bodyStrong"
-            numberOfLines={PROMPT_LINES}
+            variant={answer.length > SHORT_TEXT ? 'body' : 'title'}
+            style={styles.text}
+            numberOfLines={lines}
             aria-live={Platform.OS === 'web' ? 'polite' : undefined}
           >
-            {prompt}
+            {answer}
           </Txt>
         </Animated.View>
-        {backMounted && (
-          <Animated.View
-            style={[
-              styles.face,
-              face,
-              { transform: [{ perspective: 1000 }, { rotateY: backRotate }] },
-            ]}
-            {...hiddenWhen(!revealed)}
-          >
-            <Txt variant="caption" tone="subtle">
-              Đáp án
-            </Txt>
-            <Txt
-              numberOfLines={ANSWER_LINES}
-              aria-live={Platform.OS === 'web' ? 'polite' : undefined}
-            >
-              {answer}
-            </Txt>
-          </Animated.View>
-        )}
-      </Pressable>
-      <Button
-        label={revealed ? 'Xem câu hỏi' : 'Lật thẻ xem đáp án'}
-        variant="secondary"
-        onPress={flip}
-      />
-    </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -134,6 +147,7 @@ function hiddenWhen(hidden: boolean) {
 }
 
 const styles = StyleSheet.create({
+  text: { textAlign: 'center' },
   face: {
     position: 'absolute',
     top: 0,
@@ -143,7 +157,9 @@ const styles = StyleSheet.create({
     backfaceVisibility: 'hidden',
     borderRadius: radius.card,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    padding: space.lg,
+    paddingHorizontal: space.lg,
+    // Chừa đáy thẻ cho nút đọc to; hai đầu bằng nhau để chữ vẫn đúng giữa.
+    paddingVertical: 56,
     gap: space.md,
     justifyContent: 'center',
   },

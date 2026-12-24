@@ -7,7 +7,11 @@ import { join, relative } from 'node:path';
  */
 const SRC = join(__dirname, '../..');
 /** Icon đứng cạnh chữ cùng màu xanh, hoặc chỉ hiện khi mục đang được chọn. */
-const BLUE_OK = ['app/course/new.tsx:upload', 'features/home/components/course-switcher.tsx:check', 'app/report.tsx:check'];
+const BLUE_OK = [
+  'features/import/components/upload-files.tsx:upload',
+  'features/home/components/course-switcher.tsx:check',
+  'components/ui/choice-list.tsx:check',
+];
 
 const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(
   (f) => f.endsWith('.tsx') && !f.includes('__tests__'),
@@ -36,5 +40,7 @@ it.each([
 ])('icon %s mọi nơi một màu', (name, color) => {
   const used = icons.filter((i) => i.name === name);
   expect(used.length).toBeGreaterThan(0);
-  expect(used.filter((i) => i.color !== color)).toEqual([]);
+  expect(
+    used.filter((i) => i.color !== color && i.color !== `lit ? ${color} : p.lineStrong`),
+  ).toEqual([]);
 });

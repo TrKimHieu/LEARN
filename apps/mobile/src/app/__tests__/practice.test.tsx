@@ -1,7 +1,10 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { isPinned } from '@/test/pinned';
+import { Screen } from '@/components/ui';
 import PracticeTab from '../(tabs)/practice';
 
 const mockPush = jest.fn();
+const mockQueueRefetch = jest.fn();
 let mockCounts = { mistakes: 6, due: 3, cards: 2 };
 jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
 jest.mock('@/features/home/use-today-plan', () => ({
@@ -12,6 +15,9 @@ jest.mock('@/features/reviews/mistakes-api', () => ({
     data: { items: Array.from({ length: mockCounts.mistakes }, (_, i) => ({ id: i })) },
     refetch: jest.fn(),
   }),
+}));
+jest.mock('@/features/reviews/reviews-api', () => ({
+  useReviewQueue: () => ({ data: { dueCount: mockCounts.due }, refetch: mockQueueRefetch }),
 }));
 jest.mock('@/features/flashcards/flashcards-api', () => ({
   useDueCardCount: () => ({ data: mockCounts.cards, refetch: jest.fn() }),
@@ -59,7 +65,7 @@ it('thẻ lớn gộp số mục; Ôn ngay chạy lỗi sai trước, mang phầ
   const r = render();
   expect(text(r)).toContain('Hôm nay cần ôn 9 mục');
   expect(text(r)).not.toContain('6 lỗi sai · 3 câu đến hạn · 2 thẻ');
-  expect(text(r)).toContain('1 câu đến hạn ôn');
+  expect(text(r)).toContain('Câu hỏi đến hạn');
   press(r, 'Ôn ngay');
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/mistakes', params: { then: 'due' } });
 });
@@ -89,4 +95,15 @@ it('Chọn riêng chỉ hiện phần đang có việc', () => {
 it('ôn xong hết: không còn mục Chọn riêng', () => {
   mockCounts = { mistakes: 0, due: 0, cards: 0 };
   expect(text(render())).not.toContain('Chọn riêng');
+});
+
+it('Ôn ngay ghim dưới đáy, trong tầm ngón cái', () => {
+  mockCounts = { mistakes: 6, due: 3, cards: 2 };
+  expect(isPinned(render(), 'Ôn ngay')).toBe(true);
+});
+
+it('kéo để làm mới: đọc lại cả câu đến hạn', async () => {
+  const r = render();
+  await act(async () => r.root.findByType(Screen).props.onRefresh());
+  expect(mockQueueRefetch).toHaveBeenCalledTimes(1);
 });

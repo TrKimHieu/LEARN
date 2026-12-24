@@ -37,6 +37,24 @@ export function describeCorrect(q: Question, correct: unknown): string | null {
   return null;
 }
 
+/** Đọc đáp án đúng có cấu trúc để tô ngay trên ô; thiếu hoặc sai dạng thì coi như không biết. */
+const field = (correct: unknown, key: string): unknown =>
+  correct !== null && typeof correct === 'object'
+    ? (correct as Record<string, unknown>)[key]
+    : undefined;
+export const correctValue = (correct: unknown): boolean | null => {
+  const v = field(correct, 'value');
+  return typeof v === 'boolean' ? v : null;
+};
+export const correctPairs = (correct: unknown): { left: string; right: string }[] => {
+  const v = field(correct, 'pairs');
+  return Array.isArray(v) ? v : [];
+};
+export const correctOrder = (correct: unknown): string[] => {
+  const v = field(correct, 'order');
+  return Array.isArray(v) ? v : [];
+};
+
 export function correctOptionId(correct: unknown): string | null {
   if (correct === null || typeof correct !== 'object') return null;
   const id = (correct as { optionId?: unknown }).optionId;

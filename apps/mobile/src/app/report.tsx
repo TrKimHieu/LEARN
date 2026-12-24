@@ -1,28 +1,18 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from 'react-native';
+import { ModalKeyboardFrame } from '@/components/keyboard-frame';
 import {
   REPORT_REASON_LABEL,
   reportReasonSchema,
   type ReportReason,
   type ReportTargetType,
 } from '@/contracts';
-import {
-  Button,
-  Card,
-  Divider,
-  Field,
-  Icon,
-  InlineError,
-  Notice,
-  Screen,
-  Txt,
-} from '@/components/ui';
+import { Button, ChoiceList, Field, InlineError, Screen, Txt } from '@/components/ui';
+import { ActionBar } from '@/features/exercises/components/action-bar';
 import { useReport } from '@/features/moderation/moderation-api';
 import { errorText } from '@/lib/api-client';
 import { useUnsavedGuard } from '@/lib/use-unsaved';
-import { usePalette } from '@/theme/theme';
-import { space } from '@/theme/tokens';
 
 const TITLE: Record<ReportTargetType, string> = {
   COURSE: 'Báo cáo khoá học',
@@ -31,89 +21,104 @@ const TITLE: Record<ReportTargetType, string> = {
   CARD: 'Báo cáo thẻ',
 };
 
-/** Báo cáo vi phạm Điều khoản (Apple 1.2) và nội dung AI. Mở với `type`, `id`, `label`. */
+/** Lý do khi báo lỗi một câu hỏi. Máy chủ chỉ biết lý do chung nên chữ cụ thể đi trong `detail`. */
+const QUESTION_ISSUES = [
+  { value: 'answer', label: 'Đáp án sai', reason: 'OTHER' },
+  { value: 'unclear', label: 'Câu hỏi khó hiểu', reason: 'OTHER' },
+  { value: 'offtopic', label: 'Không có trong bài học', reason: 'OTHER' },
+  { value: 'offensive', label: 'Nội dung phản cảm', reason: 'INAPPROPRIATE' },
+  { value: 'other', label: 'Lỗi khác', reason: 'OTHER' },
+] as const satisfies readonly { value: string; label: string; reason: ReportReason }[];
+const REASONS = reportReasonSchema.options.map((r) => ({
+  value: r,
+  label: REPORT_REASON_LABEL[r],
+  reason: r,
+}));
+
+/** Giới hạn `detail` của máy chủ. */
+const DETAIL_MAX = 1000;
+const NOTE_MAX_QUESTION = 700;
+
+/**
+ * Báo cáo vi phạm Điều khoản (Apple 1.2) và nội dung AI. Mở với `type`, `id`, `label`; có `question`
+ * (đề của câu) thì là báo lỗi một câu hỏi trong bài học `id`.
+ */
 export default function ReportScreen() {
-  const { type, id, label } = useLocalSearchParams<{
+  const { type, id, label, question } = useLocalSearchParams<{
     type: ReportTargetType;
     id: string;
     label?: string;
+    question?: string;
   }>();
-  const p = usePalette();
   const report = useReport();
-  const [reason, setReason] = useState<ReportReason>();
+  const [picked, setPicked] = useState<string | null>(null);
   const [detail, setDetail] = useState('');
 
   useUnsavedGuard(!report.isSuccess && detail.trim().length > 0);
 
-  if (report.isSuccess) {
-    return (
-      <Screen width="reading">
-        <Notice icon="check">Đã gửi báo cáo. Chúng tôi sẽ xem xét trong vòng 24 giờ.</Notice>
-        <Button label="Xong" onPress={() => router.back()} />
-      </Screen>
+  const options: readonly { value: string; label: string; reason: ReportReason }[] = question
+    ? QUESTION_ISSUES
+    : REASONS;
+  const choice = options.find((o) => o.value === picked);
+
+  function send() {
+    if (!choice) return;
+    const note = detail.trim();
+    const tail = [choice.label, note].filter(Boolean).join('\n');
+    report.mutate(
+      {
+        targetType: type,
+        targetId: id,
+        reason: choice.reason,
+        detail: question
+          ? `Câu hỏi: “${question.slice(0, DETAIL_MAX - tail.length - 20)}”\n${tail}`
+          : note || undefined,
+      },
+      {
+        onSuccess: () =>
+          Alert.alert('Đã gửi báo cáo', 'Chúng tôi sẽ xem xét trong vòng 24 giờ.', [
+            { text: 'Xong', onPress: () => router.back() },
+          ]),
+      },
     );
   }
 
+  if (!id || !(type in TITLE)) return <Redirect href="/" />;
+
   return (
-    <Screen width="reading">
-      <Txt variant="body">
-        {TITLE[type]}
-        {label ? ` “${label}”` : ''}.
-      </Txt>
-      <View role="radiogroup" aria-label="Lý do báo cáo">
-        <Card padded={false}>
-          {reportReasonSchema.options.map((r, i) => (
-            <View key={r}>
-              {i > 0 && <Divider />}
-              <Pressable
-                role="radio"
-                aria-checked={reason === r}
-                onPress={() => setReason(r)}
-                style={styles.row}
-              >
-                <Txt variant={reason === r ? 'smallStrong' : 'small'} style={{ flex: 1 }}>
-                  {REPORT_REASON_LABEL[r]}
-                </Txt>
-                {reason === r && <Icon name="check" size={18} color={p.primary} />}
-              </Pressable>
-            </View>
-          ))}
-        </Card>
-      </View>
-      <Field
-        label="Mô tả thêm (không bắt buộc)"
-        value={detail}
-        onChangeText={setDetail}
-        multiline
-        maxLength={1000}
-      />
-      {report.isError && (
-        <InlineError>{errorText(report.error, 'Không gửi được báo cáo.')}</InlineError>
-      )}
-      <Button
-        label="Gửi báo cáo"
-        disabled={!reason || !id || !type}
-        loading={report.isPending}
-        onPress={() =>
-          reason &&
-          report.mutate({
-            targetType: type,
-            targetId: id,
-            reason,
-            detail: detail.trim() || undefined,
-          })
-        }
-      />
-    </Screen>
+    <ModalKeyboardFrame>
+      <Screen width="reading">
+        {question && <Stack.Screen options={{ title: 'Báo lỗi câu hỏi' }} />}
+        <Txt variant="body">
+          {question ? `“${question}”` : `${TITLE[type]}${label ? ` “${label}”` : ''}.`}
+        </Txt>
+        <ChoiceList
+          label={question ? 'Câu này sai ở đâu' : 'Lý do báo cáo'}
+          value={picked}
+          options={options}
+          onChange={setPicked}
+        />
+        <Field
+          label="Mô tả thêm (không bắt buộc)"
+          value={detail}
+          onChangeText={setDetail}
+          multiline
+          maxLength={question ? NOTE_MAX_QUESTION : DETAIL_MAX}
+        />
+        {report.isError && (
+          <InlineError>{errorText(report.error, 'Không gửi được báo cáo.')}</InlineError>
+        )}
+      </Screen>
+      <ActionBar>
+        <Button
+          label={question ? 'Gửi' : 'Gửi báo cáo'}
+          size="lg"
+          style={{ flex: 1 }}
+          disabled={!choice}
+          loading={report.isPending}
+          onPress={send}
+        />
+      </ActionBar>
+    </ModalKeyboardFrame>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: space.md,
-    minHeight: 52,
-  },
-});

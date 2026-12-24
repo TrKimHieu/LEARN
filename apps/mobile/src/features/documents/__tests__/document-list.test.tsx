@@ -39,7 +39,7 @@ async function open(id: string, status: string) {
   await userEvent.press(screen.getByLabelText(`Tài liệu ${id}.pdf`));
 }
 
-it('tài liệu đã trích: Tạo thẻ mở màn sinh thẻ kèm nguồn', async () => {
+it('tài liệu đã trích: Tạo thẻ mở màn tạo thẻ kèm nguồn', async () => {
   await open('d1', 'EXTRACTED');
   await userEvent.press(screen.getByRole('button', { name: 'Tạo thẻ' }));
   expect(mockPush).toHaveBeenCalledWith({

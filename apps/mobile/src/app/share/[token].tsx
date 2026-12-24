@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
+import { useIsOnline } from '@/lib/offline/network';
 import { useJoinShare } from '@/features/sharing/sharing-api';
 import { errorText, isNotFound } from '@/lib/api-client';
 
@@ -20,6 +21,14 @@ export default function ShareLinkScreen() {
     run();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy một lần cho mỗi link
   }, [token]);
+
+  // Mở link lúc mất mạng: có mạng lại thì tự vào, khỏi bấm Thử lại.
+  const online = useIsOnline();
+  const failed = join.isError && !isNotFound(join.error);
+  useEffect(() => {
+    if (online && failed) run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ khi mạng đổi trạng thái
+  }, [online]);
 
   return (
     <Screen>

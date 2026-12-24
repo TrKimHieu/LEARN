@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  Easing,
   Pressable,
   StyleSheet,
   View,
@@ -114,6 +115,25 @@ export function ProgressBar({
 }) {
   const p = usePalette();
   const pct = max > 0 ? Math.round(Math.min(1, Math.max(0, value / max)) * 100) : 0;
+  const reduced = useReducedMotion();
+  const [shown] = useState(() => new Animated.Value(pct));
+  const last = useRef(pct);
+  useEffect(() => {
+    if (last.current === pct) return;
+    last.current = pct;
+    if (reduced) {
+      shown.setValue(pct);
+      return;
+    }
+    const anim = Animated.timing(shown, {
+      toValue: pct,
+      duration: 420,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false, // `width` không chạy được trên native driver.
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [pct, reduced, shown]);
   return (
     <View
       // Không nhãn = thanh phụ hoạ cho con số đã có chữ bên cạnh → ẩn, đừng khai progressbar không tên.
@@ -133,7 +153,17 @@ export function ProgressBar({
         overflow: 'hidden',
       }}
     >
-      <View style={{ width: `${pct}%`, height: '100%', backgroundColor: fill ?? p.primary }} />
+      <Animated.View
+        style={{
+          width: shown.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }),
+          height: '100%',
+          borderRadius: height / 2,
+          backgroundColor: fill ?? p.primary,
+        }}
+      >
+        {/* Vệt sáng cho thanh dày, để thanh trông tròn khối. */}
+        {height >= 12 && <View style={styles.shine} />}
+      </Animated.View>
     </View>
   );
 }
@@ -260,6 +290,13 @@ export function Segmented<T extends string>({
 }
 
 const styles = StyleSheet.create({
+  shine: {
+    height: 3,
+    marginTop: 3,
+    marginHorizontal: 7,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.35)',
+  },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -73,6 +73,11 @@ export function choose(
   };
 }
 
+/** Thẻ đã bị xoá ở nơi khác, gửi lại cũng vậy: sang thẻ kế tiếp, không tính là đã ôn. */
+export function skipPending(state: SessionState): SessionState {
+  return state.pending ? { ...confirmPending(state), reviewed: state.reviewed } : state;
+}
+
 /** Máy chủ đã nhận lượt chấm: sang thẻ kế tiếp, mặt sau ẩn lại. */
 export function confirmPending(state: SessionState): SessionState {
   if (!state.pending) return state;

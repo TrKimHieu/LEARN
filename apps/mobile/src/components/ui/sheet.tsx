@@ -10,7 +10,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { IconButton } from './button';
@@ -50,6 +50,8 @@ export function Sheet({
 }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
+  // Bảng phủ cả màn nên tự giữ lề đáy, kể cả khi màn bên dưới nhận lề 0 (`OfflineFrame`).
+  const bottom = Math.max(insets.bottom, initialWindowMetrics?.insets.bottom ?? 0);
   const keyboardOpen = useKeyboardOpen();
   return (
     <Modal
@@ -76,7 +78,7 @@ export function Sheet({
               backgroundColor: title ? p.panel : p.app,
               borderColor: p.line,
               // Android tính cả bàn phím vào `insets.bottom`, mà KeyboardAvoidingView đã đẩy bảng lên rồi.
-              paddingBottom: (keyboardOpen ? 0 : insets.bottom) + space.lg,
+              paddingBottom: (keyboardOpen ? 0 : bottom) + space.lg,
             },
           ]}
         >
@@ -85,15 +87,12 @@ export function Sheet({
               <Txt variant="heading" style={{ flex: 1 }}>
                 {title}
               </Txt>
-              <IconButton icon="x" label="Đóng" onPress={onClose} size={44} />
+              <IconButton icon="x" label="Đóng" onPress={onClose} />
             </View>
           ) : (
             <Handle onClose={onClose} />
           )}
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: space.md }}
-          >
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.md }}>
             {children}
           </ScrollView>
         </View>
@@ -141,6 +140,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
   },
   head: { flexDirection: 'row', alignItems: 'center' },
-  handle: { height: 44, marginTop: -space.lg, marginBottom: -space.md, alignItems: 'center', justifyContent: 'center' },
+  handle: {
+    height: 44,
+    marginTop: -space.lg,
+    marginBottom: -space.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   grip: { width: 40, height: 4, borderRadius: 2 },
 });
