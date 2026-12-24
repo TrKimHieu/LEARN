@@ -17,7 +17,7 @@ const STEPS: { icon: IconName; title: string; body: string }[] = [
   {
     icon: 'layers',
     title: 'AI dựng lộ trình',
-    body: 'Dàn ý, bài học, bài tập sinh từ chính nội dung tài liệu.',
+    body: 'Dàn ý, bài học, bài tập tạo từ chính nội dung tài liệu.',
   },
   {
     icon: 'chart',

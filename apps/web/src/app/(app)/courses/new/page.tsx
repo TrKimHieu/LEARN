@@ -42,7 +42,7 @@ const STEPS: { icon: IconName; title: string; body: string }[] = [
     title: 'Tải tài liệu lên',
     body: 'PDF, Word, PowerPoint hoặc tệp văn bản, ở trang khóa học.',
   },
-  { icon: 'sparkles', title: 'Sinh bài học bằng AI', body: 'Chạy nền, xem tiến độ trực tiếp.' },
+  { icon: 'sparkles', title: 'Tạo bài học bằng AI', body: 'Chạy nền, xem tiến độ trực tiếp.' },
 ];
 
 export default function NewCoursePage() {
@@ -68,7 +68,7 @@ export default function NewCoursePage() {
       <PageHeader
         backLink={{ href: '/courses', label: 'Khóa học' }}
         title="Tạo khóa học"
-        description="Đặt tên cho khóa học, sau đó tải tài liệu lên để AI sinh bài học."
+        description="Đặt tên cho khóa học, sau đó tải tài liệu lên để AI tạo bài học."
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
@@ -107,7 +107,7 @@ export default function NewCoursePage() {
             <Field
               label="Ngôn ngữ"
               htmlFor="language"
-              hint="Ngôn ngữ bài học được sinh ra."
+              hint="Ngôn ngữ bài học được tạo ra."
               error={errors.language?.message}
             >
               <Select

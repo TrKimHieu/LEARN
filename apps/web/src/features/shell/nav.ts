@@ -22,7 +22,7 @@ export const DESKTOP_NAV_ITEMS: readonly NavItem[] = [
 export const CREATE_ITEMS = [
   { href: '/courses/new', label: 'Khóa học từ tài liệu', icon: 'layers' },
   { href: '/decks?new=1', label: 'Bộ thẻ mới', icon: 'card' },
-  { href: '/decks/generate', label: 'Sinh thẻ bằng AI', icon: 'sparkles' },
+  { href: '/decks/generate', label: 'Tạo thẻ bằng AI', icon: 'sparkles' },
 ] as const satisfies readonly NavItem[];
 
 export const ADMIN_ITEM: NavItem = { href: '/admin', label: 'Quản trị', icon: 'shield' };

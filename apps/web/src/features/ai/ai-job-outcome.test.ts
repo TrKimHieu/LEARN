@@ -4,7 +4,7 @@ import { failureReasonText, isOnlyDuplicateFailure, latestPartialJob } from './a
 describe('failureReasonText', () => {
   it.each([
     [['Hết thời gian job (timeout).'], 'Hết thời gian xử lý.'],
-    [['Vượt trần chi phí job (AI_JOB_MAX_COST_USD).'], 'Vượt giới hạn chi phí của lượt sinh.'],
+    [['Vượt trần chi phí job (AI_JOB_MAX_COST_USD).'], 'Vượt giới hạn chi phí của lượt tạo.'],
     [['Tiêu đề lesson trùng bài đã có: "A"'], 'Trùng với bài đã có.'],
     [
       ['contentMd: Too small: expected string to have >=200 characters'],
@@ -54,11 +54,11 @@ describe('latestPartialJob', () => {
     detail: { partialFailures: [{ node: 'A', errors: [] }] },
   };
 
-  it('lấy lần sinh mới nhất khi nó thiếu bài', () => {
+  it('lấy lần tạo mới nhất khi nó thiếu bài', () => {
     expect(latestPartialJob([job('new', 'SUCCEEDED', partial)])?.id).toBe('new');
   });
 
-  it('lần sinh mới nhất đã đủ bài thì không còn cảnh báo cũ', () => {
+  it('lần tạo mới nhất đã đủ bài thì không còn cảnh báo cũ', () => {
     expect(
       latestPartialJob([job('new', 'SUCCEEDED'), job('old', 'SUCCEEDED', partial)]),
     ).toBeNull();

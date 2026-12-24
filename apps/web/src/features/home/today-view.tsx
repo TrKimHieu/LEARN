@@ -46,7 +46,7 @@ export function TodayView() {
     return (
       <EmptyState
         title="Chưa có khóa học nào"
-        description="Tạo khóa học đầu tiên và tải tài liệu lên. AI sẽ sinh bài học và bài tập từ chính nội dung đó."
+        description="Tạo khóa học đầu tiên và tải tài liệu lên. AI sẽ tạo bài học và bài tập từ chính nội dung đó."
         mascot="listening"
         action={{ label: 'Tạo khóa học đầu tiên', onClick: () => router.push('/courses/new') }}
       />
@@ -124,7 +124,7 @@ function CoursePath({
         <Skeleton className="mt-6 h-64 rounded-card" />
       ) : total === 0 ? (
         <p className="mt-8 text-center text-sm text-fg-subtle">
-          Khóa này chưa có bài học. Mở <a className="font-semibold text-brand underline" href={`/courses/${course.courseId}#tai-lieu`}>Tài liệu</a> để sinh bài.
+          Khóa này chưa có bài học. Mở <a className="font-semibold text-brand underline" href={`/courses/${course.courseId}#tai-lieu`}>Tài liệu</a> để tạo bài.
         </p>
       ) : (
         <>

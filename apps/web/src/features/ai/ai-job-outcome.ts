@@ -6,7 +6,7 @@ const DUPLICATE_MARK = 'trùng bài đã có';
 export function failureReasonText(errors: readonly string[]): string {
   const text = errors.join(' ');
   if (text.includes('timeout') || text.includes('Hết thời gian')) return 'Hết thời gian xử lý.';
-  if (text.includes('chi phí')) return 'Vượt giới hạn chi phí của lượt sinh.';
+  if (text.includes('chi phí')) return 'Vượt giới hạn chi phí của lượt tạo.';
   if (text.includes(DUPLICATE_MARK)) return 'Trùng với bài đã có.';
   return 'AI chưa viết đạt yêu cầu.';
 }

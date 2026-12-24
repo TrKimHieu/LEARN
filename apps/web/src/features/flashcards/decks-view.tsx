@@ -65,7 +65,7 @@ export function DecksView() {
           ) : null}
           <ButtonLink href="/decks/generate" variant="secondary" className="max-md:h-11">
             <Icon name="sparkles" size={16} />
-            Sinh thẻ bằng AI
+            Tạo thẻ bằng AI
           </ButtonLink>
           <Button className="max-md:h-11" onClick={() => setCreating(true)}>
             <Icon name="plus" size={16} />

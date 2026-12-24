@@ -258,13 +258,13 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         <BackLink href="/courses" label="Khóa học" />
         <FeedbackPrompt
           when={askGeneration}
-          title="Bài học AI vừa sinh thế nào?"
+          title="Bài học AI vừa tạo thế nào?"
           items={[
             {
               topic: 'LESSON_GENERATION',
               subjectId: courseId,
               question: 'USEFULNESS',
-              label: 'Bài học vừa sinh có hữu ích không?',
+              label: 'Bài học vừa tạo có hữu ích không?',
             },
           ]}
         />
@@ -326,13 +326,13 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
           className="mb-4 flex items-start gap-2 rounded-control bg-muted px-3.5 py-2.5 text-sm text-fg-muted"
         >
           <Icon name="info" size={16} className="mt-0.5 shrink-0 text-accent" />
-          Cần ít nhất một tài liệu sẵn sàng thì mới sinh được bài học.
+          Cần ít nhất một tài liệu sẵn sàng thì mới tạo được bài học.
         </p>
       )}
       {hasExtractedDoc && !hasSelectedDoc && (
         <p className="mb-4 flex items-start gap-2 rounded-control bg-muted px-3.5 py-2.5 text-sm text-fg-muted">
           <Icon name="info" size={16} className="mt-0.5 shrink-0 text-accent" />
-          Hãy chọn ít nhất một tài liệu để sinh bài học.
+          Hãy chọn ít nhất một tài liệu để tạo bài học.
         </p>
       )}
 
@@ -364,7 +364,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
           aria-describedby={hasExtractedDoc ? undefined : 'generate-blocked'}
         >
           {!generateLessons.isPending && <Icon name="sparkles" size={16} />}
-          {generateLessons.isPending ? 'Đang bắt đầu…' : costLabel('Sinh bài học bằng AI', 'COURSE')}
+          {generateLessons.isPending ? 'Đang bắt đầu…' : costLabel('Tạo bài học bằng AI', 'COURSE')}
         </Button>
       </div>
 
@@ -373,14 +373,14 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
           role="alert"
           className="mb-4 rounded-control border border-line bg-panel-2 px-3.5 py-3 text-sm text-fg"
         >
-          <p className="font-medium">Khóa học đã có {lessonList.length} bài. Vẫn sinh thêm?</p>
+          <p className="font-medium">Khóa học đã có {lessonList.length} bài. Vẫn tạo thêm?</p>
           <p className="mt-1 text-fg-subtle">
             Bài có tiêu đề trùng bài đã có sẽ bị bỏ qua, nên nếu không
             có tài liệu mới thì có thể không tạo thêm được bài nào.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" onClick={() => void handleGenerate()}>
-              Sinh thêm
+              Tạo thêm
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setConfirmingGenerate(false)}>
               Huỷ
@@ -393,7 +393,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
         <GenerateError
           className="mb-4"
           error={generateError}
-          fallback="Không sinh được bài học, vui lòng thử lại."
+          fallback="Không tạo được bài học, vui lòng thử lại."
         />
       )}
     </div>
@@ -569,8 +569,8 @@ export default function CourseDetailPage({ params }: { params: Promise<{ courseI
                   ? 'Khoá học chưa có bài nào.'
                   :
                 hasExtractedDoc
-                  ? 'Tài liệu đã sẵn sàng. Bấm "Sinh bài học bằng AI" để tạo lộ trình.'
-                  : 'Tải tài liệu lên ở mục Tài liệu bên dưới, rồi bấm "Sinh bài học bằng AI" để tạo lộ trình.'
+                  ? 'Tài liệu đã sẵn sàng. Bấm "Tạo bài học bằng AI" để tạo lộ trình.'
+                  : 'Tải tài liệu lên ở mục Tài liệu bên dưới, rồi bấm "Tạo bài học bằng AI" để tạo lộ trình.'
               }
             />
           )}
@@ -798,7 +798,7 @@ function PartialJobNotice({
   return (
     <div className="mt-6">
       <PartialNotice>
-        Lần sinh gần nhất thiếu {failures.length} phần:{' '}
+        Lần tạo gần nhất thiếu {failures.length} phần:{' '}
         {failures
           .map((f) => `${f.node} (${failureReasonText(f.errors).replace(/\.$/, '')})`)
           .join('; ')}
@@ -842,7 +842,7 @@ function DocumentRow({
             type="checkbox"
             checked={selected}
             onChange={onToggle}
-            aria-label={`Dùng ${doc.filename} khi sinh bài học`}
+            aria-label={`Dùng ${doc.filename} khi tạo bài học`}
             className="mt-1 size-4 shrink-0 cursor-pointer accent-[var(--accent)]"
           />
         )}

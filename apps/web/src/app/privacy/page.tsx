@@ -24,7 +24,7 @@ const SECTIONS: LegalSection[] = [
   {
     title: 'Chúng tôi dùng dữ liệu để làm gì',
     items: [
-      'Cung cấp tính năng: tạo khóa học từ tài liệu, sinh thẻ ghi nhớ, lên lịch ôn tập, thống kê tiến độ.',
+      'Cung cấp tính năng: tạo khóa học từ tài liệu, tạo thẻ ghi nhớ, lên lịch ôn tập, thống kê tiến độ.',
       'Gửi email cần thiết: mã xác minh email, mã đặt lại mật khẩu. Không gửi quảng cáo.',
       'Gửi thông báo nhắc ôn tập trên thiết bị nếu bạn bật.',
       'Bảo mật: chống đăng nhập trái phép, giới hạn số lần thử.',

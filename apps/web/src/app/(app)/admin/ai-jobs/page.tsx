@@ -30,7 +30,7 @@ const STATUS_OPTIONS = ['', 'QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELL
 const FAILURE_ALERT_PERCENT = 20;
 
 export default function AdminAiJobsPage() {
-  usePageTitle('Quản trị · Lượt sinh AI');
+  usePageTitle('Quản trị · Lượt tạo AI');
   const [status, setStatus] = useQueryParam('status');
   const jobs = useAdminAiJobs(status || undefined);
 
@@ -103,7 +103,7 @@ export default function AdminAiJobsPage() {
           <TableEmpty
             icon="sparkles"
             title="Chưa có job AI nào"
-            description="Job sẽ xuất hiện ở đây khi có người bấm sinh bài học từ tài liệu."
+            description="Job sẽ xuất hiện ở đây khi có người bấm tạo bài học từ tài liệu."
           />
         ))}
 

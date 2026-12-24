@@ -83,14 +83,14 @@ export function AiJobProgress({
     return (
       <Panel>
         <Mascot state={queued ? 'thinking' : 'working'} size={96} />
-        <p className="text-sm text-fg-subtle">Sinh bài học · {queued ? 'đang chờ' : 'đang chạy'}</p>
+        <p className="text-sm text-fg-subtle">Tạo bài học · {queued ? 'đang chờ' : 'đang chạy'}</p>
         <p className="text-base font-semibold text-fg">
           {queued ? 'Đang xếp hàng…' : (j.progressLabel ?? 'Đang xử lý…')}
         </p>
         <div className="w-full max-w-sm">
           <ProgressBar
             value={Math.max(4, j.progress)}
-            label={`Tiến độ sinh bài học: ${j.progress}%`}
+            label={`Tiến độ tạo bài học: ${j.progress}%`}
           />
           <p className="mt-1.5 text-xs font-semibold tabular-nums text-fg-subtle">{j.progress}%</p>
         </div>
@@ -100,7 +100,7 @@ export function AiJobProgress({
           onClick={() => confirmStopAi(j.status) && cancel.mutate()}
           disabled={cancel.isPending}
         >
-          {cancel.isPending ? 'Đang dừng…' : 'Dừng sinh bài'}
+          {cancel.isPending ? 'Đang dừng…' : 'Dừng tạo bài'}
         </Button>
       </Panel>
     );
@@ -116,12 +116,12 @@ export function AiJobProgress({
         <Panel>
           <Mascot state="alerting" size={88} />
           <p className="text-sm font-semibold text-fg">
-            Đã sinh xong, nhưng {partialFailures.length} phần không hoàn thành
+            Đã tạo xong, nhưng {partialFailures.length} phần không hoàn thành
           </p>
           <div className="w-full max-w-md text-left">
             <PartialNotice className="mb-3">
-              Những phần dưới đây không sinh được bài học hợp lệ. Các bài còn lại đã sẵn sàng, bạn
-              có thể học ngay, rồi chạy sinh lại để bổ sung phần thiếu.
+              Những phần dưới đây không tạo được bài học hợp lệ. Các bài còn lại đã sẵn sàng, bạn
+              có thể học ngay, rồi chạy tạo lại để bổ sung phần thiếu.
             </PartialNotice>
             <ul className="space-y-1.5">
               {partialFailures.map((f) => (
@@ -135,7 +135,7 @@ export function AiJobProgress({
               ))}
             </ul>
           </div>
-          <Button onClick={onDone}>Xem bài học đã sinh</Button>
+          <Button onClick={onDone}>Xem bài học đã tạo</Button>
         </Panel>
       );
     }
@@ -156,13 +156,13 @@ export function AiJobProgress({
   const cancelled = j.status === 'CANCELLED';
   const duplicateOnly = isOnlyDuplicateFailure(j.error);
   const failureText = duplicateOnly
-    ? 'Các bài vừa sinh đều trùng với bài đã có, nên không có bài mới. Hãy tải thêm tài liệu khác.'
+    ? 'Các bài vừa tạo đều trùng với bài đã có, nên không có bài mới. Hãy tải thêm tài liệu khác.'
     : 'AI chưa tạo được bài học đạt yêu cầu từ tài liệu này.';
   return (
     <Panel>
       <Mascot state={cancelled ? 'idle' : 'alerting'} size={88} />
       <p className="text-sm font-semibold text-fg">
-        {cancelled ? 'Đã dừng sinh bài.' : 'Sinh bài học thất bại. Credit đã được hoàn.'}
+        {cancelled ? 'Đã dừng tạo bài.' : 'Tạo bài học thất bại. Credit đã được hoàn.'}
       </p>
       {!cancelled && <p className="max-w-sm text-xs text-fg-subtle">{failureText}</p>}
       <div className="flex flex-wrap justify-center gap-2">

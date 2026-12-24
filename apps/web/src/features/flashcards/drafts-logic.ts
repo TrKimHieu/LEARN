@@ -39,12 +39,12 @@ export function generationState(job: { status: string } | undefined | null): Gen
   }
 }
 
-const GENERIC_ERROR = 'Không sinh được thẻ, vui lòng thử lại.';
+const GENERIC_ERROR = 'Không tạo được thẻ, vui lòng thử lại.';
 
 const ERROR_TEXT: Record<string, string> = {
-  NO_SOURCE_CONTENT: 'Nguồn đã chọn chưa có nội dung để sinh thẻ.',
-  FLASHCARD_OUTPUT_INVALID: 'AI chưa sinh được thẻ hợp lệ từ nguồn này. Hãy thử lại hoặc chọn nguồn khác.',
-  JOB_TIMEOUT: 'Sinh thẻ mất quá lâu, vui lòng thử lại.',
+  NO_SOURCE_CONTENT: 'Nguồn đã chọn chưa có nội dung để tạo thẻ.',
+  FLASHCARD_OUTPUT_INVALID: 'AI chưa tạo được thẻ hợp lệ từ nguồn này. Hãy thử lại hoặc chọn nguồn khác.',
+  JOB_TIMEOUT: 'Tạo thẻ mất quá lâu, vui lòng thử lại.',
 };
 
 /** Thông báo cho người học từ lỗi của job; mã máy không bao giờ lộ ra màn hình. */

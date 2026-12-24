@@ -4,7 +4,7 @@ import { findActiveGenerateJob } from './ai-job-active';
 const job = (id: string, type: string, status: string) => ({ id, type, status });
 
 describe('findActiveGenerateJob', () => {
-  it.each(['QUEUED', 'RUNNING'])('nhận job sinh bài đang %s', (status) => {
+  it.each(['QUEUED', 'RUNNING'])('nhận job tạo bài đang %s', (status) => {
     expect(findActiveGenerateJob([job('j1', 'GENERATE_LESSONS', status)])?.id).toBe('j1');
   });
 
