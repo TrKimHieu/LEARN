@@ -1,0 +1,84 @@
+name: ios-simulator
+# Build bản Release cho iOS Simulator rồi mở thử với API giả. Không cần tài khoản Apple.
+# Simulator không có camera, BLE, NFC và push thật: các phần đó vẫn phải thử trên iPhone.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/ios-simulator]
+permissions:
+  contents: read
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, arch: arm64 }
+          - { runner: macos-26-intel, arch: x86_64 }
+    name: ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    env:
+      # API giả chạy ngay trên runner; chỉ môi trường development mới cho phép http://localhost.
+      APP_ENV: development
+      EXPO_PUBLIC_API_URL: http://localhost:4000
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      LANG: en_US.UTF-8
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        working-directory: .
+      - run: mkdir -p ios-out && xcodebuild -version
+      - name: Prebuild
+        run: npx expo prebuild --platform ios --no-install
+      - name: Pod install
+        working-directory: apps/mobile/ios
+        run: pod install 2>&1 | tee ../ios-out/pod-install.log
+      - name: Build Release
+        run: |
+          xcodebuild -workspace ios/LEARN.xcworkspace -scheme LEARN -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios-build ARCHS=${{ matrix.arch }} ONLY_ACTIVE_ARCH=NO \
+            build > ios-out/xcodebuild.log 2>&1 || {
+              grep -nE "error:|ld: |Undefined symbol|building for" ios-out/xcodebuild.log | head -60
+              tail -40 ios-out/xcodebuild.log
+              exit 1
+            }
+      - name: Mở app trên Simulator
+        run: |
+          npm run mock > ios-out/mock.log 2>&1 &
+          UDID=$(xcrun simctl list devices available -j | node -e '
+            const { devices } = JSON.parse(require("fs").readFileSync(0));
+            const all = Object.values(devices).flat();
+            console.log(all.find((d) => d.name.startsWith("iPhone 17")).udid);')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" ios-build/Build/Products/Release-iphonesimulator/LEARN.app
+          xcrun simctl launch "$UDID" com.learnapp.mobile
+          sleep 45
+          xcrun simctl io "$UDID" screenshot ios-out/launch.png
+          # Tiến trình phải còn sống: app thoát ngay sau khi mở thì bước này đỏ.
+          xcrun simctl spawn "$UDID" launchctl list | grep com.learnapp.mobile
+      - name: Đăng nhập và đi qua các tab (Maestro)
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.14.0 bash
+          ~/.maestro/bin/maestro --device "$UDID" test .maestro/01-login-tabs.yaml \
+            -e EMAIL=demo@learn.ai -e PASSWORD=Demo@12345 --debug-output ios-out/maestro
+      - name: Thu log
+        if: always()
+        run: |
+          [ -n "${UDID:-}" ] && xcrun simctl io "$UDID" screenshot ios-out/last.png || true
+          cp -R ~/Library/Logs/DiagnosticReports ios-out/crash 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'ios-${{ matrix.arch }}', path: apps/mobile/ios-out }
