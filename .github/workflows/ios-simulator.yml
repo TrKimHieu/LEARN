@@ -35,8 +35,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: npm ci
+      # Runner macOS hay đứt mạng giữa chừng (ECONNRESET): thử lại tối đa 3 lần.
+      - name: npm ci
         working-directory: .
+        run: |
+          for i in 1 2 3; do
+            npm ci --no-audit --no-fund --prefer-offline --fetch-retries=5 && exit 0
+            echo "npm ci lần $i thất bại"; sleep 10
+          done
+          exit 1
       - run: mkdir -p ios-out && xcodebuild -version
       - name: Prebuild
         run: npx expo prebuild --platform ios --no-install
