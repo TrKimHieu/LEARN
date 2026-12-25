@@ -32,14 +32,15 @@ const CARDS = Array.from({ length: 5 }, (_, i) => ({ id: `c${i}`, front: `Hỏi 
 const graded: string[] = [];
 const checked: string[] = [];
 let saveOk = true;
-let h!: ReturnType<typeof useHandsFree>;
-let setManual!: (v: { index: number; revealed: boolean }) => void;
+const out = {} as {
+  h: ReturnType<typeof useHandsFree>;
+  setManual: (v: { index: number; revealed: boolean }) => void;
+};
 
 function Host() {
-  const { useState } = jest.requireActual<typeof import('react')>('react');
+  const { useEffect, useState } = jest.requireActual<typeof import('react')>('react');
   const [s, setS] = useState({ index: 0, revealed: false });
-  setManual = setS;
-  h = useHandsFree({
+  const h = useHandsFree({
     card: CARDS[s.index] ?? null,
     revealed: s.revealed,
     flip: () => {
@@ -56,6 +57,7 @@ function Host() {
       return { verdict: 'match', similarity: 1 };
     },
   });
+  useEffect(() => void Object.assign(out, { h, setManual: setS }));
   return null;
 }
 
@@ -68,7 +70,7 @@ const start = async () => {
   await act(async () => {
     tree = create(<Host />);
   });
-  await act(async () => h.start());
+  await act(async () => out.h.start());
 };
 
 beforeEach(() => {
@@ -100,7 +102,7 @@ it('ôn 5 thẻ liên tiếp không chạm màn hình', async () => {
     'listen:vi-VN',
   ]);
   // Hết thẻ thì thôi giữ màn sáng.
-  expect(h.on).toBe(false);
+  expect(out.h.on).toBe(false);
   expect(mockSleep).toHaveBeenCalled();
 });
 
@@ -111,7 +113,7 @@ it('im lặng: vẫn lật thẻ, không so đáp án; không trả lời mức 
   expect(log.filter((x) => x === 'flip')).toHaveLength(1);
   expect(log.filter((x) => x === 'say:Thuộc hay chưa thuộc?')).toHaveLength(3);
   expect(graded).toEqual([]);
-  expect(h.on).toBe(false);
+  expect(out.h.on).toBe(false);
 });
 
 it('"đọc lại" đọc hai mặt rồi hỏi lại; "dừng" thì tắt, không chấm', async () => {
@@ -120,7 +122,7 @@ it('"đọc lại" đọc hai mặt rồi hỏi lại; "dừng" thì tắt, khô
   await run(5_000);
   expect(log.filter((x) => x === 'say:Hỏi 0')).toHaveLength(2);
   expect(graded).toEqual([]);
-  expect(h.on).toBe(false);
+  expect(out.h.on).toBe(false);
 });
 
 it('chưa lưu được mức nhớ thì dừng ở thẻ đó', async () => {
@@ -129,24 +131,24 @@ it('chưa lưu được mức nhớ thì dừng ở thẻ đó', async () => {
   await start();
   await run(5_000);
   expect(graded).toEqual(['c0:GOOD']);
-  expect(h.on).toBe(false);
+  expect(out.h.on).toBe(false);
 });
 
 it('từ chối micro hoặc máy không nghe được: báo lỗi, về nút bấm', async () => {
   mockMic = false;
   await start();
-  expect(h).toMatchObject({ on: false, error: 'Cần quyền micro' });
+  expect(out.h).toMatchObject({ on: false, error: 'Cần quyền micro' });
   mockMic = true;
   mockHeard = [new Error('network')];
-  await act(async () => h.start());
+  await act(async () => out.h.start());
   await run(2_000);
-  expect(h.on).toBe(false);
-  expect(h.error).toContain('Không nhận được giọng nói');
+  expect(out.h.on).toBe(false);
+  expect(out.h.error).toContain('Không nhận được giọng nói');
 });
 
 it('người học vuốt sang thẻ khác giữa chừng: bỏ lượt cũ, chạy thẻ mới', async () => {
   await start();
-  await act(async () => setManual({ index: 1, revealed: false }));
+  await act(async () => out.setManual({ index: 1, revealed: false }));
   await run(600);
   expect(log).not.toContain('say:Hỏi 0');
   expect(log).toContain('say:Hỏi 1');
@@ -157,5 +159,5 @@ it('rời app thì dừng', async () => {
   await start();
   const handler = spy.mock.calls.find(([e]) => e === 'change')![1] as (s: string) => void;
   await act(async () => handler('background'));
-  expect(h.on).toBe(false);
+  expect(out.h.on).toBe(false);
 });
