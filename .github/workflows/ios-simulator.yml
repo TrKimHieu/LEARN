@@ -86,6 +86,9 @@ jobs:
           # Tiến trình phải còn sống: app thoát ngay sau khi mở thì bước này đỏ.
           xcrun simctl spawn "$UDID" launchctl list | grep com.learnapp.mobile
       - name: Đăng nhập và đi qua các tab (Maestro)
+        env:
+          # Máy Intel của GitHub chậm: mặc định 2 phút không đủ để Maestro khởi động driver.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 600000
         run: |
           curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.14.0 bash
           ~/.maestro/bin/maestro --device "$UDID" test .maestro/01-login-tabs.yaml \
