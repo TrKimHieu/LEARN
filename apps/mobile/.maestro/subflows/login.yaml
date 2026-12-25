@@ -1,9 +1,10 @@
 appId: com.learnapp.mobile
 ---
+# Hạn chờ dài vì Simulator trên máy Intel của GitHub mất hàng chục giây cho một lần đọc màn hình.
 # Chờ màn đầu tiên: trình chọn Metro (dev client), màn đăng nhập, hoặc thanh tab.
 - extendedWaitUntil:
     visible: "DEVELOPMENT SERVERS|Chào mừng trở lại|Tiến độ"
-    timeout: 30000
+    timeout: 180000
 # Dev client: màn chọn máy chủ Metro hiện trước app; chọn máy chủ gần nhất. APK preview bỏ qua bước này.
 - runFlow:
     when:
@@ -12,7 +13,7 @@ appId: com.learnapp.mobile
       - tapOn: "http://127.0.0.1:.*"
       - extendedWaitUntil:
           notVisible: "DEVELOPMENT SERVERS"
-          timeout: 60000
+          timeout: 180000
       - tapOn:
           text: "Continue"
           optional: true
@@ -27,7 +28,9 @@ appId: com.learnapp.mobile
           text: "Email"
           index: 1
       - inputText: ${EMAIL}
-      - assertVisible: ${EMAIL}
+      - extendedWaitUntil:
+          visible: ${EMAIL}
+          timeout: 60000
       - tapOn:
           text: "Mật khẩu"
           index: 1
@@ -50,4 +53,4 @@ appId: com.learnapp.mobile
       - tapOn: "Đăng nhập"
 - extendedWaitUntil:
     visible: "Học"
-    timeout: 60000
+    timeout: 180000

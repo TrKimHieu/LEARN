@@ -4,13 +4,23 @@ name: Đăng nhập và đi qua 6 tab
 - launchApp
 - runFlow: subflows/login.yaml
 - tapOn: "Ôn"
-- assertVisible: "Ôn"
+- extendedWaitUntil:
+    visible: "Ôn"
+    timeout: 60000
 - tapOn: "Khoá"
-- assertVisible: "Nhận chia sẻ"
+- extendedWaitUntil:
+    visible: "Nhận chia sẻ"
+    timeout: 60000
 - tapOn: "Thẻ"
-- assertVisible: "Mở bộ thẻ .*"
+- extendedWaitUntil:
+    visible: "Mở bộ thẻ .*"
+    timeout: 60000
 - tapOn: "Tiến độ"
-- assertVisible: "Tiến độ"
+- extendedWaitUntil:
+    visible: "Tiến độ"
+    timeout: 60000
 - tapOn: "Hồ sơ"
-- assertVisible: "Dung lượng"
+- extendedWaitUntil:
+    visible: "Dung lượng"
+    timeout: 60000
 - tapOn: "Học"
