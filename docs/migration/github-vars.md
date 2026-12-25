@@ -20,7 +20,7 @@ Biến dùng chung, giữ nguyên tên. Nếu giá trị ở hai repo cũ khác 
 
 Biến của backend giữ nguyên tên: `AWS_BUILD_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN`, `DEPLOY_INSTANCE_ID`, `APP_URL`.
 
-Secret `EXPO_TOKEN` (environment `staging`) được dùng ở `mobile-apk.yml`.
+Secret `EXPO_TOKEN` và `GOOGLE_SERVICES_JSON` (environment `staging`) được dùng ở `mobile-apk.yml`. `GOOGLE_SERVICES_JSON` là nguyên nội dung tệp `google-services.json` của app Android `com.learnapp.mobile` trên Firebase; thiếu nó thì workflow dừng, vì APK không có nó sẽ không nhận được push.
 
 ## Trust policy OIDC
 
