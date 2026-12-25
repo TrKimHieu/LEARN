@@ -43,6 +43,7 @@ function validLesson(): LessonOutputT {
             ],
             explanation: 'Học máy là một nhánh con của trí tuệ nhân tạo.',
             sourceChunkId: 'c1',
+            sourceQuote: 'Học máy thuộc nhánh trí tuệ nhân tạo.',
           },
         ],
       },
@@ -202,7 +203,7 @@ describe('validateLessonOutput (4 tầng)', () => {
     const result = validateLessonOutput(lesson, {
       availableChunkIds: ['c1', 'c2'],
       chunkContentById: new Map([
-        ['c1', 'Một nội dung hoàn toàn khác biệt không liên quan.'],
+        ['c1', 'Học máy thuộc nhánh trí tuệ nhân tạo.'],
         ['c2', 'Một nội dung khác cũng không liên quan.'],
       ]),
       existingLessonTitles: [],

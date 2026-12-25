@@ -150,7 +150,7 @@ export class ExercisesService {
       isCorrect: gradeAnswer(q, input.answer).isCorrect,
       correctAnswer: publicCorrectAnswer(q),
       explanation: q.explanation,
-      source: sourceOf(chunk),
+      source: sourceOf(chunk, q.sourceQuote),
     };
   }
 
@@ -469,11 +469,15 @@ export function gradeAnswer(
   return { isCorrect: gradeWithKey(q.type, q.correctAnswer, answer) };
 }
 
-/** Căn cứ của đáp án cho màn kiểm tra (spec 2.3): trích ≤300 ký tự đầu chunk, trang bắt đầu. */
+/**
+ * Căn cứ của đáp án cho màn kiểm tra (spec 2.3): câu trích đã kiểm, hoặc 300 ký tự đầu chunk
+ * với câu hỏi cũ chưa có câu trích; trang bắt đầu của chunk.
+ */
 export function sourceOf(
   chunk: { id: string; pageFrom: number | null; content: string } | null,
+  quote: string | null,
 ): CheckResult['source'] {
   return chunk
-    ? { chunkId: chunk.id, page: chunk.pageFrom, quote: chunk.content.slice(0, 300) }
+    ? { chunkId: chunk.id, page: chunk.pageFrom, quote: quote ?? chunk.content.slice(0, 300) }
     : null;
 }

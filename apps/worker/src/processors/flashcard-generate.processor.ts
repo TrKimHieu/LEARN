@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { prisma, newId, Prisma } from '@learn/db';
 import {
+  CITATION_RE,
   FLASHCARD_PROMPT_VERSION,
   extractJson,
   flashcardPrompt,
@@ -102,7 +103,7 @@ export class FlashcardGenerateProcessor {
 
         let checked;
         try {
-          checked = validateFlashcardOutput(extractJson(res.text), params.count);
+          checked = validateFlashcardOutput(extractJson(res.text), params.count, source.text);
         } catch (e) {
           checked = {
             ok: false as const,
@@ -153,7 +154,8 @@ export class FlashcardGenerateProcessor {
         where: { id: params.lessonId, courseId, deletedAt: null },
       });
       title = lesson?.title ?? '';
-      text = lesson?.contentMd ?? '';
+      // Bỏ số [n] để câu trích liền mạch và không hiện số trỏ vào nguồn khác.
+      text = (lesson?.contentMd ?? '').replace(CITATION_RE, '');
     } else if (params.documentId) {
       const chunks = await prisma.documentChunk.findMany({
         where: { documentId: params.documentId, document: { courseId, status: 'EXTRACTED' } },
@@ -196,6 +198,7 @@ export class FlashcardGenerateProcessor {
           aiJobId,
           front: c.front,
           back: c.back,
+          sourceQuote: c.sourceQuote,
         })),
       });
       return true;

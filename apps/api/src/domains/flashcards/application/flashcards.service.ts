@@ -76,6 +76,7 @@ const toDraft = (d: FlashcardDraft): FlashcardDraftDto => ({
   aiJobId: d.aiJobId,
   front: d.front,
   back: d.back,
+  sourceQuote: d.sourceQuote,
   createdAt: d.createdAt.toISOString(),
 });
 
@@ -84,6 +85,7 @@ const toFlashcard = (card: Flashcard): FlashcardDto => ({
   deckId: card.deckId,
   front: card.front,
   back: card.back,
+  sourceQuote: card.sourceQuote,
   dueAt: card.dueAt.toISOString(),
   intervalDays: card.intervalDays,
   repetitions: card.repetitions,
@@ -203,6 +205,7 @@ export class FlashcardsService {
         deckId: c.deckId,
         front: c.front,
         back: c.back,
+        sourceQuote: c.sourceQuote,
         dueAt: c.dueAt.toISOString(),
         intervalDays: c.intervalDays,
         repetitions: c.repetitions,
@@ -337,6 +340,7 @@ export class FlashcardsService {
           userId,
           front: d.front,
           back: d.back,
+          sourceQuote: d.sourceQuote,
           dueAt: now,
         })),
       });

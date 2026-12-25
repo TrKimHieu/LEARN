@@ -366,7 +366,7 @@ function materializeDrafts(state, job, course) {
   for (let i = 1; i <= Math.min(count, 5); i++) {
     (state.flashcardDrafts ??= []).push({
       id: randomUUID(), courseId: course.id, aiJobId: job.id, userId: job.userId,
-      front: `${course.title}: khái niệm ${i}?`, back: `Giải thích mẫu cho khái niệm ${i} (AI giả).`, createdAt,
+      front: `${course.title}: khái niệm ${i}?`, back: `Giải thích mẫu cho khái niệm ${i} (AI giả).`, sourceQuote: `Đoạn mẫu số ${i} trong tài liệu.`, createdAt,
     });
   }
   job.materialized = true;

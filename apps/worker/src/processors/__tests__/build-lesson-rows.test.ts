@@ -7,6 +7,7 @@ const question = (n: number) => ({
   prompt: `câu ${n}`,
   explanation: `vì vậy ${n}`,
   sourceChunkId: `chunk-${n}`,
+  sourceQuote: `câu nguồn ${n}`,
   options: [
     { content: 'A', isCorrect: n % 2 === 0 },
     { content: 'B', isCorrect: n % 2 !== 0 },
@@ -108,7 +109,11 @@ describe('buildLessonRows', () => {
     expect(rows).toEqual({ lessons: [], exercises: [], questions: [], options: [] });
   });
 
-  const base = { explanation: 'giải thích đủ dài', sourceChunkId: 'chunk-1' };
+  const base = {
+    explanation: 'giải thích đủ dài',
+    sourceChunkId: 'chunk-1',
+    sourceQuote: 'câu nguồn 1',
+  };
   const typed = (title: string, questions: unknown[]): LessonOutputT =>
     ({
       ...lesson(title),

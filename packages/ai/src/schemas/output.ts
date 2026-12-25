@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 /** Hình dạng output bắt buộc của LLM — HANDBOOK §8.3. Mọi output phải khớp schema này. */
 
+/**
+ * Câu chép nguyên văn từ chunk nguồn, chứng minh đáp án. Mặc định rỗng để thiếu câu trích là lỗi bám
+ * nguồn (sửa được ở lượt sau, xem `groundQuotes`), không phải lỗi hình dạng.
+ */
+const sourceQuote = z.string().default('');
+
 export const MultipleChoiceQuestionOutput = z.object({
   type: z.literal('MULTIPLE_CHOICE'),
   prompt: z.string().min(10),
@@ -10,6 +16,7 @@ export const MultipleChoiceQuestionOutput = z.object({
   options: z.array(z.object({ content: z.string().min(1), isCorrect: z.boolean() })).length(4),
   explanation: z.string().min(10),
   sourceChunkId: z.string(),
+  sourceQuote,
 });
 
 export const TrueFalseQuestionOutput = z.object({
@@ -19,6 +26,7 @@ export const TrueFalseQuestionOutput = z.object({
   answer: z.boolean(),
   explanation: z.string().min(10),
   sourceChunkId: z.string(),
+  sourceQuote,
 });
 
 export const ShortAnswerQuestionOutput = z.object({
@@ -27,6 +35,7 @@ export const ShortAnswerQuestionOutput = z.object({
   modelAnswer: z.string().min(3).max(300),
   explanation: z.string().min(10),
   sourceChunkId: z.string(),
+  sourceQuote,
 });
 
 export const FillBlankQuestionOutput = z.object({
@@ -38,6 +47,7 @@ export const FillBlankQuestionOutput = z.object({
   distractors: z.array(z.string().min(1).max(200)).min(2).max(4),
   explanation: z.string().min(10),
   sourceChunkId: z.string(),
+  sourceQuote,
 });
 
 export const MatchingQuestionOutput = z.object({
@@ -49,6 +59,7 @@ export const MatchingQuestionOutput = z.object({
     .max(5),
   explanation: z.string().min(10),
   sourceChunkId: z.string(),
+  sourceQuote,
 });
 
 export const OrderingQuestionOutput = z.object({
@@ -58,6 +69,7 @@ export const OrderingQuestionOutput = z.object({
   steps: z.array(z.string().min(1).max(300)).min(3).max(7),
   explanation: z.string().min(10),
   sourceChunkId: z.string(),
+  sourceQuote,
 });
 
 export const QuestionOutput = z.discriminatedUnion('type', [

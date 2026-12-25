@@ -846,9 +846,9 @@ function createMockApi(options = {}) {
     }
     return all.filter((d) => d.userId === user.id);
   };
-  function newCard(deck, front, back, id = randomUUID()) {
+  function newCard(deck, front, back, id = randomUUID(), sourceQuote = null) {
     const now = iso(Date.now());
-    const card = { id, deckId: deck.id, front, back, dueAt: now, intervalDays: 0, repetitions: 0, lastReviewedAt: null, createdAt: now, updatedAt: now };
+    const card = { id, deckId: deck.id, front, back, sourceQuote, dueAt: now, intervalDays: 0, repetitions: 0, lastReviewedAt: null, createdAt: now, updatedAt: now };
     (state.cards ??= []).push(card);
     return card;
   }
@@ -997,7 +997,7 @@ function createMockApi(options = {}) {
       deck = { id: randomUUID(), userId: ctx.user.id, title: input.newDeckTitle, courseId: drafts[0].courseId, createdAt: now, updatedAt: now };
       state.decks.push(deck);
     }
-    drafts.forEach((d) => newCard(deck, d.front, d.back));
+    drafts.forEach((d) => newCard(deck, d.front, d.back, undefined, d.sourceQuote));
     state.flashcardDrafts = state.flashcardDrafts.filter((d) => !drafts.includes(d));
     return { deckId: deck.id, accepted: drafts.length };
   });
