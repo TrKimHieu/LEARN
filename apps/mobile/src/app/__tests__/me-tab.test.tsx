@@ -1,4 +1,4 @@
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import MeScreen from '../(tabs)/me';
 import SettingsScreen from '../settings';
@@ -101,4 +101,18 @@ it('/settings chuyển sang tab Hồ sơ', () => {
     create(<SettingsScreen />);
   });
   expect(mockRedirect).toHaveBeenCalledWith('/me');
+});
+
+it('Trợ giúp mở thư gửi sẵn địa chỉ và phiên bản; máy không có app thư thì hiện địa chỉ', async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const r = render();
+  await act(async () => press(r, 'Trợ giúp'));
+  const url = open.mock.calls.at(-1)![0];
+  expect(url).toMatch(/^mailto:[^?]+@[^?]+\?subject=/);
+  expect(decodeURIComponent(url)).toContain('1.0.0');
+  expect(alert).not.toHaveBeenCalled();
+  open.mockRejectedValueOnce(new Error('no mail'));
+  await act(async () => press(r, 'Trợ giúp'));
+  expect(alert.mock.calls[0]!.join(' ')).toContain('@');
 });

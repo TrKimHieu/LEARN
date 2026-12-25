@@ -18,6 +18,32 @@ function embed(value: unknown): string {
 }
 
 /**
+ * Mục chữ nào của trang phủ đoạn trích: khớp phần đầu (80 → 40 → 20 ký tự). So chữ không kể khoảng
+ * trắng, vì pdf.js chèn mục rỗng ở dòng trống và có khi cắt đôi một từ. Để dạng chuỗi vì chạy trong
+ * WebView; Hermes không giữ mã nguồn của hàm.
+ */
+export const MATCH_ITEMS_SOURCE = `function matchItems(strs, quote) {
+  const squeeze = (s) => s.normalize('NFC').replace(/\\s+/g, '').toLowerCase();
+  const q = squeeze(quote);
+  let text = '';
+  const spans = strs.map((s, i) => {
+    const start = text.length;
+    text += squeeze(s);
+    return { i, start, end: text.length };
+  });
+  let at = -1;
+  for (const len of [80, 40, 20]) {
+    const probe = q.slice(0, len);
+    if (probe.length < 6) break;
+    at = text.indexOf(probe);
+    if (at >= 0) break;
+  }
+  if (at < 0) return [];
+  const end = at + q.length;
+  return spans.filter((s) => s.end > s.start && s.end > at && s.start < end).map((s) => s.i);
+}`;
+
+/**
  * Trình xem PDF trong WebView: pdf.js nạp từ Blob URL (không mạng), PDF đến qua window.__chunk()
  * như bộ trích xuất (`features/import/extract/pdf-html.ts`). Trang vẽ dần khi cuộn tới; trang đích
  * vẽ trước, đoạn trích được tìm trong text layer và tô sáng, rồi cuộn tới đó.
@@ -35,7 +61,8 @@ const LIB = ${embed(o.libSource)};
 const WORKER = ${embed(o.workerSource)};
 const TARGET = ${embed(o.page ?? 1)};
 const TARGET_TO = ${embed(o.pageTo ?? o.page ?? 1)};
-const QUOTE = ${embed(o.quote.toLowerCase())};
+const QUOTE = ${embed(o.quote)};
+${MATCH_ITEMS_SOURCE}
 const parts = [];
 function post(m) { window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
 function blobUrl(src) { return URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); }
@@ -45,7 +72,6 @@ function toBytes(b64) {
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
-const norm = (s) => s.replace(/\\s+/g, ' ').toLowerCase();
 let lib, doc, width;
 const rendered = new Map();
 
@@ -71,35 +97,20 @@ async function render(n) {
   return p;
 }
 
-/** Tìm đoạn trích trong text layer: khớp phần đầu (80 → 40 → 20 ký tự), tô các mục chữ phủ đoạn. */
+/** Tìm đoạn trích trong text layer, tô các mục chữ phủ đoạn. */
 async function highlight(n) {
   const { page, viewport, el } = await render(n);
   const items = (await page.getTextContent()).items.filter((it) => typeof it.str === 'string');
-  let text = '';
-  const spans = items.map((it) => {
-    const start = text.length;
-    text += norm(it.str) + ' ';
-    return { it, start, end: text.length };
-  });
-  let at = -1;
-  for (const len of [80, 40, 20]) {
-    const probe = QUOTE.slice(0, len).trim();
-    if (probe.length < 8) break;
-    at = text.indexOf(probe);
-    if (at >= 0) break;
-  }
-  if (at < 0) return null;
-  const end = at + QUOTE.length;
   let first = null;
-  for (const s of spans) {
-    if (s.end <= at || s.start >= end || !s.it.str.trim()) continue;
-    const tx = lib.Util.transform(viewport.transform, s.it.transform);
+  for (const i of matchItems(items.map((it) => it.str), QUOTE)) {
+    const it = items[i];
+    const tx = lib.Util.transform(viewport.transform, it.transform);
     const h = Math.hypot(tx[2], tx[3]);
     const box = document.createElement('div');
     box.className = 'hl';
     box.style.left = tx[4] + 'px';
     box.style.top = tx[5] - h + 'px';
-    box.style.width = s.it.width * viewport.scale + 'px';
+    box.style.width = it.width * viewport.scale + 'px';
     box.style.height = h * 1.15 + 'px';
     el.appendChild(box);
     if (!first) first = box;

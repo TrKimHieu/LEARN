@@ -8,6 +8,7 @@ import { Mascot } from '@/components/mascot';
 import { SessionTop } from '@/components/session-top';
 import { PopIn } from '@/components/ui/pop-in';
 import { playFeedback } from '@/lib/feedback';
+import { CourseDonePopup } from '@/features/courses/components/course-done-popup';
 import { useCoursePath } from '@/features/learning/path/path-api';
 import { summaryMascot, unitMasteredFor } from '../summary-mascot';
 import { Badge, Button, Card, Icon, Notice, Screen, Txt } from '@/components/ui';
@@ -55,6 +56,8 @@ export const ResultView = forwardRef<
     answers: AnswerState;
     /** Bài học kế tiếp trong khoá — màn quyết định cách điều hướng. */
     nextLesson?: NextLesson;
+    /** Có khi bài vừa đạt là bài cuối cùng của khoá: hiện thông báo hoàn tất, đóng thì gọi. */
+    onCourseDone?: () => void;
     onRetry: () => void;
     onOpenExercise: (id: string) => void;
     /** Phiên chấm từng câu: một dòng tóm tắt, ví dụ "Chuỗi đúng dài nhất 4 · 3 phút". */
@@ -72,6 +75,7 @@ export const ResultView = forwardRef<
     result,
     answers,
     nextLesson,
+    onCourseDone,
     onRetry,
     onOpenExercise,
     summary,
@@ -282,6 +286,9 @@ export const ResultView = forwardRef<
         )}
       </ActionBar>
       <Confetti fire={fire} />
+      {result.passed && onCourseDone && courseId && (
+        <CourseDonePopup courseId={courseId} onClose={onCourseDone} />
+      )}
       <SaveSheet target={saving} onClose={() => setSaving(null)} />
     </View>
   );

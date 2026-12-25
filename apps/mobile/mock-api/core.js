@@ -75,6 +75,9 @@ function createMockApi(options = {}) {
   const courseMembers = new Map();
   const membersOf = (id) => courseMembers.get(id) ?? [];
   const isMember = (user, c) => membersOf(c.id).some((m) => m.userId === user.id);
+  // Chặn: `${người chặn}:${người bị chặn}` → thời điểm.
+  const blocks = new Map();
+  const blockedBetween = (a, b) => blocks.has(`${a}:${b}`) || blocks.has(`${b}:${a}`);
   const readCourse = (user, id) => {
     const c = state.courses.find((x) => x.id === id);
     return c && isMember(user, c) ? c : ownCourse(user, id);
@@ -134,7 +137,7 @@ function createMockApi(options = {}) {
         completedLessons: done, totalLessons: lessons.length,
         averageScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
       },
-      ...accessOf(user, c), ownerHidden: !isMember(user, c) && Boolean(c.ownerHiddenAt),
+      ...accessOf(user, c), ownerId: isMember(user, c) ? c.userId : null, ownerHidden: !isMember(user, c) && Boolean(c.ownerHiddenAt),
     };
   };
   const documentList = (d) => ({
@@ -611,6 +614,11 @@ function createMockApi(options = {}) {
       ...xpSummary(ctx.user),
     };
   });
+  route('GET', '/api/v1/progress/calendar', (ctx) => ({
+    today: iso(Date.now()).slice(0, 10),
+    studied: [...new Set(mySubs(ctx.user).map((s) => s.createdAt.slice(0, 10)))],
+    frozen: [],
+  }));
   route('GET', '/api/v1/progress/courses', (ctx) => ({
     courses: state.courses.filter((c) => c.userId === ctx.user.id).map((c) => {
       const { lessons, done } = courseCounts(ctx.user, c);
@@ -1248,6 +1256,7 @@ function createMockApi(options = {}) {
       c.ownerHiddenAt = null;
       return { courseId: c.id, access: 'OWNER' };
     }
+    if (blockedBetween(ctx.user.id, c.userId)) throw notFound('Link chia sẻ không còn hiệu lực.');
     if (!isMember(ctx.user, c))
       courseMembers.set(c.id, [
         ...membersOf(c.id),
@@ -1259,6 +1268,28 @@ function createMockApi(options = {}) {
     const c = readCourse(ctx.user, ctx.params.id);
     courseMembers.set(c.id, membersOf(c.id).filter((m) => m.userId !== ctx.user.id));
     return [204];
+  });
+  route('GET', '/api/v1/blocks', (ctx) => ({
+    blocked: [...blocks]
+      .filter(([k]) => k.startsWith(`${ctx.user.id}:`))
+      .map(([k, blockedAt]) => {
+        const userId = k.slice(ctx.user.id.length + 1);
+        return { userId, displayName: state.users.get(userId)?.displayName ?? '', blockedAt };
+      }),
+  }));
+  route('POST', '/api/v1/blocks/:userId', (ctx) => {
+    const other = state.users.get(ctx.params.userId);
+    if (!other || other.id === ctx.user.id) throw notFound('Không tìm thấy người dùng.');
+    blocks.set(`${ctx.user.id}:${other.id}`, iso(Date.now()));
+    for (const c of state.courses) {
+      const out = c.userId === ctx.user.id ? other.id : c.userId === other.id ? ctx.user.id : null;
+      if (out) courseMembers.set(c.id, membersOf(c.id).filter((m) => m.userId !== out));
+    }
+    return {};
+  });
+  route('DELETE', '/api/v1/blocks/:userId', (ctx) => {
+    blocks.delete(`${ctx.user.id}:${ctx.params.userId}`);
+    return {};
   });
   route('GET', '/api/v1/notifications', () => ({ notifications: [], unread: 0 }));
   route('POST', '/api/v1/notifications/read', () => ({}));
@@ -1318,7 +1349,7 @@ function createMockApi(options = {}) {
   });
 
   // Công cụ của mock
-  route('POST', '/__mock/reset', () => { state = createState(options); reviewState.clear(); friendBook.clear(); prefs.clear(); shareLinks.clear(); courseMembers.clear(); return [200, { reset: true }]; }, { auth: false });
+  route('POST', '/__mock/reset', () => { state = createState(options); reviewState.clear(); friendBook.clear(); prefs.clear(); shareLinks.clear(); courseMembers.clear(); blocks.clear(); return [200, { reset: true }]; }, { auth: false });
 
   function request(path, { method = 'GET', body = null, headers = {} } = {}) {
     const requestId = randomUUID();

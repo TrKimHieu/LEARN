@@ -22,6 +22,14 @@ export const progressOverviewSchema = z.object({
   minutesToday: z.number().int().default(0),
 });
 
+/** Lịch học một năm gần nhất: ngày có học và ngày nghỉ được lấp để giữ chuỗi. Ngày là YYYY-MM-DD theo APP_TIMEZONE. */
+export const studyCalendarSchema = z.object({
+  today: z.string(),
+  studied: z.array(z.string()),
+  frozen: z.array(z.string()),
+});
+export type StudyCalendar = z.infer<typeof studyCalendarSchema>;
+
 export const progressCourseSchema = z.object({
   courseId: z.string(),
   courseTitle: z.string(),

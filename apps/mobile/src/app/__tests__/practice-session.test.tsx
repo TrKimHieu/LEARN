@@ -2,21 +2,31 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import PracticeScreen from '../course/[courseId]/lesson/[lessonId]/practice';
 
+let mockDone: (() => void) | undefined;
 let mockKeys = false;
 let mockExercise: unknown;
 const READY = { data: { id: 'e1', questions: [], exercises: [] } };
 beforeEach(() => {
+  mockPath = undefined;
+  mockDone = undefined;
   mockKeys = false;
   mockExercise = READY;
 });
 jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), setParams: jest.fn() },
+  router: {
+    back: jest.fn(),
+    setParams: jest.fn(),
+  },
   Stack: { Screen: () => null },
   useLocalSearchParams: () => ({ courseId: 'c1', lessonId: 'l1' }),
 }));
 jest.mock('@/features/exercises/exercises-api', () => ({
   useExercise: () => mockExercise,
   useGradesOffline: () => mockKeys,
+}));
+let mockPath: unknown;
+jest.mock('@/features/learning/path/path-api', () => ({
+  useCoursePath: () => ({ data: mockPath }),
 }));
 jest.mock('@/features/learning/learning-api', () => ({
   useLessons: () => ({ data: { lessons: [] } }),
@@ -35,7 +45,10 @@ jest.mock('@/features/exercises/components/quick-session', () => ({
   },
 }));
 jest.mock('@/features/exercises/components/exercise-session', () => ({
-  ExerciseSession: () => 'exam',
+  ExerciseSession: (p: { onCourseDone?: () => void }) => {
+    mockDone = p.onCourseDone;
+    return 'exam';
+  },
 }));
 jest.mock('@/features/exercises/components/result-view', () => ({ ResultView: () => null }));
 jest.mock('@/components/ui', () => ({
@@ -106,4 +119,27 @@ it('đang luyện dở mà chuyển Làm kiểu kiểm tra: hỏi trước; chư
   await switchMode(false);
   expect(mockConfirm).not.toHaveBeenCalled();
   expect(r.toJSON()).toBe('exam');
+});
+
+describe('học hết khoá', () => {
+  const path = (status: string) => ({
+    units: [{ lessons: [{ id: 'l1', progressStatus: status }] }],
+  });
+  it('khoá vừa hết trong phiên này: báo hoàn tất, đóng rồi thì thôi', () => {
+    mockPath = path('IN_PROGRESS');
+    const r = renderOffline();
+    expect(mockDone).toBeUndefined();
+    mockPath = path('COMPLETED');
+    act(() => r.update(<PracticeScreen />));
+    expect(mockDone).toBeDefined();
+    act(() => mockDone!());
+    expect(mockDone).toBeUndefined();
+    act(() => r.unmount());
+  });
+  it('khoá đã hết từ trước, giờ ôn lại: không chúc mừng lần nữa', () => {
+    mockPath = path('COMPLETED');
+    const r = renderOffline();
+    expect(mockDone).toBeUndefined();
+    act(() => r.unmount());
+  });
 });

@@ -19,6 +19,8 @@ model User {
   email             String    @unique
   passwordHash      String
   displayName       String
+  /// Ảnh đại diện 192px dạng data URL, chỉ chính chủ thấy.
+  avatarImage       String?   @db.Text
   role              UserRole  @default(LEARNER)
   locale            String    @default("vi")
   emailVerifiedAt   DateTime?

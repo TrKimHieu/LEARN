@@ -104,3 +104,24 @@ describe('ProgressService.overview — minutesToday', () => {
     expect((await svc.overview('u')).minutesToday).toBe(3);
   });
 });
+
+describe('ProgressService.calendar', () => {
+  it('trả ngày đã học và ngày nghỉ được lấp, kể cả ngày vừa lấp lúc này', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T05:00:00Z'));
+    const { svc } = setup(['2026-12-10', '2026-12-08'], {
+      freezesAvailable: 1,
+      freezeUsedDays: ['2026-11-20'],
+      lastAwardDay: null,
+    });
+    expect(await svc.calendar('u')).toEqual({
+      today: '2026-12-10',
+      studied: ['2026-12-10', '2026-12-08'],
+      frozen: ['2026-11-20', '2026-12-09'],
+    });
+  });
+  it('chưa học ngày nào: danh sách trống', async () => {
+    const { svc } = setup([], null);
+    expect(await svc.calendar('u')).toMatchObject({ studied: [], frozen: [] });
+  });
+});

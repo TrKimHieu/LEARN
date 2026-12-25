@@ -12,7 +12,11 @@ import * as nativeIntent from '@/app/+native-intent';
 import NotFoundScreen from '@/app/+not-found';
 import { releaseLink } from '@/lib/deep-link';
 
-type Auth = { status: string; user: { emailVerifiedAt: string | null; role: string } | null };
+type Auth = {
+  status: string;
+  user: { emailVerifiedAt: string | null; role: string } | null;
+  pendingEmail?: string;
+};
 let mockAuth: Auth = { status: 'loading', user: null };
 const mockListeners = new Set<() => void>();
 jest.mock('@/features/auth/auth-context', () => ({
@@ -68,6 +72,8 @@ const Empty = () => null;
 // Đủ mọi màn mà `_layout.tsx` khai báo, để router không cảnh báo thiếu route.
 const screens = [
   '(auth)/login',
+  '(auth)/register',
+  'language',
   '(tabs)/index',
   'review',
   'storage',
@@ -162,4 +168,17 @@ it('keeps the link while the email is still unverified', async () => {
 
   await setAuth(signedIn);
   expect(pathname()).toBe('/course/c2');
+});
+
+it('đăng ký xong vào màn nhập mã, đăng xuất về màn đăng nhập, không rơi vào màn Ngôn ngữ', async () => {
+  await openLink('learn://');
+  await setAuth(guest);
+  await act(async () => router.push('/register'));
+  await setAuth({ ...guest, pendingEmail: 'a@b.vn' });
+  expect(pathname()).toBe('/verify-email');
+
+  await setAuth(signedIn);
+  expect(pathname()).toBe('/');
+  await setAuth(guest);
+  expect(pathname()).toBe('/login');
 });

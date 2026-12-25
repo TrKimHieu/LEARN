@@ -23,6 +23,16 @@ export function nextLessonId(path: CoursePath): string | null {
   return weakest?.id ?? null;
 }
 
+/** Đã học hết khoá: chương nào cũng có bài và bài nào cũng hoàn thành. */
+export function courseFinished(path: CoursePath): boolean {
+  return (
+    path.units.length > 0 &&
+    path.units.every(
+      (u) => u.lessons.length > 0 && u.lessons.every((l) => l.progressStatus === 'COMPLETED'),
+    )
+  );
+}
+
 /** Hệ số lệch ngang của bài thứ `i`: theo hình sin, 8 bài một chu kỳ, để lộ trình uốn cong đều. */
 export function pathCurve(i: number): number {
   return Math.round(-Math.sin((i * Math.PI) / 4) * 100) / 100 || 0; // `|| 0`: bỏ -0

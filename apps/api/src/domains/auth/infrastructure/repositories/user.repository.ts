@@ -28,7 +28,12 @@ export class UserRepository {
 
   async update(
     id: string,
-    data: { displayName?: string; locale?: 'vi' | 'en'; reviewReminder?: boolean },
+    data: {
+      displayName?: string;
+      locale?: 'vi' | 'en';
+      reviewReminder?: boolean;
+      avatarImage?: string | null;
+    },
     db: Db = this.prisma.client,
   ) {
     return db.user.update({ where: { id }, data });
@@ -53,6 +58,7 @@ export class UserRepository {
         deletedAt: new Date(),
         email: `deleted-${id}@deleted.invalid`,
         displayName: 'Người dùng đã xoá',
+        avatarImage: null,
         passwordHash: '!',
         friendCode: null,
       },

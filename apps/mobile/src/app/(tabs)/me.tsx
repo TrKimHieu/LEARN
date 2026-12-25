@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { Linking, Pressable, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
 import { Button, Card, Icon, LinkRow, Screen, Txt } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
 import { Avatar } from '@/features/auth/components/profile-card';
@@ -18,6 +18,17 @@ import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { languageName, tr } from '@/i18n';
 
+/** Cùng địa chỉ đã công khai ở trang Quyền riêng tư và Điều khoản của web. */
+const SUPPORT_EMAIL = 'trankimhieu0506@gmail.com';
+
+/** Mở thư soạn sẵn; máy không có app thư thì hiện địa chỉ để tự gửi. */
+function openHelp() {
+  const subject = encodeURIComponent(tr('Trợ giúp LEARN {0}', APP_VERSION));
+  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}`).catch(() =>
+    Alert.alert(tr('Trợ giúp'), tr('Gửi thư tới {0}', SUPPORT_EMAIL)),
+  );
+}
+
 /** Tab Hồ sơ: thông báo, tài khoản, cài đặt. Mỗi hàng mở một màn con. */
 export default function MeScreen() {
   const p = usePalette();
@@ -35,7 +46,7 @@ export default function MeScreen() {
         onPress={() => router.push(routes.account)}
       >
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <Avatar name={user?.displayName} />
+          <Avatar name={user?.displayName} image={user?.avatarImage} />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt variant="heading" numberOfLines={1}>
               {user?.displayName}
@@ -83,6 +94,7 @@ export default function MeScreen() {
           label={tr('Dung lượng')}
           onPress={() => router.push(routes.storage)}
         />
+        <LinkRow icon="help" label={tr('Trợ giúp')} onPress={openHelp} />
         <LinkRow
           icon="file"
           label={tr('Điều khoản sử dụng')}
