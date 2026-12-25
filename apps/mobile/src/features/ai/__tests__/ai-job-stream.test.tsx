@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { AiJobSummary } from '@/contracts';
@@ -51,9 +52,10 @@ const job = (over: Partial<AiJobSummary> = {}) =>
   ({ id: 'j1', status: 'RUNNING', progress: 10, progressLabel: 'Đang đọc', error: null, ...over }) as AiJobSummary;
 const ev = (o: object) => `data: ${JSON.stringify({ jobId: 'j1', ...o })}\n\n`;
 
-let seen: AiJobSummary | undefined;
+const out: { seen?: AiJobSummary } = {};
 function Host() {
-  seen = useAiJob('j1').data;
+  const { data } = useAiJob('j1');
+  useEffect(() => void (out.seen = data));
   return null;
 }
 let tree: ReactTestRenderer;
@@ -86,10 +88,10 @@ it('nhận tiến độ trực tiếp, kể cả sự kiện bị cắt đôi, v
   await act(async () => x.state(2));
   const whole = ev({ status: 'RUNNING', progress: 45, label: 'Đang soạn bài 2' });
   await act(async () => x.push(`: hb\n\n${whole.slice(0, 20)}`));
-  expect(seen?.progress).toBe(10);
+  expect(out.seen?.progress).toBe(10);
   await act(async () => x.push(whole.slice(20)));
   await tick(1);
-  expect(seen).toMatchObject({ progress: 45, progressLabel: 'Đang soạn bài 2' });
+  expect(out.seen).toMatchObject({ progress: 45, progressLabel: 'Đang soạn bài 2' });
   const calls = mockFetch.mock.calls.length;
   await tick(10_000);
   expect(mockFetch.mock.calls.length).toBe(calls);
@@ -101,7 +103,7 @@ it('sự kiện kết thúc: đọc lại bản đầy đủ rồi đóng stream
   mockFetch.mockImplementation(async () => job({ status: 'SUCCEEDED', progress: 100 }));
   await act(async () => x.push(ev({ status: 'SUCCEEDED', progress: 100 })));
   await tick(1);
-  expect(seen?.status).toBe('SUCCEEDED');
+  expect(out.seen?.status).toBe('SUCCEEDED');
   expect(x.aborted).toBe(true);
 });
 
@@ -119,5 +121,5 @@ it('tiến độ không bao giờ lùi', async () => {
   await act(async () => x.state(2));
   await act(async () => x.push(ev({ status: 'RUNNING', progress: 60 }) + ev({ status: 'RUNNING', progress: 30 })));
   await tick(1);
-  expect(seen?.progress).toBe(60);
+  expect(out.seen?.progress).toBe(60);
 });
