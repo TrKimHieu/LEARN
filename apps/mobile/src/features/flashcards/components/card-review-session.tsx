@@ -13,6 +13,7 @@ import {
   IconButton,
   InlineError,
   Screen,
+  Txt,
 } from '@/components/ui';
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { errorText, isNotFound } from '@/lib/api-client';
@@ -24,7 +25,8 @@ import { SessionTop } from '@/components/session-top';
 import { useSpeak } from '@/lib/speech';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
-import { useSubmitCardReview } from '../flashcards-api';
+import { useCheckCardAnswer, useSubmitCardReview } from '../flashcards-api';
+import { useHandsFree, type HandsFreePhase } from '../use-hands-free';
 import { SpokenAnswer } from './spoken-answer';
 import { SwipeCard } from './swipe-card';
 import {
@@ -38,6 +40,12 @@ import {
   startSession,
   type Grade,
 } from '../review-session';
+
+const PHASE_TEXT: Record<HandsFreePhase, string> = {
+  reading: 'Đang đọc…',
+  listening: 'Đang nghe…',
+  checking: 'Đang so đáp án…',
+};
 
 /**
  * Phiên ôn thẻ tự tạo (W1). Chụp danh sách lúc mở. Lượt chấm chờ xác nhận giữ nguyên key và giờ chấm,
@@ -60,10 +68,45 @@ export function CardReviewSession({
   const [error, setError] = useState<string | null>(null);
   const flipCard = useRef<FlipHandle>(null);
   const { kv } = useOffline();
+  const check = useCheckCardAnswer();
+  const hands = useHandsFree({
+    card: currentCard(s),
+    revealed: s.revealed,
+    flip: () => flipCard.current?.flip(),
+    grade,
+    check: (cardId, text, back) => check.mutateAsync({ cardId, text, back }),
+  });
   const finished = s.cards.length > 0 && isFinished(s);
   useEffect(() => {
     if (finished) void markTodayDone(kv, 'review');
   }, [finished, kv]);
+
+  /** `true` khi đã lưu (hoặc thẻ không còn), tức là đã sang thẻ kế. */
+  async function grade(g: Grade): Promise<boolean> {
+    const next = choose(s, g, new Date(), randomUUID);
+    const pending = next.pending ?? s.pending;
+    if (!pending) return false;
+    playFeedback(pending.grade === 'GOOD' ? 'correct' : 'select');
+    setS(next);
+    setError(null);
+    try {
+      await submit.mutateAsync({
+        cardId: pending.cardId,
+        grade: pending.grade,
+        reviewedAt: pending.reviewedAt,
+        key: pending.key,
+      });
+      setS((cur) => confirmPending(cur));
+      return true;
+    } catch (err) {
+      if (isNotFound(err)) {
+        setS((cur) => skipPending(cur));
+        return true;
+      }
+      setError(errorText(err, 'Chưa lưu được kết quả, vui lòng thử lại.'));
+      return false;
+    }
+  }
 
   if (s.cards.length === 0) {
     return (
@@ -96,27 +139,6 @@ export function CardReviewSession({
 
   const card = currentCard(s)!;
 
-  async function grade(g: Grade) {
-    const next = choose(s, g, new Date(), randomUUID);
-    const pending = next.pending ?? s.pending;
-    if (!pending) return;
-    playFeedback(pending.grade === 'GOOD' ? 'correct' : 'select');
-    setS(next);
-    setError(null);
-    try {
-      await submit.mutateAsync({
-        cardId: pending.cardId,
-        grade: pending.grade,
-        reviewedAt: pending.reviewedAt,
-        key: pending.key,
-      });
-      setS((cur) => confirmPending(cur));
-    } catch (err) {
-      if (isNotFound(err)) setS((cur) => skipPending(cur));
-      else setError(errorText(err, 'Chưa lưu được kết quả, vui lòng thử lại.'));
-    }
-  }
-
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
       <SessionTop
@@ -145,6 +167,7 @@ export function CardReviewSession({
           />
           <View style={styles.speaker}>
             <IconButton
+              disabled={hands.on}
               icon={speech.speaking ? 'stop' : 'speaker'}
               label={
                 speech.speaking ? 'Dừng đọc' : s.revealed ? 'Đọc to mặt sau' : 'Đọc to mặt trước'
@@ -153,7 +176,29 @@ export function CardReviewSession({
             />
           </View>
         </SwipeCard>
-        <SpokenAnswer key={card.id} cardId={card.id} back={card.back} />
+        {hands.available && (
+          <Button
+            label={hands.on ? 'Dừng ôn rảnh tay' : 'Ôn rảnh tay'}
+            icon={hands.on ? 'stop' : 'play'}
+            variant={hands.on ? 'secondary' : 'ghost'}
+            onPress={() => (hands.on ? hands.stop() : void hands.start())}
+          />
+        )}
+        {hands.on ? (
+          <View accessibilityLiveRegion="polite" style={{ gap: space.xs }}>
+            <Txt variant="bodyStrong" style={{ textAlign: 'center' }}>
+              {PHASE_TEXT[hands.phase]}
+            </Txt>
+            {hands.heard ? (
+              <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
+                {hands.heard}
+              </Txt>
+            ) : null}
+          </View>
+        ) : (
+          <SpokenAnswer key={card.id} cardId={card.id} back={card.back} />
+        )}
+        {hands.error && <InlineError>{hands.error}</InlineError>}
         {error && <InlineError>{error}</InlineError>}
       </Screen>
       {/* Chưa lật thì chỉ có một việc là lật thẻ. Lượt chấm đang chờ gửi lại vẫn phải có nút. */}

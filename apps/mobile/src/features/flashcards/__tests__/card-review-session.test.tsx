@@ -14,6 +14,7 @@ import { CardReviewSession } from '../components/card-review-session';
 const mockMutate = jest.fn();
 let mockPending = false;
 jest.mock('../flashcards-api', () => ({
+  useCheckCardAnswer: () => ({ mutateAsync: jest.fn() }),
   useSubmitCardReview: () => ({
     mutateAsync: (...a: unknown[]) => mockMutate(...a),
     isPending: mockPending,
@@ -31,6 +32,7 @@ jest.mock('expo-router', () => ({
 }));
 let mockKey = 0;
 jest.mock('expo-crypto', () => ({ randomUUID: () => `key-${++mockKey}` }));
+jest.mock('../use-hands-free', () => ({ useHandsFree: () => ({ available: false, on: false }) }));
 jest.mock('../components/spoken-answer', () => ({ SpokenAnswer: () => null }));
 let mockFlip: (revealed: boolean) => void;
 jest.mock('@/components/ui/flip-card', () => ({
