@@ -95,6 +95,7 @@ jest.mock('@/lib/config', () => ({
 }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
+  useFocusEffect: jest.fn(),
   useLocalSearchParams: () => ({ courseId: 'c', lessonId: 'l', chunkId: 'k' }),
   Stack: { Screen: () => null },
 }));

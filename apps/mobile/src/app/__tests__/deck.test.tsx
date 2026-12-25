@@ -1,3 +1,4 @@
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardAvoidingView } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { isPinned } from '@/test/pinned';
@@ -10,9 +11,11 @@ jest.mock('expo-router', () => ({
       p.options.headerRight?.() ?? null,
   },
   useLocalSearchParams: () => ({ deckId: 'd1' }),
+  useFocusEffect: jest.fn(),
 }));
 const mockCreate = jest.fn();
 const mockPatch = jest.fn();
+const mockDelete = jest.fn();
 let mockCards = [{ id: 'k1', front: 'apple', back: 'quả táo' }];
 const mockReset = jest.fn();
 const m = () => ({
@@ -34,7 +37,7 @@ jest.mock('@/features/flashcards/flashcards-api', () => ({
   useDecks: () => ({ data: { decks: [{ id: 'd2', title: 'Bộ khác' }] } }),
   useCreateCard: () => ({ ...m(), mutateAsync: mockCreate }),
   usePatchCard: () => ({ ...m(), mutate: mockPatch }),
-  useDeleteCard: () => m(),
+  useDeleteCard: () => ({ ...m(), mutate: mockDelete }),
   usePatchDeck: () => m(),
   useDeleteDeck: () => m(),
 }));
@@ -55,7 +58,11 @@ jest.mock('@/lib/use-reduced-motion', () => ({ useReducedMotion: () => false }))
 const render = () => {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<DeckScreen />);
+    r = create(
+      <GestureHandlerRootView>
+        <DeckScreen />
+      </GestureHandlerRootView>,
+    );
   });
   return r;
 };
@@ -177,4 +184,28 @@ it('đang sửa thẻ mà bấm Báo cáo: hỏi trước khi bỏ', async () =>
   await press(r, 'Báo cáo nội dung');
   expect(mockConfirm).toHaveBeenCalledTimes(1);
   expect(fields(r, 'Mặt sau')[0]!.props.value).toBe('trái táo');
+});
+
+it('vuốt xoá: thẻ biến mất ngay, Hoàn tác thì hiện lại, hết giờ mới gửi', async () => {
+  jest.useFakeTimers();
+  try {
+    const r = render();
+    const rows = () =>
+      r.root.findAll(
+        (n) =>
+          n.props.accessibilityLabel === 'Thẻ apple' &&
+          typeof n.props.onAccessibilityAction === 'function',
+      );
+    const remove = () => act(async () => rows()[0]!.props.onAccessibilityAction());
+    await remove();
+    expect(rows()).toHaveLength(0);
+    await press(r, 'Hoàn tác');
+    expect(rows().length).toBeGreaterThan(0);
+    expect(mockDelete).not.toHaveBeenCalled();
+    await remove();
+    await act(async () => jest.advanceTimersByTime(5_000));
+    expect(mockDelete.mock.calls).toEqual([['k1']]);
+  } finally {
+    jest.useRealTimers();
+  }
 });

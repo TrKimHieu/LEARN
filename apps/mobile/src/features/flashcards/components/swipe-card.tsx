@@ -1,7 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, PanResponder, StyleSheet } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Icon, Txt } from '@/components/ui';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
+import { TIMING } from '@/theme/motion';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { swipeGrade, type Grade } from '../review-session';
@@ -25,104 +35,98 @@ export function SwipeCard({
   children: React.ReactNode;
 }) {
   const p = usePalette();
-  // Ref giữ giá trị mới nhất cho PanResponder tạo một lần.
-  const latest = useRef({ enabled, onSwipe });
-  latest.current = { enabled, onSwipe };
-  const [dx] = useState(() => new Animated.Value(0));
-  const [pan] = useState(() =>
-    PanResponder.create({
-      // Chỉ bắt vuốt ngang rõ ràng: chạm để lật và cuộn dọc vẫn hoạt động.
-      // Capture: thẻ con là Pressable (chạm để lật) nên phải giành cử chỉ ở pha capture mới vuốt được.
-      onMoveShouldSetPanResponderCapture: (_, g) =>
-        latest.current.enabled && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
-      onPanResponderMove: (_, g) => dx.setValue(g.dx),
-      onPanResponderRelease: (_, g) => {
-        const picked = swipeGrade(g.dx);
-        if (!picked) {
-          Animated.spring(dx, { toValue: 0, useNativeDriver: true }).start();
-          return;
-        }
-        // Thẻ bay ra theo hướng vuốt rồi mới chấm.
-        Animated.timing(dx, {
-          toValue: picked === 'GOOD' ? 600 : -600,
-          duration: 180,
-          useNativeDriver: true,
-        }).start(() => latest.current.onSwipe(picked));
-      },
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderTerminate: () =>
-        Animated.spring(dx, { toValue: 0, useNativeDriver: true }).start(),
-    }),
-  );
-  useEffect(() => dx.setValue(0), [resetKey, dx]);
   const reduced = useReducedMotion();
-  const [enter] = useState(() => new Animated.Value(0));
+  const dx = useSharedValue(0);
+  const enter = useSharedValue(0);
+  // Thẻ đang bay ra: vuốt thêm lúc này không được chấm lần hai.
+  const leaving = useSharedValue(false);
+
+  const pan = usePanGesture({
+    testID: 'swipe-card',
+    enabled,
+    // Chỉ bắt vuốt ngang rõ ràng: chạm để lật và cuộn dọc vẫn hoạt động.
+    activeOffsetX: [-12, 12],
+    failOffsetY: [-12, 12],
+    onUpdate: (e) => {
+      'worklet';
+      if (!leaving.get()) dx.set(e.translationX);
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      if (leaving.get()) return;
+      const picked = e.canceled ? null : swipeGrade(e.translationX);
+      if (!picked) {
+        dx.set(withTiming(0, TIMING.base));
+        return;
+      }
+      // Thẻ bay ra theo hướng vuốt rồi mới chấm.
+      leaving.set(true);
+      dx.set(
+        withTiming(picked === 'GOOD' ? 600 : -600, TIMING.fast, () => {
+          scheduleOnRN(onSwipe, picked);
+        }),
+      );
+    },
+  });
+
   useEffect(() => {
-    if (reduced) {
-      enter.setValue(1);
-      return;
-    }
-    enter.setValue(0);
-    const anim = Animated.spring(enter, { toValue: 1, friction: 7, useNativeDriver: true });
-    anim.start();
-    return () => anim.stop();
+    leaving.set(false);
+    dx.set(0);
+  }, [resetKey, dx, leaving]);
+  useEffect(() => {
+    enter.set(reduced ? 1 : 0);
+    if (!reduced) enter.set(withTiming(1, TIMING.base));
   }, [cardKey, reduced, enter]);
 
+  const card = useAnimatedStyle(() => ({
+    opacity: enter.get(),
+    transform: [
+      { translateX: dx.get() },
+      { translateY: interpolate(enter.get(), [0, 1], [28, 0]) },
+      { scale: interpolate(enter.get(), [0, 1], [0.92, 1]) },
+      { rotate: `${interpolate(dx.get(), [-300, 300], [-8, 8])}deg` },
+    ],
+  }));
+  // Nhãn hiện dần theo hướng vuốt để người dùng biết thả tay sẽ chấm gì.
+  const good = useAnimatedStyle(() => ({
+    opacity: interpolate(dx.get(), [0, 96], [0, 1], Extrapolation.CLAMP),
+  }));
+  const again = useAnimatedStyle(() => ({
+    opacity: interpolate(dx.get(), [-96, 0], [1, 0], Extrapolation.CLAMP),
+  }));
+
   return (
-    <Animated.View
-      {...pan.panHandlers}
-      style={{
-        flexGrow: 1,
-        opacity: enter,
-        transform: [
-          { translateX: dx },
-          { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) },
-          { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
-          { rotate: dx.interpolate({ inputRange: [-300, 300], outputRange: ['-8deg', '8deg'] }) },
-        ],
-      }}
-    >
-      {children}
-      {/* Nhãn hiện dần theo hướng vuốt để người dùng biết thả tay sẽ chấm gì. */}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.stamp,
-          { left: space.md, borderColor: p.okLine, backgroundColor: p.okSoft },
-          {
-            opacity: dx.interpolate({
-              inputRange: [0, 96],
-              outputRange: [0, 1],
-              extrapolate: 'clamp',
-            }),
-          },
-        ]}
-      >
-        <Icon name="check" size={18} color={p.ok} />
-        <Txt variant="bodyStrong" style={{ color: p.ok }}>
-          Thuộc
-        </Txt>
+    <GestureDetector gesture={pan}>
+      <Animated.View style={[{ flexGrow: 1 }, card]}>
+        {children}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.stamp,
+            { left: space.md, borderColor: p.okLine, backgroundColor: p.okSoft },
+            good,
+          ]}
+        >
+          <Icon name="check" size={18} color={p.ok} />
+          <Txt variant="bodyStrong" style={{ color: p.ok }}>
+            Thuộc
+          </Txt>
+        </Animated.View>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.stamp,
+            { right: space.md, borderColor: p.badLine, backgroundColor: p.badSoft },
+            again,
+          ]}
+        >
+          <Icon name="x" size={18} color={p.bad} />
+          <Txt variant="bodyStrong" style={{ color: p.bad }}>
+            Chưa thuộc
+          </Txt>
+        </Animated.View>
       </Animated.View>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.stamp,
-          { right: space.md, borderColor: p.badLine, backgroundColor: p.badSoft },
-          {
-            opacity: dx.interpolate({
-              inputRange: [-96, 0],
-              outputRange: [1, 0],
-              extrapolate: 'clamp',
-            }),
-          },
-        ]}
-      >
-        <Icon name="x" size={18} color={p.bad} />
-        <Txt variant="bodyStrong" style={{ color: p.bad }}>
-          Chưa thuộc
-        </Txt>
-      </Animated.View>
-    </Animated.View>
+    </GestureDetector>
   );
 }
 

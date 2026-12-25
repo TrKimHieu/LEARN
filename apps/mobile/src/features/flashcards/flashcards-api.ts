@@ -72,15 +72,32 @@ export function useDeck(deckId: string) {
 /**
  * Thao tác trên bộ thẻ: gửi ngay, mất mạng thì vào hàng chờ và `local` áp luôn lên cache. Còn thao tác chờ
  * gửi thì xếp sau chúng, vì có thể đang sửa thẻ mà máy chủ chưa biết.
+ *
+ * `optimistic`: áp `local` ngay khi bấm, máy chủ từ chối thì trả cache về như cũ. Chỉ dùng cho thao tác
+ * mà áp `local` hai lần vẫn ra một kết quả.
  */
 function useDeckMutation<V, T, P = V>(
   prepare: (input: V) => P,
   request: (input: P) => { method: 'POST' | 'PATCH' | 'DELETE'; path: string; body?: unknown },
   local: (client: QueryClient, input: P) => T,
+  optimistic = false,
 ) {
   const client = useQueryClient();
   return useMutation({
     ...QUEUED_MUTATION,
+    onMutate: async (raw: V) => {
+      if (!optimistic) return undefined;
+      // Lượt tải đang dở mà về sau sẽ ghi đè bản vừa sửa.
+      await client.cancelQueries({ queryKey: DECKS });
+      const before = client.getQueriesData({ queryKey: DECKS });
+      local(client, prepare(raw));
+      return before;
+    },
+    onError: (_error, _raw, before) => {
+      if (!before) return;
+      before.forEach(([key, data]) => client.setQueryData(key, data));
+      void client.invalidateQueries({ queryKey: DECKS });
+    },
     mutationFn: async (raw: V): Promise<T> => {
       const input = prepare(raw);
       const req = request(input);
@@ -118,6 +135,7 @@ export function usePatchDeck(deckId: string) {
     same,
     (body) => ({ method: 'PATCH', path: deckPath(deckId), body }),
     (client, input) => patchDeckLocally(client, deckId, input),
+    true,
   );
 }
 
@@ -150,6 +168,7 @@ export function useDeleteCard() {
     same,
     (cardId) => ({ method: 'DELETE', path: cardPath(cardId) }),
     removeCardLocally,
+    true,
   );
 }
 

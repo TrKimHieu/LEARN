@@ -1,3 +1,4 @@
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { ApiClientError } from '@/lib/api-client';
 import { SwipeCard } from '../components/swipe-card';
@@ -58,7 +59,7 @@ const data = (cards = CARDS) => ({ cards, dueCount: cards.length, nextDueAt: nul
 const render = (d = data()) => {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<CardReviewSession data={d} />);
+    r = create(<GestureHandlerRootView><CardReviewSession data={d} /></GestureHandlerRootView>);
   });
   return r;
 };

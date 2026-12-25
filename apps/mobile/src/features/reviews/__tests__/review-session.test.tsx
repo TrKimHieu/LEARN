@@ -1,3 +1,4 @@
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { ReviewQueueItem } from '@/contracts';
 import { Button, EmptyState } from '@/components/ui';
@@ -83,7 +84,7 @@ const grade = async (label: string) => {
 
 it('hides answer and grade buttons until flipped', () => {
   act(() => {
-    tree = create(<ReviewSession items={[card('q1')]} />);
+    tree = create(<GestureHandlerRootView><ReviewSession items={[card('q1')]} /></GestureHandlerRootView>);
   });
   expect(json()).not.toContain('Đáp q1');
   expect(labels()).not.toContain('Chưa thuộc');
@@ -94,7 +95,7 @@ it('hides answer and grade buttons until flipped', () => {
 
 it('walks all cards, sends the matching grade, then shows done', async () => {
   act(() => {
-    tree = create(<ReviewSession items={[card('q1'), card('q2')]} />);
+    tree = create(<GestureHandlerRootView><ReviewSession items={[card('q1'), card('q2')]} /></GestureHandlerRootView>);
   });
   expect(json()).toContain('1/2');
   flip();
@@ -111,7 +112,7 @@ it('walks all cards, sends the matching grade, then shows done', async () => {
 
 it('vuốt chấm được sau khi đã xem đáp án', async () => {
   act(() => {
-    tree = create(<ReviewSession items={[card('q1'), card('q2')]} />);
+    tree = create(<GestureHandlerRootView><ReviewSession items={[card('q1'), card('q2')]} /></GestureHandlerRootView>);
   });
   const swipe = () => tree.root.findByType(SwipeCard);
   expect(swipe().props.enabled).toBe(false);
@@ -124,7 +125,7 @@ it('vuốt chấm được sau khi đã xem đáp án', async () => {
 it('stays on the card when grading fails', async () => {
   mockMutate.mockRejectedValueOnce(new Error('x'));
   act(() => {
-    tree = create(<ReviewSession items={[card('q1'), card('q2')]} />);
+    tree = create(<GestureHandlerRootView><ReviewSession items={[card('q1'), card('q2')]} /></GestureHandlerRootView>);
   });
   flip();
   await grade('Thuộc');
@@ -136,7 +137,7 @@ it('stays on the card when grading fails', async () => {
 
 it('shows empty state with a way to Learn tab when no cards', () => {
   act(() => {
-    tree = create(<ReviewSession items={[]} />);
+    tree = create(<GestureHandlerRootView><ReviewSession items={[]} /></GestureHandlerRootView>);
   });
   const empty = tree.root.findByType(EmptyState);
   expect(empty.props.action.label).toBe('Về trang Học');
@@ -155,7 +156,7 @@ it('shows a flashcard with its deck title and grades it as a flashcard', async (
     dueAt: '2026-11-09T00:00:00.000Z',
   };
   act(() => {
-    tree = create(<ReviewSession items={[f]} />);
+    tree = create(<GestureHandlerRootView><ReviewSession items={[f]} /></GestureHandlerRootView>);
   });
   expect(json()).toContain('Bộ từ');
   expect(json()).toContain('cat');
@@ -167,7 +168,7 @@ it('shows a flashcard with its deck title and grades it as a flashcard', async (
 it('thẻ đã bị xoá ở nơi khác: bỏ qua, sang thẻ kế và không tính là đã ôn', async () => {
   mockMutate.mockRejectedValueOnce(new ApiClientError(404, 'NOT_FOUND', 'Không tìm thấy thẻ.'));
   act(() => {
-    tree = create(<ReviewSession items={[card('q1'), card('q2')]} />);
+    tree = create(<GestureHandlerRootView><ReviewSession items={[card('q1'), card('q2')]} /></GestureHandlerRootView>);
   });
   flip();
   await grade('Thuộc');
