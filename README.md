@@ -17,8 +17,10 @@ Sinh viên có rất nhiều tài liệu (PDF, slide, ảnh chụp bài giảng)
 2. **AI dựng khoá học**: chia thành bài học, sinh bài tập và chấm điểm.
 3. **AI sinh flashcard** từ tài liệu; người học duyệt thẻ nháp trước khi đưa vào bộ thẻ.
 4. **Ôn tập theo lặp lại ngắt quãng (SRS, SM-2)**: mỗi ngày app chỉ đưa những thẻ sắp quên, kèm thông báo nhắc ôn.
-5. **Giữ động lực**: chuỗi ngày học, điểm kinh nghiệm, bảng xếp hạng bạn học, Pomodoro.
-6. **Học được khi mất mạng**: bài và thẻ đã mở được lưu trên máy.
+5. **Kiểm chứng được**: mỗi thẻ và câu hỏi AI tạo kèm câu trích nguyên văn từ tài liệu nguồn.
+6. **Ôn rảnh tay**: app đọc thẻ, nghe bạn trả lời bằng giọng nói và ghi mức nhớ theo lời bạn chấm.
+7. **Giữ động lực**: chuỗi ngày học và thông báo nhắc ôn đúng giờ bạn chọn.
+8. **Học được khi mất mạng**: bài và thẻ đã mở được lưu trên máy; kết quả ôn tự gửi khi có mạng lại, kể cả lúc app chạy nền.
 
 Có hai ứng dụng dùng chung một máy chủ:
 
@@ -65,7 +67,7 @@ flowchart LR
 
 ### Luồng chính
 
-**Tải tài liệu → AI dựng khoá học** (việc nặng chạy nền, app nhận tiến độ qua SSE):
+**Tải tài liệu → AI dựng khoá học** (việc nặng chạy nền; mobile nhận tiến độ trực tiếp qua SSE và hỏi lại định kỳ khi stream đứt, web hỏi lại định kỳ):
 
 ```mermaid
 sequenceDiagram
@@ -79,23 +81,28 @@ sequenceDiagram
     participant AI as LLM
 
     U->>App: Chọn PDF / chụp ảnh
-    Note over App: Ảnh: OCR ngay trên máy (ML Kit)
-    App->>API: POST /courses/:id/documents/upload-url
-    API-->>App: URL ký sẵn
-    App->>S3: PUT file
-    App->>API: POST /documents/:id/confirm
-    API->>Q: job trích chữ
-    Q->>WK: xử lý
-    WK->>S3: đọc file
-    WK->>WK: trích chữ, chia đoạn
+    alt Mobile
+        Note over App: Trích chữ PDF và OCR ảnh (ML Kit) ngay trên máy
+        App->>API: POST /courses/:id/documents/text (chỉ gửi chữ)
+    else Web
+        App->>API: POST /courses/:id/documents/upload-url
+        API-->>App: URL ký sẵn
+        App->>S3: PUT file
+        App->>API: POST /documents/:id/confirm
+        API->>Q: job trích chữ
+        Q->>WK: xử lý
+        WK->>S3: đọc file
+        WK->>WK: trích chữ, chia đoạn
+    end
     U->>App: Tạo bài học
     App->>API: POST /courses/:id/generate-lessons
     API->>Q: job sinh bài học
     Q->>WK: xử lý
     WK->>AI: prompt + nội dung tài liệu
     AI-->>WK: bài học, bài tập
-    WK->>API: lưu kết quả (PostgreSQL)
-    API-->>App: tiến độ job (SSE)
+    WK->>WK: đối chiếu câu trích với tài liệu
+    WK->>API: lưu kết quả (PostgreSQL), báo tiến độ qua Redis
+    API-->>App: tiến độ job (SSE hoặc hỏi lại định kỳ)
     App-->>U: Khoá học sẵn sàng
 ```
 

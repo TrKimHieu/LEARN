@@ -194,6 +194,7 @@ export class QueueService {
       this.billingSync.close(),
       this.maintenance.close(),
       this.notificationPush.close(),
+      this.flashcardGenerate.close(),
     ]);
   }
 }
