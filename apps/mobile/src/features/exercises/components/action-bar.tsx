@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '@/lib/insets';
 import { SlideIn } from '@/components/motion';
 import { contentWidth, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
@@ -17,7 +17,7 @@ export function ActionBar({
 }: {
   children: React.ReactNode;
   tone?: 'ok' | 'bad';
-  /** Đứng ngay trên thanh tab: thanh tab đã chừa vạch home. */
+  /** Đứng ngay trên thanh tab: thanh tab đã chừa vạch home. Màn rộng dùng rail bên cạnh nên vẫn phải tự chừa. */
   inTabs?: boolean;
 }) {
   const p = usePalette();
@@ -32,7 +32,8 @@ export function ActionBar({
           {
             backgroundColor: tone === 'ok' ? p.okSoft : tone === 'bad' ? p.badSoft : p.panel,
             borderColor: p.line,
-            paddingBottom: (inTabs ? 0 : insets.bottom) + space.sm,
+            paddingBottom:
+              (inTabs && layout.windowClass === 'compact' ? 0 : insets.bottom) + space.sm,
             paddingLeft: insets.left + layout.gutter,
             paddingRight: insets.right + layout.gutter,
           },

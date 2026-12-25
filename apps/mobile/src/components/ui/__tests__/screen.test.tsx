@@ -153,3 +153,27 @@ it('danh sách rỗng: phần đầu giãn hết khung để trạng thái trố
   act(() => tree.update(list(['a'])));
   expect(props().ListHeaderComponentStyle).toBeUndefined();
 });
+
+it('grid: màn rộng xếp nhiều mục một hàng, điện thoại dọc vẫn một cột', () => {
+  const show = () =>
+    act(() => {
+      tree = create(
+        <ListScreen
+          grid
+          data={['a', 'b', 'c']}
+          keyOf={(x) => x}
+          renderItem={(x, i) => <Txt>{`${i}${x}`}</Txt>}
+        />,
+      );
+    });
+  const rows = () => tree.root.findByType(FlatList).props.data;
+  const texts = () => tree.root.findAllByType(Txt).map((t) => t.props.children);
+  show();
+  expect(rows()).toEqual([['a', 'b'], ['c']]);
+  expect(texts()).toEqual(['0a', '1b', '2c']);
+  act(() => tree.unmount());
+  mockLayout = layoutFor(390, 844);
+  show();
+  expect(rows()).toEqual([['a'], ['b'], ['c']]);
+  expect(texts()).toEqual(['0a', '1b', '2c']);
+});

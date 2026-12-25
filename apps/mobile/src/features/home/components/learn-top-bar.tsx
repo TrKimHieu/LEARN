@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { CourseCover } from '@/components/course-cover';
 import { Icon, Txt, type IconName } from '@/components/ui';
 import { courseCode } from '@/contracts';
@@ -10,6 +10,7 @@ import { NotificationBell } from '@/features/notifications/notification-bell';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 export type BarCourse = {
   id: string;
@@ -36,20 +37,23 @@ export const LearnTopBar = memo(function LearnTopBar({
 }) {
   const p = usePalette();
   const balance = useCredits().data?.balance;
+  // Máy nhỏ (iPhone SE đời đầu, 320): thu gọn để mã khoá không bị cắt còn "IE…".
+  const small = useWindowDimensions().width < 360;
+  const cover = small ? 32 : 40;
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, small && { gap: space.sm }]}>
       {course ? (
         <Pressable
           onPress={onSwitch}
           accessibilityRole="button"
-          accessibilityLabel={`Khoá đang học: ${course.title}. Đổi khoá`}
+          accessibilityLabel={tr('Khoá đang học: {0}. Đổi khoá', course.title)}
           style={[styles.item, { flexShrink: 1 }]}
         >
           <CourseCover
             id={course.id}
             title={course.title}
             image={course.coverImage}
-            style={{ width: 40, height: 40, borderRadius: radius.control - 4 }}
+            style={{ width: cover, height: cover, borderRadius: radius.control - 4 }}
             initialSize={18}
           />
           <Txt variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -67,7 +71,11 @@ export const LearnTopBar = memo(function LearnTopBar({
           // Hôm nay chưa giữ chuỗi thì ngọn lửa xám, giữ rồi thì sáng.
           color={studiedToday ? p.flame : p.fgSubtle}
           iconColor={studiedToday ? p.flameIcon : p.lineStrong}
-          label={`Chuỗi ${streak} ngày học${studiedToday ? '' : ', hôm nay chưa học'}. Xem tiến độ`}
+          label={
+            studiedToday
+              ? tr('Chuỗi {0} ngày học. Xem tiến độ', streak)
+              : tr('Chuỗi {0} ngày học, hôm nay chưa học. Xem tiến độ', streak)
+          }
           onPress={() => router.navigate('/progress' as Href)}
         />
       )}
@@ -77,7 +85,7 @@ export const LearnTopBar = memo(function LearnTopBar({
           value={compactCredits(balance)}
           color={p.warn}
           iconColor={p.coinIcon}
-          label={`Còn ${creditText(balance)}. Mở để nạp`}
+          label={tr('Còn {0}. Mở để nạp', creditText(balance))}
           onPress={() => router.push(routes.credits)}
         />
       )}

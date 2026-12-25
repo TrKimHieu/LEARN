@@ -8,6 +8,7 @@ import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { space } from '@/theme/tokens';
 import { CourseChips } from './course-chips';
+import { tr } from '@/i18n';
 
 /** Tạo bộ thẻ (G7 §5.5): chỉ mở khi người dùng bấm "Bộ thẻ mới", tạo xong vào thẳng bộ thẻ. */
 export function NewDeckSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -18,7 +19,7 @@ export function NewDeckSheet({ open, onClose }: { open: boolean; onClose: () => 
 
   async function onCreate() {
     const trimmed = name.trim();
-    if (!trimmed) return setError('Vui lòng nhập tên bộ thẻ.');
+    if (!trimmed) return setError(tr('Vui lòng nhập tên bộ thẻ.'));
     setError(null);
     try {
       const deck = await create.mutateAsync({ title: trimmed, ...(courseId ? { courseId } : {}) });
@@ -27,15 +28,15 @@ export function NewDeckSheet({ open, onClose }: { open: boolean; onClose: () => 
       onClose();
       router.push(routes.deck(deck.id));
     } catch (e) {
-      setError(errorText(e, 'Không tạo được bộ thẻ, vui lòng thử lại.'));
+      setError(errorText(e, tr('Không tạo được bộ thẻ, vui lòng thử lại.')));
     }
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Bộ thẻ mới">
+    <Sheet open={open} onClose={onClose} title={tr('Bộ thẻ mới')}>
       <View style={{ gap: space.md }}>
         <Field
-          label="Tên bộ thẻ"
+          label={tr('Tên bộ thẻ')}
           value={name}
           onChangeText={(v) => {
             setName(v);
@@ -47,7 +48,7 @@ export function NewDeckSheet({ open, onClose }: { open: boolean; onClose: () => 
         />
         <CourseChips value={courseId} onChange={setCourseId} />
         <Button
-          label="Tạo bộ thẻ"
+          label={tr('Tạo bộ thẻ')}
           icon="plus"
           fullWidth
           loading={create.isPending}

@@ -5,6 +5,7 @@ import { Icon, MenuGroup, SectionTitle, Txt } from '@/components/ui';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** Đúng từ mức này trở lên thì coi là vững, không cần nhắc ôn. */
 const SOLID = 0.8;
@@ -22,14 +23,14 @@ export function WeakSpots({ stats }: { stats: StudyStats }) {
   if (units.length === 0 && terms.length === 0) return null;
   return (
     <View>
-      <SectionTitle title="Cần ôn" />
+      <SectionTitle title={tr('Cần ôn')} />
       <MenuGroup>
         {units.map((u) => (
           <Row
             key={u.unitId}
             title={u.unitTitle}
             note={manyCourses ? u.courseTitle : undefined}
-            value={`đúng ${Math.round(rate(u) * 100)}%`}
+            value={tr('đúng {0}%', Math.round(rate(u) * 100))}
             href={
               u.practiceLessonId
                 ? routes.practice(u.courseId, u.practiceLessonId)
@@ -42,7 +43,7 @@ export function WeakSpots({ stats }: { stats: StudyStats }) {
             key={`${c.courseId}:${c.term}`}
             title={c.term}
             note={c.definition}
-            value={`sai ${c.wrongCount} lần`}
+            value={tr('sai {0} lần', c.wrongCount)}
             href={routes.concepts(c.courseId)}
           />
         ))}

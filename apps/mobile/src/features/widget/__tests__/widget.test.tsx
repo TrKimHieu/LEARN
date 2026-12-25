@@ -36,6 +36,7 @@ it('ghi chuỗi, số câu cần ôn và bài học tiếp; chưa tải xong th�
   expect(setData).not.toHaveBeenCalled();
   act(() => r.update(<Probe args={[{ activeStreak: 7, lastStudyDay: '2026-12-24' }, 3, path]} />));
   expect(JSON.parse(setData.mock.calls[0][0])).toEqual({
+    lang: 'vi',
     streak: 7,
     lastStudyDay: '2026-12-24',
     due: 3,

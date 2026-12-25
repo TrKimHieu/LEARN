@@ -6,6 +6,7 @@ import { Button, InlineError, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
 import { nfcErrorText, nfcShareUri, nfcTagProblem, shareTokenFromUris } from './nfc-packet';
+import { tr } from '@/i18n';
 
 type Nfc = typeof import('react-native-nfc-manager');
 // Nạp muộn: web và Jest không có module native. iOS cần entitlement riêng nên chỉ bật Android.
@@ -68,7 +69,7 @@ export function useNfcWrite(url: string | null, ensureUrl: () => Promise<string>
     try {
       uri = nfcShareUri(await ensureUrl());
     } catch (e) {
-      setError(errorText(e, 'Chưa tạo được link chia sẻ, vui lòng thử lại.'));
+      setError(errorText(e, tr('Chưa tạo được link chia sẻ, vui lòng thử lại.')));
       setState('idle');
       return;
     }
@@ -119,10 +120,9 @@ export function NfcReceiveButton() {
     try {
       const token = shareTokenFromUris(await readUris());
       if (token) router.push(`/share/${token}` as Href);
-      else setError('Thẻ này không chứa link chia sẻ khoá học LEARN.');
+      else setError(tr('Thẻ này không chứa link chia sẻ khoá học LEARN.'));
     } catch (e) {
-      if (!isCancel(e))
-        setError(nfcErrorText(e).replace('Ghi thẻ', 'Đọc thẻ').replace('ghi thẻ', 'đọc thẻ'));
+      if (!isCancel(e)) setError(nfcErrorText(e, true));
     } finally {
       setWaiting(false);
     }
@@ -131,7 +131,7 @@ export function NfcReceiveButton() {
   return (
     <View style={{ gap: space.sm }}>
       <Button
-        label={waiting ? 'Huỷ đọc thẻ' : 'Nhận từ thẻ NFC'}
+        label={waiting ? tr('Huỷ đọc thẻ') : tr('Nhận từ thẻ NFC')}
         icon={waiting ? 'stop' : undefined}
         variant="secondary"
         onPress={() =>
@@ -145,7 +145,7 @@ export function NfcReceiveButton() {
       />
       {waiting && (
         <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
-          Chạm thẻ NFC vào mặt sau máy và giữ yên.
+          {tr('Chạm thẻ NFC vào mặt sau máy và giữ yên.')}
         </Txt>
       )}
       {error && <InlineError>{error}</InlineError>}

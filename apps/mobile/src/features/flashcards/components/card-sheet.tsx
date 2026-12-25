@@ -10,6 +10,7 @@ import { confirmDiscard } from '@/lib/use-unsaved';
 import { space } from '@/theme/tokens';
 import { CARD_LIMITS, counter, sideError } from '../card-limits';
 import { useCreateCard, useDecks, useDeleteCard, usePatchCard } from '../flashcards-api';
+import { tr } from '@/i18n';
 
 type Props = { onClose: () => void; deckId: string; card: Flashcard | null };
 
@@ -21,7 +22,11 @@ export function CardSheet({ open, ...props }: Props & { open: boolean }) {
     props.onClose();
   };
   return (
-    <Sheet open={open} onClose={() => void close()} title={props.card ? 'Sửa thẻ' : 'Thêm thẻ'}>
+    <Sheet
+      open={open}
+      onClose={() => void close()}
+      title={props.card ? tr('Sửa thẻ') : tr('Thêm thẻ')}
+    >
       {/* `key`: mỗi lần mở một thẻ là một form mới, chữ của thẻ trước không sót lại. */}
       {open && (
         <CardForm key={props.card?.id ?? 'new'} {...props} onDirty={(v) => (dirty.current = v)} />
@@ -68,7 +73,7 @@ function CardForm({
         setAdded((n) => n + 1);
       }
     } catch (e) {
-      setErr(errorText(e, 'Không lưu được thẻ, vui lòng thử lại.'));
+      setErr(errorText(e, tr('Không lưu được thẻ, vui lòng thử lại.')));
     }
   }
 
@@ -81,7 +86,7 @@ function CardForm({
       { cardId: target.id, deckId: to, ...edits },
       {
         onSuccess: onClose,
-        onError: (e) => setErr(errorText(e, 'Không chuyển được thẻ, vui lòng thử lại.')),
+        onError: (e) => setErr(errorText(e, tr('Không chuyển được thẻ, vui lòng thử lại.'))),
       },
     );
   }
@@ -94,21 +99,21 @@ function CardForm({
 
   async function del(target: Flashcard) {
     const ok = await confirmAction({
-      title: 'Xoá thẻ này?',
-      message: 'Lịch ôn của thẻ cũng mất.',
-      confirmLabel: 'Xoá',
+      title: tr('Xoá thẻ này?'),
+      message: tr('Lịch ôn của thẻ cũng mất.'),
+      confirmLabel: tr('Xoá'),
     });
     if (ok)
       remove.mutate(target.id, {
         onSuccess: onClose,
-        onError: (e) => setErr(errorText(e, 'Không xoá được thẻ, vui lòng thử lại.')),
+        onError: (e) => setErr(errorText(e, tr('Không xoá được thẻ, vui lòng thử lại.'))),
       });
   }
 
   return (
     <>
       <Field
-        label="Mặt trước"
+        label={tr('Mặt trước')}
         value={front}
         onChangeText={setFront}
         multiline
@@ -116,7 +121,7 @@ function CardForm({
         hint={counter(front, CARD_LIMITS.front)}
       />
       <Field
-        label="Mặt sau"
+        label={tr('Mặt sau')}
         value={back}
         onChangeText={setBack}
         multiline
@@ -126,18 +131,18 @@ function CardForm({
       {err && <InlineError>{err}</InlineError>}
       {added > 0 && !err && (
         <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
-          {`Đã thêm ${added} thẻ`}
+          {tr('Đã thêm {0} thẻ', added)}
         </Txt>
       )}
       <Button
-        label="Lưu thẻ"
+        label={tr('Lưu thẻ')}
         fullWidth
         loading={create.isPending || patch.isPending}
         onPress={() => void save()}
       />
       {card && others.length > 0 && (
         <Button
-          label="Chuyển bộ"
+          label={tr('Chuyển bộ')}
           variant="secondary"
           fullWidth
           onPress={() => setMoving((v) => !v)}
@@ -145,7 +150,7 @@ function CardForm({
       )}
       {card && moving && (
         <>
-          <Txt variant="smallStrong">Chuyển sang bộ</Txt>
+          <Txt variant="smallStrong">{tr('Chuyển sang bộ')}</Txt>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -166,16 +171,16 @@ function CardForm({
       )}
       {card && (
         <Button
-          label="Xoá thẻ"
+          label={tr('Xoá thẻ')}
           variant="ghost"
           icon="trash"
-          accessibilityLabel={`Xoá thẻ ${card.front}`}
+          accessibilityLabel={tr('Xoá thẻ {0}', card.front)}
           onPress={() => void del(card)}
         />
       )}
       {card && (
         <Button
-          label="Báo cáo nội dung"
+          label={tr('Báo cáo nội dung')}
           variant="ghost"
           icon="flag"
           onPress={() => void report(card)}

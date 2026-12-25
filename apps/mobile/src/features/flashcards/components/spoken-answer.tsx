@@ -8,6 +8,7 @@ import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { useCheckCardAnswer } from '../flashcards-api';
 import { verdictText } from '../spoken-answer-text';
+import { tr } from '@/i18n';
 
 /**
  * Nói đáp án trước khi lật thẻ; server so với mặt sau và trả gợi ý.
@@ -22,7 +23,8 @@ export function SpokenAnswer({ cardId, back }: { cardId: string; back: string })
 
   // Nghe xong một câu thì gửi đi so.
   useEffect(() => {
-    if (wasListening.current && !d.listening && heard.trim()) check.mutate({ cardId, text: heard, back });
+    if (wasListening.current && !d.listening && heard.trim())
+      check.mutate({ cardId, text: heard, back });
     wasListening.current = d.listening;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.listening]);
@@ -33,7 +35,7 @@ export function SpokenAnswer({ cardId, back }: { cardId: string; back: string })
   return (
     <View style={{ gap: space.xs }}>
       <Button
-        label={d.listening ? 'Dừng nghe' : 'Nói đáp án'}
+        label={d.listening ? tr('Dừng nghe') : tr('Nói đáp án')}
         icon={d.listening ? 'stop' : 'mic'}
         variant="ghost"
         onPress={() => {
@@ -46,12 +48,12 @@ export function SpokenAnswer({ cardId, back }: { cardId: string; back: string })
       />
       {(heard || d.listening) && (
         <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
-          {heard || 'Đang nghe…'}
+          {heard || tr('Đang nghe…')}
         </Txt>
       )}
       {check.isPending && (
         <Txt variant="small" tone="subtle">
-          Đang so đáp án…
+          {tr('Đang so đáp án…')}
         </Txt>
       )}
       {verdict && (
@@ -60,7 +62,9 @@ export function SpokenAnswer({ cardId, back }: { cardId: string; back: string })
         </Txt>
       )}
       {d.error && <InlineError>{d.error}</InlineError>}
-      {check.error && <InlineError>{errorText(check.error, 'Chưa so được đáp án.')}</InlineError>}
+      {check.error && (
+        <InlineError>{errorText(check.error, tr('Chưa so được đáp án.'))}</InlineError>
+      )}
     </View>
   );
 }

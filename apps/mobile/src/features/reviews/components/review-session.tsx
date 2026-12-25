@@ -25,6 +25,7 @@ import { SessionTop } from '@/components/session-top';
 import { itemId, useSubmitReview } from '../reviews-api';
 import { SwipeCard } from '@/features/flashcards/components/swipe-card';
 import { GRADES } from '@/features/flashcards/review-session';
+import { tr } from '@/i18n';
 
 /**
  * Phiên ôn: chụp danh sách thẻ lúc mở (cache `['reviews','queue']` co lại sau mỗi lượt chấm, phiên
@@ -55,9 +56,14 @@ export function ReviewSession({
     return (
       <Screen width="reading">
         <EmptyState
-          title="Chưa có thẻ cần ôn"
-          description="Làm bài tập trong khoá học, các câu đã làm sẽ quay lại đúng lúc cần ôn."
-          action={finishAction(next, { label: 'Về trang Học', onPress: () => router.push('/') })}
+          title={tr('Chưa có thẻ cần ôn')}
+          description={tr(
+            'Làm bài tập trong khoá học, các câu đã làm sẽ quay lại đúng lúc cần ôn.',
+          )}
+          action={finishAction(next, {
+            label: tr('Về trang Học'),
+            onPress: () => router.push('/'),
+          })}
         />
       </Screen>
     );
@@ -66,17 +72,17 @@ export function ReviewSession({
   if (index >= deck.length) {
     return (
       <SessionDone
-        title="Xong lượt ôn hôm nay"
-        description={`Bạn đã ôn ${reviewed} thẻ.`}
-        action={finishAction(next, { label: 'Về Ôn tập', onPress: () => router.back() })}
+        title={tr('Xong lượt ôn hôm nay')}
+        description={tr('Bạn đã ôn {0} thẻ.', reviewed)}
+        action={finishAction(next, { label: tr('Về Ôn tập'), onPress: () => router.back() })}
       >
         <FeedbackPrompt
-          title="Ôn thẻ thế nào?"
+          title={tr('Ôn thẻ thế nào?')}
           items={[
             {
               topic: 'FLASHCARD_REVIEW',
               question: 'USEFULNESS',
-              label: 'Ôn thẻ kiểu này có giúp bạn nhớ không?',
+              label: tr('Ôn thẻ kiểu này có giúp bạn nhớ không?'),
             },
           ]}
         />
@@ -95,7 +101,7 @@ export function ReviewSession({
     } catch (err) {
       // Thẻ đã bị xoá ở nơi khác: gửi lại cũng vậy, sang thẻ kế.
       if (!isNotFound(err)) {
-        setError(errorText(err, 'Không lưu được lượt chấm, vui lòng thử lại.'));
+        setError(errorText(err, tr('Không lưu được lượt chấm, vui lòng thử lại.')));
         return;
       }
     }
@@ -109,7 +115,7 @@ export function ReviewSession({
         progress={{
           done: index,
           total: deck.length,
-          label: `Đã ôn ${index} trên ${deck.length} thẻ`,
+          label: tr('Đã ôn {0} trên {1} thẻ', index, deck.length),
         }}
         position={`${index + 1}/${deck.length}`}
       />
@@ -153,7 +159,7 @@ export function ReviewSession({
           </View>
         ) : (
           <Button
-            label="Lật thẻ xem đáp án"
+            label={tr('Lật thẻ xem đáp án')}
             size="lg"
             style={{ flex: 1 }}
             onPress={() => flipCard.current?.flip()}

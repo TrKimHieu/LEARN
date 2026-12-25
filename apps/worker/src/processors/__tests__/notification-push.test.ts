@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildPushMessages, sendPush } from '../notification-push.processor';
+import { buildPushMessages, checkReceipts, sendPush } from '../notification-push.processor';
 
 const payload = { courseId: 'c1', courseTitle: 'Khoá A', actorName: 'Lan' };
 
@@ -83,12 +83,15 @@ describe('sendPush', () => {
       );
     });
     const removeTokens = vi.fn(async (_tokens: string[]) => undefined);
-    await sendPush(
+    const tickets = await sendPush(
       Array.from({ length: 250 }, (_, i) => msg(i)),
       { fetchFn: fetchFn as never, removeTokens },
     );
     expect(fetchFn).toHaveBeenCalledTimes(3);
     expect(removeTokens).toHaveBeenCalledWith(['t5']);
+    // Chỉ push Expo đã nhận mới có ticket, gắn đúng token.
+    expect(tickets).toHaveLength(249);
+    expect(tickets.map((t) => t.token)).not.toContain('t5');
   });
 
   it('Expo từ chối vì thiếu cấu hình push: báo ra lý do, không im lặng', async () => {
@@ -110,5 +113,41 @@ describe('sendPush', () => {
     await expect(
       sendPush([msg(1)], { fetchFn: fetchFn as never, removeTokens: vi.fn() }),
     ).rejects.toThrow();
+  });
+});
+
+describe('checkReceipts', () => {
+  const tickets = ['a', 'b', 'c'].map((id) => ({ id, token: `token-${id}` }));
+  const reply = (data: object) => vi.fn(async () => new Response(JSON.stringify({ data })));
+
+  it('hỏi đúng mã, xoá token máy đã gỡ app, báo lỗi khác, đếm push đã tới', async () => {
+    const fetchFn = reply({
+      a: { status: 'ok' },
+      b: { status: 'error', details: { error: 'DeviceNotRegistered' } },
+      c: { status: 'error', details: { error: 'InvalidCredentials' } },
+    });
+    const removeTokens = vi.fn(async (_tokens: string[]) => undefined);
+    const warn = vi.fn();
+    const ok = await checkReceipts(tickets, { fetchFn: fetchFn as never, removeTokens, warn });
+    expect(ok).toBe(1);
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, { body: string }];
+    expect(url).toContain('/push/getReceipts');
+    expect(JSON.parse(init.body)).toEqual({ ids: ['a', 'b', 'c'] });
+    expect(removeTokens).toHaveBeenCalledWith(['token-b']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('InvalidCredentials'));
+  });
+
+  it('chưa có receipt hoặc lỗi HTTP thì ném để hỏi lại', async () => {
+    const deps = { removeTokens: vi.fn(), warn: vi.fn() };
+    await expect(
+      checkReceipts(tickets, { ...deps, fetchFn: reply({ a: { status: 'ok' } }) as never }),
+    ).rejects.toThrow('2/3');
+    await expect(
+      checkReceipts(tickets, {
+        ...deps,
+        fetchFn: vi.fn(async () => new Response('busy', { status: 503 })) as never,
+      }),
+    ).rejects.toThrow('503');
   });
 });

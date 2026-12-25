@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
-import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '@/lib/insets';
 import { usePalette } from '@/theme/theme';
 
 /** Thanh điều hướng cao nhất là 48; lề dưới lớn hơn mức này là đang gồm cả bàn phím. */

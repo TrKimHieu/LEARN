@@ -3,6 +3,7 @@ import type { MistakesResponse, PracticeMistakeInput, PracticeMistakeResult } fr
 import { apiFetch } from '@/lib/api-client';
 import { checkLocally } from '@/lib/offline/local-grade';
 import { isNetworkError, QUEUED_MUTATION, queueOrSend } from '@/lib/offline/outbox';
+import { tr } from '@/i18n';
 
 /** Kho lỗi sai (G4): câu chưa khép, sai nhiều rồi sai gần đây trước. */
 export function useMistakes(courseId?: string) {
@@ -18,7 +19,7 @@ export function useMistakes(courseId?: string) {
 
 class NotDownloadedError extends Error {
   constructor() {
-    super('Khoá học của câu này chưa tải về máy.');
+    super(tr('Khoá học của câu này chưa tải về máy.'));
   }
 }
 

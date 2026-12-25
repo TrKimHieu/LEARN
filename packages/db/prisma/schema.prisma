@@ -79,17 +79,17 @@ enum UserRole {
 }
 
 model RefreshToken {
-  id        String    @id @default(uuid())
-  userId    String
-  tokenHash String    @unique
-  familyId  String
-  expiresAt DateTime
-  revokedAt DateTime?
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String    @unique
+  familyId   String
+  expiresAt  DateTime
+  revokedAt  DateTime?
   /// Lúc bị thay bằng token mới khi xoay vòng; null nếu thu hồi vì lý do khác (đăng xuất…).
   replacedAt DateTime?
-  userAgent String?
-  ipAddress String?
-  createdAt DateTime  @default(now())
+  userAgent  String?
+  ipAddress  String?
+  createdAt  DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -399,6 +399,8 @@ model Question {
   correctAnswer Json
   points        Int          @default(1)
   sourceChunkId String?
+  /// Câu nguyên văn trong chunk chứng minh đáp án; null với câu tạo trước 28/12/2026.
+  sourceQuote   String?      @db.Text
   /// Phần công khai của dạng mới, xáo sẵn: MATCHING {left,right} · ORDERING {steps} · FILL_BLANK {bank} (G3).
   payload       Json?
   /// Hash đề chuẩn hoá + đáp án — chống câu lặp trong khoá (E4).
@@ -935,6 +937,8 @@ model Flashcard {
   userId         String
   front          String
   back           String
+  /// Câu nguyên văn của nguồn; null với thẻ tự nhập và thẻ cũ.
+  sourceQuote    String?
   easeFactor     Float     @default(2.5)
   intervalDays   Int       @default(0)
   repetitions    Int       @default(0)
@@ -973,13 +977,14 @@ model FlashcardReview {
 
 /// Thẻ nháp do AI sinh: chưa thuộc bộ thẻ nào và chưa có lịch ôn. Chấp nhận thì thành `Flashcard` rồi xóa nháp.
 model FlashcardDraft {
-  id        String   @id @default(uuid())
-  userId    String
-  courseId  String?
-  aiJobId   String
-  front     String
-  back      String
-  createdAt DateTime @default(now())
+  id          String   @id @default(uuid())
+  userId      String
+  courseId    String?
+  aiJobId     String
+  front       String
+  back        String
+  sourceQuote String?
+  createdAt   DateTime @default(now())
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   aiJob AIJob @relation(fields: [aiJobId], references: [id], onDelete: Cascade)

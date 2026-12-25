@@ -220,11 +220,14 @@ describe('gradeAnswer — dạng mới (G3)', () => {
 
 describe('sourceOf', () => {
   it('trả chunkId, trang và trích dẫn ngắn; không có chunk thì null', () => {
-    expect(sourceOf({ id: 'c1', pageFrom: 3, content: 'x'.repeat(500) })).toEqual({
+    expect(sourceOf({ id: 'c1', pageFrom: 3, content: 'x'.repeat(500) }, null)).toEqual({
       chunkId: 'c1',
       page: 3,
       quote: 'x'.repeat(300),
     });
-    expect(sourceOf(null)).toBeNull();
+    expect(sourceOf({ id: 'c1', pageFrom: 3, content: 'x' }, 'câu chứng minh')?.quote).toBe(
+      'câu chứng minh',
+    );
+    expect(sourceOf(null, null)).toBeNull();
   });
 });

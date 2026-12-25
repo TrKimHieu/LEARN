@@ -52,13 +52,15 @@ export class MockLlmProvider implements LlmProvider {
       contents.push((parts[i + 1] as string).split(/\n\s*Trả về DUY NHẤT/)[0]?.trim() ?? '');
     }
     const body = contents.join('\n\n').slice(0, 2000);
+    // Câu trích mock: các từ đầu của chunk nguồn, luôn có thật.
+    const sourceQuote = (contents[0] ?? '').split(/\s+/).slice(0, 25).join(' ');
 
     const fixture = findMatchingFixture(this.fixtures, contents.join('\n\n'));
     if (fixture) {
       const lesson = {
         title: fixture.title,
         summary: fixture.summary,
-        contentMd: fixture.contentMd,
+        contentMd: cite(fixture.contentMd),
         estimatedMinutes: fixture.estimatedMinutes,
         sourceChunkIds: chunkIds,
         exercises: [
@@ -75,6 +77,7 @@ export class MockLlmProvider implements LlmProvider {
                   options: q.options ?? [],
                   explanation: q.explanation,
                   sourceChunkId,
+                  sourceQuote,
                 };
               }
               if (q.type === 'TRUE_FALSE') {
@@ -85,6 +88,7 @@ export class MockLlmProvider implements LlmProvider {
                   answer: q.answer === true || q.answer === 'true',
                   explanation: q.explanation,
                   sourceChunkId,
+                  sourceQuote,
                 };
               }
               if (q.type === 'SHORT_ANSWER') {
@@ -94,6 +98,7 @@ export class MockLlmProvider implements LlmProvider {
                   modelAnswer: q.modelAnswer ?? '',
                   explanation: q.explanation,
                   sourceChunkId,
+                  sourceQuote,
                 };
               }
               return {
@@ -104,10 +109,11 @@ export class MockLlmProvider implements LlmProvider {
                 distractors: ['(từ nhiễu 1)', '(từ nhiễu 2)'],
                 explanation: q.explanation,
                 sourceChunkId,
+                sourceQuote: sentenceWith(contents[0] ?? '', String(q.answer ?? '')) ?? sourceQuote,
               };
             }),
           })),
-          mockExtraExercise(body, chunkIds[0] ?? ''),
+          mockExtraExercise(body, chunkIds[0] ?? '', sourceQuote),
         ],
       };
       return JSON.stringify(lesson);
@@ -125,7 +131,7 @@ export class MockLlmProvider implements LlmProvider {
     const lesson = {
       title,
       summary: `${title}. Nội dung biên soạn bám theo tài liệu gốc ở chế độ mock.`,
-      contentMd: `# ${title}\n\nNội dung rút gọn từ tài liệu do LLM mock sinh ra để chạy end-to-end.\n\n${body}`,
+      contentMd: `# ${title}\n\nNội dung rút gọn từ tài liệu do LLM mock sinh ra để chạy end-to-end.\n\n${cite(body)}`,
       estimatedMinutes: 8,
       sourceChunkIds: chunkIds,
       exercises: [
@@ -145,10 +151,11 @@ export class MockLlmProvider implements LlmProvider {
               ],
               explanation: 'Đáp án dựa đúng vào nội dung tài liệu được cung cấp.',
               sourceChunkId: chunkIds[0] ?? '',
+              sourceQuote,
             },
           ],
         },
-        mockExtraExercise(body, chunkIds[0] ?? ''),
+        mockExtraExercise(body, chunkIds[0] ?? '', sourceQuote),
       ],
     };
     return JSON.stringify(lesson);
@@ -213,7 +220,7 @@ export class MockLlmProvider implements LlmProvider {
  * Exercise MATCHING + ORDERING dựng từ chính văn bản chunk (G3), để bài mock có ≥3 dạng câu và qua
  * kiểm tra bám nguồn. Đánh số trong vế/bước để không trùng khi tài liệu lặp câu.
  */
-function mockExtraExercise(body: string, sourceChunkId: string) {
+function mockExtraExercise(body: string, sourceChunkId: string, sourceQuote: string) {
   const words = body
     .replace(/[#*[\]]/g, ' ')
     .split(/\s+/)
@@ -230,6 +237,7 @@ function mockExtraExercise(body: string, sourceChunkId: string) {
         pairs: [0, 1, 2].map((i) => ({ left: `Ý ${i + 1}`, right: `(${i + 1}) ${group(i)}` })),
         explanation: 'Các đoạn được lấy theo thứ tự xuất hiện trong tài liệu.',
         sourceChunkId,
+        sourceQuote,
       },
       {
         type: 'ORDERING',
@@ -237,9 +245,23 @@ function mockExtraExercise(body: string, sourceChunkId: string) {
         steps: [0, 1, 2].map((i) => `Bước ${i + 1}: ${group(i)}`),
         explanation: 'Thứ tự bám theo trình tự của tài liệu gốc.',
         sourceChunkId,
+        sourceQuote,
       },
     ],
   };
+}
+
+/** Gắn [1] vào cuối mỗi đoạn văn chưa có trích dẫn (bỏ tiêu đề, bảng, khối mã). */
+function cite(md: string): string {
+  return md
+    .split(/\n{2,}/)
+    .map((x) => (/^\s*[#|]|```|\[\d+\]/.test(x) || !x.trim() ? x : `${x.trimEnd()} [1]`))
+    .join('\n\n');
+}
+
+/** Câu đầu tiên của nguồn có chứa đáp án. */
+function sentenceWith(source: string, answer: string): string | undefined {
+  return source.split(/(?<=[.!?])\s+/).find((x) => x.toLowerCase().includes(answer.toLowerCase()));
 }
 
 function fallbackLessonJson(): string {
@@ -272,6 +294,7 @@ function buildFlashcards(prompt: string): string {
   const cards = sentences.slice(0, limit).map((sentence, i) => ({
     front: `Câu ${i + 1}: ${sentence.slice(0, 40).replace(/[.!?]$/, '')}… là gì?`,
     back: sentence,
+    sourceQuote: sentence,
   }));
   return JSON.stringify({ cards });
 }

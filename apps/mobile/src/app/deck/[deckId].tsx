@@ -19,24 +19,35 @@ import {
   Sheet,
   Txt,
 } from '@/components/ui';
+import { SwipeToDelete } from '@/components/swipe-to-delete';
+import { UndoBar } from '@/components/undo-bar';
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { CardSheet } from '@/features/flashcards/components/card-sheet';
 import { CourseChips } from '@/features/flashcards/components/course-chips';
 import { CARD_LIMITS } from '@/features/flashcards/card-limits';
 import { cardCountLabel, deckStats } from '@/features/flashcards/deck-stats';
-import { useDeck, useDeleteDeck, usePatchDeck } from '@/features/flashcards/flashcards-api';
+import {
+  useDeck,
+  useDeleteCard,
+  useDeleteDeck,
+  usePatchDeck,
+} from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
 import { matchesSearch } from '@/lib/text-search';
+import { useUndoable } from '@/lib/use-undoable';
 import { confirmDiscard } from '@/lib/use-unsaved';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 export default function DeckScreen() {
   const { deckId } = useLocalSearchParams<{ deckId: string }>();
   const deck = useDeck(deckId);
   const patchDeck = usePatchDeck(deckId);
   const deleteDeck = useDeleteDeck(deckId);
+  const deleteCard = useDeleteCard();
+  const removal = useUndoable((c: Flashcard) => deleteCard.mutate(c.id));
   const [query, setQuery] = useState('');
   const [renaming, setRenaming] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,22 +57,23 @@ export default function DeckScreen() {
   if (deck.isLoading)
     return (
       <Screen width="reading">
-        <LoadingState rows={3} height={64} label="Đang tải bộ thẻ" />
+        <LoadingState rows={3} height={64} label={tr('Đang tải bộ thẻ')} />
       </Screen>
     );
   if (!deck.data) {
     return (
       <Screen width="reading">
         <ErrorState
-          title="Không tải được bộ thẻ"
-          description={errorText(deck.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được bộ thẻ')}
+          description={errorText(deck.error, tr('Vui lòng thử lại.'))}
           onRetry={() => deck.refetch()}
         />
       </Screen>
     );
   }
   const d = deck.data.deck;
-  const cards = deck.data.cards;
+  const cards = deck.data.cards.filter((c) => c.id !== removal.pending?.id);
+  const failed = deleteCard.error ?? patchDeck.error;
   const shown = cards.filter((c) => matchesSearch(`${c.front} ${c.back}`, query));
 
   function openMenu() {
@@ -78,9 +90,9 @@ export default function DeckScreen() {
 
   async function onDeleteDeck() {
     const ok = await confirmAction({
-      title: 'Xoá bộ thẻ này?',
-      message: 'Mọi thẻ và lịch ôn trong bộ sẽ mất.',
-      confirmLabel: 'Xoá bộ thẻ',
+      title: tr('Xoá bộ thẻ này?'),
+      message: tr('Mọi thẻ và lịch ôn trong bộ sẽ mất.'),
+      confirmLabel: tr('Xoá bộ thẻ'),
     });
     if (!ok) return;
     await deleteDeck
@@ -94,7 +106,7 @@ export default function DeckScreen() {
       <Stack.Screen
         options={{
           title: d.title,
-          headerRight: () => <IconButton icon="more" label="Thêm" onPress={openMenu} />,
+          headerRight: () => <IconButton icon="more" label={tr('Thêm')} onPress={openMenu} />,
         }}
       />
       <ListScreen
@@ -112,37 +124,54 @@ export default function DeckScreen() {
                   .map((x) => `${x.label} ${x.value}`),
               ].join(' · ')}
             </Txt>
-            {cards.length === 0 && <EmptyState title="Chưa có thẻ" />}
-            <SearchField label="Tìm thẻ" count={cards.length} value={query} onChange={setQuery} />
+            {failed && (
+              <InlineError>
+                {errorText(failed, tr('Không lưu được, vui lòng thử lại.'))}
+              </InlineError>
+            )}
+            {cards.length === 0 && <EmptyState title={tr('Chưa có thẻ')} />}
+            <SearchField
+              label={tr('Tìm thẻ')}
+              count={cards.length}
+              value={query}
+              onChange={setQuery}
+            />
             {cards.length > 0 && shown.length === 0 && (
-              <EmptyState compact title="Không có kết quả" />
+              <EmptyState compact title={tr('Không có kết quả')} />
             )}
           </>
         }
         renderItem={(c) => (
-          <Card padded={false}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Thẻ ${c.front}`}
-              onPress={() => setEditing(c)}
-              style={({ pressed }) => ({
-                padding: space.md,
-                gap: space.xs,
-                opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              <Txt variant="smallStrong">{c.front}</Txt>
-              <Txt variant="small" tone="subtle">
-                {c.back}
-              </Txt>
-            </Pressable>
-          </Card>
+          <SwipeToDelete onDelete={() => removal.add(c)}>
+            <Card padded={false}>
+              <Pressable
+                accessibilityActions={[{ name: 'delete', label: tr('Xoá thẻ') }]}
+                onAccessibilityAction={() => removal.add(c)}
+                accessibilityRole="button"
+                accessibilityLabel={tr('Thẻ {0}', c.front)}
+                onPress={() => setEditing(c)}
+                style={({ pressed }) => ({
+                  padding: space.md,
+                  gap: space.xs,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Txt variant="smallStrong">{c.front}</Txt>
+                <Txt variant="small" tone="subtle">
+                  {c.back}
+                </Txt>
+              </Pressable>
+            </Card>
+          </SwipeToDelete>
         )}
       />
 
+      {removal.pending && (
+        <UndoBar key={removal.pending.id} label={tr('Đã xoá thẻ')} onUndo={removal.undo} />
+      )}
       <ActionBar>
         <Button
-          label="Thêm thẻ"
+          label={tr('Thêm thẻ')}
           variant={d.dueCount > 0 ? 'secondary' : 'primary'}
           size="lg"
           style={{ flex: 1 }}
@@ -150,7 +179,7 @@ export default function DeckScreen() {
         />
         {d.dueCount > 0 && (
           <Button
-            label="Ôn bộ này"
+            label={tr('Ôn bộ này')}
             size="lg"
             style={{ flex: 1 }}
             onPress={() => router.push(routes.deckReview(d.id))}
@@ -168,12 +197,12 @@ export default function DeckScreen() {
       <Sheet
         open={menuOpen}
         onClose={() => void closeMenu()}
-        title={renaming === null ? undefined : 'Đổi tên bộ thẻ'}
+        title={renaming === null ? undefined : tr('Đổi tên bộ thẻ')}
       >
         {renaming === null ? (
           <>
             <MenuGroup>
-              <MenuItem icon="edit" label="Đổi tên" onPress={() => setRenaming(d.title)} />
+              <MenuItem icon="edit" label={tr('Đổi tên')} onPress={() => setRenaming(d.title)} />
             </MenuGroup>
             <CourseChips
               value={d.courseId ?? null}
@@ -182,7 +211,7 @@ export default function DeckScreen() {
             <MenuGroup>
               <MenuItem
                 icon="trash"
-                label="Xoá bộ thẻ"
+                label={tr('Xoá bộ thẻ')}
                 tone="bad"
                 disabled={deleteDeck.isPending}
                 onPress={() => void onDeleteDeck()}
@@ -192,31 +221,31 @@ export default function DeckScreen() {
         ) : (
           <>
             <Field
-              label="Tên bộ thẻ"
+              label={tr('Tên bộ thẻ')}
               value={renaming}
               onChangeText={setRenaming}
               maxLength={CARD_LIMITS.title}
               autoFocus
             />
             <Button
-              label="Lưu tên"
+              label={tr('Lưu tên')}
               fullWidth
-              loading={patchDeck.isPending}
               disabled={!renaming.trim()}
-              onPress={() =>
-                patchDeck.mutate({ title: renaming.trim() }, { onSuccess: () => setRenaming(null) })
-              }
+              onPress={() => {
+                patchDeck.mutate({ title: renaming.trim() });
+                setRenaming(null);
+              }}
             />
           </>
         )}
         {patchDeck.error && (
           <InlineError>
-            {errorText(patchDeck.error, 'Không lưu được, vui lòng thử lại.')}
+            {errorText(patchDeck.error, tr('Không lưu được, vui lòng thử lại.'))}
           </InlineError>
         )}
         {deleteDeck.error && (
           <InlineError>
-            {errorText(deleteDeck.error, 'Không xoá được bộ thẻ, vui lòng thử lại.')}
+            {errorText(deleteDeck.error, tr('Không xoá được bộ thẻ, vui lòng thử lại.'))}
           </InlineError>
         )}
       </Sheet>

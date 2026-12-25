@@ -1,6 +1,7 @@
 import { CryptoDigestAlgorithm, digest } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import type { SourceFile, SourceFileStore } from '@/lib/db/stores';
+import { tr } from '@/i18n';
 
 /** Thư mục bản sao của một tài khoản: tên DB bỏ `.db`, nên tách theo environment + origin + user. */
 export function sourceDirName(dbName: string): string {
@@ -72,7 +73,7 @@ export function sourceStatus(rec: SourceFile): SourceStatus {
 
 export class SourceMismatchError extends Error {
   constructor() {
-    super('Tệp này khác tệp gốc đã nhập (SHA-256 không khớp).');
+    super(tr('Tệp này khác tệp gốc đã nhập (SHA-256 không khớp).'));
   }
 }
 
@@ -85,8 +86,14 @@ export async function reattachSource(args: {
 }): Promise<SourceFile> {
   if ((await sha256Of(args.pickedUri)) !== args.rec.sha256) throw new SourceMismatchError();
   return saveSourceCopy({
-    store: args.store, dbName: args.dbName, pickedUri: args.pickedUri, documentId: args.rec.documentId,
-    courseId: args.rec.courseId, filename: args.rec.filename, mime: args.rec.mime, now: args.rec.createdAt,
+    store: args.store,
+    dbName: args.dbName,
+    pickedUri: args.pickedUri,
+    documentId: args.rec.documentId,
+    courseId: args.rec.courseId,
+    filename: args.rec.filename,
+    mime: args.rec.mime,
+    now: args.rec.createdAt,
   });
 }
 

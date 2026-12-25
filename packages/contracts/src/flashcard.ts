@@ -72,6 +72,8 @@ export const flashcardSchema = z.object({
   deckId: z.string(),
   front: z.string(),
   back: z.string(),
+  /** Câu nguyên văn trong tài liệu nguồn; null: thẻ tự nhập. Máy chủ cũ không trả. */
+  sourceQuote: z.string().nullable().optional(),
   dueAt: z.string(),
   intervalDays: z.number().int(),
   repetitions: z.number().int(),
@@ -106,6 +108,7 @@ export const dueFlashcardSchema = flashcardSchema
     deckId: true,
     front: true,
     back: true,
+    sourceQuote: true,
     dueAt: true,
     intervalDays: true,
     repetitions: true,
@@ -195,6 +198,8 @@ export const flashcardDraftSchema = z.object({
   aiJobId: z.string(),
   front: z.string(),
   back: z.string(),
+  /** Câu nguyên văn trong tài liệu nguồn. */
+  sourceQuote: z.string().nullable().optional(),
   createdAt: z.string(),
 });
 

@@ -8,6 +8,7 @@ import { markOf } from '../verdict';
 import { payloadOf } from './arrange';
 import { Option } from './choice';
 import type { QuestionInputProps, QuestionTypeModule } from './types';
+import { tr } from '@/i18n';
 
 /** Câu trả lời tự gõ. `multiline`: câu trả lời ngắn cần nhiều dòng; điền chỗ trống chỉ một dòng. */
 function textAnswer(type: 'SHORT_ANSWER' | 'FILL_BLANK', multiline: boolean): QuestionTypeModule {
@@ -19,9 +20,9 @@ function textAnswer(type: 'SHORT_ANSWER' | 'FILL_BLANK', multiline: boolean): Qu
       <TextInput
         value={text}
         onChangeText={(text) => onChange({ type, questionId: question.id, text })}
-        placeholder="Nhập câu trả lời…"
+        placeholder={tr('Nhập câu trả lời…')}
         placeholderTextColor={p.fgSubtle}
-        accessibilityLabel={`Câu trả lời câu ${index}`}
+        accessibilityLabel={tr('Câu trả lời câu {0}', index)}
         multiline={multiline}
         style={[
           styles.input,
@@ -43,7 +44,7 @@ function textAnswer(type: 'SHORT_ANSWER' | 'FILL_BLANK', multiline: boolean): Qu
         <View style={{ gap: space.sm }}>
           {input}
           <View
-            accessibilityLabel="Ngân hàng từ"
+            accessibilityLabel={tr('Ngân hàng từ')}
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}
           >
             {bank.map((w) => (
@@ -51,7 +52,7 @@ function textAnswer(type: 'SHORT_ANSWER' | 'FILL_BLANK', multiline: boolean): Qu
                 key={w}
                 selected={text === w}
                 mark={text === w ? mark : undefined}
-                label={`Điền "${w}"`}
+                label={tr('Điền "{0}"', w)}
                 onPress={() => onChange({ type, questionId: question.id, text: w })}
               >
                 <Txt>{w}</Txt>
@@ -93,7 +94,7 @@ function Dictated({
         <View style={{ flex: 1 }}>{input}</View>
         <IconButton
           icon={d.listening ? 'stop' : 'mic'}
-          label={d.listening ? 'Dừng nghe' : 'Trả lời bằng giọng nói'}
+          label={d.listening ? tr('Dừng nghe') : tr('Trả lời bằng giọng nói')}
           onPress={() => (d.listening ? d.stop() : void d.start(text, lang))}
         />
       </View>
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
-    fontFamily: font.regular,
+    ...font.regular,
     fontSize: 16,
     textAlignVertical: 'top',
   },

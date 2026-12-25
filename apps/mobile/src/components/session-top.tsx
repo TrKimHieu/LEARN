@@ -1,13 +1,14 @@
 import { router, Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '@/lib/insets';
 import { warmSounds } from '@/lib/feedback';
 import { contentWidth, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { IconButton, ProgressBar, Txt } from './ui';
 import { PopIn } from './ui/pop-in';
+import { tr } from '@/i18n';
 
 /**
  * Đầu một phiên học, thay cho header của màn: nút thoát, thanh tiến độ, combo. Đứng yên khi cuộn.
@@ -45,14 +46,14 @@ export function SessionTop({
     >
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.row}>
-        <IconButton icon="x" label="Thoát" onPress={() => router.back()} />
+        <IconButton icon="x" label={tr('Thoát')} onPress={() => router.back()} />
         <View style={{ flex: 1 }}>
           {comboColor && (
             <PopIn key={combo} style={styles.combo}>
               <Txt
                 variant="caption"
                 maxFontSizeMultiplier={1.2}
-                accessibilityLabel={`${combo} câu đúng liên tiếp`}
+                accessibilityLabel={tr('{0} câu đúng liên tiếp', combo)}
                 style={{ color: comboColor, letterSpacing: 0.5 }}
               >
                 {`COMBO x${combo}`}

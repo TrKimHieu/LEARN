@@ -28,6 +28,7 @@ import { relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** Đơn hết hạn còn hiện chừng này: người đã chuyển tiền phải tìm lại được mã đơn. */
 const EXPIRED_SHOWN_MS = 7 * 24 * 60 * 60 * 1000;
@@ -60,22 +61,22 @@ export default function CreditsScreen() {
       const order = await create.mutateAsync(code);
       router.push(routes.creditOrder(order.id));
     } catch (e) {
-      setError({ code, text: errorText(e, 'Không tạo được đơn nạp, vui lòng thử lại.') });
+      setError({ code, text: errorText(e, tr('Không tạo được đơn nạp, vui lòng thử lại.')) });
     }
   }
 
   if (credits.isLoading)
     return (
       <Screen width="reading">
-        <LoadingState rows={4} height={72} label="Đang tải credit" />
+        <LoadingState rows={4} height={72} label={tr('Đang tải credit')} />
       </Screen>
     );
   if (!credits.data)
     return (
       <Screen width="reading" onRefresh={refresh}>
         <ErrorState
-          title="Không tải được credit"
-          description={errorText(credits.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được credit')}
+          description={errorText(credits.error, tr('Vui lòng thử lại.'))}
           detail={errorDetail(credits.error)}
           onRetry={() => void refresh()}
         />
@@ -88,35 +89,39 @@ export default function CreditsScreen() {
       <Card style={{ gap: space.md }}>
         <View
           accessible
-          accessibilityLabel={`Còn ${creditText(balance)}`}
+          accessibilityLabel={tr('Còn {0}', creditText(balance))}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
         >
           <Icon name="coins" size={28} color={p.coinIcon} weight="fill" />
           <Txt variant="title">{creditText(balance)}</Txt>
         </View>
         <Divider />
-        <CostRow label="Tạo khoá học, gồm chương 1" cost={costs.COURSE} />
-        <CostRow label="Tạo mỗi chương tiếp theo" cost={costs.UNIT} />
-        <CostRow label="Tạo một bộ thẻ" cost={costs.FLASHCARDS} />
+        <CostRow label={tr('Tạo khoá học, gồm chương 1')} cost={costs.COURSE} />
+        <CostRow label={tr('Tạo mỗi chương tiếp theo')} cost={costs.UNIT} />
+        <CostRow label={tr('Tạo một bộ thẻ')} cost={costs.FLASHCARDS} />
       </Card>
 
       {pending.length > 0 && (
         <View>
-          <SectionTitle title="Đơn chưa nhận được tiền" />
+          <SectionTitle title={tr('Đơn chưa nhận được tiền')} />
           <Card padded={false}>
             {pending.map((o, i) => (
               <View key={o.id}>
                 {i > 0 && <Divider />}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Đơn ${creditText(o.credits)}, ${vnd(o.amountVnd)}. Mở để chuyển khoản`}
+                  accessibilityLabel={tr(
+                    'Đơn {0}, {1}. Mở để chuyển khoản',
+                    creditText(o.credits),
+                    vnd(o.amountVnd),
+                  )}
                   onPress={() => router.push(routes.creditOrder(o.id))}
                   style={styles.row}
                 >
                   <View style={{ flex: 1 }}>
                     <Txt variant="smallStrong">{`${creditText(o.credits)} · ${vnd(o.amountVnd)}`}</Txt>
                     <Txt variant="caption" tone="subtle">
-                      {`Hết hạn ${relativeTime(o.expiresAt)}`}
+                      {tr('Hết hạn {0}', relativeTime(o.expiresAt))}
                     </Txt>
                   </View>
                   <Icon name="chevron-right" size={18} color={p.fgSubtle} />
@@ -128,17 +133,17 @@ export default function CreditsScreen() {
       )}
 
       <View>
-        <SectionTitle title="Nạp credit" />
+        <SectionTitle title={tr('Nạp credit')} />
         {!topUpEnabled ? (
-          <Notice>Hiện chưa mở nạp credit.</Notice>
+          <Notice>{tr('Hiện chưa mở nạp credit.')}</Notice>
         ) : (
           <View style={{ gap: space.sm }}>
             {mode === 'demo' && (
               <OncePopup
                 id="credit-demo"
                 icon="coins"
-                title="Chế độ thử nghiệm"
-                message="Nạp credit ở đây không có giao dịch thật, bạn không bị trừ tiền."
+                title={tr('Chế độ thử nghiệm')}
+                message={tr('Nạp credit ở đây không có giao dịch thật, bạn không bị trừ tiền.')}
               />
             )}
             {packages.map((pack) => (
@@ -155,13 +160,17 @@ export default function CreditsScreen() {
                     {/* 1 credit = 1đ: phần dôi ra là quà của gói. */}
                     {pack.credits > pack.amountVnd && (
                       <Txt variant="small" style={{ color: p.ok }}>
-                        {`Tặng ${dots(pack.credits - pack.amountVnd)}`}
+                        {tr('Tặng {0}', dots(pack.credits - pack.amountVnd))}
                       </Txt>
                     )}
                   </View>
                   <Button
                     label={vnd(pack.amountVnd)}
-                    accessibilityLabel={`Nạp ${creditText(pack.credits)}, giá ${vnd(pack.amountVnd)}`}
+                    accessibilityLabel={tr(
+                      'Nạp {0}, giá {1}',
+                      creditText(pack.credits),
+                      vnd(pack.amountVnd),
+                    )}
                     loading={create.isPending && create.variables === pack.code}
                     disabled={create.isPending}
                     onPress={() => void buy(pack.code)}
@@ -175,16 +184,18 @@ export default function CreditsScreen() {
       </View>
 
       <View>
-        <SectionTitle title="Lịch sử" />
-        {history.isLoading && <LoadingState rows={3} height={56} label="Đang tải lịch sử" />}
+        <SectionTitle title={tr('Lịch sử')} />
+        {history.isLoading && <LoadingState rows={3} height={56} label={tr('Đang tải lịch sử')} />}
         {!history.data && !history.isLoading && (
           <ErrorState
-            title="Không tải được lịch sử"
-            description={errorText(history.error, 'Vui lòng thử lại.')}
+            title={tr('Không tải được lịch sử')}
+            description={errorText(history.error, tr('Vui lòng thử lại.'))}
             onRetry={() => void history.refetch()}
           />
         )}
-        {history.data && items.length === 0 && <EmptyState compact title="Chưa có giao dịch nào" />}
+        {history.data && items.length === 0 && (
+          <EmptyState compact title={tr('Chưa có giao dịch nào')} />
+        )}
         {items.length > 0 && (
           <Card padded={false}>
             {items.map((t, i) => (
@@ -194,7 +205,7 @@ export default function CreditsScreen() {
                   <View style={{ flex: 1 }}>
                     <Txt variant="smallStrong">{transactionTitle(t)}</Txt>
                     <Txt variant="caption" tone="subtle">
-                      {`${relativeTime(t.createdAt)} · còn ${dots(t.balanceAfter)}`}
+                      {tr('{0} · còn {1}', relativeTime(t.createdAt), dots(t.balanceAfter))}
                     </Txt>
                   </View>
                   <Txt
@@ -210,7 +221,7 @@ export default function CreditsScreen() {
         )}
         {history.hasNextPage && (
           <Button
-            label="Xem thêm"
+            label={tr('Xem thêm')}
             variant="secondary"
             loading={history.isFetchingNextPage}
             onPress={() => void history.fetchNextPage()}

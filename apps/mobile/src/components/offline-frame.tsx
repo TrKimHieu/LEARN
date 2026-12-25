@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
-import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '@/lib/insets';
 import { useKeyboardOpen } from '@/components/keyboard-frame';
 import { useOffline } from '@/features/offline/offline-provider';
 import { useIsOnline } from '@/lib/offline/network';
@@ -8,6 +9,7 @@ import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { Icon } from './ui/icon';
 import { Txt } from './ui/text';
+import { tr } from '@/i18n';
 
 /**
  * Dải báo mất mạng dưới đáy app. Chiếm chỗ thật nên không đè lên nút nào; lề dưới của máy do dải giữ,
@@ -21,7 +23,7 @@ export function OfflineFrame({ children }: { children: React.ReactNode }) {
   const { pendingCount } = useOffline();
   const typing = useKeyboardOpen();
   const visible = (!online || disconnected) && !typing;
-  const state = online ? 'Mất kết nối máy chủ' : 'Mất mạng';
+  const state = online ? tr('Mất kết nối máy chủ') : tr('Mất mạng');
   return (
     <View style={{ flex: 1 }}>
       <SafeAreaInsetsContext.Provider value={visible ? { ...insets, bottom: 0 } : insets}>
@@ -37,7 +39,7 @@ export function OfflineFrame({ children }: { children: React.ReactNode }) {
         >
           <Icon name="alert" size={14} color={p.fgMuted} />
           <Txt variant="caption" tone="muted">
-            {pendingCount > 0 ? `${state} · ${pendingCount} thao tác chờ gửi` : state}
+            {pendingCount > 0 ? tr('{0} · {1} thao tác chờ gửi', state, pendingCount) : state}
           </Txt>
         </View>
       )}

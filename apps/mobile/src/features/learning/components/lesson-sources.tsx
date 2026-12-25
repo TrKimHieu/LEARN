@@ -8,6 +8,7 @@ import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { useLessonSources } from '../learning-api';
 import { orderedSources as ordered } from '@/lib/citations';
+import { tr } from '@/i18n';
 
 /**
  * Cảnh báo bài bám nguồn kém (NFR-AI-02, FR-LESSON-07): không được im lặng, và phải chỉ cách tự
@@ -16,9 +17,9 @@ import { orderedSources as ordered } from '@/lib/citations';
 export function LowConfidenceNotice({ onShowSources }: { onShowSources: () => void }) {
   return (
     <Notice icon="alert">
-      <Txt variant="smallStrong">Có thể lệch tài liệu</Txt>
+      <Txt variant="smallStrong">{tr('Có thể lệch tài liệu')}</Txt>
       <Button
-        label="Xem nguồn"
+        label={tr('Xem nguồn')}
         variant="ghost"
         size="sm"
         onPress={onShowSources}
@@ -31,7 +32,7 @@ export function LowConfidenceNotice({ onShowSources }: { onShowSources: () => vo
 function pageLabel(s: LessonSource): string | null {
   if (s.pageFrom === null) return null;
   if (s.pageTo === null || s.pageTo === s.pageFrom) return `trang ${s.pageFrom}`;
-  return `trang ${s.pageFrom} đến ${s.pageTo}`;
+  return tr('trang {0} đến {1}', s.pageFrom, s.pageTo);
 }
 
 /** Đoạn tài liệu gốc mà bài học dựa vào (FR-LESSON-12) — thu gọn mặc định, chỉ tải khi mở. */
@@ -57,10 +58,10 @@ export function LessonSources({
     <View style={[styles.wrap, { borderTopColor: p.line }]}>
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
-          <Txt variant="heading">Nguồn trong tài liệu</Txt>
+          <Txt variant="heading">{tr('Nguồn trong tài liệu')}</Txt>
         </View>
         <Button
-          label={open ? 'Thu gọn' : 'Xem nguồn'}
+          label={open ? tr('Thu gọn') : tr('Xem nguồn')}
           iconRight={open ? 'chevron-up' : 'chevron-down'}
           variant="secondary"
           size="sm"
@@ -69,16 +70,16 @@ export function LessonSources({
       </View>
 
       {open && sources.isLoading && (
-        <LoadingState rows={2} height={90} label="Đang tải đoạn tài liệu nguồn" />
+        <LoadingState rows={2} height={90} label={tr('Đang tải đoạn tài liệu nguồn')} />
       )}
       {open && !sources.data && !sources.isLoading && (
         <InlineError>
-          {errorText(sources.error, 'Không tải được tài liệu nguồn, vui lòng thử lại.')}
+          {errorText(sources.error, tr('Không tải được tài liệu nguồn, vui lòng thử lại.'))}
         </InlineError>
       )}
       {open && sources.data && list.length === 0 && (
         <Txt variant="small" tone="subtle">
-          Không còn đoạn nguồn nào. Tài liệu gốc có thể đã bị xoá khỏi khoá học.
+          {tr('Không còn đoạn nguồn nào. Tài liệu gốc có thể đã bị xoá khỏi khoá học.')}
         </Txt>
       )}
       {open &&
@@ -130,7 +131,7 @@ export function SourceCard({
       </View>
       {onOpen && (
         <Button
-          label="Mở tài liệu tại chỗ này"
+          label={tr('Mở tài liệu tại chỗ này')}
           icon="file"
           variant="secondary"
           size="sm"
@@ -158,17 +159,17 @@ export function CitationDetail({
   const sources = useLessonSources(courseId, lessonId, true);
   const source = sources.data?.sources.find((x) => x.chunkId === chunkId);
   if (sources.isLoading)
-    return <LoadingState rows={1} height={90} label="Đang tải đoạn tài liệu nguồn" />;
+    return <LoadingState rows={1} height={90} label={tr('Đang tải đoạn tài liệu nguồn')} />;
   if (!sources.data)
     return (
       <InlineError>
-        {errorText(sources.error, 'Không tải được tài liệu nguồn, vui lòng thử lại.')}
+        {errorText(sources.error, tr('Không tải được tài liệu nguồn, vui lòng thử lại.'))}
       </InlineError>
     );
   if (!source)
     return (
       <Txt variant="small" tone="subtle">
-        Không còn đoạn nguồn [{n}]. Tài liệu gốc có thể đã bị xoá khỏi khoá học.
+        {tr('Không còn đoạn nguồn [{0}]. Tài liệu gốc có thể đã bị xoá khỏi khoá học.', n)}
       </Txt>
     );
   return <SourceCard source={source} n={n} onOpen={() => onOpen(source.chunkId)} />;

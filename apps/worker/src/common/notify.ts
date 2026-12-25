@@ -6,6 +6,10 @@ import { env } from '../environment';
 
 const logger = new Logger('Notify');
 let queue: Queue | null = null;
+let receiptQueue: Queue | null = null;
+
+/** Expo khuyên chờ khoảng 15 phút mới hỏi receipt; receipt bị xoá sau 24 giờ. */
+const RECEIPT_DELAY_MS = 15 * 60_000;
 
 /** Cùng hàng đợi `notification-push` mà API dùng (`NotificationsService.enqueuePush`). */
 export async function enqueuePush(notificationIds: string[]): Promise<void> {
@@ -18,9 +22,32 @@ export async function enqueuePush(notificationIds: string[]): Promise<void> {
   );
 }
 
+/**
+ * Hẹn kiểm receipt. Dùng hàng đợi riêng, không chung `notification-push`: worker bản cũ còn chạy lúc
+ * triển khai sẽ hiểu sai dữ liệu của job này.
+ */
+export async function enqueueReceiptCheck(
+  tickets: Array<{ id: string; token: string }>,
+): Promise<void> {
+  if (tickets.length === 0) return;
+  receiptQueue ??= new Queue('push-receipt', { connection: { url: env.REDIS_URL } });
+  await receiptQueue.add(
+    'receipts',
+    { tickets },
+    {
+      delay: RECEIPT_DELAY_MS,
+      attempts: 4,
+      backoff: { type: 'fixed', delay: 30 * 60_000 },
+      removeOnComplete: true,
+      removeOnFail: 100,
+    },
+  );
+}
+
 export async function closePushQueue(): Promise<void> {
-  await queue?.close();
+  await Promise.all([queue?.close(), receiptQueue?.close()]);
   queue = null;
+  receiptQueue = null;
 }
 
 /**

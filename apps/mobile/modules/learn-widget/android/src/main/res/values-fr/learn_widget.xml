@@ -1,0 +1,11 @@
+<resources>
+  <string name="learn_widget_name">Série d\'étude</string>
+  <string name="learn_widget_streak_done">Série de %1$d jours, étudié aujourd\'hui</string>
+  <string name="learn_widget_streak_open">Série de %1$d jours, rien aujourd\'hui</string>
+  <string name="learn_widget_done">C\'est fait pour aujourd\'hui !</string>
+  <string name="learn_widget_review">C\'est l\'heure de réviser !</string>
+  <string name="learn_widget_learn">Une nouvelle leçon ?</string>
+  <string name="learn_widget_late">Votre série va s\'arrêter !</string>
+  <string name="learn_widget_lost">Vous nous manquez !</string>
+  <string name="learn_widget_due">%1$d questions à réviser</string>
+</resources>

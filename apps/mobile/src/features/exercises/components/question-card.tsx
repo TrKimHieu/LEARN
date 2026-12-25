@@ -6,6 +6,7 @@ import { radius, space } from '@/theme/tokens';
 import { TermText } from '@/features/study/components/term-text';
 import { passageOf, type Answer, type Question } from '../answers';
 import { questionTypeOf } from '../question-types/registry';
+import { tr } from '@/i18n';
 
 export function QuestionCard({
   index,
@@ -50,7 +51,7 @@ export function QuestionCard({
       {missing && (
         <View style={styles.inline}>
           <Icon name="alert" size={14} />
-          <Txt variant="caption">Câu này chưa được trả lời.</Txt>
+          <Txt variant="caption">{tr('Câu này chưa được trả lời.')}</Txt>
         </View>
       )}
       <Input index={index} question={question} value={value} onChange={onChange} />

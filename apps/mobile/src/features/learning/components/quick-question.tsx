@@ -11,6 +11,7 @@ import { canCheck } from '@/features/exercises/quick-queue';
 import { errorText } from '@/lib/api-client';
 import { playFeedback, warmSounds } from '@/lib/feedback';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /**
  * Câu hỏi nhanh xen giữa các bước bài học (spec web 4.3). Chấm qua API, không ghi điểm, không ảnh hưởng
@@ -47,7 +48,7 @@ export function QuickQuestion({
       Keyboard.dismiss();
       playFeedback(res.isCorrect ? 'correct' : 'wrong');
     } catch (err) {
-      setError(errorText(err, 'Không kiểm tra được, vui lòng thử lại.'));
+      setError(errorText(err, tr('Không kiểm tra được, vui lòng thử lại.')));
     }
   }
 
@@ -85,7 +86,7 @@ export function QuickQuestion({
               explanation={result.explanation}
             />
             <Button
-              label="Tiếp"
+              label={tr('Tiếp')}
               variant={result.isCorrect ? 'ok' : 'bad'}
               size="lg"
               fullWidth
@@ -94,10 +95,10 @@ export function QuickQuestion({
           </View>
         ) : (
           <>
-            <IconButton icon="arrow-left" label="Bước trước" onPress={onBack} />
-            <Button label="Bỏ qua" variant="ghost" onPress={onDone} />
+            <IconButton icon="arrow-left" label={tr('Bước trước')} onPress={onBack} />
+            <Button label={tr('Bỏ qua')} variant="ghost" onPress={onDone} />
             <Button
-              label="Kiểm tra"
+              label={tr('Kiểm tra')}
               size="lg"
               loading={check.isPending}
               disabled={!canCheck(answer, question)}

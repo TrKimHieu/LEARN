@@ -2,7 +2,7 @@ import { File } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '@/lib/insets';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { OncePopup } from '@/components/once-popup';
 import {
@@ -27,6 +27,7 @@ import { errorText } from '@/lib/api-client';
 import { contentWidth, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 const CHUNK_CHARS = 512 * 1024;
 
@@ -53,15 +54,15 @@ export default function SourceViewerScreen() {
   if (sources.isLoading || local.isLoading)
     return (
       <Screen>
-        <LoadingState rows={2} height={90} label="Đang mở tài liệu nguồn" />
+        <LoadingState rows={2} height={90} label={tr('Đang mở tài liệu nguồn')} />
       </Screen>
     );
   if (!sources.data)
     return (
       <Screen>
         <ErrorState
-          title="Không tải được tài liệu nguồn"
-          description={errorText(sources.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được tài liệu nguồn')}
+          description={errorText(sources.error, tr('Vui lòng thử lại.'))}
           onRetry={() => void sources.refetch()}
         />
       </Screen>
@@ -71,8 +72,8 @@ export default function SourceViewerScreen() {
       <Frame>
         <Screen>
           <EmptyState
-            title="Không còn đoạn nguồn này"
-            description="Tài liệu gốc có thể đã bị xoá khỏi khoá học."
+            title={tr('Không còn đoạn nguồn này')}
+            description={tr('Tài liệu gốc có thể đã bị xoá khỏi khoá học.')}
           />
         </Screen>
       </Frame>
@@ -109,14 +110,14 @@ export default function SourceViewerScreen() {
             <OncePopup
               id="source-missing"
               icon="file"
-              title="Tệp gốc không còn trên máy"
-              message="Chọn lại đúng tệp đã nhập để mở tài liệu tại chỗ trích."
+              title={tr('Tệp gốc không còn trên máy')}
+              message={tr('Chọn lại đúng tệp đã nhập để mở tài liệu tại chỗ trích.')}
             />
             {reattach.isError && (
-              <InlineError>{errorText(reattach.error, 'Không gắn lại được tệp.')}</InlineError>
+              <InlineError>{errorText(reattach.error, tr('Không gắn lại được tệp.'))}</InlineError>
             )}
             <Button
-              label="Gắn lại tệp"
+              label={tr('Gắn lại tệp')}
               variant="secondary"
               loading={reattach.isPending}
               onPress={() => reattach.mutate(rec)}
@@ -127,8 +128,10 @@ export default function SourceViewerScreen() {
           <OncePopup
             id="source-excerpt-only"
             icon="file"
-            title="Chỉ xem được đoạn trích"
-            message="Tệp gốc chỉ có trên máy đã nhập tài liệu. Mở bài học trên máy đó để xem cả tệp."
+            title={tr('Chỉ xem được đoạn trích')}
+            message={tr(
+              'Tệp gốc chỉ có trên máy đã nhập tài liệu. Mở bài học trên máy đó để xem cả tệp.',
+            )}
           />
         )}
       </Screen>
@@ -157,7 +160,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         ]}
       >
         <Button
-          label="Quay lại bài học"
+          label={tr('Quay lại bài học')}
           fullWidth
           onPress={() => router.back()}
           style={{ maxWidth: contentWidth.reading }}
@@ -234,7 +237,7 @@ function PdfView({
     return (
       <Frame>
         <Screen width="reading">
-          <InlineError>Không mở được tệp PDF trên máy.</InlineError>
+          <InlineError>{tr('Không mở được tệp PDF trên máy.')}</InlineError>
           {fallback}
         </Screen>
       </Frame>
@@ -243,15 +246,15 @@ function PdfView({
     <Frame>
       {status === 'loading' && (
         <Txt variant="small" tone="subtle" style={styles.banner}>
-          Đang mở tới trang {page ?? 1}…
+          {tr('Đang mở tới trang {0}…', page ?? 1)}
         </Txt>
       )}
       {status === 'notFound' && (
         <OncePopup
           id="source-no-highlight"
           icon="file"
-          title="Không tô sáng được đoạn trích"
-          message="Tài liệu đã mở đúng trang, nhưng không tìm thấy nguyên văn đoạn trích."
+          title={tr('Không tô sáng được đoạn trích')}
+          message={tr('Tài liệu đã mở đúng trang, nhưng không tìm thấy nguyên văn đoạn trích.')}
         />
       )}
       <WebView

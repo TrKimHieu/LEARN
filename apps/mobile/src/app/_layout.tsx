@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Txt } from '@/components/ui';
 import { LogoMark, Mascot } from '@/components/mascot';
@@ -21,6 +22,8 @@ import { startNetworkSync } from '@/lib/offline/network';
 import { FONT_SOURCES } from '@/theme/fonts';
 import { ThemeProvider, usePalette } from '@/theme/theme';
 import { dark, font, light, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
+import '@/i18n/direction';
 
 // Trước mọi màn, để bắt được cả lỗi lúc khởi động.
 startMonitoring();
@@ -40,22 +43,24 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <AuthProvider>
-            <OfflineProvider>
-              <OfflineFrame>
-                <KeyboardFrame>
-                  <RootNavigator />
-                  <ServerConnectionScreen />
-                </KeyboardFrame>
-              </OfflineFrame>
-            </OfflineProvider>
-          </AuthProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <AuthProvider>
+              <OfflineProvider>
+                <OfflineFrame>
+                  <KeyboardFrame>
+                    <RootNavigator />
+                    <ServerConnectionScreen />
+                  </KeyboardFrame>
+                </OfflineFrame>
+              </OfflineProvider>
+            </AuthProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -72,13 +77,17 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <View style={[styles.center, { backgroundColor: p.app, padding: space.xl }]}>
       <Text style={{ fontSize: 22, fontWeight: '700', color: p.fg, textAlign: 'center' }}>
-        Đã có lỗi xảy ra
+        {tr('Đã có lỗi xảy ra')}
       </Text>
       <Text style={{ fontSize: 15, lineHeight: 22, color: p.fgSubtle, textAlign: 'center' }}>
-        Ứng dụng gặp lỗi không lường trước. Thử lại, nếu vẫn lỗi hãy đóng hẳn ứng dụng rồi mở lại.
+        {tr(
+          'Ứng dụng gặp lỗi không lường trước. Thử lại, nếu vẫn lỗi hãy đóng hẳn ứng dụng rồi mở lại.',
+        )}
       </Text>
       {eventId && (
-        <Text style={{ fontSize: 13, color: p.fgSubtle }}>Mã lỗi: {eventId.slice(0, 8)}</Text>
+        <Text style={{ fontSize: 13, color: p.fgSubtle }}>
+          {tr('Mã lỗi: {0}', eventId.slice(0, 8))}
+        </Text>
       )}
       <Pressable
         onPress={() => void retry()}
@@ -90,7 +99,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
           paddingVertical: space.md,
         }}
       >
-        <Text style={{ color: p.primaryFg, fontSize: 16, fontWeight: '600' }}>Thử lại</Text>
+        <Text style={{ color: p.primaryFg, fontSize: 16, fontWeight: '600' }}>{tr('Thử lại')}</Text>
       </Pressable>
     </View>
   );
@@ -163,12 +172,12 @@ function RootNavigator() {
         <StatusBar style={p.scheme === 'dark' ? 'light' : 'dark'} />
         <Mascot state="alerting" size={88} />
         <Txt variant="heading" style={{ textAlign: 'center' }}>
-          Không kết nối được máy chủ
+          {tr('Không kết nối được máy chủ')}
         </Txt>
         <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
-          Phiên đăng nhập vẫn được giữ trên máy. Kiểm tra kết nối Internet rồi thử lại.
+          {tr('Phiên đăng nhập vẫn được giữ trên máy. Kiểm tra kết nối Internet rồi thử lại.')}
         </Txt>
-        <Button label="Thử lại" icon="retry" onPress={retry} />
+        <Button label={tr('Thử lại')} icon="retry" onPress={retry} />
       </View>
     );
   }
@@ -180,7 +189,9 @@ function RootNavigator() {
         screenOptions={{
           headerStyle: { backgroundColor: p.app },
           headerTintColor: p.fg,
-          headerTitleStyle: { fontFamily: font.semibold, fontSize: 17, color: p.fg },
+          headerTitleStyle: { ...font.semibold, fontSize: 17, color: p.fg },
+          // iOS luôn canh giữa, Android mặc định canh trái: cho hai máy giống nhau.
+          headerTitleAlign: 'center',
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: p.app },
@@ -188,59 +199,67 @@ function RootNavigator() {
       >
         <Stack.Protected guard={authed}>
           {/* `title` không hiện (header ẩn) nhưng là nhãn nút quay lại của màn con; thiếu thì trình đọc màn hình đọc "(tabs)". */}
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Trang chính' }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: tr('Trang chính') }} />
           {/* Hai màn ôn chấm bằng vuốt ngang: tắt vuốt để quay lại, kẻo vuốt "Thuộc" là rời màn. */}
-          <Stack.Screen name="review" options={{ title: 'Ôn tập', gestureEnabled: false }} />
-          <Stack.Screen name="mistakes" options={{ title: 'Luyện lỗi sai' }} />
-          <Stack.Screen name="storage" options={{ title: 'Quản lý dung lượng' }} />
+          <Stack.Screen name="review" options={{ title: tr('Ôn tập'), gestureEnabled: false }} />
+          <Stack.Screen name="mistakes" options={{ title: tr('Luyện lỗi sai') }} />
+          <Stack.Screen name="storage" options={{ title: tr('Quản lý dung lượng') }} />
 
-          <Stack.Screen name="settings" options={{ title: 'Cài đặt' }} />
-          <Stack.Screen name="settings-password" options={{ title: 'Đổi mật khẩu' }} />
-          <Stack.Screen name="delete-account" options={{ title: 'Xoá tài khoản' }} />
+          <Stack.Screen name="settings" options={{ title: tr('Cài đặt') }} />
+          <Stack.Screen name="settings-password" options={{ title: tr('Đổi mật khẩu') }} />
+          <Stack.Screen name="delete-account" options={{ title: tr('Xoá tài khoản') }} />
           <Stack.Screen
             name="report"
-            options={{ presentation: 'modal', title: 'Báo cáo vi phạm' }}
+            options={{ presentation: 'modal', title: tr('Báo cáo vi phạm') }}
           />
           <Stack.Screen
             name="source-viewer"
-            options={{ presentation: 'modal', title: 'Tài liệu gốc' }}
+            options={{ presentation: 'modal', title: tr('Tài liệu gốc') }}
           />
-          <Stack.Screen name="notifications" options={{ title: 'Thông báo' }} />
-          <Stack.Screen name="share/nearby" options={{ title: 'Nhận chia sẻ' }} />
-          <Stack.Screen name="share/[token]" options={{ title: 'Khoá học được chia sẻ' }} />
-          <Stack.Screen name="deck/[deckId]" options={{ title: 'Bộ thẻ' }} />
-          <Stack.Screen name="deck-review" options={{ title: 'Ôn thẻ', gestureEnabled: false }} />
-          <Stack.Screen name="flashcards-generate" options={{ title: 'Tạo thẻ bằng AI' }} />
-          <Stack.Screen name="flashcards-drafts" options={{ title: 'Duyệt thẻ' }} />
-          <Stack.Screen name="credits/index" options={{ title: 'Credit' }} />
-          <Stack.Screen name="credits/[orderId]" options={{ title: 'Nạp credit' }} />
-          <Stack.Screen name="saved" options={{ title: 'Đã lưu' }} />
-          <Stack.Screen name="welcome" options={{ presentation: 'modal', title: 'Bắt đầu' }} />
-          <Stack.Screen name="course/[courseId]/concepts" options={{ title: 'Thuật ngữ' }} />
-          <Stack.Screen name="history" options={{ title: 'Lịch sử làm bài' }} />
-          <Stack.Screen name="account" options={{ title: 'Tài khoản và bảo mật' }} />
-          <Stack.Screen name="course/new" options={{ presentation: 'modal', title: 'Tài liệu' }} />
-          <Stack.Screen name="course/[courseId]/index" options={{ title: 'Quản lý khoá' }} />
+          <Stack.Screen name="notifications" options={{ title: tr('Thông báo') }} />
+          <Stack.Screen name="share/nearby" options={{ title: tr('Nhận chia sẻ') }} />
+          <Stack.Screen name="share/[token]" options={{ title: tr('Khoá học được chia sẻ') }} />
+          <Stack.Screen name="deck/[deckId]" options={{ title: tr('Bộ thẻ') }} />
+          <Stack.Screen
+            name="deck-review"
+            options={{ title: tr('Ôn thẻ'), gestureEnabled: false }}
+          />
+          <Stack.Screen name="flashcards-generate" options={{ title: tr('Tạo thẻ bằng AI') }} />
+          <Stack.Screen name="flashcards-drafts" options={{ title: tr('Duyệt thẻ') }} />
+          <Stack.Screen name="credits/index" options={{ title: tr('Credit') }} />
+          <Stack.Screen name="credits/[orderId]" options={{ title: tr('Nạp credit') }} />
+          <Stack.Screen name="saved" options={{ title: tr('Đã lưu') }} />
+          <Stack.Screen name="welcome" options={{ presentation: 'modal', title: tr('Bắt đầu') }} />
+          <Stack.Screen name="course/[courseId]/concepts" options={{ title: tr('Thuật ngữ') }} />
+          <Stack.Screen name="history" options={{ title: tr('Lịch sử làm bài') }} />
+          <Stack.Screen name="account" options={{ title: tr('Tài khoản và bảo mật') }} />
+          <Stack.Screen
+            name="course/new"
+            options={{ presentation: 'modal', title: tr('Tài liệu') }}
+          />
+          <Stack.Screen name="course/[courseId]/index" options={{ title: tr('Quản lý khoá') }} />
           <Stack.Screen
             name="course/[courseId]/lesson/[lessonId]/index"
-            options={{ title: 'Bài học' }}
+            options={{ title: tr('Bài học') }}
           />
           <Stack.Screen
             name="course/[courseId]/lesson/[lessonId]/practice"
-            options={{ title: 'Bài tập' }}
+            options={{ title: tr('Bài tập') }}
           />
           <Stack.Screen
             name="course/[courseId]/lesson/[lessonId]/edit"
-            options={{ presentation: 'modal', title: 'Sửa bài học' }}
+            options={{ presentation: 'modal', title: tr('Sửa bài học') }}
           />
         </Stack.Protected>
         {/* Quản trị rút gọn: lớp UX — server chặn thật bằng RolesGuard. */}
+        {/* Ngoài mọi guard: người chưa đọc được tiếng Việt phải đổi được ngôn ngữ trước khi đăng nhập. */}
+        <Stack.Screen name="language" options={{ title: tr('Ngôn ngữ') }} />
         <Stack.Protected guard={authed && isAdmin}>
-          <Stack.Screen name="admin/index" options={{ title: 'Quản trị' }} />
-          <Stack.Screen name="admin/ai-jobs/index" options={{ title: 'AI Job' }} />
-          <Stack.Screen name="admin/directory" options={{ title: 'Danh bạ và nạp credit' }} />
-          <Stack.Screen name="admin/reports" options={{ title: 'Báo cáo vi phạm' }} />
-          <Stack.Screen name="admin/ai-jobs/[jobId]" options={{ title: 'AI Job' }} />
+          <Stack.Screen name="admin/index" options={{ title: tr('Quản trị') }} />
+          <Stack.Screen name="admin/ai-jobs/index" options={{ title: tr('AI Job') }} />
+          <Stack.Screen name="admin/directory" options={{ title: tr('Danh bạ và nạp credit') }} />
+          <Stack.Screen name="admin/reports" options={{ title: tr('Báo cáo vi phạm') }} />
+          <Stack.Screen name="admin/ai-jobs/[jobId]" options={{ title: tr('AI Job') }} />
         </Stack.Protected>
         <Stack.Protected guard={needsVerify}>
           <Stack.Screen name="verify-email" options={{ headerShown: false }} />

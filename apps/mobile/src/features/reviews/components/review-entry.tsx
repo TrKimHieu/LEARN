@@ -12,6 +12,7 @@ import {
 import { TimeWheel, hourText } from '@/components/ui/time-wheel';
 import { usePatchPrefs, usePrefs } from '@/features/learning/path/path-api';
 import { REMINDER_HOUR, useReviewReminder } from '../reminder';
+import { tr } from '@/i18n';
 
 /** Khớp `reminderHourSchema` (5–23). */
 const HOURS = Array.from({ length: 19 }, (_, i) => i + 5);
@@ -28,9 +29,9 @@ export function ReminderToggle() {
   async function turn(on: boolean) {
     // Người dùng từ chối quyền thì vẫn là Tắt; phải nói vì sao.
     if (!(await r.set(on)) && on) {
-      Alert.alert('Chưa được phép thông báo', undefined, [
-        { text: 'Huỷ', style: 'cancel' },
-        { text: 'Mở Cài đặt', onPress: () => void Linking.openSettings() },
+      Alert.alert(tr('Chưa được phép thông báo'), undefined, [
+        { text: tr('Huỷ'), style: 'cancel' },
+        { text: tr('Mở Cài đặt'), onPress: () => void Linking.openSettings() },
       ]);
     }
   }
@@ -44,18 +45,20 @@ export function ReminderToggle() {
     <>
       <LinkRow
         icon="clock"
-        label="Nhắc học"
-        note={r.enabled ? hourText(hour) : 'Tắt'}
+        label={tr('Nhắc học')}
+        note={r.enabled ? hourText(hour) : tr('Tắt')}
         onPress={() => {
           setPicked(null);
           setPicking(true);
         }}
       />
-      {patch.isError && <InlineError>Không lưu được giờ nhắc, vui lòng thử lại.</InlineError>}
-      <Sheet open={picking} onClose={() => setPicking(false)} title="Giờ nhắc học">
+      {patch.isError && (
+        <InlineError>{tr('Không lưu được giờ nhắc, vui lòng thử lại.')}</InlineError>
+      )}
+      <Sheet open={picking} onClose={() => setPicking(false)} title={tr('Giờ nhắc học')}>
         <TimeWheel hours={HOURS} value={hour} onChange={setPicked} />
         <Button
-          label={`Nhắc lúc ${hourText(picked ?? hour)}`}
+          label={tr('Nhắc lúc {0}', hourText(picked ?? hour))}
           size="lg"
           fullWidth
           onPress={() => {
@@ -65,7 +68,7 @@ export function ReminderToggle() {
         />
         {r.enabled && (
           <MenuGroup>
-            <MenuItem icon="prohibit" label="Tắt nhắc học" onPress={() => choose(false)} />
+            <MenuItem icon="prohibit" label={tr('Tắt nhắc học')} onPress={() => choose(false)} />
           </MenuGroup>
         )}
       </Sheet>

@@ -53,7 +53,7 @@ export class LessonsService {
         questionId: q.id,
         correctAnswer: publicCorrectAnswer(q),
         explanation: q.explanation,
-        source: sourceOf(chunks.get(q.sourceChunkId ?? '') ?? null),
+        source: sourceOf(chunks.get(q.sourceChunkId ?? '') ?? null, q.sourceQuote),
       })),
     };
   }

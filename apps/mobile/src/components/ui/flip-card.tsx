@@ -9,12 +9,16 @@ import {
   View,
 } from 'react-native';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
+import { useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { Txt } from './text';
+import { tr } from '@/i18n';
 
 /** Thẻ giãn hết phần khung còn lại; đây là chiều cao tối thiểu trên máy thấp (thẻ dài cần cao hơn). */
 export const FLIP_CARD_HEIGHT = 240;
+/** Điện thoại xoay ngang, thẻ ngắn: vừa trọn trên thanh nút, không bị che nửa dưới. */
+const SHORT_SCREEN_HEIGHT = 180;
 const LONG_HEIGHT = 480;
 const LONG_TEXT = 180;
 const FLIP_MS = 420;
@@ -29,6 +33,8 @@ type FlipCardProps = {
   cardId?: string;
   prompt: string;
   answer: string;
+  /** Câu trong tài liệu nguồn chứng minh mặt sau. */
+  source?: string | null;
   /** Gọi sau mỗi lần lật (`true` = đang hiện đáp án), kể cả khi kích hoạt bằng trình đọc màn hình. */
   onFlip?: (revealed: boolean) => void;
 };
@@ -45,7 +51,7 @@ export function FlipCard(props: FlipCardProps) {
   );
 }
 
-function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
+function FlipCardFace({ ref, prompt, answer, source, onFlip }: FlipCardProps) {
   const p = usePalette();
   const reduced = useReducedMotion();
   const [revealed, setRevealed] = useState(false);
@@ -63,6 +69,9 @@ function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
 
   const long = Math.max(prompt.length, answer.length) > LONG_TEXT;
   const lines = long ? 14 : 7;
+  const { shortHeight } = useLayout();
+  const brief = shortHeight && !source && Math.max(prompt.length, answer.length) <= SHORT_TEXT;
+  const minHeight = long ? LONG_HEIGHT : brief ? SHORT_SCREEN_HEIGHT : FLIP_CARD_HEIGHT;
 
   const flip = () => {
     const next = !revealed;
@@ -70,7 +79,9 @@ function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
     setRevealed(next);
     onFlip?.(next);
     if (Platform.OS !== 'web') {
-      AccessibilityInfo.announceForAccessibility(next ? `Đáp án: ${answer}` : `Câu hỏi: ${prompt}`);
+      AccessibilityInfo.announceForAccessibility(
+        next ? tr('Đáp án: {0}', answer) : tr('Câu hỏi: {0}', prompt),
+      );
     }
   };
 
@@ -86,9 +97,13 @@ function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
       onPress={flip}
       accessible={revealed}
       accessibilityRole="button"
-      accessibilityLabel={revealed ? `Đáp án: ${answer}` : undefined}
-      accessibilityHint="Lật lại xem câu hỏi"
-      style={{ flexGrow: 1, minHeight: long ? LONG_HEIGHT : FLIP_CARD_HEIGHT }}
+      accessibilityLabel={
+        revealed
+          ? tr('Đáp án: {0}', answer) + (source ? `. ${tr('Nguồn: {0}', source)}` : '')
+          : undefined
+      }
+      accessibilityHint={tr('Lật lại xem câu hỏi')}
+      style={{ flexGrow: 1, minHeight }}
     >
       <Animated.View
         style={[
@@ -99,7 +114,7 @@ function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
         {...hiddenWhen(revealed)}
       >
         <Txt variant="caption" tone="subtle" style={styles.text}>
-          Câu hỏi
+          {tr('Câu hỏi')}
         </Txt>
         <Txt
           variant={prompt.length > SHORT_TEXT ? 'bodyStrong' : 'title'}
@@ -120,7 +135,7 @@ function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
           {...hiddenWhen(!revealed)}
         >
           <Txt variant="caption" tone="subtle" style={styles.text}>
-            Đáp án
+            {tr('Đáp án')}
           </Txt>
           <Txt
             variant={answer.length > SHORT_TEXT ? 'body' : 'title'}
@@ -130,6 +145,11 @@ function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
           >
             {answer}
           </Txt>
+          {source ? (
+            <Txt variant="caption" tone="subtle" style={styles.text} numberOfLines={4}>
+              {tr('Nguồn: “{0}”', source)}
+            </Txt>
+          ) : null}
         </Animated.View>
       )}
     </Pressable>

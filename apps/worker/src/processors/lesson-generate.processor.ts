@@ -566,7 +566,8 @@ export class LessonGenerateProcessor {
         continue;
       }
 
-      const result = validateLessonOutput(raw, validateCtx);
+      const lastTry = schemaAttempts >= MAX_SCHEMA_RETRY || ruleAttempts >= MAX_RULE_RETRY;
+      const result = validateLessonOutput(raw, { ...validateCtx, dropUnproven: lastTry });
       await this.recordRun(
         aiJobId,
         `lesson:${ctx.nodeTitle}`,
@@ -848,6 +849,7 @@ export function buildLessonRows(
           payload: payloadOf(q),
           contentHash: hash,
           sourceChunkId: q.sourceChunkId,
+          sourceQuote: q.sourceQuote || null,
         });
 
         if (q.type === 'MULTIPLE_CHOICE') {

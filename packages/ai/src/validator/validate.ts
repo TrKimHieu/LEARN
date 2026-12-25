@@ -3,6 +3,7 @@ import { sanitizeMarkdown } from './sanitize-markdown';
 import { LessonOutput } from '../schemas/output';
 import type { LessonOutputT } from '../schemas/output';
 import { estimateTokens } from '../chunker';
+import { locateQuote } from './quote';
 
 export interface ValidateLessonContext {
   /** Danh sách id chunk hợp lệ thuộc tài liệu đang xử lý. */
@@ -12,6 +13,8 @@ export interface ValidateLessonContext {
   /** Tiêu đề lesson đã tồn tại trong Course (chống trùng). */
   existingLessonTitles: string[];
   existChunks?: 'all' | (string | null)[];
+  /** Lượt gọi cuối: bỏ câu hỏi không chứng minh được thay vì loại cả bài. */
+  dropUnproven?: boolean;
 }
 
 export type LessonValidationResult =
@@ -196,7 +199,7 @@ export function sanitizeLessonOutput(raw: LessonOutputT): LessonOutputT {
 /** Trích dẫn `[n]` trong contentMd: n là thứ tự (từ 1) trong sourceChunkIds. Không phải link `[n](url)`. */
 export const CITATION_RE = /\[(\d{1,3})\](?!\()/g;
 
-/** Bài không có `[n]` vẫn hợp lệ (bài cũ, tài liệu ngắn); chỉ bắt số vượt danh sách nguồn. */
+/** Chỉ bắt số vượt danh sách nguồn; bài không có `[n]` bị hạ độ tin cậy ở `lacksCitations`. */
 export function citationErrors(contentMd: string, sourceCount: number): string[] {
   const bad = [...contentMd.matchAll(CITATION_RE)]
     .map((m) => Number(m[1]))
@@ -206,6 +209,46 @@ export function citationErrors(contentMd: string, sourceCount: number): string[]
         `Trích dẫn [n] phải từ [1] đến [${sourceCount}] theo thứ tự sourceChunkIds; sai: ${[...new Set(bad)].map((n) => `[${n}]`).join(', ')}`,
       ]
     : [];
+}
+
+/** Đoạn văn từ độ dài này mà không có `[n]` nào thì coi là chưa rõ nguồn. */
+const LONG_PARAGRAPH_CHARS = 300;
+
+/** Bài không có trích dẫn nào, hoặc có đoạn văn dài không trích dẫn (bỏ qua khối mã, tiêu đề, bảng). */
+export function lacksCitations(contentMd: string): boolean {
+  const cited = (s: string) => s.search(CITATION_RE) >= 0;
+  if (!cited(contentMd)) return true;
+  return contentMd
+    .replace(/```[\s\S]*?(```|$)/g, '')
+    .split(/\n\s*\n/)
+    .some((x) => !/^\s*[#|]/.test(x) && x.trim().length >= LONG_PARAGRAPH_CHARS && !cited(x));
+}
+
+/**
+ * Kiểm câu trích của từng câu hỏi và thay bằng đúng chữ của chunk. Câu điền khuyết còn phải chứa đáp
+ * án trong câu trích. `unproven` là các câu không chứng minh được, đã bị bỏ khỏi `lesson`.
+ * Chỉ chứng minh câu trích CÓ THẬT; việc nó có đỡ được đáp án hay không vẫn dựa vào mô hình.
+ */
+export function groundQuotes(
+  lesson: LessonOutputT,
+  chunks: Map<string, string>,
+): { lesson: LessonOutputT; unproven: string[] } {
+  const unproven: string[] = [];
+  const exercises = lesson.exercises.map((ex) => ({
+    ...ex,
+    questions: ex.questions.flatMap((q) => {
+      const quote = locateQuote(chunks.get(q.sourceChunkId) ?? '', q.sourceQuote);
+      if (!quote || (q.type === 'FILL_BLANK' && !normalize(quote).includes(normalize(q.answer)))) {
+        unproven.push(q.prompt);
+        return [];
+      }
+      return [{ ...q, sourceQuote: quote }];
+    }),
+  }));
+  return {
+    lesson: { ...lesson, exercises: exercises.filter((ex) => ex.questions.length > 0) },
+    unproven,
+  };
 }
 
 const words = (s: string): string[] =>
@@ -274,17 +317,33 @@ export function validateLessonOutput(
     return { ok: false, errors: [`Tiêu đề lesson trùng bài đã có: "${parsed.data.title}"`] };
   }
 
-  const cleaned = sanitizeLessonOutput(parsed.data);
+  const grounded = groundQuotes(parsed.data, ctx.chunkContentById);
+  if (
+    grounded.unproven.length > 0 &&
+    (!ctx.dropUnproven || grounded.lesson.exercises.length === 0)
+  ) {
+    return {
+      ok: false,
+      errors: grounded.unproven.map(
+        (prompt) =>
+          `Câu "${prompt.slice(0, 40)}..." thiếu sourceQuote chép nguyên văn từ chunk nguồn.`,
+      ),
+    };
+  }
+
+  const cleaned = sanitizeLessonOutput(grounded.lesson);
   if (estimateTokens(cleaned.contentMd) < 50) {
     return { ok: false, errors: ['Nội dung sau khi làm sạch quá ngắn.'] };
   }
 
-  const score = confidenceScore(cleaned, ctx.chunkContentById);
+  const low =
+    confidenceScore(cleaned, ctx.chunkContentById) < 0.5 || lacksCitations(cleaned.contentMd);
   return {
     ok: true,
     lesson: cleaned,
-    confidence: score >= 0.5 ? 'HIGH' : 'LOW',
-    confidenceReason:
-      score < 0.5 ? 'Nội dung có thể lệch khỏi tài liệu gốc — hãy kiểm tra lại.' : undefined,
+    confidence: low ? 'LOW' : 'HIGH',
+    confidenceReason: low
+      ? 'Nội dung có thể lệch khỏi tài liệu gốc — hãy kiểm tra lại.'
+      : undefined,
   };
 }

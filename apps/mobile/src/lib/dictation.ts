@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
+import { tr } from '@/i18n';
 
 // Expo Go không có module native này: import thẳng sẽ ném lỗi và làm crash cả route.
 const speech: typeof import('expo-speech-recognition') | null = (() => {
@@ -19,12 +20,31 @@ export function joinDictation(base: string, spoken: string): string {
   return !s ? base : b ? `${b} ${s}` : s;
 }
 
-function recognitionAvailable(): boolean {
+/** Module nhận dạng giọng nói; `null` khi bản app không có. */
+export const recognition = () => speech?.ExpoSpeechRecognitionModule ?? null;
+
+export function recognitionAvailable(): boolean {
   try {
     return speech?.ExpoSpeechRecognitionModule.isRecognitionAvailable() ?? false;
   } catch {
     return false;
   }
+}
+
+export const MIC_DENIED = tr('Cần quyền micro và nhận dạng giọng nói để trả lời bằng giọng nói.');
+
+/** Xin quyền micro. Bị chặn hẳn thì hệ điều hành không hỏi lại, nên mời mở Cài đặt. */
+export async function requestMic(): Promise<boolean> {
+  const perm = await recognition()?.requestPermissionsAsync();
+  if (perm?.granted) return true;
+  // Dùng hộp thoại vì nút trong trang có thể nằm dưới thanh chấm thẻ.
+  if (perm && !perm.canAskAgain) {
+    Alert.alert(tr('Chưa được phép dùng micro'), undefined, [
+      { text: tr('Huỷ'), style: 'cancel' },
+      { text: tr('Mở Cài đặt'), onPress: () => void Linking.openSettings() },
+    ]);
+  }
+  return false;
 }
 
 /**
@@ -52,25 +72,15 @@ export function useDictation(onText: (text: string) => void) {
     mine.current = false;
     setListening(false);
     // Người dùng tự dừng hoặc im lặng: không phải lỗi cần báo.
-    if (e.error !== 'aborted' && e.error !== 'no-speech') setError('Không nhận được giọng nói, vui lòng thử lại.');
+    if (e.error !== 'aborted' && e.error !== 'no-speech')
+      setError(tr('Không nhận được giọng nói, vui lòng thử lại.'));
   });
 
   const start = useCallback(async (current: string, lang: string) => {
     if (!speech) return;
     const { ExpoSpeechRecognitionModule } = speech;
     setError(undefined);
-    const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
-    if (!perm.granted) {
-      setError('Cần quyền micro và nhận dạng giọng nói để trả lời bằng giọng nói.');
-      // Bị chặn hẳn thì hệ điều hành không hỏi lại. Dùng hộp thoại vì nút trong trang có thể nằm dưới thanh chấm thẻ.
-      if (!perm.canAskAgain) {
-        Alert.alert('Chưa được phép dùng micro', undefined, [
-          { text: 'Huỷ', style: 'cancel' },
-          { text: 'Mở Cài đặt', onPress: () => void Linking.openSettings() },
-        ]);
-      }
-      return;
-    }
+    if (!(await requestMic())) return setError(MIC_DENIED);
     base.current = current;
     mine.current = true;
     setListening(true);

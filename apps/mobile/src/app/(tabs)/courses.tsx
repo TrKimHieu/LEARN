@@ -22,10 +22,11 @@ import { errorDetail, errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { matchesSearch } from '@/lib/text-search';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** Khoá được chia sẻ thì ghi chủ khoá: người nhận không xem được tài liệu gốc. */
 const origin = (c: CourseSummary) =>
-  c.access === 'VIEWER' ? `Của ${c.ownerName ?? ''}` : `${c.documentCount} tài liệu`;
+  c.access === 'VIEWER' ? tr('Của {0}', c.ownerName ?? '') : tr('{0} tài liệu', c.documentCount);
 
 /** Tab Khoá học: mọi khoá, tạo khoá từ tài liệu, thêm tài liệu, mở Quản lý khoá. */
 export default function CoursesScreen() {
@@ -44,30 +45,33 @@ export default function CoursesScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ListScreen
+        grid
         topInset
         data={shown}
         keyOf={(c) => c.id}
         onRefresh={() => courses.refetch()}
         header={
           <>
-            {courses.isLoading && <LoadingState rows={3} height={84} label="Đang tải khoá học" />}
+            {courses.isLoading && (
+              <LoadingState rows={3} height={84} label={tr('Đang tải khoá học')} />
+            )}
             {!courses.data && !courses.isLoading && (
               <ErrorState
-                title="Không tải được khoá học"
-                description={errorText(courses.error, 'Vui lòng thử lại.')}
+                title={tr('Không tải được khoá học')}
+                description={errorText(courses.error, tr('Vui lòng thử lại.'))}
                 detail={errorDetail(courses.error)}
                 onRetry={() => void courses.refetch()}
               />
             )}
-            {courses.data && list.length === 0 && <EmptyState title="Chưa có khoá học nào" />}
+            {courses.data && list.length === 0 && <EmptyState title={tr('Chưa có khoá học nào')} />}
             <SearchField
-              label="Tìm khoá học"
+              label={tr('Tìm khoá học')}
               count={list.length}
               value={query}
               onChange={setQuery}
             />
             {list.length > 0 && shown.length === 0 && (
-              <EmptyState compact title="Không có kết quả" />
+              <EmptyState compact title={tr('Không có kết quả')} />
             )}
           </>
         }
@@ -75,7 +79,13 @@ export default function CoursesScreen() {
           <Card
             style={styles.row}
             onPress={() => router.push(routes.course(c.id))}
-            accessibilityLabel={`${c.title}, ${c.progress.completed}/${c.progress.total} bài, ${origin(c)}. Quản lý`}
+            accessibilityLabel={tr(
+              '{0}, {1}/{2} bài, {3}. Quản lý',
+              c.title,
+              c.progress.completed,
+              c.progress.total,
+              origin(c),
+            )}
           >
             <CourseCover
               id={c.id}
@@ -89,12 +99,12 @@ export default function CoursesScreen() {
                 {c.title}
               </Txt>
               <Txt variant="caption" tone="subtle">
-                {`${c.progress.total > 0 ? `${c.progress.completed}/${c.progress.total} bài` : 'Chưa có bài học'} · ${origin(c)}`}
+                {`${c.progress.total > 0 ? tr('{0}/{1} bài', c.progress.completed, c.progress.total) : tr('Chưa có bài học')} · ${origin(c)}`}
               </Txt>
               {(c.id === activeId || downloaded.has(c.id)) && (
                 <View style={styles.badges}>
-                  {c.id === activeId && <Badge label="Đang học" />}
-                  {downloaded.has(c.id) && <Badge label="Đã tải" icon="download" />}
+                  {c.id === activeId && <Badge label={tr('Đang học')} />}
+                  {downloaded.has(c.id) && <Badge label={tr('Đã tải')} icon="download" />}
                 </View>
               )}
             </View>
@@ -104,19 +114,20 @@ export default function CoursesScreen() {
       <ActionBar inTabs>
         {Platform.OS !== 'web' && (
           <Button
-            label="Nhận chia sẻ"
+            label={tr('Nhận chia sẻ')}
             variant="secondary"
             style={{ flex: 1 }}
             onPress={() => router.push('/share/nearby' as Href)}
           />
         )}
-        <Button label="Tạo khoá mới" style={{ flex: 1 }} onPress={create} />
+        <Button label={tr('Tạo khoá mới')} style={{ flex: 1 }} onPress={create} />
       </ActionBar>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // flexGrow: thẻ cùng hàng trong lưới cao bằng nhau.
+  row: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   badges: { flexDirection: 'row', gap: space.xs },
 });

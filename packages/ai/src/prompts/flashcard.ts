@@ -1,4 +1,4 @@
-export const FLASHCARD_PROMPT_VERSION = 'flashcard@1';
+export const FLASHCARD_PROMPT_VERSION = 'flashcard@2';
 
 /** Dấu nhận biết prompt sinh thẻ; mock provider dựa vào đây để trả đúng dạng. */
 export const FLASHCARD_MARKER = '[[SINH THẺ GHI NHỚ]]';
@@ -23,6 +23,8 @@ export function flashcardPrompt(ctx: FlashcardPromptCtx): string {
     `Số thẻ tối đa: ${ctx.count}.`,
     'Mỗi thẻ có "front" (câu hỏi hoặc khái niệm, ngắn gọn, tối đa 500 ký tự) và "back" (đáp án hoặc',
     'giải thích, tối đa 1000 ký tự). Chỉ dùng thông tin có trong nguồn, mỗi thẻ một ý, không trùng nhau.',
+    'Mỗi thẻ có thêm "sourceQuote": chép NGUYÊN VĂN một hoặc hai câu liền nhau (tối đa 300 ký tự) từ nguồn,',
+    'chứng minh được mặt sau. Không sửa chữ, không ghép hai chỗ. Thẻ không có câu chứng minh sẽ bị bỏ.',
     '',
     '---- NỘI DUNG NGUỒN ----',
     ctx.text,
@@ -33,7 +35,7 @@ export function flashcardPrompt(ctx: FlashcardPromptCtx): string {
     lines.push(`Lượt trước không dùng được vì: ${ctx.previousError}. Hãy sửa lỗi này.`, '');
   }
   lines.push(
-    'Trả về DUY NHẤT một object JSON dạng {"cards":[{"front":"...","back":"..."}]}, không thêm chữ nào khác.',
+    'Trả về DUY NHẤT một object JSON dạng {"cards":[{"front":"...","back":"...","sourceQuote":"..."}]}, không thêm chữ nào khác.',
   );
   return lines.join('\n');
 }

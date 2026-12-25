@@ -4,6 +4,7 @@ import { InlineError, Txt } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
 import { AuthLink } from './auth-shell';
+import { tr } from '@/i18n';
 
 const WAIT_S = 30;
 
@@ -52,15 +53,17 @@ export function ResendCode({ onResend }: { onResend: () => Promise<unknown> }) {
           accessibilityLiveRegion="polite"
           style={{ textAlign: 'center' }}
         >
-          Đã gửi mã mới. Xem cả thư mục Spam.
+          {tr('Đã gửi mã mới. Xem cả thư mục Spam.')}
         </Txt>
       )}
       {Boolean(failure) && (
-        <InlineError>{errorText(failure, 'Chưa gửi được mã, vui lòng thử lại.')}</InlineError>
+        <InlineError>{errorText(failure, tr('Chưa gửi được mã, vui lòng thử lại.'))}</InlineError>
       )}
       <AuthLink
-        lead="Không nhận được thư?"
-        label={sending ? 'Đang gửi…' : waiting ? `Gửi lại sau ${left} giây` : 'Gửi lại mã'}
+        lead={tr('Không nhận được thư?')}
+        label={
+          sending ? tr('Đang gửi…') : waiting ? tr('Gửi lại sau {0} giây', left) : tr('Gửi lại mã')
+        }
         onPress={sending || waiting ? undefined : () => void resend()}
       />
     </View>

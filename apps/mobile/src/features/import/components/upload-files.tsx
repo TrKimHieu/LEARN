@@ -3,6 +3,7 @@ import { Button, Card, Icon, IconButton, InlineError, Txt } from '@/components/u
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import type { ImportedText, ImportState, useImport } from '../use-import';
+import { tr } from '@/i18n';
 
 /** Khung nét đứt bấm để chọn tài liệu; đang đọc thì hiện tiến độ ngay trong khung. */
 export function DropBox({ state, onPress }: { state: ImportState; onPress: () => void }) {
@@ -13,7 +14,7 @@ export function DropBox({ state, onPress }: { state: ImportState; onPress: () =>
       onPress={onPress}
       disabled={busy}
       accessibilityRole="button"
-      accessibilityLabel="Chọn tệp"
+      accessibilityLabel={tr('Chọn tệp')}
       accessibilityState={{ busy }}
       style={[styles.drop, { borderColor: p.primary, backgroundColor: p.brandSoft }]}
     >
@@ -23,11 +24,11 @@ export function DropBox({ state, onPress }: { state: ImportState; onPress: () =>
         <Icon name="upload" size={32} color={p.primary} />
       )}
       <Txt variant="heading" style={{ color: p.primary, textAlign: 'center' }}>
-        {state.phase === 'extracting' ? state.label : busy ? 'Đang mở…' : 'Chọn tệp'}
+        {state.phase === 'extracting' ? state.label : busy ? tr('Đang mở…') : tr('Chọn tệp')}
       </Txt>
       {!busy && (
         <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
-          PDF, Word, PowerPoint, ảnh chụp trang sách, văn bản hoặc link bài viết
+          {tr('PDF, Word, PowerPoint, ảnh chụp trang sách, văn bản hoặc link bài viết')}
         </Txt>
       )}
     </Pressable>
@@ -42,7 +43,7 @@ export function ImportError({ state }: { state: ImportState }) {
       <InlineError>{state.message}</InlineError>
       {state.needsSettings && (
         <Button
-          label="Mở Cài đặt"
+          label={tr('Mở Cài đặt')}
           variant="secondary"
           onPress={() => void Linking.openSettings()}
         />
@@ -79,14 +80,20 @@ export function UploadFiles({
           <Txt variant="smallStrong" numberOfLines={2} style={{ flex: 1 }}>
             {f.name}
           </Txt>
-          <IconButton icon="x" label={`Bỏ ${f.name}`} onPress={() => onRemove(i)} />
+          <IconButton icon="x" label={tr('Bỏ {0}', f.name)} onPress={() => onRemove(i)} />
         </Card>
       ))}
       {files.length === 0 || reading ? (
         <DropBox state={imp.state} onPress={onAdd} />
       ) : (
         !full && (
-          <Button label="Thêm tài liệu" icon="plus" variant="secondary" fullWidth onPress={onAdd} />
+          <Button
+            label={tr('Thêm tài liệu')}
+            icon="plus"
+            variant="secondary"
+            fullWidth
+            onPress={onAdd}
+          />
         )
       )}
     </>

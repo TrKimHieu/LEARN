@@ -7,6 +7,7 @@ import { errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
 import { useSubmitFeedback } from './feedback-api';
 import { askable, parseHistory, record, type FeedbackItem } from './feedback-policy';
+import { tr } from '@/i18n';
 
 /** Cùng key với lịch sử web để dễ đối chiếu; lưu trong kv của tài khoản trên máy. */
 const KEY = 'learn.feedback';
@@ -14,9 +15,9 @@ const SCORES = ['1', '2', '3', '4', '5'] as const;
 type Score = (typeof SCORES)[number];
 
 const ENDS: Record<FeedbackItem['question'], [string, string]> = {
-  QUALITY: ['Chưa tốt', 'Rất tốt'],
-  UNDERSTANDING: ['Chưa nắm', 'Nắm chắc'],
-  USEFULNESS: ['Ít ích', 'Rất hữu ích'],
+  QUALITY: [tr('Chưa tốt'), tr('Rất tốt')],
+  UNDERSTANDING: [tr('Chưa nắm'), tr('Nắm chắc')],
+  USEFULNESS: [tr('Ít ích'), tr('Rất hữu ích')],
 };
 
 const itemKey = (i: FeedbackItem) => `${i.topic}:${i.subjectId ?? '*'}:${i.question}`;
@@ -91,7 +92,10 @@ export function FeedbackPrompt({
   const complete = pending.every((i) => scores[itemKey(i)] !== undefined);
 
   async function save(outcome: 'voted' | 'dismissed') {
-    await store.set(KEY, JSON.stringify(record(parseHistory(await store.get(KEY)), pending, outcome, new Date())));
+    await store.set(
+      KEY,
+      JSON.stringify(record(parseHistory(await store.get(KEY)), pending, outcome, new Date())),
+    );
   }
 
   async function send() {
@@ -108,7 +112,7 @@ export function FeedbackPrompt({
     <Card>
       {thanked ? (
         <Txt variant="bodyStrong" accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>
-          Cảm ơn bạn!
+          {tr('Cảm ơn bạn!')}
         </Txt>
       ) : (
         <View style={{ gap: space.md }}>
@@ -126,28 +130,47 @@ export function FeedbackPrompt({
                   onChange={(v) => setScores((s) => ({ ...s, [itemKey(item)]: Number(v) }))}
                 />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Txt variant="caption" tone="subtle">{low}</Txt>
-                  <Txt variant="caption" tone="subtle">{high}</Txt>
+                  <Txt variant="caption" tone="subtle">
+                    {low}
+                  </Txt>
+                  <Txt variant="caption" tone="subtle">
+                    {high}
+                  </Txt>
                 </View>
               </View>
             );
           })}
           {commenting ? (
-            <Field label="Góp ý thêm" multiline maxLength={500} value={comment} onChangeText={setComment} />
+            <Field
+              label={tr('Góp ý thêm')}
+              multiline
+              maxLength={500}
+              value={comment}
+              onChangeText={setComment}
+            />
           ) : (
-            <Button label="Thêm góp ý" variant="ghost" onPress={() => setCommenting(true)} />
+            <Button label={tr('Thêm góp ý')} variant="ghost" onPress={() => setCommenting(true)} />
           )}
-          {submit.isError && <InlineError>{errorText(submit.error, 'Chưa gửi được, vui lòng thử lại.')}</InlineError>}
+          {submit.isError && (
+            <InlineError>
+              {errorText(submit.error, tr('Chưa gửi được, vui lòng thử lại.'))}
+            </InlineError>
+          )}
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm }}>
             <Button
-              label="Bỏ qua"
+              label={tr('Bỏ qua')}
               variant="ghost"
               onPress={() => {
                 setShown([]);
                 void save('dismissed');
               }}
             />
-            <Button label="Gửi" disabled={!complete} loading={submit.isPending} onPress={() => void send()} />
+            <Button
+              label={tr('Gửi')}
+              disabled={!complete}
+              loading={submit.isPending}
+              onPress={() => void send()}
+            />
           </View>
         </View>
       )}

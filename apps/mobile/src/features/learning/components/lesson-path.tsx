@@ -6,13 +6,14 @@ import { Icon, IconButton, Txt } from '@/components/ui';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 type NodeState = 'COMPLETED' | 'IN_PROGRESS' | 'NOT_STARTED';
 
 const STATE_LABEL: Record<NodeState, string> = {
-  COMPLETED: 'Đã hoàn thành',
-  IN_PROGRESS: 'Đang học',
-  NOT_STARTED: 'Chưa bắt đầu',
+  COMPLETED: tr('Đã hoàn thành'),
+  IN_PROGRESS: tr('Đang học'),
+  NOT_STARTED: tr('Chưa bắt đầu'),
 };
 
 /**
@@ -89,21 +90,28 @@ export function LessonPath({
                 <Pressable
                   onPress={() => router.push(routes.lesson(courseId, lesson.id))}
                   accessibilityRole="button"
-                  accessibilityLabel={`Bài ${i + 1}: ${lesson.title}, ${STATE_LABEL[state]}`}
+                  accessibilityLabel={tr(
+                    'Bài {0}: {1}, {2}',
+                    i + 1,
+                    lesson.title,
+                    STATE_LABEL[state],
+                  )}
                   style={({ pressed }) => [styles.open, pressed && { opacity: 0.6 }]}
                 >
                   <Txt variant="bodyStrong">{lesson.title}</Txt>
                   {state !== 'NOT_STARTED' && (
                     <Txt variant="caption" tone="subtle">
                       {STATE_LABEL[state]}
-                      {lesson.bestScore !== null ? ` · ${lesson.bestScore}/100 điểm` : ''}
+                      {lesson.bestScore !== null
+                        ? ` · ${tr('{0}/100 điểm', lesson.bestScore)}`
+                        : ''}
                     </Txt>
                   )}
                   {lesson.confidence === 'LOW' && (
                     // NFR-AI-02: bài lệch nguồn phải lộ ra ngay ở danh sách.
                     <View style={styles.flag}>
                       <Icon name="alert" size={13} />
-                      <Txt variant="caption">Cần kiểm tra</Txt>
+                      <Txt variant="caption">{tr('Cần kiểm tra')}</Txt>
                     </View>
                   )}
                 </Pressable>
@@ -111,14 +119,14 @@ export function LessonPath({
                   <View style={styles.moves}>
                     <IconButton
                       icon="chevron-up"
-                      label={`Chuyển "${lesson.title}" lên trên`}
+                      label={tr('Chuyển "{0}" lên trên', lesson.title)}
                       disabled={i === 0 || reordering}
                       onPress={() => onMove(i, -1)}
                       size="sm"
                     />
                     <IconButton
                       icon="chevron-down"
-                      label={`Chuyển "${lesson.title}" xuống dưới`}
+                      label={tr('Chuyển "{0}" xuống dưới', lesson.title)}
                       disabled={last || reordering}
                       onPress={() => onMove(i, 1)}
                       size="sm"

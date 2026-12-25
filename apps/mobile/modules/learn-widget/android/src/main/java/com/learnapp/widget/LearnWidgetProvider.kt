@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.widget.RemoteViews
@@ -59,9 +60,19 @@ class LearnWidgetProvider : AppWidgetProvider() {
       return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(at.time)
     }
 
+    /** Chữ theo ngôn ngữ chọn trong app, không theo ngôn ngữ của máy. */
+    private fun localized(context: Context, lang: String): Context {
+      if (lang.isEmpty()) return context
+      val config = Configuration(context.resources.configuration)
+      config.setLocale(Locale.forLanguageTag(lang))
+      return context.createConfigurationContext(config)
+    }
+
     private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
       val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
       val data = runCatching { JSONObject(json!!) }.getOrNull()
+
+      val texts = localized(context, data?.optString("lang").orEmpty())
 
       val lastDay = data?.optString("lastStudyDay").orEmpty()
       val today = lastDay >= day(0)
@@ -91,14 +102,14 @@ class LearnWidgetProvider : AppWidgetProvider() {
       views.setTextViewText(R.id.learn_widget_streak, streak.toString())
       views.setContentDescription(
         R.id.learn_widget_head,
-        context.getString(
+        texts.getString(
           if (today) R.string.learn_widget_streak_done else R.string.learn_widget_streak_open,
           streak,
         ),
       )
       views.setTextViewText(
         R.id.learn_widget_text,
-        context.getString(
+        texts.getString(
           when (mood) {
             Mood.DONE -> R.string.learn_widget_done
             Mood.LATE -> R.string.learn_widget_late
@@ -110,7 +121,7 @@ class LearnWidgetProvider : AppWidgetProvider() {
       if (wide) {
         views.setTextViewText(
           R.id.learn_widget_detail,
-          if (due > 0) context.getString(R.string.learn_widget_due, due) else lesson,
+          if (due > 0) texts.getString(R.string.learn_widget_due, due) else lesson,
         )
       }
 

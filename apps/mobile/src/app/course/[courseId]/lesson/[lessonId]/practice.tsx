@@ -20,6 +20,7 @@ import { errorDetail, errorText, isNotFound } from '@/lib/api-client';
 import { useIsOnline } from '@/lib/offline/network';
 import { routes } from '@/lib/routes';
 import { confirmDiscard, STOP_PRACTICE } from '@/lib/use-unsaved';
+import { tr } from '@/i18n';
 
 export default function PracticeScreen() {
   const {
@@ -67,7 +68,7 @@ export default function PracticeScreen() {
   if (exercise.isLoading) {
     return (
       <Screen width="reading">
-        <LoadingState rows={4} height={120} label="Đang tải bài tập" />
+        <LoadingState rows={4} height={120} label={tr('Đang tải bài tập')} />
       </Screen>
     );
   }
@@ -78,22 +79,22 @@ export default function PracticeScreen() {
       <Screen width="reading">
         {isNotFound(exercise.error) && exerciseParam ? (
           <EmptyState
-            title="Không tìm thấy bài tập này"
-            description="Đường dẫn có thể đã cũ. Mở bài tập đầu tiên của bài học để làm tiếp."
+            title={tr('Không tìm thấy bài tập này')}
+            description={tr('Đường dẫn có thể đã cũ. Mở bài tập đầu tiên của bài học để làm tiếp.')}
             action={{
-              label: 'Mở bài tập đầu tiên',
+              label: tr('Mở bài tập đầu tiên'),
               onPress: () => router.setParams({ exercise: '' }),
             }}
           />
         ) : isNotFound(exercise.error) ? (
           <EmptyState
-            title="Bài học này chưa có bài tập"
-            action={{ label: 'Về bài học', onPress: toLesson }}
+            title={tr('Bài học này chưa có bài tập')}
+            action={{ label: tr('Về bài học'), onPress: toLesson }}
           />
         ) : (
           <ErrorState
-            title="Không tải được bài tập"
-            description={errorText(exercise.error, 'Vui lòng thử lại.')}
+            title={tr('Không tải được bài tập')}
+            description={errorText(exercise.error, tr('Vui lòng thử lại.'))}
             detail={errorDetail(exercise.error)}
             onRetry={() => void exercise.refetch()}
           />
@@ -111,9 +112,9 @@ export default function PracticeScreen() {
         <Screen width="reading">
           <Stack.Screen options={{ headerShown: true }} />
           <EmptyState
-            title="Đã lưu bài làm"
-            description="Bài nộp sẽ gửi khi có mạng; điểm hiện sau đó."
-            action={{ label: 'Về bài học', onPress: toLesson }}
+            title={tr('Đã lưu bài làm')}
+            description={tr('Bài nộp sẽ gửi khi có mạng; điểm hiện sau đó.')}
+            action={{ label: tr('Về bài học'), onPress: toLesson }}
           />
         </Screen>
       );
@@ -164,7 +165,11 @@ export default function PracticeScreen() {
         />
         <Sheet open={menuOpen} onClose={() => setMenuOpen(false)}>
           <MenuGroup>
-            <MenuItem icon="book-check" label="Làm kiểu kiểm tra" onPress={() => void examMode()} />
+            <MenuItem
+              icon="book-check"
+              label={tr('Làm kiểu kiểm tra')}
+              onPress={() => void examMode()}
+            />
           </MenuGroup>
         </Sheet>
       </>
@@ -189,5 +194,5 @@ export default function PracticeScreen() {
 
 function summaryText(s: QuickSummary): string {
   const minutes = Math.max(1, Math.round(s.durationMs / 60_000));
-  return `Chuỗi đúng dài nhất ${s.bestStreak} · ${minutes} phút`;
+  return tr('Chuỗi đúng dài nhất {0} · {1} phút', s.bestStreak, minutes);
 }

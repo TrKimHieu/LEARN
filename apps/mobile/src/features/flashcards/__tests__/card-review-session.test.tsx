@@ -1,3 +1,4 @@
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { ApiClientError } from '@/lib/api-client';
 import { SwipeCard } from '../components/swipe-card';
@@ -13,6 +14,7 @@ import { CardReviewSession } from '../components/card-review-session';
 const mockMutate = jest.fn();
 let mockPending = false;
 jest.mock('../flashcards-api', () => ({
+  useCheckCardAnswer: () => ({ mutateAsync: jest.fn() }),
   useSubmitCardReview: () => ({
     mutateAsync: (...a: unknown[]) => mockMutate(...a),
     isPending: mockPending,
@@ -30,6 +32,7 @@ jest.mock('expo-router', () => ({
 }));
 let mockKey = 0;
 jest.mock('expo-crypto', () => ({ randomUUID: () => `key-${++mockKey}` }));
+jest.mock('../use-hands-free', () => ({ useHandsFree: () => ({ available: false, on: false }) }));
 jest.mock('../components/spoken-answer', () => ({ SpokenAnswer: () => null }));
 let mockFlip: (revealed: boolean) => void;
 jest.mock('@/components/ui/flip-card', () => ({
@@ -58,7 +61,7 @@ const data = (cards = CARDS) => ({ cards, dueCount: cards.length, nextDueAt: nul
 const render = (d = data()) => {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<CardReviewSession data={d} />);
+    r = create(<GestureHandlerRootView><CardReviewSession data={d} /></GestureHandlerRootView>);
   });
   return r;
 };

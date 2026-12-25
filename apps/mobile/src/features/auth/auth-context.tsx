@@ -21,6 +21,7 @@ import {
   storeSession,
 } from '@/lib/api-client';
 import { readLastUser, readPendingEmail, writeLastUser, writePendingEmail } from '@/lib/last-user';
+import { tr } from '@/i18n';
 
 /**
  * `offline`: có phiên đã lưu nhưng không tới được máy chủ lúc mở app — khác `guest` (chưa đăng
@@ -165,7 +166,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (code: string) => {
       // Phiên cũ còn lưu nhưng chưa xác minh (trước khi bắt buộc OTP) thì dùng email của nó.
       const email = pendingEmail ?? user?.email;
-      if (!email) throw new Error('Không có email cần xác minh.');
+      if (!email) throw new Error(tr('Không có email cần xác minh.'));
       await start(
         await apiFetch<NativeAuthResponse>('/api/v1/auth/verify-email', {
           method: 'POST',

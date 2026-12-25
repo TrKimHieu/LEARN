@@ -2,6 +2,8 @@ import { CLIENT_HEADER, NATIVE_CLIENT, type NativeAuthResponse } from '@/contrac
 import { config } from './config';
 import { readRefreshToken, writeRefreshToken } from './token-store';
 import { isUnreachableStatus, setServerDisconnected } from './server-connection';
+import { isOwnText, tr } from '@/i18n';
+import { serverText } from '@/i18n/server-text';
 
 /** Access token chỉ sống trong bộ nhớ — HANDBOOK §10.1. */
 let accessToken: string | null = null;
@@ -51,7 +53,7 @@ export function isQuotaExceededError(
  * lỗi thô của thư viện (PDF, Bluetooth, SQLite…) nên thay bằng `fallback`.
  */
 export function errorText(err: unknown, fallback: string): string {
-  return err instanceof Error && /[À-ỹ]/.test(err.message) ? err.message : fallback;
+  return err instanceof Error && isOwnText(err.message) ? err.message : fallback;
 }
 
 /** `requestId` để người dùng đọc lại khi báo lỗi (HANDBOOK §12.3). */
@@ -91,7 +93,14 @@ async function readError(res: Response): Promise<ErrorEnvelope> {
   }
 }
 
-const NETWORK_MESSAGE = 'Không kết nối được máy chủ. Kiểm tra kết nối Internet rồi thử lại.';
+const NETWORK_MESSAGE = tr('Không kết nối được máy chủ. Kiểm tra kết nối Internet rồi thử lại.');
+
+export function authHeaders(): Record<string, string> {
+  return {
+    [CLIENT_HEADER]: NATIVE_CLIENT,
+    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+  };
+}
 
 /** Gọi API kèm Bearer token + tự refresh một lần khi nhận 401. */
 export async function apiFetch<T = unknown>(
@@ -99,8 +108,7 @@ export async function apiFetch<T = unknown>(
   options: ApiRequestOptions = {},
 ): Promise<T> {
   const { method = 'GET', body, retried = false, signal, timeoutMs = 8_000 } = options;
-  const headers: Record<string, string> = { ...options.headers, [CLIENT_HEADER]: NATIVE_CLIENT };
-  if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+  const headers: Record<string, string> = { ...options.headers, ...authHeaders() };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   let res: Response;
@@ -117,7 +125,8 @@ export async function apiFetch<T = unknown>(
       signal: controller.signal,
     });
   } catch {
-    if (signal?.aborted) throw Object.assign(new Error('Đã huỷ yêu cầu.'), { name: 'AbortError' });
+    if (signal?.aborted)
+      throw Object.assign(new Error(tr('Đã huỷ yêu cầu.')), { name: 'AbortError' });
     setServerDisconnected(true);
     throw new ApiClientError(0, 'NETWORK', NETWORK_MESSAGE);
   } finally {
@@ -139,7 +148,9 @@ export async function apiFetch<T = unknown>(
     throw new ApiClientError(
       res.status,
       envelope.code,
-      envelope.detail ?? 'Máy chủ đang gặp lỗi, vui lòng thử lại sau.',
+      serverText(envelope.detail) ??
+        envelope.detail ??
+        tr('Máy chủ đang gặp lỗi, vui lòng thử lại sau.'),
       envelope.requestId,
       envelope.meta,
     );

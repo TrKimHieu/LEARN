@@ -1,0 +1,11 @@
+<resources>
+  <string name="learn_widget_name">Study streak</string>
+  <string name="learn_widget_streak_done">%1$d-day streak, studied today</string>
+  <string name="learn_widget_streak_open">%1$d-day streak, not studied today</string>
+  <string name="learn_widget_done">Done for today!</string>
+  <string name="learn_widget_review">Time to review!</string>
+  <string name="learn_widget_learn">Learn something new!</string>
+  <string name="learn_widget_late">Your streak is about to end!</string>
+  <string name="learn_widget_lost">We miss you!</string>
+  <string name="learn_widget_due">%1$d questions to review</string>
+</resources>

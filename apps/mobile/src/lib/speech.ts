@@ -13,9 +13,15 @@ export function toSpeakable(markdown: string): string {
     .trim();
 }
 
-/** Ngôn ngữ đọc/nghe: có dấu tiếng Việt thì vi-VN, không thì en-US (khoá học chỉ có vi/en). */
-export function langOf(text: string): 'vi-VN' | 'en-US' {
-  return /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i.test(text) ? 'vi-VN' : 'en-US';
+/** Ngôn ngữ đọc/nghe của nội dung, đoán theo chữ viết. Chữ Latinh không dấu tiếng Việt thì coi là tiếng Anh. */
+export function langOf(text: string): string {
+  if (/[\u3040-\u30ff]/.test(text)) return 'ja-JP';
+  if (/[\u0590-\u05ff]/.test(text)) return 'he-IL';
+  if (/[پچژگ]/.test(text)) return 'fa-IR';
+  if (/[\u0600-\u06ff]/.test(text)) return 'ar-SA';
+  return /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i.test(text)
+    ? 'vi-VN'
+    : 'en-US';
 }
 
 /** Nút loa: bấm đọc, bấm lần nữa dừng; rời màn thì dừng. */

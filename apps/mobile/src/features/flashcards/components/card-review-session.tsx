@@ -13,6 +13,7 @@ import {
   IconButton,
   InlineError,
   Screen,
+  Txt,
 } from '@/components/ui';
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { errorText, isNotFound } from '@/lib/api-client';
@@ -24,7 +25,8 @@ import { SessionTop } from '@/components/session-top';
 import { useSpeak } from '@/lib/speech';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
-import { useSubmitCardReview } from '../flashcards-api';
+import { useCheckCardAnswer, useSubmitCardReview } from '../flashcards-api';
+import { useHandsFree, type HandsFreePhase } from '../use-hands-free';
 import { SpokenAnswer } from './spoken-answer';
 import { SwipeCard } from './swipe-card';
 import {
@@ -38,6 +40,13 @@ import {
   startSession,
   type Grade,
 } from '../review-session';
+import { tr } from '@/i18n';
+
+const PHASE_TEXT: Record<HandsFreePhase, string> = {
+  reading: tr('Đang đọc…'),
+  listening: tr('Đang nghe…'),
+  checking: tr('Đang so đáp án…'),
+};
 
 /**
  * Phiên ôn thẻ tự tạo (W1). Chụp danh sách lúc mở. Lượt chấm chờ xác nhận giữ nguyên key và giờ chấm,
@@ -60,46 +69,24 @@ export function CardReviewSession({
   const [error, setError] = useState<string | null>(null);
   const flipCard = useRef<FlipHandle>(null);
   const { kv } = useOffline();
+  const check = useCheckCardAnswer();
+  const hands = useHandsFree({
+    card: currentCard(s),
+    revealed: s.revealed,
+    flip: () => flipCard.current?.flip(),
+    grade,
+    check: (cardId, text, back) => check.mutateAsync({ cardId, text, back }),
+  });
   const finished = s.cards.length > 0 && isFinished(s);
   useEffect(() => {
     if (finished) void markTodayDone(kv, 'review');
   }, [finished, kv]);
 
-  if (s.cards.length === 0) {
-    return (
-      <Screen width="reading">
-        <EmptyState
-          title="Chưa có thẻ đến hạn"
-          description={
-            data.nextDueAt ? `Thẻ kế tiếp đến hạn ${relativeTime(data.nextDueAt)}.` : undefined
-          }
-          action={finishAction(next, {
-            label: 'Về Thẻ',
-            onPress: () => router.navigate('/(tabs)/decks' as Href),
-          })}
-        />
-      </Screen>
-    );
-  }
-  if (isFinished(s)) {
-    return (
-      <SessionDone
-        title="Xong lượt ôn"
-        description={`Bạn đã ôn ${s.reviewed} thẻ.`}
-        action={finishAction(next, {
-          label: 'Về Thẻ',
-          onPress: () => router.navigate('/(tabs)/decks' as Href),
-        })}
-      />
-    );
-  }
-
-  const card = currentCard(s)!;
-
-  async function grade(g: Grade) {
+  /** `true` khi đã lưu (hoặc thẻ không còn), tức là đã sang thẻ kế. */
+  async function grade(g: Grade): Promise<boolean> {
     const next = choose(s, g, new Date(), randomUUID);
     const pending = next.pending ?? s.pending;
-    if (!pending) return;
+    if (!pending) return false;
     playFeedback(pending.grade === 'GOOD' ? 'correct' : 'select');
     setS(next);
     setError(null);
@@ -111,11 +98,49 @@ export function CardReviewSession({
         key: pending.key,
       });
       setS((cur) => confirmPending(cur));
+      return true;
     } catch (err) {
-      if (isNotFound(err)) setS((cur) => skipPending(cur));
-      else setError(errorText(err, 'Chưa lưu được kết quả, vui lòng thử lại.'));
+      if (isNotFound(err)) {
+        setS((cur) => skipPending(cur));
+        return true;
+      }
+      setError(errorText(err, tr('Chưa lưu được kết quả, vui lòng thử lại.')));
+      return false;
     }
   }
+
+  if (s.cards.length === 0) {
+    return (
+      <Screen width="reading">
+        <EmptyState
+          title={tr('Chưa có thẻ đến hạn')}
+          description={
+            data.nextDueAt
+              ? tr('Thẻ kế tiếp đến hạn {0}.', relativeTime(data.nextDueAt))
+              : undefined
+          }
+          action={finishAction(next, {
+            label: tr('Về Thẻ'),
+            onPress: () => router.navigate('/(tabs)/decks' as Href),
+          })}
+        />
+      </Screen>
+    );
+  }
+  if (isFinished(s)) {
+    return (
+      <SessionDone
+        title={tr('Xong lượt ôn')}
+        description={tr('Bạn đã ôn {0} thẻ.', s.reviewed)}
+        action={finishAction(next, {
+          label: tr('Về Thẻ'),
+          onPress: () => router.navigate('/(tabs)/decks' as Href),
+        })}
+      />
+    );
+  }
+
+  const card = currentCard(s)!;
 
   return (
     <View style={{ flex: 1, backgroundColor: p.app }}>
@@ -123,7 +148,7 @@ export function CardReviewSession({
         progress={{
           done: s.index,
           total: s.cards.length,
-          label: `Đã ôn ${s.index} trên ${s.cards.length} thẻ`,
+          label: tr('Đã ôn {0} trên {1} thẻ', s.index, s.cards.length),
         }}
         position={`${s.index + 1}/${s.cards.length}`}
       />
@@ -140,19 +165,47 @@ export function CardReviewSession({
             cardId={card.id}
             prompt={card.front}
             answer={card.back}
+            source={card.sourceQuote}
             onFlip={(revealed) => revealed && setS((cur) => reveal(cur))}
           />
           <View style={styles.speaker}>
             <IconButton
+              disabled={hands.on}
               icon={speech.speaking ? 'stop' : 'speaker'}
               label={
-                speech.speaking ? 'Dừng đọc' : s.revealed ? 'Đọc to mặt sau' : 'Đọc to mặt trước'
+                speech.speaking
+                  ? tr('Dừng đọc')
+                  : s.revealed
+                    ? tr('Đọc to mặt sau')
+                    : tr('Đọc to mặt trước')
               }
               onPress={() => speech.toggle(s.revealed ? card.back : card.front)}
             />
           </View>
         </SwipeCard>
-        <SpokenAnswer key={card.id} cardId={card.id} back={card.back} />
+        {hands.available && (
+          <Button
+            label={hands.on ? tr('Dừng ôn rảnh tay') : tr('Ôn rảnh tay')}
+            icon={hands.on ? 'stop' : 'play'}
+            variant={hands.on ? 'secondary' : 'ghost'}
+            onPress={() => (hands.on ? hands.stop() : void hands.start())}
+          />
+        )}
+        {hands.on ? (
+          <View accessibilityLiveRegion="polite" style={{ gap: space.xs }}>
+            <Txt variant="bodyStrong" style={{ textAlign: 'center' }}>
+              {PHASE_TEXT[hands.phase]}
+            </Txt>
+            {hands.heard ? (
+              <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
+                {hands.heard}
+              </Txt>
+            ) : null}
+          </View>
+        ) : (
+          <SpokenAnswer key={card.id} cardId={card.id} back={card.back} />
+        )}
+        {hands.error && <InlineError>{hands.error}</InlineError>}
         {error && <InlineError>{error}</InlineError>}
       </Screen>
       {/* Chưa lật thì chỉ có một việc là lật thẻ. Lượt chấm đang chờ gửi lại vẫn phải có nút. */}
@@ -175,7 +228,7 @@ export function CardReviewSession({
           </View>
         ) : (
           <Button
-            label="Lật thẻ xem đáp án"
+            label={tr('Lật thẻ xem đáp án')}
             size="lg"
             style={{ flex: 1 }}
             onPress={() => flipCard.current?.flip()}

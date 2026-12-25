@@ -8,6 +8,7 @@ import { useResetPassword } from '@/features/auth/auth-api';
 import { AuthLink, AuthShell } from '@/features/auth/components/auth-shell';
 import { errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /**
  * Đặt mật khẩu mới — FR-AUTH-07 bước 2, port của `apps/web/src/features/auth/reset-password-view.tsx`.
@@ -29,9 +30,9 @@ export default function ResetPasswordScreen() {
     reset.reset();
     const problem =
       password.length < 8
-        ? 'Mật khẩu cần ít nhất 8 ký tự.'
+        ? tr('Mật khẩu cần ít nhất 8 ký tự.')
         : password.length > 72
-          ? 'Mật khẩu tối đa 72 ký tự.'
+          ? tr('Mật khẩu tối đa 72 ký tự.')
           : undefined;
     setFieldError(problem);
     if (problem) return;
@@ -49,11 +50,11 @@ export default function ResetPasswordScreen() {
   if (done) {
     return (
       <AuthShell
-        title="Đã đặt mật khẩu mới"
-        description="Các thiết bị khác đã đăng xuất."
+        title={tr('Đã đặt mật khẩu mới')}
+        description={tr('Các thiết bị khác đã đăng xuất.')}
         action={
           <Button
-            label="Đăng nhập"
+            label={tr('Đăng nhập')}
             iconRight="arrow-right"
             size="lg"
             fullWidth
@@ -67,11 +68,11 @@ export default function ResetPasswordScreen() {
   if (!valid) {
     return (
       <AuthShell
-        title="Đường dẫn không đầy đủ"
-        description="Hãy mở lại đường dẫn trong thư, hoặc xin mã mới."
+        title={tr('Đường dẫn không đầy đủ')}
+        description={tr('Hãy mở lại đường dẫn trong thư, hoặc xin mã mới.')}
         action={
           <Button
-            label="Xin mã mới"
+            label={tr('Xin mã mới')}
             size="lg"
             fullWidth
             onPress={() => router.replace('/forgot-password')}
@@ -85,23 +86,23 @@ export default function ResetPasswordScreen() {
 
   return (
     <AuthShell
-      title="Đặt mật khẩu mới"
+      title={tr('Đặt mật khẩu mới')}
       links={
         <>
           {Boolean(error) && (
-            <AuthLink label="Xin mã mới" onPress={() => router.replace('/forgot-password')} />
+            <AuthLink label={tr('Xin mã mới')} onPress={() => router.replace('/forgot-password')} />
           )}
           <AuthLink
-            lead="Nhớ ra mật khẩu rồi?"
-            label="Đăng nhập"
+            lead={tr('Nhớ ra mật khẩu rồi?')}
+            label={tr('Đăng nhập')}
             onPress={() => router.replace('/login')}
           />
         </>
       }
-      error={error ? errorText(error, 'Không đặt lại được mật khẩu, vui lòng thử lại.') : null}
+      error={error ? errorText(error, tr('Không đặt lại được mật khẩu, vui lòng thử lại.')) : null}
       action={
         <Button
-          label={submitting ? 'Đang lưu…' : 'Đặt mật khẩu mới'}
+          label={submitting ? tr('Đang lưu…') : tr('Đặt mật khẩu mới')}
           size="lg"
           fullWidth
           loading={submitting}
@@ -111,8 +112,8 @@ export default function ResetPasswordScreen() {
     >
       <View style={{ gap: space.lg }}>
         <PasswordField
-          label="Mật khẩu mới"
-          hint="Ít nhất 8 ký tự."
+          label={tr('Mật khẩu mới')}
+          hint={tr('Ít nhất 8 ký tự.')}
           value={password}
           onChangeText={(v) => {
             setPassword(v);

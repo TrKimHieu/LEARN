@@ -31,7 +31,7 @@ export class PrismaService {
 export class RedisService {
   readonly client: Redis;
   readonly events: Redis;
-  private eventSubscribers = new Map<string, (payload: string) => void>();
+  private readonly eventSubscribers = new Map<string, Set<(payload: string) => void>>();
 
   constructor() {
     this.client = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
@@ -40,19 +40,21 @@ export class RedisService {
     // (Redis/Postgres tắt? boot vẫn OK; xử lý chuyển degraded qua /health/ready)
     this.client.on('error', () => undefined);
     this.events.on('error', () => undefined);
-    this.events.on('message', (_channel, message) => {
-      this.eventSubscribers.forEach((cb) => cb(message));
+    this.events.on('message', (channel, message) => {
+      this.eventSubscribers.get(channel)?.forEach((cb) => cb(message));
     });
   }
 
-  async subscribe(channel: string, cb: (payload: string) => void): Promise<void> {
-    this.eventSubscribers.set(channel, cb);
+  /** Nghe một kênh; nhiều người nghe chung được. Trả hàm thôi nghe, chỉ gỡ đúng người gọi. */
+  async subscribe(channel: string, cb: (payload: string) => void): Promise<() => void> {
+    const subs = this.eventSubscribers.get(channel) ?? new Set();
+    this.eventSubscribers.set(channel, subs.add(cb));
     await this.events.subscribe(channel);
-  }
-
-  async unsubscribe(channel: string): Promise<void> {
-    this.eventSubscribers.delete(channel);
-    await this.events.unsubscribe(channel);
+    return () => {
+      if (!subs.delete(cb) || subs.size > 0) return;
+      this.eventSubscribers.delete(channel);
+      this.events.unsubscribe(channel).catch(() => undefined);
+    };
   }
 
   async publish(channel: string, payload: string): Promise<void> {
@@ -192,6 +194,7 @@ export class QueueService {
       this.billingSync.close(),
       this.maintenance.close(),
       this.notificationPush.close(),
+      this.flashcardGenerate.close(),
     ]);
   }
 }

@@ -1,5 +1,6 @@
 import { useOffline } from '@/features/offline/offline-provider';
 import { confirmAction } from '@/lib/dialog';
+import { tr } from '@/i18n';
 
 const KEY = 'learn.aiConsent.openai';
 
@@ -13,13 +14,14 @@ export function useAiConsent(): () => Promise<void> {
   return async () => {
     if (await kv?.get(KEY)) return;
     const agreed = await confirmAction({
-      title: 'Gửi tài liệu cho AI?',
-      message:
+      title: tr('Gửi tài liệu cho AI?'),
+      message: tr(
         'Nội dung tài liệu và bài học bạn chọn sẽ được gửi tới OpenAI để tạo bài học, bài tập và thẻ.',
-      confirmLabel: 'Đồng ý',
+      ),
+      confirmLabel: tr('Đồng ý'),
       destructive: false,
     });
-    if (!agreed) throw new Error('Bạn chưa đồng ý gửi tài liệu cho AI.');
+    if (!agreed) throw new Error(tr('Bạn chưa đồng ý gửi tài liệu cho AI.'));
     await kv?.set(KEY, '1');
   };
 }

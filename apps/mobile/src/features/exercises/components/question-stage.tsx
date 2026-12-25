@@ -10,6 +10,7 @@ import { radius, space } from '@/theme/tokens';
 import { type Answer, passageOf, type Question } from '../answers';
 import { questionTypeOf } from '../question-types/registry';
 import { isMilestone, type Verdict } from '../verdict';
+import { isRTL } from '@/i18n/direction';
 
 /** Đề dài thì chữ thường để bong bóng không choán hết màn. */
 const LONG_PROMPT = 110;
@@ -96,7 +97,7 @@ const styles = StyleSheet.create({
     height: 16,
     borderLeftWidth: 2,
     borderBottomWidth: 2,
-    transform: [{ rotate: '45deg' }],
+    transform: [{ rotate: isRTL ? '-45deg' : '45deg' }],
   },
   passage: { borderRadius: radius.control, padding: space.md },
 });

@@ -13,6 +13,7 @@ import { usePatchPrefs } from '@/features/learning/path/path-api';
 import { confirmDiscard, useUnsavedGuard } from '@/lib/use-unsaved';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /**
  * Tạo khoá bắt đầu từ tài liệu (G7 §5.3): chọn tệp → tên khoá tự điền → gửi.
@@ -63,13 +64,15 @@ export default function NewCourseScreen() {
     <ModalKeyboardFrame>
       <Screen width="reading">
         {imp.element}
-        <Txt variant="title">{existing ? 'Thêm tài liệu vào khoá' : 'Bắt đầu từ tài liệu'}</Txt>
+        <Txt variant="title">
+          {existing ? tr('Thêm tài liệu vào khoá') : tr('Bắt đầu từ tài liệu')}
+        </Txt>
 
         {reviewing ? (
           <View style={{ gap: space.md }}>
             {!existing && (
               <Field
-                label="Tên khoá"
+                label={tr('Tên khoá')}
                 value={imp.title}
                 onChangeText={(v) => {
                   setEdited(true);
@@ -95,8 +98,8 @@ export default function NewCourseScreen() {
             {imp.skippedPages > 0 && (
               <OncePopup
                 icon="alert"
-                title={`Bỏ qua ${imp.skippedPages} trang quét`}
-                message="Bản này chưa có nhận dạng chữ. Cài bản đầy đủ để nhập các trang đó."
+                title={tr('Bỏ qua {0} trang quét', imp.skippedPages)}
+                message={tr('Bản này chưa có nhận dạng chữ. Cài bản đầy đủ để nhập các trang đó.')}
               />
             )}
           </View>
@@ -110,7 +113,7 @@ export default function NewCourseScreen() {
       {state.phase === 'extracting' && (
         <ActionBar>
           <Button
-            label="Dừng"
+            label={tr('Dừng')}
             variant="secondary"
             size="lg"
             onPress={imp.cancel}
@@ -124,14 +127,14 @@ export default function NewCourseScreen() {
             {imp.error && <InlineError>{imp.error}</InlineError>}
             <View style={{ flexDirection: 'row', gap: space.md }}>
               <Button
-                label="Đổi tệp"
+                label={tr('Đổi tệp')}
                 variant="secondary"
                 size="lg"
                 disabled={state.phase !== 'review'}
                 onPress={() => void changeFile()}
               />
               <Button
-                label={existing ? 'Thêm vào khoá' : 'Tạo khoá'}
+                label={existing ? tr('Thêm vào khoá') : tr('Tạo khoá')}
                 size="lg"
                 disabled={state.phase === 'review' && !imp.canSend}
                 loading={state.phase !== 'review'}

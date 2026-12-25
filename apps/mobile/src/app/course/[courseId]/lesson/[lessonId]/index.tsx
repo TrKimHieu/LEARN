@@ -60,9 +60,10 @@ import { confirmAction } from '@/lib/dialog';
 import { relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { markTodayDone, readToday, writeToday } from '@/lib/today-store';
-import { ALL_ORIENTATIONS, useLayout } from '@/theme/layout';
+import { ALL_ORIENTATIONS, contentWidth, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 const stepKey = (lessonId: string) => `lesson-step:${lessonId}`;
 
@@ -169,9 +170,9 @@ export default function LessonScreen() {
   /** Hành động phá huỷ luôn có bước xác nhận (NN/g — Consequential Options). */
   async function confirmDelete() {
     const ok = await confirmAction({
-      title: 'Xoá bài học này?',
-      message: 'Bài học và bài tập của nó sẽ bị xoá.',
-      confirmLabel: 'Xoá',
+      title: tr('Xoá bài học này?'),
+      message: tr('Bài học và bài tập của nó sẽ bị xoá.'),
+      confirmLabel: tr('Xoá'),
     });
     if (!ok) return;
     setDeleteError(null);
@@ -184,12 +185,12 @@ export default function LessonScreen() {
   }
 
   const titled = steps.filter((s) => s.title);
-  const title = position ? `Bài ${position.index + 1}/${position.total}` : 'Bài học';
+  const title = position ? tr('Bài {0}/{1}', position.index + 1, position.total) : tr('Bài học');
   const headerRight = () =>
     lesson.data ? (
       <IconButton
         icon="more"
-        label="Thêm"
+        label={tr('Thêm')}
         onPress={() => {
           setTocOpen(false);
           setMenuOpen(true);
@@ -207,7 +208,7 @@ export default function LessonScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title }} />
-        <View accessible accessibilityLabel="Đang tải bài học" style={{ gap: space.md }}>
+        <View accessible accessibilityLabel={tr('Đang tải bài học')} style={{ gap: space.md }}>
           <Skeleton height={20} width="30%" />
           <Skeleton height={36} width="85%" />
           <Skeleton height={320} />
@@ -221,8 +222,8 @@ export default function LessonScreen() {
       <Screen onRefresh={() => lesson.refetch()}>
         <Stack.Screen options={{ title }} />
         <ErrorState
-          title="Không tải được bài học"
-          description={errorText(lesson.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được bài học')}
+          description={errorText(lesson.error, tr('Vui lòng thử lại.'))}
           detail={errorDetail(lesson.error)}
           onRetry={() => void lesson.refetch()}
         />
@@ -265,11 +266,11 @@ export default function LessonScreen() {
     <ProgressBar
       value={current + 1}
       max={sequence.length}
-      label={`Bước ${current + 1} trên ${sequence.length}`}
+      label={tr('Bước {0} trên {1}', current + 1, sequence.length)}
     />
   );
   const deleteNotice = Boolean(deleteError) && (
-    <InlineError>{errorText(deleteError, 'Không xoá được, vui lòng thử lại.')}</InlineError>
+    <InlineError>{errorText(deleteError, tr('Không xoá được, vui lòng thử lại.'))}</InlineError>
   );
 
   const practice = () => {
@@ -305,7 +306,7 @@ export default function LessonScreen() {
             {current === 0 && (
               <View style={{ gap: space.md }}>
                 {data.progress.status === 'COMPLETED' && (
-                  <Badge label="Đã hoàn thành" icon="check" />
+                  <Badge label={tr('Đã hoàn thành')} icon="check" />
                 )}
                 <Txt variant="display" accessibilityRole="header" selectable>
                   {data.title}
@@ -317,13 +318,16 @@ export default function LessonScreen() {
                 )}
                 <View style={[styles.meta, { borderColor: p.line }]}>
                   {data.estimatedMinutes ? (
-                    <Meta icon="clock" text={`Khoảng ${data.estimatedMinutes} phút`} />
+                    <Meta icon="clock" text={tr('Khoảng {0} phút', data.estimatedMinutes)} />
                   ) : null}
                   {data.progress.bestScore !== null && (
-                    <Meta icon="star" text={`Điểm cao nhất ${data.progress.bestScore}/100`} />
+                    <Meta icon="star" text={tr('Điểm cao nhất {0}/100', data.progress.bestScore)} />
                   )}
                   {data.editedByUserAt && (
-                    <Meta icon="edit" text={`Đã chỉnh sửa ${relativeTime(data.editedByUserAt)}`} />
+                    <Meta
+                      icon="edit"
+                      text={tr('Đã chỉnh sửa {0}', relativeTime(data.editedByUserAt))}
+                    />
                   )}
                 </View>
                 {data.confidence === 'LOW' && (
@@ -357,7 +361,7 @@ export default function LessonScreen() {
             contentContainerStyle={{ padding: space.md, paddingTop: space.lg }}
           >
             <Txt variant="heading" style={{ marginBottom: space.sm }}>
-              Các bước
+              {tr('Các bước')}
             </Txt>
             {stepList(false)}
           </ScrollView>
@@ -373,29 +377,42 @@ export default function LessonScreen() {
               backgroundColor: p.panel,
               borderColor: p.line,
               paddingBottom: insets.bottom + space.sm,
+              paddingLeft: insets.left + space.md,
+              paddingRight: insets.right + space.md,
             },
           ]}
         >
-          {current > 0 && (
-            <IconButton icon="arrow-left" label="Bước trước" onPress={() => go(current - 1)} />
-          )}
-          {stepIndex !== null && (
-            <IconButton
-              icon={speech.speaking ? 'stop' : 'speaker'}
-              label={speech.speaking ? 'Dừng đọc' : 'Đọc to bước này'}
-              onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? '')}
-            />
-          )}
-          {last ? (
-            <Button label="Luyện tập ngay" icon="target" style={{ flex: 1 }} onPress={practice} />
-          ) : (
-            <Button
-              label="Tiếp"
-              iconRight="arrow-right"
-              style={{ flex: 1 }}
-              onPress={() => go(current + 1)}
-            />
-          )}
+          <View style={styles.barInner}>
+            {current > 0 && (
+              <IconButton
+                icon="arrow-left"
+                label={tr('Bước trước')}
+                onPress={() => go(current - 1)}
+              />
+            )}
+            {stepIndex !== null && (
+              <IconButton
+                icon={speech.speaking ? 'stop' : 'speaker'}
+                label={speech.speaking ? tr('Dừng đọc') : tr('Đọc to bước này')}
+                onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? '')}
+              />
+            )}
+            {last ? (
+              <Button
+                label={tr('Luyện tập ngay')}
+                icon="target"
+                style={{ flex: 1 }}
+                onPress={practice}
+              />
+            ) : (
+              <Button
+                label={tr('Tiếp')}
+                iconRight="arrow-right"
+                style={{ flex: 1 }}
+                onPress={() => go(current + 1)}
+              />
+            )}
+          </View>
         </View>
       )}
 
@@ -403,7 +420,7 @@ export default function LessonScreen() {
       <Sheet
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        title={tocOpen ? 'Các bước' : undefined}
+        title={tocOpen ? tr('Các bước') : undefined}
       >
         {tocOpen ? (
           <View>{stepList(true)}</View>
@@ -413,7 +430,7 @@ export default function LessonScreen() {
               <MenuGroup style={{ flex: 1 }}>
                 <MenuItem
                   icon="arrow-left"
-                  label="Bài trước"
+                  label={tr('Bài trước')}
                   disabled={!position?.prev}
                   onPress={fromMenu(() => openLesson(position!.prev!.id))}
                 />
@@ -421,7 +438,7 @@ export default function LessonScreen() {
               <MenuGroup style={{ flex: 1 }}>
                 <MenuItem
                   icon="arrow-right"
-                  label="Bài sau"
+                  label={tr('Bài sau')}
                   disabled={!position?.next}
                   onPress={fromMenu(() => openLesson(position!.next!.id))}
                 />
@@ -429,16 +446,16 @@ export default function LessonScreen() {
             </View>
             <MenuGroup>
               {titled.length > 1 && !tocSide && (
-                <MenuItem icon="list" label="Mục lục" onPress={() => setTocOpen(true)} />
+                <MenuItem icon="list" label={tr('Mục lục')} onPress={() => setTocOpen(true)} />
               )}
               <MenuItem
                 icon="bookmark"
-                label={savedLesson ? 'Đã lưu bài này' : 'Lưu bài này'}
+                label={savedLesson ? tr('Đã lưu bài này') : tr('Lưu bài này')}
                 onPress={fromMenu(() => setTimeout(() => setSaving(true), SHEET_CLOSE_MS))}
               />
               <MenuItem
                 icon="sparkles"
-                label="Tạo thẻ"
+                label={tr('Tạo thẻ')}
                 onPress={fromMenu(() =>
                   router.push(routes.generateCardsFrom(courseId, 'lesson', lessonId)),
                 )}
@@ -448,13 +465,13 @@ export default function LessonScreen() {
               {canEdit && (
                 <MenuItem
                   icon="edit"
-                  label="Sửa bài học"
+                  label={tr('Sửa bài học')}
                   onPress={fromMenu(() => router.push(routes.editLesson(courseId, lessonId)))}
                 />
               )}
               <MenuItem
                 icon="flag"
-                label="Báo cáo nội dung"
+                label={tr('Báo cáo nội dung')}
                 onPress={fromMenu(() =>
                   router.push(routes.report('LESSON', lessonId, lesson.data?.title)),
                 )}
@@ -462,7 +479,7 @@ export default function LessonScreen() {
               {canEdit && (
                 <MenuItem
                   icon="trash"
-                  label="Xoá bài học"
+                  label={tr('Xoá bài học')}
                   tone="bad"
                   disabled={del.isPending}
                   onPress={fromMenu(() => void confirmDelete())}
@@ -492,7 +509,7 @@ export default function LessonScreen() {
               { backgroundColor: p.panel, paddingBottom: insets.bottom + space.lg, gap: space.md },
             ]}
           >
-            <Txt variant="heading">Nguồn [{cite}]</Txt>
+            <Txt variant="heading">{tr('Nguồn [{0}]', cite)}</Txt>
             {cite !== null && data && (
               <ScrollView style={{ maxHeight: 420 }}>
                 <CitationDetail
@@ -507,7 +524,7 @@ export default function LessonScreen() {
                 />
               </ScrollView>
             )}
-            <Button label="Đóng" variant="ghost" onPress={() => setCite(null)} />
+            <Button label={tr('Đóng')} variant="ghost" onPress={() => setCite(null)} />
           </Pressable>
         </Pressable>
       </Modal>
@@ -543,15 +560,22 @@ const styles = StyleSheet.create({
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   // Không đè lên khung cuộn, cùng lý do với `ActionBar`.
   bar: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.md,
     paddingTop: space.sm,
     borderTopWidth: StyleSheet.hairlineWidth * 2,
   },
+  barInner: {
+    width: '100%',
+    maxWidth: contentWidth.reading,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+  },
   backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     borderTopLeftRadius: radius.panel,
     borderTopRightRadius: radius.panel,
     padding: space.lg,

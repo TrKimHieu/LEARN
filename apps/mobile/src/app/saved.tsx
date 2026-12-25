@@ -18,6 +18,7 @@ import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { matchesSearch } from '@/lib/text-search';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** Bài học và câu hỏi đã lưu kèm ghi chú (spec §4 5.4). */
 export default function SavedScreen() {
@@ -38,23 +39,25 @@ export default function SavedScreen() {
         header={
           <>
             <SearchField
-              label="Tìm mục đã lưu"
+              label={tr('Tìm mục đã lưu')}
               count={all.length}
               value={query}
               onChange={setQuery}
             />
-            {saved.isLoading && <LoadingState rows={3} height={84} label="Đang tải mục đã lưu" />}
+            {saved.isLoading && (
+              <LoadingState rows={3} height={84} label={tr('Đang tải mục đã lưu')} />
+            )}
             {!saved.data && !saved.isLoading && (
               <ErrorState
-                title="Không tải được mục đã lưu"
-                description={errorText(saved.error, 'Vui lòng thử lại.')}
+                title={tr('Không tải được mục đã lưu')}
+                description={errorText(saved.error, tr('Vui lòng thử lại.'))}
                 onRetry={() => void saved.refetch()}
               />
             )}
             {saved.data && shown.length === 0 && (
               <EmptyState
                 compact={all.length > 0}
-                title={all.length ? 'Không có kết quả' : 'Chưa lưu mục nào'}
+                title={all.length ? tr('Không có kết quả') : tr('Chưa lưu mục nào')}
               />
             )}
           </>
@@ -63,7 +66,7 @@ export default function SavedScreen() {
           <Card style={styles.row}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${b.prompt ?? b.lessonTitle}. Mở bài học`}
+              accessibilityLabel={tr('{0}. Mở bài học', b.prompt ?? b.lessonTitle)}
               onPress={() => router.push(routes.lesson(b.courseId, b.lessonId))}
               style={{ flex: 1, gap: space.xs }}
             >
@@ -73,7 +76,7 @@ export default function SavedScreen() {
                 {b.prompt ? `${b.courseTitle} · ${b.lessonTitle}` : b.courseTitle}
               </Txt>
             </Pressable>
-            <IconButton icon="edit" label="Sửa ghi chú" onPress={() => setEditing(b)} />
+            <IconButton icon="edit" label={tr('Sửa ghi chú')} onPress={() => setEditing(b)} />
           </Card>
         )}
       />

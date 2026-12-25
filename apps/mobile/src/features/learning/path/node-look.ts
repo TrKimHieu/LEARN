@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /** Trạng thái nút bài trên lộ trình (spec G6 "Hệ thiết kế"). */
 export type NodeKind = 'mastered' | 'faded' | 'cracked' | 'next' | 'new';
 
@@ -14,14 +15,14 @@ export function nodeKind(strength: number | null, isNext: boolean): NodeKind {
 }
 
 const SUFFIX: Record<NodeKind, string> = {
-  mastered: 'đã thuộc',
-  faded: 'đang mờ dần',
-  cracked: 'cần ôn lại',
-  next: 'bài tiếp theo',
-  new: 'chưa học',
+  mastered: tr('đã thuộc'),
+  faded: tr('đang mờ dần'),
+  cracked: tr('cần ôn lại'),
+  next: tr('bài tiếp theo'),
+  new: tr('chưa học'),
 };
 
 /** Nhãn cho trình đọc màn hình — trạng thái không chỉ nằm ở màu. */
 export function nodeLabel(position: number, title: string, kind: NodeKind): string {
-  return `Bài ${position}: ${title}, ${SUFFIX[kind]}`;
+  return tr('Bài {0}: {1}, {2}', position, title, SUFFIX[kind]);
 }

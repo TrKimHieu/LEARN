@@ -1,3 +1,4 @@
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Sheet } from '../sheet';
@@ -65,4 +66,26 @@ it.each([
   spy.mockRestore();
   os0.restore();
   mockBottom = 0;
+});
+
+it.each([
+  ['kéo quá 80', 120, 0, 1],
+  ['hất nhanh', 40, 1_200, 1],
+  ['kéo ngắn rồi thả', 40, 100, 0],
+] as const)('%s: gọi đóng đúng lúc', async (_, translationY, velocityY, times) => {
+  const onClose = jest.fn();
+  act(() => {
+    create(
+      <Sheet open title="Thêm thẻ" onClose={onClose}>
+        <Txt>A</Txt>
+      </Sheet>,
+    );
+  });
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId('sheet-drag') as never, [
+      { translationY: 10, velocityY },
+      { translationY, velocityY },
+    ]);
+  });
+  expect(onClose).toHaveBeenCalledTimes(times);
 });

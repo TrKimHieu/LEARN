@@ -1,9 +1,10 @@
 import type { DueFlashcard, ReviewGrade } from '@/contracts';
+import { tr } from '@/i18n';
 
 /** Bốn Mức nhớ lấy thẳng từ contracts, không định nghĩa lại. */
 export type Grade = ReviewGrade;
 
-export type SessionCard = Pick<DueFlashcard, 'id' | 'front' | 'back'>;
+export type SessionCard = Pick<DueFlashcard, 'id' | 'front' | 'back' | 'sourceQuote'>;
 
 /** Mức nhớ đã chọn, chờ máy chủ xác nhận. Giữ nguyên cả key và giờ chấm để gửi lại không bị chấm hai lần. */
 export interface PendingGrade {
@@ -23,13 +24,14 @@ export interface SessionState {
 
 /** Hai Mức nhớ, dùng cho mọi phiên ôn thẻ và câu hỏi đến hạn. */
 export const GRADES: readonly { grade: Grade; label: string }[] = [
-  { grade: 'AGAIN', label: 'Chưa thuộc' },
-  { grade: 'GOOD', label: 'Thuộc' },
+  { grade: 'AGAIN', label: tr('Chưa thuộc') },
+  { grade: 'GOOD', label: tr('Thuộc') },
 ];
 
 /** Vuốt đủ xa mới tính: phải = Thuộc, trái = Chưa thuộc. Lịch ôn (SM-2) vẫn do server tính từ AGAIN/GOOD. */
 export const SWIPE_DISTANCE = 96;
 export function swipeGrade(dx: number): Grade | null {
+  'worklet';
   return dx >= SWIPE_DISTANCE ? 'GOOD' : dx <= -SWIPE_DISTANCE ? 'AGAIN' : null;
 }
 
