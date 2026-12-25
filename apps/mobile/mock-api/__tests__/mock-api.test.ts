@@ -24,7 +24,9 @@ import {
   adminUserSchema,
   aiJobSummarySchema,
   auditLogEntrySchema,
+  blockedUsersSchema,
   bookmarkListSchema,
+  studyCalendarSchema,
   bookmarkSchema,
   conceptDeckResultSchema,
   conceptListSchema,
@@ -1062,5 +1064,26 @@ describe('chia sẻ khoá học', () => {
     expect((await call('GET', `${path}/members`, { token: owner })).json.members).toHaveLength(1);
     await call('DELETE', `${path}/membership`, { token: guest });
     expect((await call('GET', path, { token: guest })).status).toBe(404);
+
+    // Chặn chủ khoá: link cũ hết vào được cho tới khi bỏ chặn.
+    await call('POST', `${share}/join`, { token: guest });
+    const { ownerId } = ok(courseDetailSchema, await call('GET', path, { token: guest }));
+    await call('POST', `/api/v1/blocks/${ownerId}`, { token: guest });
+    expect((await call('GET', path, { token: guest })).status).toBe(404);
+    expect((await call('POST', `${share}/join`, { token: guest })).status).toBe(404);
+    const { blocked } = ok(
+      blockedUsersSchema,
+      await call('GET', '/api/v1/blocks', { token: guest }),
+    );
+    expect(blocked.map((b) => b.userId)).toEqual([ownerId]);
+    await call('DELETE', `/api/v1/blocks/${ownerId}`, { token: guest });
+    expect((await call('POST', `${share}/join`, { token: guest })).status).toBe(200);
   });
+});
+
+it('lịch học: ngày có nộp bài trong dữ liệu mẫu', async () => {
+  const { accessToken: token } = await login();
+  const c = ok(studyCalendarSchema, await call('GET', '/api/v1/progress/calendar', { token }));
+  expect(c.studied.length).toBeGreaterThan(0);
+  expect(c.studied.every((d) => d <= c.today)).toBe(true);
 });

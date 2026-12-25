@@ -1,9 +1,24 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import { OncePopup } from '@/components/once-popup';
-import { Button, ErrorState, IconTile, InlineError, TileRow, Txt } from '@/components/ui';
+import {
+  Button,
+  ErrorState,
+  IconButton,
+  IconTile,
+  InlineError,
+  MenuGroup,
+  MenuItem,
+  Sheet,
+  TileRow,
+  Txt,
+} from '@/components/ui';
+import type { CourseMember } from '@/contracts';
+import { useBlockUser } from '@/features/moderation/moderation-api';
 import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
+import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import {
@@ -64,7 +79,15 @@ export function SharePanel({
   const nearby = useNearbySend(url, ensureUrl);
   const nfc = useNfcWrite(url, ensureUrl);
 
-  const error = remove.error ?? revokeLink.error;
+  const block = useBlockUser();
+  const [picked, setPicked] = useState<CourseMember | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const fromMenu = (run: (m: CourseMember) => void) => () => {
+    setMenuOpen(false);
+    if (picked) run(picked);
+  };
+
+  const error = remove.error ?? revokeLink.error ?? block.error;
   const turnOffLink = async () => {
     const ok = await confirmAction({
       title: tr('Tắt link chia sẻ?'),
@@ -79,11 +102,21 @@ export function SharePanel({
     const ok = await confirmAction({
       title: tr('Gỡ {0}?', name),
       message: url
-        ? tr('Link chia sẻ còn bật nên người này vẫn vào lại được. Muốn chặn hẳn thì tắt link.')
+        ? tr('Link chia sẻ còn bật nên người này vẫn vào lại được. Muốn chặn hẳn thì chọn Chặn.')
         : tr('Người này sẽ không mở được khoá học nữa.'),
       confirmLabel: tr('Gỡ'),
     });
     if (ok) remove.mutate(userId);
+  };
+  const blockMember = async (userId: string, name: string) => {
+    const ok = await confirmAction({
+      title: tr('Chặn {0}?', name),
+      message: tr(
+        'Người này bị gỡ khỏi mọi khoá của bạn và không vào lại được. Bạn cũng mất các khoá người này chia sẻ. Bỏ chặn ở Tài khoản và bảo mật.',
+      ),
+      confirmLabel: tr('Chặn'),
+    });
+    if (ok) block.mutate(userId);
   };
 
   return (
@@ -158,16 +191,39 @@ export function SharePanel({
           <Txt variant="body" style={{ flex: 1 }} numberOfLines={1}>
             {m.displayName}
           </Txt>
-          <Button
-            label={tr('Gỡ')}
-            size="sm"
-            variant="ghost"
-            accessibilityLabel={tr('Gỡ {0} khỏi khoá học', m.displayName)}
-            disabled={remove.isPending}
-            onPress={() => void removeMember(m.userId, m.displayName)}
+          <IconButton
+            icon="more"
+            label={tr('Tuỳ chọn cho {0}', m.displayName)}
+            disabled={remove.isPending || block.isPending}
+            onPress={() => {
+              setPicked(m);
+              setMenuOpen(true);
+            }}
           />
         </View>
       ))}
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)}>
+        <MenuGroup>
+          <MenuItem
+            icon="logout"
+            label={tr('Gỡ khỏi khoá')}
+            onPress={fromMenu((m) => void removeMember(m.userId, m.displayName))}
+          />
+          <MenuItem
+            icon="flag"
+            label={tr('Báo cáo')}
+            onPress={fromMenu((m) => router.push(routes.report('USER', m.userId, m.displayName)))}
+          />
+        </MenuGroup>
+        <MenuGroup>
+          <MenuItem
+            icon="prohibit"
+            label={tr('Chặn')}
+            tone="bad"
+            onPress={fromMenu((m) => void blockMember(m.userId, m.displayName))}
+          />
+        </MenuGroup>
+      </Sheet>
     </View>
   );
 }

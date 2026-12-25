@@ -454,4 +454,26 @@ describe('chia sẻ khoá học', () => {
     // Đẩy job push: unit test NotificationsService. Ở đây worker sandbox nhận và xoá job ngay.
     expect((await call(friend, 'GET', `/courses/${shared}`)).status).toBe(404);
   });
+
+  it('người học chặn chủ khoá: mất khoá, link cũ không vào lại được; bỏ chặn thì vào được', async () => {
+    const id = (await seedCourse(owner.userId, 'Khoá sẽ bị chặn')).course.id;
+    const { link } = (await (await call(owner, 'POST', `/courses/${id}/share-link`)).json()) as {
+      link: { url: string };
+    };
+    const join = async () =>
+      (await call(linkUser, 'POST', `/share/${tokenOf(link.url)}/join`)).status;
+    expect(await join()).toBe(200);
+    expect(await (await call(linkUser, 'GET', `/courses/${id}`)).json()).toMatchObject({
+      ownerId: owner.userId,
+    });
+    expect(await (await call(owner, 'GET', `/courses/${id}`)).json()).toMatchObject({
+      ownerId: null,
+    });
+
+    expect((await call(linkUser, 'POST', `/blocks/${owner.userId}`)).ok).toBe(true);
+    expect((await call(linkUser, 'GET', `/courses/${id}`)).status).toBe(404);
+    expect(await join()).toBe(404);
+    expect((await call(linkUser, 'DELETE', `/blocks/${owner.userId}`)).ok).toBe(true);
+    expect(await join()).toBe(200);
+  });
 });

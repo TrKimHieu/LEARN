@@ -6,6 +6,7 @@ import type {
   ConceptDeckResult,
   ConceptList,
   SaveBookmarkInput,
+  StudyCalendar,
   StudyStats,
 } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
@@ -40,6 +41,14 @@ export function useStudyStats() {
   return useQuery({
     queryKey: ['progress', 'stats'],
     queryFn: ({ signal }) => apiFetch<StudyStats>('/api/v1/progress/stats', { signal }),
+  });
+}
+
+/** Lịch học một năm gần nhất. Khoá dưới `progress` để học xong là làm mới. */
+export function useStudyCalendar() {
+  return useQuery({
+    queryKey: ['progress', 'calendar'],
+    queryFn: ({ signal }) => apiFetch<StudyCalendar>('/api/v1/progress/calendar', { signal }),
   });
 }
 

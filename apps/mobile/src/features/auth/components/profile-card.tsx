@@ -1,22 +1,75 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { patchMeSchema } from '@/contracts';
-import { Badge, Button, Card, Field, IconButton, Txt } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  Icon,
+  IconButton,
+  InlineError,
+  MenuGroup,
+  MenuItem,
+  Sheet,
+  SHEET_CLOSE_MS,
+  Txt,
+} from '@/components/ui';
 import { errorText } from '@/lib/api-client';
+import { pickSquareImage } from '@/lib/pick-image';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { useAuth } from '../auth-context';
 import { tr } from '@/i18n';
 
-/** Hồ sơ người dùng đang đăng nhập, đổi tên hiển thị. */
+/** Hồ sơ người dùng đang đăng nhập, đổi ảnh và tên hiển thị. */
 export function ProfileCard() {
-  const { user } = useAuth();
+  const p = usePalette();
+  const { user, updateProfile } = useAuth();
   const [editing, setEditing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+  const image = user?.avatarImage;
+
+  async function save(avatarImage: string | null) {
+    setSaving(true);
+    try {
+      await updateProfile({ avatarImage });
+    } catch (err) {
+      setError(errorText(err, tr('Không đổi được ảnh, vui lòng thử lại.')));
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function pick() {
+    setError(undefined);
+    let next: string | null;
+    try {
+      next = await pickSquareImage();
+    } catch {
+      setError(tr('Không đọc được ảnh này, vui lòng chọn ảnh khác.'));
+      return;
+    }
+    if (next) await save(next);
+  }
 
   return (
     <Card style={{ gap: space.lg }}>
       <View style={styles.profile}>
-        <Avatar name={user?.displayName} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tr('Đổi ảnh đại diện')}
+          accessibilityState={{ busy: saving, disabled: saving }}
+          disabled={saving}
+          onPress={() => (image ? setMenuOpen(true) : pick())}
+          style={{ opacity: saving ? 0.5 : 1 }}
+        >
+          <Avatar name={user?.displayName} image={image} />
+          <View style={[styles.camera, { backgroundColor: p.panel, borderColor: p.line }]}>
+            <Icon name="camera" size={14} color={p.fg} />
+          </View>
+        </Pressable>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             <Txt variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -40,6 +93,29 @@ export function ProfileCard() {
           )}
         </View>
       </View>
+      {error && <InlineError>{error}</InlineError>}
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)}>
+        <MenuGroup>
+          <MenuItem
+            icon="image"
+            label={tr('Chọn ảnh khác')}
+            onPress={() => {
+              setMenuOpen(false);
+              setTimeout(() => void pick(), SHEET_CLOSE_MS);
+            }}
+          />
+          <MenuItem
+            icon="trash"
+            label={tr('Bỏ ảnh')}
+            tone="bad"
+            onPress={() => {
+              setMenuOpen(false);
+              setError(undefined);
+              void save(null);
+            }}
+          />
+        </MenuGroup>
+      </Sheet>
       {editing && <NameForm initial={user?.displayName ?? ''} onDone={() => setEditing(false)} />}
     </Card>
   );
@@ -98,8 +174,10 @@ function NameForm({ initial, onDone }: { initial: string; onDone: () => void }) 
   );
 }
 
-export function Avatar({ name }: { name?: string }) {
+export function Avatar({ name, image }: { name?: string; image?: string | null }) {
   const p = usePalette();
+  if (image)
+    return <Image source={{ uri: image }} style={[styles.avatar, { backgroundColor: p.muted }]} />;
   const initial = (name?.trim().split(/\s+/).pop() ?? '?').charAt(0).toUpperCase();
   return (
     <View style={[styles.avatar, { backgroundColor: p.primary }]}>
@@ -112,6 +190,17 @@ export function Avatar({ name }: { name?: string }) {
 
 const styles = StyleSheet.create({
   profile: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  camera: {
+    position: 'absolute',
+    end: -4,
+    bottom: -4,
+    width: 26,
+    height: 26,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avatar: {
     width: 56,
     height: 56,

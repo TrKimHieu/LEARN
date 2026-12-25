@@ -16,6 +16,8 @@ import { QuickSession, type QuickSummary } from '@/features/exercises/components
 import { ResultView } from '@/features/exercises/components/result-view';
 import { useExercise, useGradesOffline } from '@/features/exercises/exercises-api';
 import { useLessons } from '@/features/learning/learning-api';
+import { useCoursePath } from '@/features/learning/path/path-api';
+import { courseFinished } from '@/features/learning/path/path-logic';
 import { errorDetail, errorText, isNotFound } from '@/lib/api-client';
 import { useIsOnline } from '@/lib/offline/network';
 import { routes } from '@/lib/routes';
@@ -64,6 +66,15 @@ export default function PracticeScreen() {
       router.push(routes.lesson(courseId, next.id));
     },
   };
+
+  // Chỉ chúc mừng khi khoá vừa hết trong phiên này, không phải mỗi lần ôn lại khoá đã xong.
+  const path = useCoursePath(courseId).data;
+  const finished = path && courseFinished(path);
+  const [finishedBefore, setFinishedBefore] = useState(finished);
+  if (finishedBefore === undefined && finished !== undefined) setFinishedBefore(finished);
+  /** Có khi cần báo hoàn tất khoá; gọi là đã xem. */
+  const onCourseDone =
+    finished && finishedBefore === false ? () => setFinishedBefore(true) : undefined;
 
   if (exercise.isLoading) {
     return (
@@ -128,6 +139,7 @@ export default function PracticeScreen() {
           result={quick.result}
           answers={quick.answers}
           nextLesson={nextLesson}
+          onCourseDone={onCourseDone}
           summary={summaryText(quick.summary)}
           lessonId={lessonId}
           onRetry={() => {
@@ -186,6 +198,7 @@ export default function PracticeScreen() {
         lessonId={lessonId}
         data={data}
         nextLesson={nextLesson}
+        onCourseDone={onCourseDone}
         onOpenExercise={openExercise}
       />
     </>

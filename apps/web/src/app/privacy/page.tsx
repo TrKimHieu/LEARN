@@ -3,7 +3,7 @@ import { LegalPage, type LegalSection } from '../_legal/legal-page';
 
 export const metadata: Metadata = { title: 'Chính sách quyền riêng tư' };
 
-const UPDATED = '23/12/2026';
+const UPDATED = '25/12/2026';
 
 const SECTIONS: LegalSection[] = [
   {
@@ -16,7 +16,7 @@ const SECTIONS: LegalSection[] = [
       'Báo cáo lỗi của ứng dụng di động: loại lỗi, phiên bản ứng dụng, kiểu máy, hệ điều hành và một mã cài đặt ngẫu nhiên. Không kèm email, mật khẩu hay nội dung học.',
       'Góp ý và báo cáo vi phạm bạn tự gửi trong ứng dụng.',
       'Giọng nói: chỉ khi bạn bấm nút micro để trả lời. Dịch vụ nhận dạng giọng nói của thiết bị (Google hoặc Apple) chuyển thành chữ; LEARN chỉ nhận chữ, không lưu âm thanh.',
-      'Camera và ảnh: chỉ khi bạn chụp hoặc chọn ảnh để trích chữ.',
+      'Camera và ảnh: chỉ khi bạn chụp hoặc chọn ảnh để trích chữ, làm ảnh khóa học hoặc ảnh đại diện. Ảnh đại diện chỉ mình bạn thấy.',
       'Mã thông báo của thiết bị, dùng để gửi thông báo đến máy bạn.',
       'Bluetooth và NFC: chỉ để chia sẻ, nhận link khóa học với máy hoặc thẻ ở gần. LEARN không dùng Bluetooth để xác định vị trí.',
     ],
@@ -53,7 +53,7 @@ const SECTIONS: LegalSection[] = [
     title: 'Quyền của bạn và xóa tài khoản',
     items: [
       'Bạn xem và sửa thông tin tài khoản trong mục Cài đặt.',
-      'Bạn xóa tài khoản trong ứng dụng hoặc trên web (/delete-account): Cài đặt → Xóa tài khoản. Tài khoản bị khóa ngay, thông tin cá nhân (email, tên) bị xóa, mọi phiên đăng nhập và thiết bị nhận thông báo bị gỡ; khóa học, bộ thẻ và link chia sẻ của bạn bị gỡ, người được chia sẻ nhận thông báo.',
+      'Bạn xóa tài khoản trong ứng dụng hoặc trên web (/delete-account): Cài đặt → Xóa tài khoản. Tài khoản bị khóa ngay, thông tin cá nhân (email, tên, ảnh đại diện) bị xóa, mọi phiên đăng nhập và thiết bị nhận thông báo bị gỡ; khóa học, bộ thẻ và link chia sẻ của bạn bị gỡ, người được chia sẻ nhận thông báo.',
     ],
   },
   {

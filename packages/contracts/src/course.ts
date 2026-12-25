@@ -35,9 +35,9 @@ export function courseCode(title: string): string {
   return short.toUpperCase() || 'KH';
 }
 
-// shortcut: ảnh bìa là data URL nằm thẳng trong DB (app thu về 192px, khoảng 10 KB) để xem được
+// shortcut: ảnh bìa và ảnh đại diện là data URL nằm thẳng trong DB (app thu về 192px, khoảng 10 KB) để xem được
 // khi mất mạng; cần ảnh lớn hơn thì chuyển sang object storage.
-const coverImageSchema = z
+export const smallImageSchema = z
   .string()
   .max(50_000, { message: 'Ảnh quá lớn.' })
   .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/, { message: 'Ảnh không hợp lệ.' });
@@ -68,7 +68,7 @@ export const patchCourseSchema = z
       .nullable()
       .optional(),
     /** Ảnh khoá; null = dùng bìa mặc định. */
-    coverImage: coverImageSchema.nullable().optional(),
+    coverImage: smallImageSchema.nullable().optional(),
   })
   .strict();
 
@@ -112,6 +112,8 @@ export const courseDetailSchema = z.object({
   }),
   access: courseAccessSchema,
   ownerName: z.string().nullable(),
+  /** Chủ khoá, để người được chia sẻ chặn được; null khi người xem là chủ. */
+  ownerId: z.string().nullable().optional(),
   /** Chủ đã gỡ khoá khỏi danh sách của mình (đóng băng). */
   ownerHidden: z.boolean(),
 });

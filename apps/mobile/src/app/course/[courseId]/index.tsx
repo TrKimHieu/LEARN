@@ -8,6 +8,7 @@ import {
   ErrorState,
   IconButton,
   InlineError,
+  LinkRow,
   Notice,
   Screen,
   Segmented,
@@ -28,6 +29,7 @@ import {
   useDeleteCourse,
   useDropMissingCourse,
 } from '@/features/courses/courses-api';
+import { CourseDonePopup } from '@/features/courses/components/course-done-popup';
 import { CourseLookSheet } from '@/features/courses/components/course-look-sheet';
 import { CourseHeader } from '@/features/courses/components/course-header';
 import { DocumentList } from '@/features/documents/components/document-list';
@@ -36,8 +38,10 @@ import { useLessons } from '@/features/learning/learning-api';
 import { CourseDownloadButton } from '@/features/offline/course-download-button';
 import { confirmRemoveDownload } from '@/features/offline/confirm-remove-download';
 import { useDownloads, useRemoveDownload } from '@/features/offline/downloads-api';
-import { usePatchPrefs, usePrefs } from '@/features/learning/path/path-api';
+import { useCoursePath, usePatchPrefs, usePrefs } from '@/features/learning/path/path-api';
+import { courseFinished } from '@/features/learning/path/path-logic';
 import { useNextUp } from '@/features/learning/path/use-next-up';
+import { useBlockUser } from '@/features/moderation/moderation-api';
 import { courseRole } from '@/features/sharing/course-permissions';
 import { SharePanel, useShareLinkSender } from '@/features/sharing/share-panel';
 import {
@@ -76,12 +80,15 @@ export default function CourseDetailScreen() {
   const hideCourse = useHideCourse(courseId);
   const unhideCourse = useUnhideCourse(courseId);
   const leaveCourse = useLeaveCourse(courseId);
+  const blockUser = useBlockUser();
   const lessons = useLessons(courseId);
   const { jobId: activeJobId, checking, setJobId } = useLessonJob(courseId, role?.canEdit ?? false);
   const finishJob = useCallback(() => setJobId(null), [setJobId]);
   const patchPrefs = usePatchPrefs();
   const isActive = usePrefs().data?.activeCourseId === courseId;
   const next = useNextUp();
+  const path = useCoursePath(courseId).data;
+  const [doneOpen, setDoneOpen] = useState(false);
   const [section, setSection] = useState<Section>('lessons');
   const [menuOpen, setMenuOpen] = useState(false);
   const [editingLook, setEditingLook] = useState(false);
@@ -141,8 +148,24 @@ export default function CourseDetailScreen() {
     });
     if (ok) leaveCourse.mutate(undefined, { onSuccess: leave });
   };
+  const ownerId = course.data?.ownerId;
+  const ownerName = course.data?.ownerName ?? '';
+  const onBlockOwner = async (id: string) => {
+    const ok = await confirmAction({
+      title: tr('Chặn {0}?', ownerName),
+      message: tr(
+        'Bạn sẽ mất khoá học này và mọi khoá người này chia sẻ. Hai bên không vào được khoá của nhau. Bỏ chặn ở Tài khoản và bảo mật.',
+      ),
+      confirmLabel: tr('Chặn'),
+    });
+    if (ok) blockUser.mutate(id, { onSuccess: leave });
+  };
   const removeError =
-    deleteCourse.error ?? hideCourse.error ?? unhideCourse.error ?? leaveCourse.error;
+    deleteCourse.error ??
+    hideCourse.error ??
+    unhideCourse.error ??
+    leaveCourse.error ??
+    blockUser.error;
 
   if (course.isLoading) {
     return (
@@ -219,7 +242,7 @@ export default function CourseDetailScreen() {
 
   const study = (
     <Button
-      label={isActive ? tr('Học tiếp') : tr('Học khoá này')}
+      label={!isActive ? tr('Học khoá này') : next.finished ? tr('Ôn lại') : tr('Học tiếp')}
       icon="play"
       size="lg"
       fullWidth
@@ -249,6 +272,10 @@ export default function CourseDetailScreen() {
           lessonCount={lessonList.length}
           completedCount={completedCount}
         />
+        {path && courseFinished(path) && (
+          <LinkRow icon="trophy" label={tr('Đã học hết khoá')} onPress={() => setDoneOpen(true)} />
+        )}
+        {doneOpen && <CourseDonePopup courseId={courseId} onClose={() => setDoneOpen(false)} />}
         {role?.isViewer && (
           <Notice icon="users">{tr('Của {0}', course.data.ownerName ?? '')}</Notice>
         )}
@@ -402,6 +429,15 @@ export default function CourseDetailScreen() {
               ))}
           </MenuGroup>
           <MenuGroup>
+            {role?.isViewer && ownerId && (
+              <MenuItem
+                icon="prohibit"
+                label={tr('Chặn {0}', ownerName)}
+                tone="bad"
+                disabled={blockUser.isPending}
+                onPress={fromMenu(() => void onBlockOwner(ownerId))}
+              />
+            )}
             {role?.isViewer ? (
               <MenuItem
                 icon="logout"

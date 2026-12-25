@@ -14,6 +14,13 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   router: { dismissTo: (...a: unknown[]) => mockDismissTo(...a) },
 }));
+const mockDonePopup = jest.fn();
+jest.mock('@/features/courses/components/course-done-popup', () => ({
+  CourseDonePopup: () => {
+    mockDonePopup();
+    return null;
+  },
+}));
 jest.mock('@/components/mascot', () => ({ Mascot: () => null }));
 jest.mock('@/components/celebrate', () => ({ Confetti: () => null }));
 jest.mock('@/features/feedback/feedback-prompt', () => ({ FeedbackPrompt: () => null }));
@@ -30,6 +37,7 @@ function labels(
   passed: boolean,
   nextLesson?: { title: string; open: () => void },
   lessonCompleted = passed,
+  onCourseDone?: () => void,
 ) {
   let r!: ReturnType<typeof create>;
   act(() => {
@@ -48,6 +56,8 @@ function labels(
         }
         answers={{}}
         nextLesson={nextLesson}
+        courseId="c1"
+        onCourseDone={onCourseDone}
         onRetry={jest.fn()}
         onOpenExercise={jest.fn()}
       />,
@@ -102,4 +112,13 @@ it('Về bài học mở đúng bài, kể cả khi vào luyện tập từ tab 
     expect.objectContaining({ params: { courseId: 'c1', lessonId: 'l1' } }),
   );
   act(() => r.unmount());
+});
+
+it('vừa xong bài cuối cùng của khoá: hiện thông báo hoàn tất, các nút giữ nguyên', () => {
+  expect(labels(true, undefined, true, jest.fn())).toContain('Về bài học');
+  expect(mockDonePopup).toHaveBeenCalled();
+  mockDonePopup.mockClear();
+  labels(true);
+  labels(false, undefined, false, jest.fn());
+  expect(mockDonePopup).not.toHaveBeenCalled();
 });

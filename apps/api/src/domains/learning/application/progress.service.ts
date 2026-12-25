@@ -4,6 +4,7 @@ import type {
   ProgressCourse,
   HistoryPage,
   CourseProgress,
+  StudyCalendar,
 } from '@learn/contracts';
 import { ApiError } from '../../../core/exceptions/errors';
 import { env } from '../../../environment';
@@ -69,6 +70,12 @@ export class ProgressService {
     const since = new Date(now.getTime() - 26 * 3_600_000);
     const days = await studyByDay(this.prisma.client, userId, since, env.APP_TIMEZONE);
     return days.get(localDayKey(now, env.APP_TIMEZONE))?.minutes ?? 0;
+  }
+
+  /** Cùng cách tính với chuỗi ngày: lịch không bao giờ lệch con số chuỗi đang hiện. */
+  async calendar(userId: string): Promise<StudyCalendar> {
+    const { studied, frozen } = await this.studyDays(userId);
+    return { today: localDayKey(new Date(), env.APP_TIMEZONE), studied, frozen };
   }
 
   async perCourse(userId: string): Promise<{ courses: ProgressCourse[] }> {
@@ -156,9 +163,13 @@ export class ProgressService {
    *    `AT TIME ZONE <tz>` để đổi sang giờ địa phương. Thiếu bước đầu thì kết quả phụ thuộc
    *    biến `TimeZone` của phiên Postgres — chạy máy khác ra số khác.
    */
-  private async studyDays(
-    userId: string,
-  ): Promise<{ streak: number; lastStudyDay: string | null; freezes: number }> {
+  private async studyDays(userId: string): Promise<{
+    streak: number;
+    lastStudyDay: string | null;
+    freezes: number;
+    studied: string[];
+    frozen: string[];
+  }> {
     const tz = env.APP_TIMEZONE;
     const since = new Date(Date.now() - STREAK_LOOKBACK_DAYS * DAY_MS);
     const [rows, state] = await Promise.all([
@@ -166,7 +177,9 @@ export class ProgressService {
       this.prisma.client.streakState.findUnique({ where: { userId } }),
     ]);
     const freezes = state?.freezesAvailable ?? 0;
-    if (rows.length === 0) return { streak: 0, lastStudyDay: null, freezes };
+    const usedDays = state?.freezeUsedDays ?? [];
+    if (rows.length === 0)
+      return { streak: 0, lastStudyDay: null, freezes, studied: [], frozen: usedDays };
 
     // `date_trunc` trả `timestamp` không múi giờ, mang đúng ngày địa phương; Prisma dựng Date
     // coi nó là UTC, nên đọc lại bằng các getter UTC là ra đúng ngày ấy.
@@ -176,11 +189,12 @@ export class ProgressService {
     // Freeze (spec §4 4.1): tự lấp ngày lỡ, thưởng mỗi mốc 7 ngày. Chỉ ghi khi có thay đổi.
     const result = computeStreak({
       studied,
-      frozen: new Set(state?.freezeUsedDays ?? []),
+      frozen: new Set(usedDays),
       freezes,
       lastAwardDay: state?.lastAwardDay ?? null,
       today: localDayKey(new Date(), tz),
     });
+    const frozen = [...usedDays, ...result.newlyFrozen];
     if (
       result.newlyFrozen.length > 0 ||
       result.freezes !== freezes ||
@@ -189,7 +203,7 @@ export class ProgressService {
       const data = {
         freezesAvailable: result.freezes,
         lastAwardDay: result.lastAwardDay,
-        freezeUsedDays: [...(state?.freezeUsedDays ?? []), ...result.newlyFrozen],
+        freezeUsedDays: frozen,
       };
       try {
         await this.prisma.client.streakState.upsert({
@@ -202,7 +216,13 @@ export class ProgressService {
         if ((e as { code?: string })?.code !== 'P2002') throw e;
       }
     }
-    return { streak: result.streak, lastStudyDay, freezes: result.freezes };
+    return {
+      streak: result.streak,
+      lastStudyDay,
+      freezes: result.freezes,
+      studied: [...studied],
+      frozen,
+    };
   }
 }
 

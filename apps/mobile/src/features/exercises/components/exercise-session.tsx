@@ -33,12 +33,14 @@ export function ExerciseSession({
   lessonId,
   data,
   nextLesson,
+  onCourseDone,
   onOpenExercise,
 }: {
   courseId: string;
   lessonId: string;
   data: ExerciseRead;
   nextLesson?: NextLesson;
+  onCourseDone?: () => void;
   onOpenExercise: (id: string) => void;
 }) {
   const p = usePalette();
@@ -129,6 +131,7 @@ export function ExerciseSession({
         result={result}
         answers={answers}
         nextLesson={nextLesson}
+        onCourseDone={onCourseDone}
         onRetry={retry}
         onOpenExercise={onOpenExercise}
         lessonId={lessonId}
