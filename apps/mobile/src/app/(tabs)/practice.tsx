@@ -67,6 +67,7 @@ export default function PracticeTab() {
   return (
     <View style={{ flex: 1 }}>
       <Screen
+        width="reading"
         topInset
         onRefresh={async () =>
           void (await Promise.all([

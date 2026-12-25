@@ -12,6 +12,7 @@ it('keeps the bottom dock on compact windows', () => {
   expect(o.tabBarStyle.height).toBe(68 + 34);
   expect(o.tabBarStyle.paddingTop).toBe(6);
   expect(o.tabBarStyle.paddingBottom).toBe(34 + 6);
+  expect(o.tabBarStyle.minWidth).toBe(0);
   expect(o.tabBarStyle.borderTopColor).toBe(light.line);
   expect(o.tabBarHideOnKeyboard).toBe(true);
 });
@@ -23,7 +24,7 @@ it('uses a left rail clear of the notch on wide windows', () => {
     tabBarVariant: 'material',
     tabBarLabelPosition: 'below-icon',
   });
-  expect(o.tabBarStyle.paddingLeft).toBe(47);
+  expect(o.tabBarStyle.paddingStart).toBe(47 + 8);
   expect(o.tabBarStyle.height).toBeUndefined();
   expect(o.tabBarStyle.borderRightColor).toBe(light.line);
   expect(o.tabBarStyle.backgroundColor).toBe(light.panel);

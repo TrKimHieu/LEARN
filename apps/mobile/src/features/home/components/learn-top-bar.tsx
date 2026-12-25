@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { CourseCover } from '@/components/course-cover';
 import { Icon, Txt, type IconName } from '@/components/ui';
 import { courseCode } from '@/contracts';
@@ -37,8 +37,11 @@ export const LearnTopBar = memo(function LearnTopBar({
 }) {
   const p = usePalette();
   const balance = useCredits().data?.balance;
+  // Máy nhỏ (iPhone SE đời đầu, 320): thu gọn để mã khoá không bị cắt còn "IE…".
+  const small = useWindowDimensions().width < 360;
+  const cover = small ? 32 : 40;
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, small && { gap: space.sm }]}>
       {course ? (
         <Pressable
           onPress={onSwitch}
@@ -50,7 +53,7 @@ export const LearnTopBar = memo(function LearnTopBar({
             id={course.id}
             title={course.title}
             image={course.coverImage}
-            style={{ width: 40, height: 40, borderRadius: radius.control - 4 }}
+            style={{ width: cover, height: cover, borderRadius: radius.control - 4 }}
             initialSize={18}
           />
           <Txt variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>

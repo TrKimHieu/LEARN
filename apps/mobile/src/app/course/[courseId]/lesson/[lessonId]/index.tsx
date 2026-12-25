@@ -60,7 +60,7 @@ import { confirmAction } from '@/lib/dialog';
 import { relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { markTodayDone, readToday, writeToday } from '@/lib/today-store';
-import { ALL_ORIENTATIONS, useLayout } from '@/theme/layout';
+import { ALL_ORIENTATIONS, contentWidth, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { tr } from '@/i18n';
@@ -377,38 +377,42 @@ export default function LessonScreen() {
               backgroundColor: p.panel,
               borderColor: p.line,
               paddingBottom: insets.bottom + space.sm,
+              paddingLeft: insets.left + space.md,
+              paddingRight: insets.right + space.md,
             },
           ]}
         >
-          {current > 0 && (
-            <IconButton
-              icon="arrow-left"
-              label={tr('Bước trước')}
-              onPress={() => go(current - 1)}
-            />
-          )}
-          {stepIndex !== null && (
-            <IconButton
-              icon={speech.speaking ? 'stop' : 'speaker'}
-              label={speech.speaking ? tr('Dừng đọc') : tr('Đọc to bước này')}
-              onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? '')}
-            />
-          )}
-          {last ? (
-            <Button
-              label={tr('Luyện tập ngay')}
-              icon="target"
-              style={{ flex: 1 }}
-              onPress={practice}
-            />
-          ) : (
-            <Button
-              label={tr('Tiếp')}
-              iconRight="arrow-right"
-              style={{ flex: 1 }}
-              onPress={() => go(current + 1)}
-            />
-          )}
+          <View style={styles.barInner}>
+            {current > 0 && (
+              <IconButton
+                icon="arrow-left"
+                label={tr('Bước trước')}
+                onPress={() => go(current - 1)}
+              />
+            )}
+            {stepIndex !== null && (
+              <IconButton
+                icon={speech.speaking ? 'stop' : 'speaker'}
+                label={speech.speaking ? tr('Dừng đọc') : tr('Đọc to bước này')}
+                onPress={() => speech.toggle(steps[stepIndex]?.markdown ?? '')}
+              />
+            )}
+            {last ? (
+              <Button
+                label={tr('Luyện tập ngay')}
+                icon="target"
+                style={{ flex: 1 }}
+                onPress={practice}
+              />
+            ) : (
+              <Button
+                label={tr('Tiếp')}
+                iconRight="arrow-right"
+                style={{ flex: 1 }}
+                onPress={() => go(current + 1)}
+              />
+            )}
+          </View>
         </View>
       )}
 
@@ -556,15 +560,22 @@ const styles = StyleSheet.create({
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   // Không đè lên khung cuộn, cùng lý do với `ActionBar`.
   bar: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.md,
     paddingTop: space.sm,
     borderTopWidth: StyleSheet.hairlineWidth * 2,
   },
+  barInner: {
+    width: '100%',
+    maxWidth: contentWidth.reading,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+  },
   backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     borderTopLeftRadius: radius.panel,
     borderTopRightRadius: radius.panel,
     padding: space.lg,

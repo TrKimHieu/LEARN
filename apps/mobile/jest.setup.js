@@ -42,3 +42,10 @@ jest.mock('expo-sqlite/kv-store', () => {
     },
   };
 });
+
+// Chiều xoay của iPhone cần module native: mặc định máy đang dọc.
+jest.mock('expo-screen-orientation', () => ({
+  Orientation: { PORTRAIT_UP: 1, LANDSCAPE_LEFT: 3, LANDSCAPE_RIGHT: 4 },
+  getOrientationAsync: jest.fn(async () => 1),
+  addOrientationChangeListener: jest.fn(() => ({ remove: () => undefined })),
+}));

@@ -23,6 +23,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TIMING } from '@/theme/motion';
+import { useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { IconButton } from './button';
@@ -69,6 +70,7 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   // Bảng phủ cả màn nên tự giữ lề đáy, kể cả khi màn bên dưới nhận lề 0 (`OfflineFrame`).
   const bottom = Math.max(insets.bottom, initialWindowMetrics?.insets.bottom ?? 0);
+  const layout = useLayout();
   const keyboardOpen = useKeyboardOpen();
   const dy = useSharedValue(0);
   useEffect(() => {
@@ -115,6 +117,7 @@ export function Sheet({
             style={[
               styles.sheet,
               {
+                ...(layout.shortHeight && { maxHeight: '92%' as const }),
                 backgroundColor: title ? p.panel : p.app,
                 borderColor: p.line,
                 // Android tính cả bàn phím vào `insets.bottom`, mà KeyboardAvoidingView đã đẩy bảng lên rồi.
@@ -170,6 +173,10 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1 },
   sheet: {
     maxHeight: '80%',
+    // Máy tính bảng và điện thoại xoay ngang: bảng gọn giữa màn, không kéo hết bề ngang.
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     gap: space.md,
     padding: space.lg,
     borderTopLeftRadius: radius.panel,

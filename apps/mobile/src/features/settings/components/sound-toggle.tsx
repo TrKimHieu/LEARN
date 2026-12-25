@@ -1,4 +1,4 @@
-import { Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, Txt } from '@/components/ui';
 import { playFeedback, setSoundOn, useSoundOn } from '@/lib/feedback';
 import { usePalette } from '@/theme/theme';
@@ -15,16 +15,31 @@ export function SoundToggle() {
       <Txt variant="bodyStrong" style={{ flex: 1 }}>
         {tr('Âm thanh khi học')}
       </Txt>
-      <Switch
-        value={on}
-        onValueChange={(v) => {
-          setSoundOn(v);
-          if (v) playFeedback('correct');
-        }}
+      {/* Tự vẽ thay cho Switch: công tắc của iOS và Android khác hẳn nhau về cỡ và hình. */}
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: on }}
         accessibilityLabel={tr('Âm thanh khi học')}
-        trackColor={{ false: p.track, true: p.primary }}
-        thumbColor="#ffffff"
-      />
+        hitSlop={10}
+        onPress={() => {
+          setSoundOn(!on);
+          if (!on) playFeedback('correct');
+        }}
+        style={[
+          styles.track,
+          {
+            backgroundColor: on ? p.primary : p.lineStrong,
+            alignItems: on ? 'flex-end' : 'flex-start',
+          },
+        ]}
+      >
+        <View style={styles.thumb} />
+      </Pressable>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  track: { width: 48, height: 28, borderRadius: 14, padding: 3 },
+  thumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#ffffff' },
+});

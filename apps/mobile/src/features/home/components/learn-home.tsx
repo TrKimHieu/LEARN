@@ -189,15 +189,19 @@ export function LearnHome() {
     <View style={{ flex: 1, backgroundColor: p.app }}>
       <View
         style={{
-          paddingTop: insets.top + space.lg,
+          paddingTop: insets.top + (layout.shortHeight ? space.sm : space.lg),
           paddingLeft: insets.left + layout.gutter,
           paddingRight: insets.right + layout.gutter,
         }}
       >
-        <View style={[styles.top, { maxWidth: contentWidth.wide }]}>
-          {header}
+        {/* Điện thoại xoay ngang ít chỗ dọc: thanh trên và banner chương chung một hàng. */}
+        <View
+          style={[styles.top, { maxWidth: contentWidth.wide }, layout.shortHeight && styles.topRow]}
+        >
+          {layout.shortHeight ? <View style={styles.half}>{header}</View> : header}
           {shown && (
             <UnitBanner
+              compact={layout.shortHeight}
               unit={{
                 unitIndex: shownIndex + 1,
                 title: shown.title,
@@ -543,6 +547,8 @@ function GuideSheet({ guide, onClose }: { guide: Guide | null; onClose: () => vo
 const styles = StyleSheet.create({
   first: { flexGrow: 1, justifyContent: 'center', gap: space.lg },
   top: { width: '100%', alignSelf: 'center', gap: space.md },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  half: { flex: 1.2 },
   celebrate: { alignItems: 'center', gap: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   nodeRow: { alignItems: 'center', justifyContent: 'center' },

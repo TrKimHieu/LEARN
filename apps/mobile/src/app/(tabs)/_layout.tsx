@@ -1,7 +1,8 @@
 import { Tabs } from 'expo-router';
-import { Pressable, type PressableProps } from 'react-native';
+import { Pressable, StyleSheet, type PressableProps } from 'react-native';
 import { directionSign } from '@/i18n/direction';
-import { useSafeAreaInsets } from '@/lib/insets';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useRailInsets, useSafeAreaInsets } from '@/lib/insets';
 import { Icon, Txt } from '@/components/ui';
 import { useReviewTotal } from '@/features/reviews/use-review-total';
 import { HIDDEN_TABS, TABS } from '@/features/navigation/tabs';
@@ -14,19 +15,32 @@ export default function TabsLayout() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
+  const { rail, scene } = useRailInsets();
+  const hasRail = layout.windowClass !== 'compact';
   const toReview = useReviewTotal();
   return (
     <>
       <Tabs
         // Back trên Android quay về tab vừa xem, không nhảy thẳng về tab đầu (bài giảng §4.3.2).
         backBehavior="history"
+        screenLayout={({ children }) =>
+          hasRail ? (
+            <SafeAreaInsetsContext.Provider value={scene}>
+              {children}
+            </SafeAreaInsetsContext.Provider>
+          ) : (
+            <>{children}</>
+          )
+        }
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: p.primary,
           tabBarInactiveTintColor: p.fgSubtle,
-          ...tabBarOptionsFor(layout, insets, p),
+          ...tabBarOptionsFor(layout, hasRail ? rail : insets, p),
           sceneStyle: { backgroundColor: p.app },
           tabBarButton: TabButton,
+          // Điện thoại xoay ngang: sáu tab chia đều chiều cao, không tab nào rơi khỏi màn.
+          ...(layout.shortHeight && { tabBarItemStyle: styles.shortItem }),
         }}
       >
         {TABS.map((t) => (
@@ -85,13 +99,20 @@ export default function TabsLayout() {
 function TabButton({ style, ...props }: PressableProps & { href?: string }) {
   // Bỏ `android_ripple` thanh tab truyền vào: spread nguyên thì Pressable vẫn vẽ gợn tròn.
   const { href: _href, android_ripple: _ripple, ...rest } = props;
+  const { shortHeight } = useLayout();
   return (
     <Pressable
       {...rest}
       style={(s) => [
         typeof style === 'function' ? style(s) : style,
+        shortHeight && styles.shortButton,
         { opacity: s.pressed ? 0.6 : 1 },
       ]}
     />
   );
 }
+
+const styles = StyleSheet.create({
+  shortItem: { flex: 1, maxHeight: 64, marginVertical: 0 },
+  shortButton: { flex: 1, paddingVertical: 0, justifyContent: 'center' },
+});

@@ -190,6 +190,8 @@ function RootNavigator() {
           headerStyle: { backgroundColor: p.app },
           headerTintColor: p.fg,
           headerTitleStyle: { ...font.semibold, fontSize: 17, color: p.fg },
+          // iOS luôn canh giữa, Android mặc định canh trái: cho hai máy giống nhau.
+          headerTitleAlign: 'center',
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: p.app },
