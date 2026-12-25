@@ -27,7 +27,7 @@
     "ioredis": "^5.4.0",
     "jose": "^5.9.0",
     "linkedom": "^0.18.15",
-    "nodemailer": "^7.0.13",
+    "nodemailer": "^11.1.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
