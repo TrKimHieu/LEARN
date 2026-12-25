@@ -163,13 +163,13 @@ flowchart LR
 
 ## Ảnh màn hình
 
-| Đăng ký & xác minh                        | Trang chủ                                     | Tạo khoá học                               |
-| ----------------------------------------- | --------------------------------------------- | ------------------------------------------ |
-| ![](docs/images/screens/verify-email.png) | ![](docs/images/screens/home.png)             | ![](docs/images/screens/create-course.png) |
-| **Bài học**                               | **Flashcard AI**                              | **Ôn tập**                                 |
-| ![](docs/images/screens/lesson.png)       | ![](docs/images/screens/flashcard-drafts.png) | ![](docs/images/screens/review.png)        |
-| **Tiến độ**                               | **Bạn học**                                   | **Offline**                                |
-| ![](docs/images/screens/progress.png)     | ![](docs/images/screens/friends.png)          | ![](docs/images/screens/offline.png)       |
+Chụp trên Android với dữ liệu mẫu (`npm run mock -w apps/mobile`).
+
+| Trang học                                     | Khoá học                            | Bài học                               |
+| --------------------------------------------- | ----------------------------------- | ------------------------------------- |
+| ![](docs/images/screens/home.png)             | ![](docs/images/screens/course.png) | ![](docs/images/screens/lesson.png)   |
+| **Duyệt thẻ AI, có câu nguồn**                | **Ôn tập, ôn rảnh tay**             | **Tiến độ**                           |
+| ![](docs/images/screens/flashcard-drafts.png) | ![](docs/images/screens/review.png) | ![](docs/images/screens/progress.png) |
 
 ## Cấu trúc mã nguồn
 
