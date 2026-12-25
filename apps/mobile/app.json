@@ -79,6 +79,7 @@
         }
       ],
       "./plugins/without-bluetooth-service",
+      "expo-background-task",
       "expo-status-bar",
       "expo-font",
       [
