@@ -122,6 +122,9 @@ function RootNavigator() {
   // `pendingEmail`: vừa đăng ký (hoặc đăng nhập tài khoản chưa xác minh) — chưa có phiên.
   const needsVerify = (signedIn && !user?.emailVerifiedAt) || (!signedIn && pendingEmail != null);
   const authed = signedIn && !needsVerify;
+  // Guard đóng thì về đúng cửa vào của trạng thái hiện tại; thiếu `redirectTo`, router chọn màn đầu
+  // tiên còn mở, là "Ngôn ngữ".
+  const entry = needsVerify ? 'verify-email' : signedIn ? '(tabs)' : '(auth)';
 
   const path = usePathname();
   const pathRef = useRef(path);
@@ -197,7 +200,7 @@ function RootNavigator() {
           contentStyle: { backgroundColor: p.app },
         }}
       >
-        <Stack.Protected guard={authed}>
+        <Stack.Protected guard={authed} redirectTo={entry}>
           {/* `title` không hiện (header ẩn) nhưng là nhãn nút quay lại của màn con; thiếu thì trình đọc màn hình đọc "(tabs)". */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: tr('Trang chính') }} />
           {/* Hai màn ôn chấm bằng vuốt ngang: tắt vuốt để quay lại, kẻo vuốt "Thuộc" là rời màn. */}
@@ -255,17 +258,17 @@ function RootNavigator() {
         {/* Quản trị rút gọn: lớp UX — server chặn thật bằng RolesGuard. */}
         {/* Ngoài mọi guard: người chưa đọc được tiếng Việt phải đổi được ngôn ngữ trước khi đăng nhập. */}
         <Stack.Screen name="language" options={{ title: tr('Ngôn ngữ') }} />
-        <Stack.Protected guard={authed && isAdmin}>
+        <Stack.Protected guard={authed && isAdmin} redirectTo={entry}>
           <Stack.Screen name="admin/index" options={{ title: tr('Quản trị') }} />
           <Stack.Screen name="admin/ai-jobs/index" options={{ title: tr('AI Job') }} />
           <Stack.Screen name="admin/directory" options={{ title: tr('Danh bạ và nạp credit') }} />
           <Stack.Screen name="admin/reports" options={{ title: tr('Báo cáo vi phạm') }} />
           <Stack.Screen name="admin/ai-jobs/[jobId]" options={{ title: tr('AI Job') }} />
         </Stack.Protected>
-        <Stack.Protected guard={needsVerify}>
+        <Stack.Protected guard={needsVerify} redirectTo={entry}>
           <Stack.Screen name="verify-email" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn && !needsVerify}>
+        <Stack.Protected guard={!signedIn && !needsVerify} redirectTo={entry}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>
