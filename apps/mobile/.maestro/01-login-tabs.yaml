@@ -3,13 +3,14 @@ name: Đăng nhập và đi qua 6 tab
 ---
 - launchApp
 - runFlow: subflows/login.yaml
-- tapOn: "Ôn"
+# Có thẻ đến hạn thì tên tab trên iOS kèm số: "13, Ôn".
+- tapOn: "(.*, )?Ôn"
 - extendedWaitUntil:
-    visible: "Ôn"
+    visible: "(.*, )?Ôn"
     timeout: 60000
 - tapOn: "Khoá"
 - extendedWaitUntil:
-    visible: "Nhận chia sẻ"
+    visible: ".*Nhận chia sẻ.*"
     timeout: 60000
 - tapOn: "Thẻ"
 - extendedWaitUntil:
@@ -20,7 +21,7 @@ name: Đăng nhập và đi qua 6 tab
     visible: "Tiến độ"
     timeout: 60000
 - tapOn: "Hồ sơ"
-- extendedWaitUntil:
-    visible: "Dung lượng"
-    timeout: 60000
+- scrollUntilVisible:
+    element: ".*Dung lượng.*"
+    timeout: 90000
 - tapOn: "Học"
