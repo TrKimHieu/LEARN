@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Txt } from '@/components/ui';
 import { LogoMark, Mascot } from '@/components/mascot';
@@ -40,22 +41,24 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <AuthProvider>
-            <OfflineProvider>
-              <OfflineFrame>
-                <KeyboardFrame>
-                  <RootNavigator />
-                  <ServerConnectionScreen />
-                </KeyboardFrame>
-              </OfflineFrame>
-            </OfflineProvider>
-          </AuthProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <AuthProvider>
+              <OfflineProvider>
+                <OfflineFrame>
+                  <KeyboardFrame>
+                    <RootNavigator />
+                    <ServerConnectionScreen />
+                  </KeyboardFrame>
+                </OfflineFrame>
+              </OfflineProvider>
+            </AuthProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

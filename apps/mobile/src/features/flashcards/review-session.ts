@@ -30,6 +30,7 @@ export const GRADES: readonly { grade: Grade; label: string }[] = [
 /** Vuốt đủ xa mới tính: phải = Thuộc, trái = Chưa thuộc. Lịch ôn (SM-2) vẫn do server tính từ AGAIN/GOOD. */
 export const SWIPE_DISTANCE = 96;
 export function swipeGrade(dx: number): Grade | null {
+  'worklet';
   return dx >= SWIPE_DISTANCE ? 'GOOD' : dx <= -SWIPE_DISTANCE ? 'AGAIN' : null;
 }
 

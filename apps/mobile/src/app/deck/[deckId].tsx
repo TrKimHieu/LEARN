@@ -19,16 +19,24 @@ import {
   Sheet,
   Txt,
 } from '@/components/ui';
+import { SwipeToDelete } from '@/components/swipe-to-delete';
+import { UndoBar } from '@/components/undo-bar';
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { CardSheet } from '@/features/flashcards/components/card-sheet';
 import { CourseChips } from '@/features/flashcards/components/course-chips';
 import { CARD_LIMITS } from '@/features/flashcards/card-limits';
 import { cardCountLabel, deckStats } from '@/features/flashcards/deck-stats';
-import { useDeck, useDeleteDeck, usePatchDeck } from '@/features/flashcards/flashcards-api';
+import {
+  useDeck,
+  useDeleteCard,
+  useDeleteDeck,
+  usePatchDeck,
+} from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
 import { matchesSearch } from '@/lib/text-search';
+import { useUndoable } from '@/lib/use-undoable';
 import { confirmDiscard } from '@/lib/use-unsaved';
 import { space } from '@/theme/tokens';
 
@@ -37,6 +45,8 @@ export default function DeckScreen() {
   const deck = useDeck(deckId);
   const patchDeck = usePatchDeck(deckId);
   const deleteDeck = useDeleteDeck(deckId);
+  const deleteCard = useDeleteCard();
+  const removal = useUndoable((c: Flashcard) => deleteCard.mutate(c.id));
   const [query, setQuery] = useState('');
   const [renaming, setRenaming] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -61,7 +71,8 @@ export default function DeckScreen() {
     );
   }
   const d = deck.data.deck;
-  const cards = deck.data.cards;
+  const cards = deck.data.cards.filter((c) => c.id !== removal.pending?.id);
+  const failed = deleteCard.error ?? patchDeck.error;
   const shown = cards.filter((c) => matchesSearch(`${c.front} ${c.back}`, query));
 
   function openMenu() {
@@ -112,6 +123,9 @@ export default function DeckScreen() {
                   .map((x) => `${x.label} ${x.value}`),
               ].join(' · ')}
             </Txt>
+            {failed && (
+              <InlineError>{errorText(failed, 'Không lưu được, vui lòng thử lại.')}</InlineError>
+            )}
             {cards.length === 0 && <EmptyState title="Chưa có thẻ" />}
             <SearchField label="Tìm thẻ" count={cards.length} value={query} onChange={setQuery} />
             {cards.length > 0 && shown.length === 0 && (
@@ -120,26 +134,33 @@ export default function DeckScreen() {
           </>
         }
         renderItem={(c) => (
-          <Card padded={false}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Thẻ ${c.front}`}
-              onPress={() => setEditing(c)}
-              style={({ pressed }) => ({
-                padding: space.md,
-                gap: space.xs,
-                opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              <Txt variant="smallStrong">{c.front}</Txt>
-              <Txt variant="small" tone="subtle">
-                {c.back}
-              </Txt>
-            </Pressable>
-          </Card>
+          <SwipeToDelete onDelete={() => removal.add(c)}>
+            <Card padded={false}>
+              <Pressable
+                accessibilityActions={[{ name: 'delete', label: 'Xoá thẻ' }]}
+                onAccessibilityAction={() => removal.add(c)}
+                accessibilityRole="button"
+                accessibilityLabel={`Thẻ ${c.front}`}
+                onPress={() => setEditing(c)}
+                style={({ pressed }) => ({
+                  padding: space.md,
+                  gap: space.xs,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Txt variant="smallStrong">{c.front}</Txt>
+                <Txt variant="small" tone="subtle">
+                  {c.back}
+                </Txt>
+              </Pressable>
+            </Card>
+          </SwipeToDelete>
         )}
       />
 
+      {removal.pending && (
+        <UndoBar key={removal.pending.id} label="Đã xoá thẻ" onUndo={removal.undo} />
+      )}
       <ActionBar>
         <Button
           label="Thêm thẻ"
@@ -201,11 +222,11 @@ export default function DeckScreen() {
             <Button
               label="Lưu tên"
               fullWidth
-              loading={patchDeck.isPending}
               disabled={!renaming.trim()}
-              onPress={() =>
-                patchDeck.mutate({ title: renaming.trim() }, { onSuccess: () => setRenaming(null) })
-              }
+              onPress={() => {
+                patchDeck.mutate({ title: renaming.trim() });
+                setRenaming(null);
+              }}
             />
           </>
         )}

@@ -19,6 +19,13 @@ import type { KvStore, OutboxStore, SourceFileStore } from '@/lib/db/stores';
 import { deleteSourceDir } from '@/lib/source-files';
 import { warmDecks } from '@/features/flashcards/deck-cache';
 import { refreshDownloads, restoreDownloads } from '@/lib/offline/course-download';
+import {
+  headlessDone,
+  sendItem,
+  setLiveFlush,
+  startBackgroundSync,
+  stopBackgroundSync,
+} from '@/lib/offline/background-sync';
 import { enqueue, flushOutbox, setOutboxSink } from '@/lib/offline/outbox';
 import { useServerDisconnected } from '@/lib/server-connection';
 import {
@@ -82,14 +89,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
   const flush = useCallback(async () => {
     const s = session.current;
     if (!s || !onlineManager.isOnline()) return;
-    const { sent, remaining } = await flushOutbox(s.outbox, (item) => {
-      return apiFetch(item.path, {
-        method: item.method,
-        body: item.body ? JSON.parse(item.body) : undefined,
-        // Gửi lại cùng key: server trả kết quả lần đầu thay vì ghi thêm (LEARN_backend#7).
-        headers: { 'Idempotency-Key': item.eventId },
-      }).then(() => undefined);
-    });
+    const { sent, remaining } = await flushOutbox(s.outbox, sendItem);
     await refreshCount();
     // Bài nộp / bài bắt đầu từ hàng chờ đã tới server: tiến độ và điểm trên máy đã cũ.
     if (sent > 0) await queryClient.invalidateQueries();
@@ -111,6 +111,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     const s = session.current;
     session.current = null;
     setOutboxSink(null);
+    setLiveFlush(null);
     setPendingCount(0);
     setSources(null);
     setKv(null);
@@ -126,6 +127,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     const name = dbNameFor({ environment: config.environment, origin: config.apiUrl, userId });
     (async () => {
+      await headlessDone().catch(() => undefined);
       const db = await openAccountDb(name);
       if (cancelled) {
         await db.close();
@@ -141,6 +143,8 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
         flushCache: async () => {},
       };
       session.current = current;
+      setLiveFlush(flush);
+      void startBackgroundSync();
       setSources({ store: db.sourceFiles, dbName: name });
       setKv(db.kv);
       const persister = createKvPersister(db.kv);
@@ -207,6 +211,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
   }, [down, flush, queryClient]);
 
   const discard = useCallback(async () => {
+    await stopBackgroundSync();
     const name = await closeSession();
     if (name) {
       await deleteAccountDb(name);

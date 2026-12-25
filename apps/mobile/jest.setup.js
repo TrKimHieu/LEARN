@@ -13,3 +13,16 @@ jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(() => ({ seekTo: jest.fn(async () => undefined), play: jest.fn() })),
   setAudioModeAsync: jest.fn(async () => undefined),
 }));
+
+// Cử chỉ và animation chạy trên luồng UI native: test dùng bản JS đi kèm thư viện.
+require('react-native-gesture-handler/jestSetup');
+jest.mock('react-native-worklets', () => require('react-native-worklets/lib/module/mock'));
+require('react-native-reanimated').setUpTests();
+
+// Lịch chạy nền là của hệ điều hành.
+jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
+jest.mock('expo-background-task', () => ({
+  BackgroundTaskResult: { Success: 1, Failed: 2 },
+  registerTaskAsync: jest.fn(async () => undefined),
+  unregisterTaskAsync: jest.fn(async () => undefined),
+}));
