@@ -105,10 +105,6 @@ export default function MeScreen() {
           label={tr('Chính sách quyền riêng tư')}
           onPress={() => void Linking.openURL(`${config.apiUrl}/privacy`)}
         />
-        {/* Server vẫn chặn thật bằng RolesGuard; đây chỉ ẩn lối vào. */}
-        {user?.role === 'ADMIN' && (
-          <LinkRow icon="shield" label={tr('Quản trị')} onPress={() => router.push(routes.admin)} />
-        )}
       </Card>
 
       <Button

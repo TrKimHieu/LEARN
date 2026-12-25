@@ -92,10 +92,6 @@ const screens = [
   'course/[courseId]/lesson/[lessonId]/index',
   'course/[courseId]/lesson/[lessonId]/practice',
   'course/[courseId]/lesson/[lessonId]/edit',
-  'admin/index',
-  'admin/ai-jobs/index',
-  'admin/directory',
-  'admin/ai-jobs/[jobId]',
   'verify-email',
 ];
 const context = inMemoryContext({

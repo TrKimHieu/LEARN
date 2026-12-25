@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { patchMeSchema } from '@/contracts';
 import {
-  Badge,
   Button,
   Card,
   Field,
@@ -86,11 +85,6 @@ export function ProfileCard() {
           <Txt variant="small" tone="subtle" numberOfLines={1}>
             {user?.email}
           </Txt>
-          {user?.role === 'ADMIN' && (
-            <View style={{ marginTop: 4 }}>
-              <Badge label={tr('Quản trị viên')} icon="shield" />
-            </View>
-          )}
         </View>
       </View>
       {error && <InlineError>{error}</InlineError>}

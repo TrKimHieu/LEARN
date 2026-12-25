@@ -69,9 +69,4 @@ export const routes = {
     pathname: '/source-viewer',
     params: { courseId, lessonId, chunkId },
   }),
-  adminReports: '/admin/reports' as Href,
-  admin: '/admin' as Href,
-  adminAiJobs: '/admin/ai-jobs' as Href,
-  adminDirectory: '/admin/directory' as Href,
-  adminAiJob: (jobId: string): Href => ({ pathname: '/admin/ai-jobs/[jobId]', params: { jobId } }),
 };

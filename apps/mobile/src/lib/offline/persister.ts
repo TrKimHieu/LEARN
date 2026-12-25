@@ -63,7 +63,6 @@ export function shouldPersistQuery(q: {
   // `source-files`, `study-log`, `downloads` đọc thẳng từ SQLite/file system; lưu lại chỉ sinh bản cũ.
   return (
     head !== 'meta' &&
-    head !== 'admin' &&
     head !== 'source-files' &&
     head !== 'study-log' &&
     head !== 'downloads'

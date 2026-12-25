@@ -50,7 +50,7 @@ Coverage theo thư mục (statements, chỉ liệt kê nhóm có hơn 40 câu l�
 
 | Thư mục | Coverage | Nhận xét |
 | :--- | :---: | :--- |
-| `app/admin`, `app/deck`, `components` (gốc) | 0% | Chưa có test nào |
+| `app/deck`, `components` (gốc) | 0% | Chưa có test nào |
 | `features/documents` | 3% | Tải tài liệu lên |
 | `app` (gốc), `app/(auth)` | 11%, 18% | Màn đăng ký, quên mật khẩu, cài đặt, thông báo |
 | `components/mascot` | 22% | Chủ yếu hình ảnh, ưu tiên thấp |
@@ -203,7 +203,7 @@ Mỗi file test mới đi kèm một phép thử phá code, ghi trong QA_REPORT.
 | :--- | :---: | :--- |
 | Hiện tại | 48,06% | Đã làm: nộp bài, ôn thẻ, auth phụ, DB theo tài khoản, quyền, deep link xấu, phân trang |
 | Mốc 1 | 55% | Test `features/sharing`, `features/documents`, `app/course` |
-| Mốc 2 | 65% | Test `app/admin`, `app/deck`, `components` gốc, các `question-types/*` |
+| Mốc 2 | 65% | Test `app/deck`, `components` gốc, các `question-types/*` |
 
 Không ép coverage cho `components/mascot` (hình ảnh) và các file sinh tự động (`*.generated.ts`, đã loại khỏi báo cáo).
 
