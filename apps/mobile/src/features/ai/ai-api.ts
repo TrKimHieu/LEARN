@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AiJobSummary, GenerateLessonsInput } from '@/contracts';
+import { useEffect, useState } from 'react';
+import { aiJobStreamEventSchema, type AiJobSummary, type GenerateLessonsInput } from '@/contracts';
 import { refreshCredits, useAfterSpend } from '@/features/credits/credits-api';
 import { apiFetch } from '@/lib/api-client';
+import { openEventStream } from '@/lib/event-stream';
 import { useAiConsent } from './ai-consent';
 
 const ACTIVE = new Set(['QUEUED', 'RUNNING']);
@@ -25,14 +27,77 @@ export function useGenerateLessons(courseId: string) {
   });
 }
 
-/** Theo dõi 1 AIJob — hỏi lại 2s trong lúc QUEUED/RUNNING (HANDBOOK §7.4 fallback polling). */
+const POLL_MS = 2_000;
+/** Đang có stream vẫn hỏi lại thưa, phòng khi kết nối chết mà máy không báo. */
+const STREAM_POLL_MS = 15_000;
+const RECONNECT_MS = 10_000;
+
+/** Nối stream tiến độ của job, tự nối lại khi đứt; `setLive` báo đang nhận trực tiếp hay không. */
+function useJobStream(
+  jobId: string | null,
+  active: boolean,
+  setLive: (live: boolean) => void,
+): void {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!jobId || !active) return;
+    const key = ['ai', 'jobs', jobId];
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let close = () => {};
+    const connect = () => {
+      close = openEventStream(`/api/v1/ai/jobs/${jobId}/stream`, {
+        open: () => setLive(true),
+        data: (payload) => {
+          const ev = parseEvent(payload);
+          if (!ev) return;
+          // Kết thúc thì đọc lại bản đầy đủ (lỗi, phần thiếu); stream chỉ mang tiến độ.
+          if (!ACTIVE.has(ev.status)) return void queryClient.invalidateQueries({ queryKey: key });
+          queryClient.setQueryData<AiJobSummary>(key, (job) =>
+            job && ACTIVE.has(job.status)
+              ? {
+                  ...job,
+                  status: ev.status,
+                  progress: Math.max(job.progress, ev.progress ?? 0),
+                  progressLabel: ev.label ?? job.progressLabel,
+                }
+              : job,
+          );
+        },
+        close: () => {
+          setLive(false);
+          retry = setTimeout(connect, RECONNECT_MS);
+        },
+      });
+    };
+    connect();
+    return () => {
+      clearTimeout(retry);
+      close();
+      setLive(false);
+    };
+  }, [jobId, active, queryClient, setLive]);
+}
+
+function parseEvent(payload: string) {
+  try {
+    return aiJobStreamEventSchema.safeParse(JSON.parse(payload)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Theo dõi 1 AIJob: nhận tiến độ trực tiếp qua SSE, đứt thì hỏi lại 2 giây một lần. */
 export function useAiJob(jobId: string | null) {
-  return useQuery({
+  const [live, setLive] = useState(false);
+  const query = useQuery({
     queryKey: ['ai', 'jobs', jobId],
     queryFn: ({ signal }) => apiFetch<AiJobSummary>(`/api/v1/ai/jobs/${jobId}`, { signal }),
     enabled: jobId !== null,
-    refetchInterval: (query) => (ACTIVE.has(query.state.data?.status ?? '') ? 2000 : false),
+    refetchInterval: (q) =>
+      ACTIVE.has(q.state.data?.status ?? '') ? (live ? STREAM_POLL_MS : POLL_MS) : false,
   });
+  useJobStream(jobId, ACTIVE.has(query.data?.status ?? ''), setLive);
+  return query;
 }
 
 export function useCancelAiJob(jobId: string | null) {

@@ -12,7 +12,7 @@ import { partialFailuresOf, useAiJob, useCancelAiJob } from '../ai-api';
 
 /**
  * Tiến độ AI Job — port của `apps/web/src/features/ai/components/ai-job-progress.tsx`: % + nhãn bước + mascot
- * theo trạng thái (một trong bốn vị trí `[SPEC]` §13.1 cho phép mascot), hỏi lại mỗi 2 giây.
+ * theo trạng thái (một trong bốn vị trí `[SPEC]` §13.1 cho phép mascot), cập nhật trực tiếp.
  */
 function Panel({ children }: { children: React.ReactNode }) {
   return (
