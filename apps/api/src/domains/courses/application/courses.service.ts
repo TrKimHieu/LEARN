@@ -153,6 +153,7 @@ export class CoursesService {
       stats: { completedLessons, totalLessons, averageScore: round1(scores._avg.score) },
       access: course.ownerId === userId ? 'OWNER' : 'VIEWER',
       ownerName: course.ownerId === userId ? null : (ownerName ?? null),
+      ownerId: course.ownerId === userId ? null : course.ownerId,
       ownerHidden: course.ownerHiddenAt !== null,
     };
   }

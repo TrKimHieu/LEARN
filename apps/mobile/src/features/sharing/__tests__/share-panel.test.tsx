@@ -27,6 +27,12 @@ jest.mock('../sharing-api', () => ({
   useCreateShareLink: () => ({ ...m(), mutateAsync: mockCreate }),
   useRevokeShareLink: () => ({ ...m(), mutate: mockRevoke }),
 }));
+const mockBlock = jest.fn();
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
+jest.mock('@/features/moderation/moderation-api', () => ({
+  useBlockUser: () => ({ ...m(), mutate: mockBlock }),
+}));
 jest.mock('../nearby-share', () => ({
   useNearbySend: (_: string | null, ensure: () => Promise<string>) => {
     mockEnsure = ensure;
@@ -123,10 +129,14 @@ it('chưa ai vào học: không nói "chưa chia sẻ" vì có thể link vừa 
 it('gỡ người khi link còn bật: báo trước là họ vào lại được bằng link', async () => {
   mockMembers = [{ userId: 'u1', displayName: 'Lan', source: 'LINK' }];
   mockLink.data = { link: { url: URL } };
-  await press(render(), 'Gỡ Lan khỏi khoá học');
+  let r = render();
+  await press(r, 'Tuỳ chọn cho Lan');
+  await press(r, 'Gỡ khỏi khoá');
   expect(mockConfirm.mock.calls[0][0].message).toContain('vào lại được');
   mockLink.data = { link: null };
-  await press(render(), 'Gỡ Lan khỏi khoá học');
+  r = render();
+  await press(r, 'Tuỳ chọn cho Lan');
+  await press(r, 'Gỡ khỏi khoá');
   expect(mockConfirm.mock.calls[1][0].message).not.toContain('vào lại được');
 });
 
@@ -135,4 +145,18 @@ it('ghi xong thẻ NFC: báo bằng popup, không để dòng chữ trên màn',
   const r = render();
   expect(json(r)).toContain('Đã ghi thẻ');
   expect(json(r)).toContain('Đã hiểu');
+});
+
+it('chủ khoá chặn hoặc báo cáo được từng người học', async () => {
+  mockMembers = [{ userId: 'u1', displayName: 'Lan', source: 'LINK' }];
+  const r = render();
+  await press(r, 'Tuỳ chọn cho Lan');
+  await press(r, 'Báo cáo');
+  expect(mockPush).toHaveBeenCalledWith(
+    expect.objectContaining({ params: expect.objectContaining({ type: 'USER', id: 'u1' }) }),
+  );
+  await press(r, 'Tuỳ chọn cho Lan');
+  mockConfirm.mockResolvedValueOnce(true);
+  await press(r, 'Chặn');
+  expect(mockBlock).toHaveBeenCalledWith('u1');
 });

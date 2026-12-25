@@ -537,6 +537,7 @@ export function toPublic(user: {
   emailVerifiedAt: Date | null;
   createdAt: Date;
   reviewReminder?: boolean;
+  avatarImage?: string | null;
 }): UserPublic {
   return {
     id: user.id,
@@ -547,5 +548,6 @@ export function toPublic(user: {
     emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
     reviewReminder: user.reviewReminder ?? true,
+    avatarImage: user.avatarImage ?? null,
   };
 }

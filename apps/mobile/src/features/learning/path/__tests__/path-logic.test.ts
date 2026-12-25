@@ -2,6 +2,7 @@ import type { CoursePath } from '@learn/contracts';
 import {
   anyGenerating,
   bannerUnit,
+  courseFinished,
   nextLessonId,
   pathMascot,
   pickActiveCourse,
@@ -116,5 +117,19 @@ describe('bannerUnit', () => {
   });
   it('lộ trình rỗng: null', () => {
     expect(bannerUnit({ courseId: 'c', units: [] })).toBeNull();
+  });
+});
+
+describe('courseFinished', () => {
+  const path = (...units: unknown[]) => ({ courseId: 'c', units }) as CoursePath;
+  it('mọi chương có bài và bài nào cũng xong', () => {
+    expect(courseFinished(path(U('a', [L('1', 'COMPLETED')]), U('b', [L('2', 'COMPLETED')])))).toBe(
+      true,
+    );
+  });
+  it('còn bài chưa học, còn chương chưa tạo, hoặc khoá trống: chưa hết', () => {
+    expect(courseFinished(path(U('a', [L('1', 'COMPLETED'), L('2', 'NOT_STARTED')])))).toBe(false);
+    expect(courseFinished(path(U('a', [L('1', 'COMPLETED')]), U('b', [])))).toBe(false);
+    expect(courseFinished(path())).toBe(false);
   });
 });

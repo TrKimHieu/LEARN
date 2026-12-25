@@ -1,10 +1,10 @@
 import * as ImagePicker from 'expo-image-picker';
 
-/** Cạnh ảnh khoá: đủ nét ở ô lớn nhất (96 dp) mà chỉ khoảng 10 KB, vừa để lưu cùng khoá học. */
+/** Cạnh ảnh khoá và ảnh đại diện: đủ nét ở ô lớn nhất (96 dp) mà chỉ khoảng 10 KB, vừa để lưu cùng dữ liệu. */
 const SIZE = 192;
 
 /** Chọn ảnh vuông từ thư viện, thu nhỏ thành data URL. `null` khi người dùng huỷ. */
-export async function pickCover(): Promise<string | null> {
+export async function pickSquareImage(): Promise<string | null> {
   const res = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsEditing: true,

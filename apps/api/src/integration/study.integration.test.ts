@@ -140,6 +140,18 @@ describe('Học tập và trò chơi', () => {
       weakConcepts: [{ term: 'Lục lạp', wrongCount: 1 }],
     });
     expect((stats.days as { minutes: number }[]).at(-1)!.minutes).toBe(2);
+    const calendar = (await call('GET', '/progress/calendar')).body;
+    expect(calendar).toEqual({ today: calendar.today, studied: [calendar.today], frozen: [] });
+  });
+
+  it('ảnh đại diện: lưu, đọc lại, bỏ ảnh; ảnh lạ bị từ chối', async () => {
+    const avatarImage = 'data:image/jpeg;base64,/9j/4AAQ';
+    expect((await call('PATCH', '/auth/me', { avatarImage })).status).toBe(200);
+    expect((await call('GET', '/auth/me')).body).toMatchObject({ user: { avatarImage } });
+    const outside = await call('PATCH', '/auth/me', { avatarImage: 'https://x.test/a.png' });
+    expect(outside.status).toBe(400);
+    await call('PATCH', '/auth/me', { avatarImage: null });
+    expect((await call('GET', '/auth/me')).body).toMatchObject({ user: { avatarImage: null } });
   });
 
   it('đọc bài tính vào phút học; gửi lại cùng lượt không cộng đôi; giờ tương lai tính là bây giờ', async () => {

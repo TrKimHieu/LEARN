@@ -10,6 +10,7 @@ import { todayKey } from '@/lib/today-store';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { GoalPicker } from './goal-picker';
+import { StreakCalendar } from './streak-calendar';
 
 // Khớp MAX_FREEZES / FREEZE_EVERY_DAYS ở apps/api/src/core/srs/streak.ts (spec G6: hardcode hằng G5).
 const MAX_FREEZES = 2;
@@ -70,7 +71,7 @@ export function TodayCard({ next }: { next: NextUp }) {
       </View>
       {next.ready && (
         <Button
-          label={next.empty ? 'Thêm tài liệu' : 'Học tiếp'}
+          label={next.empty ? 'Thêm tài liệu' : next.finished ? 'Ôn lại' : 'Học tiếp'}
           size="lg"
           fullWidth
           onPress={() => router.push(next.empty ? routes.newCourse : next.lesson)}
@@ -78,8 +79,14 @@ export function TodayCard({ next }: { next: NextUp }) {
       )}
 
       <Sheet open={sheet === 'streak'} onClose={close} title={`Chuỗi ${streak} ngày học`}>
+        <StreakCalendar />
         <Txt>Nộp bài, ôn câu hỏi hoặc lật thẻ đều giữ chuỗi.</Txt>
-        <Txt>{`Ngày nghỉ: ${freezes}/${MAX_FREEZES}. Cứ ${FREEZE_EVERY_DAYS} ngày liên tiếp được thêm 1.`}</Txt>
+        <View style={styles.line}>
+          <Icon name="snowflake" size={20} color={p.fg} />
+          <Txt style={{ flex: 1 }}>
+            {`Ngày nghỉ: ${freezes}/${MAX_FREEZES}. Cứ ${FREEZE_EVERY_DAYS} ngày liên tiếp được thêm 1.`}
+          </Txt>
+        </View>
       </Sheet>
       <Sheet open={sheet === 'goal'} onClose={close} title="Mục tiêu mỗi ngày">
         <GoalPicker onPicked={close} />

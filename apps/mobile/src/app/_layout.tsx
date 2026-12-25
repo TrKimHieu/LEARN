@@ -219,6 +219,7 @@ function RootNavigator() {
           <Stack.Screen name="course/[courseId]/concepts" options={{ title: 'Thuật ngữ' }} />
           <Stack.Screen name="history" options={{ title: 'Lịch sử làm bài' }} />
           <Stack.Screen name="account" options={{ title: 'Tài khoản và bảo mật' }} />
+          <Stack.Screen name="blocked" options={{ title: 'Người đã chặn' }} />
           <Stack.Screen name="course/new" options={{ presentation: 'modal', title: 'Tài liệu' }} />
           <Stack.Screen name="course/[courseId]/index" options={{ title: 'Quản lý khoá' }} />
           <Stack.Screen

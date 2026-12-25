@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { smallImageSchema } from './course';
 
 export const registerSchema = z.object({
   email: z
@@ -25,6 +26,8 @@ export const patchMeSchema = z
     displayName: z.string().min(2).max(100).optional(),
     locale: z.enum(['vi', 'en']).optional(),
     reviewReminder: z.boolean().optional(),
+    /** Ảnh đại diện; null = bỏ ảnh. */
+    avatarImage: smallImageSchema.nullable().optional(),
   })
   .strict();
 
@@ -98,6 +101,7 @@ export const userPublicSchema = z.object({
   createdAt: z.string(),
   /** Nhận push nhắc ôn (Cài đặt). Tuỳ chọn để client cũ/fixture không có trường vẫn hợp lệ. */
   reviewReminder: z.boolean().optional(),
+  avatarImage: z.string().nullable().optional(),
 });
 
 /** Đăng ký không cấp phiên: phải nhập mã OTP gửi qua email rồi mới đăng nhập được. */

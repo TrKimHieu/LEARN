@@ -29,7 +29,9 @@ export async function readLastUser(): Promise<UserPublic | null> {
 export async function writeLastUser(user: UserPublic | null): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
-    if (user) await SecureStore.setItemAsync(KEY, JSON.stringify(user));
+    // Bỏ ảnh đại diện: kho khoá chỉ chắc chắn nhận khoảng 2 KB, ảnh khoảng 10 KB.
+    if (user)
+      await SecureStore.setItemAsync(KEY, JSON.stringify({ ...user, avatarImage: undefined }));
     else await SecureStore.deleteItemAsync(KEY);
   } catch {
     // Kho khoá lỗi: chỉ mất khả năng mở offline lần sau, không chặn đăng nhập.

@@ -25,7 +25,26 @@ const mockMissing = jest.fn();
 const mockMembersRefetch = jest.fn();
 const mockLinkRefetch = jest.fn();
 const mockSend = jest.fn();
-const course = { id: 'c1', title: 'Sinh học', access: 'OWNER', hidden: false, ownerName: null };
+let mockCourse: Record<string, unknown>;
+const mockBlock = jest.fn();
+const mockConfirmAction = jest.fn();
+let mockFinished = false;
+jest.mock('@/features/moderation/moderation-api', () => ({
+  useBlockUser: () => ({
+    mutate: (...a: unknown[]) => mockBlock(...a),
+    isPending: false,
+    error: null,
+  }),
+}));
+let mockPath: unknown;
+const mockDonePopup = jest.fn();
+jest.mock('@/features/courses/components/course-done-popup', () => ({
+  CourseDonePopup: () => {
+    mockDonePopup();
+    return null;
+  },
+}));
+jest.mock('@/lib/dialog', () => ({ confirmAction: (o: unknown) => mockConfirmAction(o) }));
 const q = (data: unknown) => ({
   data,
   isLoading: false,
@@ -36,7 +55,7 @@ const q = (data: unknown) => ({
 const m = () => ({ mutate: jest.fn(), isPending: false, error: null });
 jest.mock('@/features/courses/courses-api', () => ({
   useCourse: () =>
-    mockCourseError ? { ...q(course), isError: true, error: mockCourseError } : q(course),
+    mockCourseError ? { ...q(mockCourse), isError: true, error: mockCourseError } : q(mockCourse),
   useCourseDocuments: () => q({ documents: [{ id: 'd1', status: 'EXTRACTED' }] }),
   useDeleteCourse: () => m(),
   useDropMissingCourse: (missing: boolean) => mockMissing(missing),
@@ -72,11 +91,12 @@ jest.mock('@/features/learning/learning-api', () => ({
 }));
 let mockActive: string | null = null;
 jest.mock('@/features/learning/path/path-api', () => ({
+  useCoursePath: () => ({ data: mockPath }),
   usePrefs: () => ({ data: { activeCourseId: mockActive } }),
   usePatchPrefs: () => ({ mutate: (...a: unknown[]) => mockPatch(...a) }),
 }));
 jest.mock('@/features/learning/path/use-next-up', () => ({
-  useNextUp: () => ({ lesson: '/course/c1/lesson/l1' }),
+  useNextUp: () => ({ lesson: '/course/c1/lesson/l1', finished: mockFinished }),
 }));
 jest.mock('@/features/courses/components/course-header', () => ({ CourseHeader: () => null }));
 const mockDocList = jest.fn((_: unknown) => null);
@@ -166,6 +186,8 @@ const lastSorting = () => mockLessonList.mock.calls.at(-1)![0].sorting;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockCourse = { id: 'c1', title: 'Sinh học', access: 'OWNER', hidden: false, ownerName: null };
+  mockFinished = false;
   mockLessons = [];
   mockRole = { canEdit: true, isViewer: false, hidden: false };
   mockStart = null;
@@ -408,4 +430,50 @@ it('máy chủ hỏng khi làm mới: khoá đang xem không biến mất', () =
   const text = texts(render());
   mockCourseError = null;
   expect(text).not.toContain('Không tải được khoá học');
+});
+
+it('khoá đang học đã xong hết: nút ghi Ôn lại', () => {
+  mockLessons = [{ id: 'l1' }];
+  mockActive = 'c1';
+  mockFinished = true;
+  const r = render();
+  mockActive = null;
+  press(r, 'Ôn lại');
+  expect(mockNavigate).toHaveBeenCalledWith('/course/c1/lesson/l1');
+});
+
+describe('chặn chủ khoá', () => {
+  beforeEach(() => {
+    mockRole = { canEdit: false, isViewer: true, hidden: false };
+    mockCourse = { ...mockCourse, access: 'VIEWER', ownerName: 'Lan', ownerId: 'u9' };
+  });
+  it('hỏi lại, nói rõ hậu quả, rồi mới chặn', async () => {
+    const r = render();
+    press(r, 'Thêm');
+    mockConfirmAction.mockResolvedValueOnce(false);
+    await act(async () => press(r, 'Chặn Lan'));
+    expect(mockConfirmAction.mock.calls[0][0].message).toContain('mất khoá học');
+    expect(mockBlock).not.toHaveBeenCalled();
+    press(r, 'Thêm');
+    mockConfirmAction.mockResolvedValueOnce(true);
+    await act(async () => press(r, 'Chặn Lan'));
+    expect(mockBlock).toHaveBeenCalledWith('u9', expect.anything());
+  });
+  it('máy chủ cũ chưa gửi mã chủ khoá: ẩn mục chặn', () => {
+    delete mockCourse.ownerId;
+    const r = render();
+    press(r, 'Thêm');
+    expect(texts(r)).not.toContain('Chặn Lan');
+  });
+});
+
+it('khoá đã học hết: có dòng mở lại thông báo để xem và chia sẻ', () => {
+  mockLessons = [{ id: 'l1' }];
+  expect(texts(render())).not.toContain('Đã học hết khoá');
+  mockPath = { units: [{ lessons: [{ id: 'l1', progressStatus: 'COMPLETED' }] }] };
+  const r = render();
+  mockPath = undefined;
+  expect(mockDonePopup).not.toHaveBeenCalled();
+  press(r, 'Đã học hết khoá');
+  expect(mockDonePopup).toHaveBeenCalled();
 });

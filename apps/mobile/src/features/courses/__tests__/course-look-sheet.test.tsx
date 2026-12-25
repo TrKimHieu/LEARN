@@ -14,7 +14,7 @@ jest.mock('../courses-api', () => ({
 const mockConfirm = jest.fn();
 jest.mock('@/lib/use-unsaved', () => ({ confirmDiscard: () => mockConfirm() }));
 const mockPick = jest.fn();
-jest.mock('../pick-cover', () => ({ pickCover: () => mockPick() }));
+jest.mock('@/lib/pick-image', () => ({ pickSquareImage: () => mockPick() }));
 jest.mock('@/components/ui/icon', () => ({ Icon: () => null }));
 jest.mock('@/theme/theme', () => ({
   usePalette: () => jest.requireActual('@/theme/tokens').light,

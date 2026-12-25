@@ -3,6 +3,7 @@ import { ArrowCounterClockwiseIcon } from 'phosphor-react-native/src/icons/Arrow
 import { ArrowLeftIcon } from 'phosphor-react-native/src/icons/ArrowLeft';
 import { ArrowRightIcon } from 'phosphor-react-native/src/icons/ArrowRight';
 import { CaretDownIcon } from 'phosphor-react-native/src/icons/CaretDown';
+import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { CaretUpIcon } from 'phosphor-react-native/src/icons/CaretUp';
 import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
@@ -24,6 +25,7 @@ import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText';
 import { FireIcon } from 'phosphor-react-native/src/icons/Fire';
 import { GearIcon } from 'phosphor-react-native/src/icons/Gear';
 import { HouseIcon } from 'phosphor-react-native/src/icons/House';
+import { QuestionIcon } from 'phosphor-react-native/src/icons/Question';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
 import { ListIcon } from 'phosphor-react-native/src/icons/List';
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
@@ -77,6 +79,7 @@ const ICONS = {
   x: XIcon,
   alert: WarningIcon,
   info: InfoIcon,
+  help: QuestionIcon,
   sparkles: SparkleIcon,
   upload: UploadSimpleIcon,
   download: DownloadSimpleIcon,
@@ -95,6 +98,7 @@ const ICONS = {
   retry: ArrowCounterClockwiseIcon,
   'chevron-up': CaretUpIcon,
   'chevron-down': CaretDownIcon,
+  'chevron-left': CaretLeftIcon,
   'chevron-right': CaretRightIcon,
   flame: FireIcon,
   'book-check': ListChecksIcon,

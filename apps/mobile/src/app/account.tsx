@@ -39,6 +39,11 @@ export default function AccountScreen() {
           onPress={() => router.push(routes.changePassword)}
         />
         <MenuItem
+          icon="prohibit"
+          label="Người đã chặn"
+          onPress={() => router.push(routes.blocked)}
+        />
+        <MenuItem
           icon="logout"
           label="Đăng xuất mọi thiết bị"
           onPress={() => void confirmLogoutAll()}

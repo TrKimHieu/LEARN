@@ -4,10 +4,10 @@ import { CourseCover } from '@/components/course-cover';
 import { Button, Field, InlineError, Sheet } from '@/components/ui';
 import { COURSE_CODE_MAX, courseCode, type CourseDetail } from '@/contracts';
 import { errorText } from '@/lib/api-client';
+import { pickSquareImage } from '@/lib/pick-image';
 import { confirmDiscard } from '@/lib/use-unsaved';
 import { radius, space } from '@/theme/tokens';
 import { useUpdateCourse } from '../courses-api';
-import { pickCover } from '../pick-cover';
 
 type Look = Pick<CourseDetail, 'id' | 'title' | 'code' | 'coverImage'>;
 
@@ -58,7 +58,7 @@ function LookForm({
   const pick = async () => {
     setPickFailed(false);
     try {
-      const next = await pickCover();
+      const next = await pickSquareImage();
       if (next) changeCover(next);
     } catch {
       setPickFailed(true);

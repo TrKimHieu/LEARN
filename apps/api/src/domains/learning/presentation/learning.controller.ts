@@ -176,6 +176,12 @@ export class LearningController {
     return this.progress.overview(user.userId);
   }
 
+  @Get('progress/calendar')
+  @Auth()
+  calendar(@CurrentUser() user: UserContext) {
+    return this.progress.calendar(user.userId);
+  }
+
   @Get('progress/courses')
   @Auth()
   perCourse(@CurrentUser() user: UserContext) {
