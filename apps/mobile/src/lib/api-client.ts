@@ -93,14 +93,20 @@ async function readError(res: Response): Promise<ErrorEnvelope> {
 
 const NETWORK_MESSAGE = 'Không kết nối được máy chủ. Kiểm tra kết nối Internet rồi thử lại.';
 
+export function authHeaders(): Record<string, string> {
+  return {
+    [CLIENT_HEADER]: NATIVE_CLIENT,
+    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+  };
+}
+
 /** Gọi API kèm Bearer token + tự refresh một lần khi nhận 401. */
 export async function apiFetch<T = unknown>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
   const { method = 'GET', body, retried = false, signal, timeoutMs = 8_000 } = options;
-  const headers: Record<string, string> = { ...options.headers, [CLIENT_HEADER]: NATIVE_CLIENT };
-  if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+  const headers: Record<string, string> = { ...options.headers, ...authHeaders() };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   let res: Response;

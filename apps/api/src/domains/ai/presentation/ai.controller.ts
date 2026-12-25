@@ -1,16 +1,5 @@
-import {
-  Controller,
-  Post,
-  Get,
-  Body,
-  Param,
-  Query,
-  Res,
-  Req,
-  Header,
-  UseGuards,
-} from '@nestjs/common';
-import type { Request, Response } from 'express';
+import { Controller, Post, Get, Body, Param, Query, Res, Header, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { z } from 'zod';
 import {
   generateFlashcardsFromTextSchema,
@@ -32,6 +21,7 @@ import { AiService } from '../application/ai.service';
 import { RedisService } from '../../../infra/services';
 
 const idSchema = z.string().uuid();
+const TERMINAL = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED']);
 
 @Controller('api/v1/ai')
 export class AiController {
@@ -120,36 +110,56 @@ export class AiController {
   async stream(
     @CurrentUser() user: UserContext,
     @Param('id', zodParam(idSchema)) id: string,
-    @Req() req: Request,
     @Res() res: Response,
   ) {
     // Chỉ chủ sở hữu job mới nhận stream.
-    const job = await this.ai.getJob(user.userId, id);
-    res.flushHeaders?.();
-    res.write(
-      `data: ${JSON.stringify({ jobId: id, status: job.status, progress: job.progress, label: job.progressLabel })}\n\n`,
-    );
+    await this.ai.getJob(user.userId, id);
 
-    const channel = `job:${id}`;
-    await this.redis.subscribe(channel, (payload) => {
-      res.write(`data: ${payload}\n\n`);
-      try {
-        const ev = JSON.parse(payload) as { status?: string };
-        if (ev.status === 'SUCCEEDED' || ev.status === 'FAILED' || ev.status === 'CANCELLED') {
-          res.end();
-          void this.redis.unsubscribe(channel);
-        }
-      } catch {
-        /* bỏ qua event không parse được */
-      }
-    });
-
-    const heartbeat = setInterval(() => {
-      res.write(': hb\n\n');
-    }, 15_000);
-    req.on('close', () => {
+    let closed = false;
+    let unsubscribe = () => {};
+    const heartbeat = setInterval(() => res.write(': hb\n\n'), 15_000);
+    const cleanup = () => {
+      closed = true;
       clearInterval(heartbeat);
-      void this.redis.unsubscribe(channel);
-    });
+      unsubscribe();
+    };
+    // `res`, không phải `req`: `req` báo 'close' ngay khi đọc xong yêu cầu, lúc stream còn mở.
+    res.on('close', cleanup);
+    const send = (payload: string, status?: string) => {
+      if (closed) return;
+      res.write(`data: ${payload}\n\n`);
+      if (status && TERMINAL.has(status)) {
+        cleanup();
+        res.end();
+      }
+    };
+
+    try {
+      res.flushHeaders?.();
+      unsubscribe = await this.redis.subscribe(`job:${id}`, (payload) => {
+        try {
+          send(payload, (JSON.parse(payload) as { status?: string }).status);
+        } catch {
+          /* bỏ qua event không parse được */
+        }
+      });
+      // Người xem rời đi trong lúc đang đăng ký kênh.
+      if (closed) return unsubscribe();
+      // Đọc trạng thái SAU khi đã nghe: job xong trong khoảng giữa thì vẫn báo được.
+      const job = await this.ai.getJob(user.userId, id);
+      send(
+        JSON.stringify({
+          jobId: id,
+          status: job.status,
+          progress: job.progress,
+          label: job.progressLabel ?? undefined,
+        }),
+        job.status,
+      );
+    } catch {
+      // Header đã gửi nên không trả lỗi HTTP được; đóng stream, máy khách quay về hỏi lại.
+      cleanup();
+      res.end();
+    }
   }
 }
