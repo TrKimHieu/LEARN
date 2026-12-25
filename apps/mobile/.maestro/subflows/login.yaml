@@ -36,7 +36,11 @@ appId: com.learnapp.mobile
           index: 1
       - inputText: ${PASSWORD}
       - tapOn: "Đăng nhập"
-      # Hộp thoại lưu mật khẩu của iOS có thể che màn hình.
+      # Hộp thoại lưu mật khẩu của iOS che màn hình, có khi hiện sau cả chục giây: chờ rồi mới bấm.
+      - extendedWaitUntil:
+          visible: "Not Now"
+          timeout: 90000
+          optional: true
       - tapOn:
           text: "Not Now"
           optional: true
