@@ -46,17 +46,18 @@ beforeEach(() => {
 });
 afterEach(() => qc.clear());
 
-const refuse = () =>
-  act(async () => {
-    reject(new ApiClientError(500, undefined, 'Máy chủ lỗi'));
-    await new Promise((r) => setTimeout(r, 0));
-  });
+/** Máy chủ từ chối, rồi chờ tới khi hook báo lỗi: chờ một nhịp cố định thì máy CI chậm hỏng test. */
+const refuse = async (h: { current: { error: Error | null } }) => {
+  reject(new ApiClientError(500, undefined, 'Máy chủ lỗi'));
+  for (let i = 0; i < 200 && !h.current.error; i++)
+    await act(async () => void (await new Promise((r) => setTimeout(r, 5))));
+};
 
 it('xoá thẻ', async () => {
   const h = probe(useDeleteCard);
   await act(async () => h.current.mutate('a'));
   expect(ids()).toEqual(['b']);
-  await refuse();
+  await refuse(h);
   expect(ids()).toEqual(['a', 'b']);
   expect(h.current.error?.message).toBe('Máy chủ lỗi');
 });
@@ -65,6 +66,6 @@ it('đổi tên bộ', async () => {
   const h = probe(() => usePatchDeck('d1'));
   await act(async () => h.current.mutate({ title: 'Mới' }));
   expect(title()).toBe('Mới');
-  await refuse();
+  await refuse(h);
   expect(title()).toBe('Cũ');
 });
