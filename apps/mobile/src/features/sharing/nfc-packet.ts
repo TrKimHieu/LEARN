@@ -3,6 +3,7 @@
  * `https://…/share/<token>` qua App Link sẵn có (`/share/`), nên không cần màn "đọc thẻ" riêng.
  */
 import { shareTokenFromUrl } from './nearby-packet';
+import { tr } from '@/i18n';
 
 /** Link được phép ghi: chỉ link chia sẻ https hợp lệ, để thẻ không chứa link lạ. */
 export function nfcShareUri(url: string): string | null {
@@ -32,12 +33,15 @@ export function nfcTagProblem(
 }
 
 /** Lời nhắn cho người dùng từ lỗi của thư viện NFC. */
-export function nfcErrorText(e: unknown): string {
+export function nfcErrorText(e: unknown, reading = false): string {
   const msg = e instanceof Error ? e.message : String(e ?? '');
-  if (/cancel/i.test(msg)) return 'Đã huỷ ghi thẻ.';
-  if (/not.*support|unsupported/i.test(msg)) return 'Máy này không có NFC.';
-  if (/disabled|not.*enabled/i.test(msg)) return 'NFC đang tắt. Hãy bật NFC trong Cài đặt rồi thử lại.';
+  if (/cancel/i.test(msg)) return reading ? tr('Đã huỷ đọc thẻ.') : tr('Đã huỷ ghi thẻ.');
+  if (/not.*support|unsupported/i.test(msg)) return tr('Máy này không có NFC.');
+  if (/disabled|not.*enabled/i.test(msg))
+    return tr('NFC đang tắt. Hãy bật NFC trong Cài đặt rồi thử lại.');
   if (/read.?only|not.*writable|capacity|too.*(large|big)/i.test(msg))
-    return 'Thẻ này không ghi được (chỉ đọc hoặc quá nhỏ).';
-  return 'Ghi thẻ thất bại. Giữ thẻ sát mặt sau máy rồi thử lại.';
+    return tr('Thẻ này không ghi được (chỉ đọc hoặc quá nhỏ).');
+  return reading
+    ? tr('Đọc thẻ thất bại. Giữ thẻ sát mặt sau máy rồi thử lại.')
+    : tr('Ghi thẻ thất bại. Giữ thẻ sát mặt sau máy rồi thử lại.');
 }

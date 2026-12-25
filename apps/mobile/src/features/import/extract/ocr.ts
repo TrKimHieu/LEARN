@@ -3,6 +3,7 @@ import { NativeModules } from 'react-native';
 
 import { withTimeout } from './limits';
 import { ImportError, type Extracted } from './types';
+import { tr } from '@/i18n';
 
 type Recognizer = {
   recognize(uri: string): Promise<{ blocks: { text: string }[] }>;
@@ -36,7 +37,7 @@ export async function recognizeImage(uri: string): Promise<string> {
       .join('\n\n');
   } catch (e) {
     if (e instanceof ImportError) throw e;
-    throw new ImportError('UNREADABLE', 'Không nhận dạng được chữ trong ảnh. Thử ảnh rõ hơn.');
+    throw new ImportError('UNREADABLE', tr('Không nhận dạng được chữ trong ảnh. Thử ảnh rõ hơn.'));
   }
 }
 

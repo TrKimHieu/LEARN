@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
+import { tr } from '@/i18n';
 
 // Expo Go không có module native này: import thẳng sẽ ném lỗi và làm crash cả route.
 const speech: typeof import('expo-speech-recognition') | null = (() => {
@@ -30,7 +31,7 @@ export function recognitionAvailable(): boolean {
   }
 }
 
-export const MIC_DENIED = 'Cần quyền micro và nhận dạng giọng nói để trả lời bằng giọng nói.';
+export const MIC_DENIED = tr('Cần quyền micro và nhận dạng giọng nói để trả lời bằng giọng nói.');
 
 /** Xin quyền micro. Bị chặn hẳn thì hệ điều hành không hỏi lại, nên mời mở Cài đặt. */
 export async function requestMic(): Promise<boolean> {
@@ -38,9 +39,9 @@ export async function requestMic(): Promise<boolean> {
   if (perm?.granted) return true;
   // Dùng hộp thoại vì nút trong trang có thể nằm dưới thanh chấm thẻ.
   if (perm && !perm.canAskAgain) {
-    Alert.alert('Chưa được phép dùng micro', undefined, [
-      { text: 'Huỷ', style: 'cancel' },
-      { text: 'Mở Cài đặt', onPress: () => void Linking.openSettings() },
+    Alert.alert(tr('Chưa được phép dùng micro'), undefined, [
+      { text: tr('Huỷ'), style: 'cancel' },
+      { text: tr('Mở Cài đặt'), onPress: () => void Linking.openSettings() },
     ]);
   }
   return false;
@@ -71,7 +72,8 @@ export function useDictation(onText: (text: string) => void) {
     mine.current = false;
     setListening(false);
     // Người dùng tự dừng hoặc im lặng: không phải lỗi cần báo.
-    if (e.error !== 'aborted' && e.error !== 'no-speech') setError('Không nhận được giọng nói, vui lòng thử lại.');
+    if (e.error !== 'aborted' && e.error !== 'no-speech')
+      setError(tr('Không nhận được giọng nói, vui lòng thử lại.'));
   });
 
   const start = useCallback(async (current: string, lang: string) => {

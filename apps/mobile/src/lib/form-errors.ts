@@ -1,4 +1,6 @@
 import type { ZodError } from 'zod';
+import { tr } from '@/i18n';
+import { serverText } from '@/i18n/server-text';
 
 /**
  * Zod trả một mảng issue; form cần biết Ô NÀO sai để đánh dấu đúng ô đó — port của
@@ -14,19 +16,20 @@ export function fieldErrorsFrom<T extends string>(
     const key = issue.path[0];
     if (typeof key !== 'string' || !(fields as readonly string[]).includes(key)) continue;
     const field = key as T;
-    if (out[field] === undefined) out[field] = translate(field, issue.message);
+    if (out[field] === undefined)
+      out[field] = translate(field, serverText(issue.message) ?? issue.message);
   }
   return out;
 }
 
 export function emailError(email: string): string {
-  return email.trim() ? 'Email không hợp lệ.' : 'Vui lòng nhập email.';
+  return email.trim() ? tr('Email không hợp lệ.') : tr('Vui lòng nhập email.');
 }
 
 /** Schema auth trong contracts để message mặc định của Zod (tiếng Anh) — dịch cho màn hình. */
 export function authMessage(field: string, message: string): string {
-  if (field === 'password' && /8/.test(message)) return 'Mật khẩu cần ít nhất 8 ký tự.';
-  if (field === 'password') return 'Vui lòng nhập mật khẩu.';
-  if (field === 'displayName') return 'Tên hiển thị cần từ 2 đến 100 ký tự.';
+  if (field === 'password' && /8/.test(message)) return tr('Mật khẩu cần ít nhất 8 ký tự.');
+  if (field === 'password') return tr('Vui lòng nhập mật khẩu.');
+  if (field === 'displayName') return tr('Tên hiển thị cần từ 2 đến 100 ký tự.');
   return message;
 }

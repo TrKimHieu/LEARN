@@ -3,6 +3,7 @@ import { Button, Field, InlineError, Sheet } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
 import { confirmDiscard } from '@/lib/use-unsaved';
 import { findBookmark, useBookmarks, useRemoveBookmark, useSaveBookmark } from '../study-api';
+import { tr } from '@/i18n';
 
 const NOTE_MAX = 1000;
 
@@ -25,7 +26,11 @@ export function SaveSheet({ target, onClose }: { target: SaveTarget | null; onCl
     done();
   };
   return (
-    <Sheet open={target !== null} onClose={() => void close()} title={saved ? 'Đã lưu' : 'Lưu lại'}>
+    <Sheet
+      open={target !== null}
+      onClose={() => void close()}
+      title={saved ? tr('Đã lưu') : tr('Lưu lại')}
+    >
       {target && (
         <SaveForm
           key={`${target.questionId ?? target.lessonId}:${saved?.id ?? ''}`}
@@ -60,7 +65,7 @@ function SaveForm({
   return (
     <>
       <Field
-        label="Ghi chú"
+        label={tr('Ghi chú')}
         value={note}
         onChangeText={(v) => {
           setNote(v);
@@ -69,9 +74,11 @@ function SaveForm({
         multiline
         maxLength={NOTE_MAX}
       />
-      {error && <InlineError>{errorText(error, 'Không lưu được, vui lòng thử lại.')}</InlineError>}
+      {error && (
+        <InlineError>{errorText(error, tr('Không lưu được, vui lòng thử lại.'))}</InlineError>
+      )}
       <Button
-        label="Lưu"
+        label={tr('Lưu')}
         icon="bookmark"
         fullWidth
         loading={save.isPending}
@@ -79,7 +86,7 @@ function SaveForm({
       />
       {savedId && (
         <Button
-          label="Bỏ lưu"
+          label={tr('Bỏ lưu')}
           variant="ghost"
           fullWidth
           loading={remove.isPending}

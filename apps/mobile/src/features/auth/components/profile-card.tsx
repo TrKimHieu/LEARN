@@ -6,6 +6,7 @@ import { errorText } from '@/lib/api-client';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { useAuth } from '../auth-context';
+import { tr } from '@/i18n';
 
 /** Hồ sơ người dùng đang đăng nhập, đổi tên hiển thị. */
 export function ProfileCard() {
@@ -22,7 +23,11 @@ export function ProfileCard() {
               {user?.displayName}
             </Txt>
             {!editing && (
-              <IconButton icon="edit" label="Đổi tên hiển thị" onPress={() => setEditing(true)} />
+              <IconButton
+                icon="edit"
+                label={tr('Đổi tên hiển thị')}
+                onPress={() => setEditing(true)}
+              />
             )}
           </View>
           <Txt variant="small" tone="subtle" numberOfLines={1}>
@@ -30,7 +35,7 @@ export function ProfileCard() {
           </Txt>
           {user?.role === 'ADMIN' && (
             <View style={{ marginTop: 4 }}>
-              <Badge label="Quản trị viên" icon="shield" />
+              <Badge label={tr('Quản trị viên')} icon="shield" />
             </View>
           )}
         </View>
@@ -50,7 +55,7 @@ function NameForm({ initial, onDone }: { initial: string; onDone: () => void }) 
   async function save() {
     const parsed = patchMeSchema.safeParse({ displayName: name.trim() });
     if (!parsed.success) {
-      setError('Tên hiển thị từ 2 đến 100 ký tự.');
+      setError(tr('Tên hiển thị từ 2 đến 100 ký tự.'));
       return;
     }
     setSaving(true);
@@ -58,7 +63,7 @@ function NameForm({ initial, onDone }: { initial: string; onDone: () => void }) 
       await updateProfile(parsed.data);
       onDone();
     } catch (err) {
-      setError(errorText(err, 'Không đổi được tên, vui lòng thử lại.'));
+      setError(errorText(err, tr('Không đổi được tên, vui lòng thử lại.')));
     } finally {
       setSaving(false);
     }
@@ -67,7 +72,7 @@ function NameForm({ initial, onDone }: { initial: string; onDone: () => void }) 
   return (
     <View style={{ gap: space.sm }}>
       <Field
-        label="Tên hiển thị"
+        label={tr('Tên hiển thị')}
         value={name}
         onChangeText={(t) => {
           setName(t);
@@ -81,13 +86,13 @@ function NameForm({ initial, onDone }: { initial: string; onDone: () => void }) 
       />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button
-          label="Lưu"
+          label={tr('Lưu')}
           size="sm"
           loading={saving}
           disabled={name.trim() === initial}
           onPress={() => void save()}
         />
-        <Button label="Huỷ" size="sm" variant="ghost" onPress={onDone} />
+        <Button label={tr('Huỷ')} size="sm" variant="ghost" onPress={onDone} />
       </View>
     </View>
   );

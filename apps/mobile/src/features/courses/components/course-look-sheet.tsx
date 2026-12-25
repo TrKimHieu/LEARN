@@ -8,6 +8,7 @@ import { confirmDiscard } from '@/lib/use-unsaved';
 import { radius, space } from '@/theme/tokens';
 import { useUpdateCourse } from '../courses-api';
 import { pickCover } from '../pick-cover';
+import { tr } from '@/i18n';
 
 type Look = Pick<CourseDetail, 'id' | 'title' | 'code' | 'coverImage'>;
 
@@ -31,7 +32,7 @@ export function CourseLookSheet({
     done();
   };
   return (
-    <Sheet open={open} onClose={() => void close()} title="Ảnh và tên viết tắt">
+    <Sheet open={open} onClose={() => void close()} title={tr('Ảnh và tên viết tắt')}>
       {/* Gắn lại mỗi lần mở để bỏ phần sửa dở. */}
       {open && <LookForm course={course} onDone={done} onEdit={() => (dirty.current = true)} />}
     </Sheet>
@@ -76,19 +77,26 @@ function LookForm({
         />
         <View style={{ flex: 1, gap: space.sm }}>
           <Button
-            label={cover ? 'Đổi ảnh' : 'Chọn ảnh'}
+            label={cover ? tr('Đổi ảnh') : tr('Chọn ảnh')}
             variant="secondary"
             fullWidth
             onPress={pick}
           />
           {cover && (
-            <Button label="Bỏ ảnh" variant="ghost" fullWidth onPress={() => changeCover(null)} />
+            <Button
+              label={tr('Bỏ ảnh')}
+              variant="ghost"
+              fullWidth
+              onPress={() => changeCover(null)}
+            />
           )}
         </View>
       </View>
-      {pickFailed && <InlineError>Không đọc được ảnh này, vui lòng chọn ảnh khác.</InlineError>}
+      {pickFailed && (
+        <InlineError>{tr('Không đọc được ảnh này, vui lòng chọn ảnh khác.')}</InlineError>
+      )}
       <Field
-        label="Tên viết tắt"
+        label={tr('Tên viết tắt')}
         value={code}
         onChangeText={(v) => {
           setCode(v);
@@ -100,10 +108,12 @@ function LookForm({
         autoCorrect={false}
       />
       {update.error && (
-        <InlineError>{errorText(update.error, 'Không lưu được, vui lòng thử lại.')}</InlineError>
+        <InlineError>
+          {errorText(update.error, tr('Không lưu được, vui lòng thử lại.'))}
+        </InlineError>
       )}
       <Button
-        label="Lưu"
+        label={tr('Lưu')}
         size="lg"
         fullWidth
         loading={update.isPending}

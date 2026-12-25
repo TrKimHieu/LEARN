@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { tr } from '@/i18n';
 
 /** Ba phần của "Ôn ngay" (G7 §5.4), theo thứ tự chạy. */
 export type ReviewStep = 'mistakes' | 'due' | 'cards';
@@ -34,5 +35,5 @@ export function finishAction(
   fallback: { label: string; onPress: () => void },
   replace: (href: Href) => void = router.replace,
 ): { label: string; onPress: () => void } {
-  return next ? { label: 'Tiếp tục ôn', onPress: () => replace(next) } : fallback;
+  return next ? { label: tr('Tiếp tục ôn'), onPress: () => replace(next) } : fallback;
 }

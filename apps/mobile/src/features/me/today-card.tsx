@@ -10,6 +10,7 @@ import { todayKey } from '@/lib/today-store';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { GoalPicker } from './goal-picker';
+import { tr } from '@/i18n';
 
 // Khớp MAX_FREEZES / FREEZE_EVERY_DAYS ở apps/api/src/core/srs/streak.ts (spec G6: hardcode hằng G5).
 const MAX_FREEZES = 2;
@@ -35,33 +36,39 @@ export function TodayCard({ next }: { next: NextUp }) {
           max={goal ?? 1}
           size={96}
           stroke={10}
-          label={`Đã học ${minutes} trên ${goal ?? 0} phút hôm nay`}
+          label={tr('Đã học {0} trên {1} phút hôm nay', minutes, goal ?? 0)}
         >
           <Txt variant="title">{minutes}</Txt>
           <Txt variant="caption" tone="subtle">
-            phút
+            {tr('phút')}
           </Txt>
         </ProgressRing>
         <View style={{ flex: 1 }}>
           <Pressable
             onPress={() => setSheet('streak')}
             accessibilityRole="button"
-            accessibilityLabel={`Chuỗi ${streak} ngày học${lit || !overview ? '' : ', hôm nay chưa học'}. Xem chi tiết`}
+            accessibilityLabel={
+              lit || !overview
+                ? tr('Chuỗi {0} ngày học. Xem chi tiết', streak)
+                : tr('Chuỗi {0} ngày học, hôm nay chưa học. Xem chi tiết', streak)
+            }
             style={styles.line}
           >
             <Icon name="flame" size={26} color={lit ? p.flameIcon : p.lineStrong} weight="fill" />
-            <Txt variant="heading" style={{ flex: 1 }}>{`${streak} ngày liên tiếp`}</Txt>
+            <Txt variant="heading" style={{ flex: 1 }}>
+              {tr('{0} ngày liên tiếp', streak)}
+            </Txt>
           </Pressable>
           {goal != null && (
             <View style={styles.line}>
               <Txt variant="small" tone="subtle" style={{ flex: 1 }}>
                 {(overview?.minutesToday ?? 0) >= goal
-                  ? `Đã đạt mục tiêu ${goal} phút`
-                  : `Mục tiêu ${goal} phút`}
+                  ? tr('Đã đạt mục tiêu {0} phút', goal)
+                  : tr('Mục tiêu {0} phút', goal)}
               </Txt>
               <IconButton
                 icon="edit"
-                label={`Đổi mục tiêu ${goal} phút mỗi ngày`}
+                label={tr('Đổi mục tiêu {0} phút mỗi ngày', goal)}
                 onPress={() => setSheet('goal')}
               />
             </View>
@@ -70,18 +77,25 @@ export function TodayCard({ next }: { next: NextUp }) {
       </View>
       {next.ready && (
         <Button
-          label={next.empty ? 'Thêm tài liệu' : 'Học tiếp'}
+          label={next.empty ? tr('Thêm tài liệu') : tr('Học tiếp')}
           size="lg"
           fullWidth
           onPress={() => router.push(next.empty ? routes.newCourse : next.lesson)}
         />
       )}
 
-      <Sheet open={sheet === 'streak'} onClose={close} title={`Chuỗi ${streak} ngày học`}>
-        <Txt>Nộp bài, ôn câu hỏi hoặc lật thẻ đều giữ chuỗi.</Txt>
-        <Txt>{`Ngày nghỉ: ${freezes}/${MAX_FREEZES}. Cứ ${FREEZE_EVERY_DAYS} ngày liên tiếp được thêm 1.`}</Txt>
+      <Sheet open={sheet === 'streak'} onClose={close} title={tr('Chuỗi {0} ngày học', streak)}>
+        <Txt>{tr('Nộp bài, ôn câu hỏi hoặc lật thẻ đều giữ chuỗi.')}</Txt>
+        <Txt>
+          {tr(
+            'Ngày nghỉ: {0}/{1}. Cứ {2} ngày liên tiếp được thêm 1.',
+            freezes,
+            MAX_FREEZES,
+            FREEZE_EVERY_DAYS,
+          )}
+        </Txt>
       </Sheet>
-      <Sheet open={sheet === 'goal'} onClose={close} title="Mục tiêu mỗi ngày">
+      <Sheet open={sheet === 'goal'} onClose={close} title={tr('Mục tiêu mỗi ngày')}>
         <GoalPicker onPicked={close} />
       </Sheet>
     </Card>

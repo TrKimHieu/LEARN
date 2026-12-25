@@ -40,11 +40,12 @@ import {
   startSession,
   type Grade,
 } from '../review-session';
+import { tr } from '@/i18n';
 
 const PHASE_TEXT: Record<HandsFreePhase, string> = {
-  reading: 'Đang đọc…',
-  listening: 'Đang nghe…',
-  checking: 'Đang so đáp án…',
+  reading: tr('Đang đọc…'),
+  listening: tr('Đang nghe…'),
+  checking: tr('Đang so đáp án…'),
 };
 
 /**
@@ -103,7 +104,7 @@ export function CardReviewSession({
         setS((cur) => skipPending(cur));
         return true;
       }
-      setError(errorText(err, 'Chưa lưu được kết quả, vui lòng thử lại.'));
+      setError(errorText(err, tr('Chưa lưu được kết quả, vui lòng thử lại.')));
       return false;
     }
   }
@@ -112,12 +113,14 @@ export function CardReviewSession({
     return (
       <Screen width="reading">
         <EmptyState
-          title="Chưa có thẻ đến hạn"
+          title={tr('Chưa có thẻ đến hạn')}
           description={
-            data.nextDueAt ? `Thẻ kế tiếp đến hạn ${relativeTime(data.nextDueAt)}.` : undefined
+            data.nextDueAt
+              ? tr('Thẻ kế tiếp đến hạn {0}.', relativeTime(data.nextDueAt))
+              : undefined
           }
           action={finishAction(next, {
-            label: 'Về Thẻ',
+            label: tr('Về Thẻ'),
             onPress: () => router.navigate('/(tabs)/decks' as Href),
           })}
         />
@@ -127,10 +130,10 @@ export function CardReviewSession({
   if (isFinished(s)) {
     return (
       <SessionDone
-        title="Xong lượt ôn"
-        description={`Bạn đã ôn ${s.reviewed} thẻ.`}
+        title={tr('Xong lượt ôn')}
+        description={tr('Bạn đã ôn {0} thẻ.', s.reviewed)}
         action={finishAction(next, {
-          label: 'Về Thẻ',
+          label: tr('Về Thẻ'),
           onPress: () => router.navigate('/(tabs)/decks' as Href),
         })}
       />
@@ -145,7 +148,7 @@ export function CardReviewSession({
         progress={{
           done: s.index,
           total: s.cards.length,
-          label: `Đã ôn ${s.index} trên ${s.cards.length} thẻ`,
+          label: tr('Đã ôn {0} trên {1} thẻ', s.index, s.cards.length),
         }}
         position={`${s.index + 1}/${s.cards.length}`}
       />
@@ -170,7 +173,11 @@ export function CardReviewSession({
               disabled={hands.on}
               icon={speech.speaking ? 'stop' : 'speaker'}
               label={
-                speech.speaking ? 'Dừng đọc' : s.revealed ? 'Đọc to mặt sau' : 'Đọc to mặt trước'
+                speech.speaking
+                  ? tr('Dừng đọc')
+                  : s.revealed
+                    ? tr('Đọc to mặt sau')
+                    : tr('Đọc to mặt trước')
               }
               onPress={() => speech.toggle(s.revealed ? card.back : card.front)}
             />
@@ -178,7 +185,7 @@ export function CardReviewSession({
         </SwipeCard>
         {hands.available && (
           <Button
-            label={hands.on ? 'Dừng ôn rảnh tay' : 'Ôn rảnh tay'}
+            label={hands.on ? tr('Dừng ôn rảnh tay') : tr('Ôn rảnh tay')}
             icon={hands.on ? 'stop' : 'play'}
             variant={hands.on ? 'secondary' : 'ghost'}
             onPress={() => (hands.on ? hands.stop() : void hands.start())}
@@ -221,7 +228,7 @@ export function CardReviewSession({
           </View>
         ) : (
           <Button
-            label="Lật thẻ xem đáp án"
+            label={tr('Lật thẻ xem đáp án')}
             size="lg"
             style={{ flex: 1 }}
             onPress={() => flipCard.current?.flip()}

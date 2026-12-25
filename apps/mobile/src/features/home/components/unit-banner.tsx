@@ -3,6 +3,7 @@ import { Icon, Txt } from '@/components/ui';
 import type { BannerUnit } from '@/features/learning/path/path-logic';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** Banner chương dính đầu màn Học (G7 §5.1); chạm để mở danh sách chương. `status` thay dòng phụ. */
 export function UnitBanner({
@@ -25,13 +26,16 @@ export function UnitBanner({
           disabled={!onOpen}
           accessibilityRole={onOpen ? 'button' : undefined}
           accessibilityLabel={
-            onOpen ? `Chương ${unit.unitIndex}: ${unit.title}. Xem các chương` : undefined
+            onOpen ? tr('Chương {0}: {1}. Xem các chương', unit.unitIndex, unit.title) : undefined
           }
           style={styles.main}
         >
           <Txt variant="smallStrong" style={[styles.over, { color: p.primaryFg }]}>
             {status ??
-              `${unit.title === `Chương ${unit.unitIndex}` ? '' : `Chương ${unit.unitIndex} · `}Bài ${unit.lessonIndex}/${unit.lessonCount}`}
+              (unit.title === tr('Chương {0}', unit.unitIndex)
+                ? ''
+                : `${tr('Chương {0}', unit.unitIndex)} · `) +
+                tr('Bài {0}/{1}', unit.lessonIndex, unit.lessonCount)}
           </Txt>
           <View style={styles.title}>
             <Txt variant="heading" numberOfLines={2} style={{ color: p.primaryFg, flexShrink: 1 }}>
@@ -44,7 +48,7 @@ export function UnitBanner({
           <Pressable
             onPress={onGuide}
             accessibilityRole="button"
-            accessibilityLabel={`Tóm tắt: ${unit.title}`}
+            accessibilityLabel={tr('Tóm tắt: {0}', unit.title)}
             style={[styles.guide, { borderLeftColor: p.primaryEdge }]}
           >
             <Icon name="book" size={28} color={p.primaryFg} weight="fill" />

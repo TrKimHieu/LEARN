@@ -27,6 +27,7 @@ import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { IconButton } from './button';
 import { Txt } from './text';
+import { tr } from '@/i18n';
 
 /** iOS không mở được Modal mới khi Modal cũ đang trượt xuống. */
 export const SHEET_CLOSE_MS = 400;
@@ -128,7 +129,7 @@ export function Sheet({
                   <Txt variant="heading" style={{ flex: 1 }}>
                     {title}
                   </Txt>
-                  <IconButton icon="x" label="Đóng" onPress={onClose} />
+                  <IconButton icon="x" label={tr('Đóng')} onPress={onClose} />
                 </View>
               ) : (
                 <Handle onClose={onClose} />
@@ -155,7 +156,7 @@ function Handle({ onClose }: { onClose: () => void }) {
       <Pressable
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="Đóng"
+        accessibilityLabel={tr('Đóng')}
         style={styles.handle}
       >
         <View style={[styles.grip, { backgroundColor: p.lineStrong }]} />

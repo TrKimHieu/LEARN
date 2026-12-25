@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '@/lib/insets';
 import { SlideIn } from '@/components/motion';
 import { contentWidth, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';

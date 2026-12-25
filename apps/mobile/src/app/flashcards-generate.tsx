@@ -40,6 +40,8 @@ import { type ImportedText, useImport } from '@/features/import/use-import';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
+import { serverText } from '@/i18n/server-text';
 
 type Kind = 'lesson' | 'document';
 const COUNTS = [
@@ -126,7 +128,7 @@ export default function GenerateFlashcardsScreen() {
       setJobId(res.id);
       setStartedLabel(chosenLabel);
     } catch (e) {
-      setFormError(errorText(e, 'Không bắt đầu được, vui lòng thử lại.'));
+      setFormError(errorText(e, tr('Không bắt đầu được, vui lòng thử lại.')));
     }
   }
 
@@ -159,23 +161,31 @@ export default function GenerateFlashcardsScreen() {
             <View style={{ gap: space.md }} accessibilityLiveRegion="polite">
               {started && (
                 <>
-                  <Txt variant="smallStrong">{job.data?.progressLabel ?? 'Đang xếp hàng'}</Txt>
-                  <ProgressBar value={job.data?.progress ?? 0} max={100} label="Tiến độ tạo thẻ" />
+                  <Txt variant="smallStrong">
+                    {serverText(job.data?.progressLabel) ?? tr('Đang xếp hàng')}
+                  </Txt>
+                  <ProgressBar
+                    value={job.data?.progress ?? 0}
+                    max={100}
+                    label={tr('Tiến độ tạo thẻ')}
+                  />
                 </>
               )}
-              {state === 'cancelled' && <Txt variant="small">Đã huỷ.</Txt>}
+              {state === 'cancelled' && <Txt variant="small">{tr('Đã huỷ.')}</Txt>}
               {state === 'failed' && (
                 <InlineError>
-                  {`${generationErrorText(job.data?.error)} Credit đã được hoàn.`}
+                  {tr('{0} Credit đã được hoàn.', generationErrorText(job.data?.error))}
                 </InlineError>
               )}
               {cancel.error && started && (
                 <InlineError>
-                  {`Chưa dừng được. ${errorText(cancel.error, 'Vui lòng thử lại.')}`}
+                  {tr('Chưa dừng được. {0}', errorText(cancel.error, tr('Vui lòng thử lại.')))}
                 </InlineError>
               )}
               {job.error && (
-                <InlineError>{errorText(job.error, 'Không theo dõi được tiến độ.')}</InlineError>
+                <InlineError>
+                  {errorText(job.error, tr('Không theo dõi được tiến độ.'))}
+                </InlineError>
               )}
             </View>
           </Card>
@@ -191,16 +201,16 @@ export default function GenerateFlashcardsScreen() {
             <Txt variant="smallStrong">{chosenLabel}</Txt>
           </Card>
         ) : presetLoading ? (
-          <LoadingState rows={1} height={52} label="Đang tải" />
+          <LoadingState rows={1} height={52} label={tr('Đang tải')} />
         ) : (
           <>
             <Segmented
-              label="Cách tạo"
+              label={tr('Cách tạo')}
               value={mode}
               options={
                 [
-                  { value: 'upload', label: 'Thêm tài liệu' },
-                  { value: 'course', label: 'Từ khoá học' },
+                  { value: 'upload', label: tr('Thêm tài liệu') },
+                  { value: 'course', label: tr('Từ khoá học') },
                 ] as const
               }
               onChange={setMode}
@@ -216,28 +226,31 @@ export default function GenerateFlashcardsScreen() {
               />
             ) : !courses.data ? (
               courses.isLoading ? (
-                <LoadingState rows={3} height={52} label="Đang tải khoá học" />
+                <LoadingState rows={3} height={52} label={tr('Đang tải khoá học')} />
               ) : (
                 <ErrorState
-                  title="Không tải được khoá học"
-                  description={errorText(courses.error, 'Vui lòng thử lại.')}
+                  title={tr('Không tải được khoá học')}
+                  description={errorText(courses.error, tr('Vui lòng thử lại.'))}
                   onRetry={() => void courses.refetch()}
                 />
               )
             ) : options.length === 0 ? (
               <EmptyState
-                title="Chưa có khoá học nào"
-                action={{ label: 'Tạo khoá học', onPress: () => router.replace(routes.newCourse) }}
+                title={tr('Chưa có khoá học nào')}
+                action={{
+                  label: tr('Tạo khoá học'),
+                  onPress: () => router.replace(routes.newCourse),
+                }}
               />
             ) : (
               <>
                 {options.length > 1 && (
                   <View>
-                    <SectionTitle title="Khoá học" />
+                    <SectionTitle title={tr('Khoá học')} />
                     {course && !changingCourse ? (
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Khoá học ${course.title}. Đổi`}
+                        accessibilityLabel={tr('Khoá học {0}. Đổi', course.title)}
                         onPress={() => setChangingCourse(true)}
                       >
                         <Card>
@@ -253,7 +266,7 @@ export default function GenerateFlashcardsScreen() {
                       </Pressable>
                     ) : (
                       <ChoiceList
-                        label="Khoá học"
+                        label={tr('Khoá học')}
                         value={courseId}
                         options={options.map((c) => ({ value: c.id, label: c.title }))}
                         onChange={(id) => {
@@ -269,12 +282,12 @@ export default function GenerateFlashcardsScreen() {
                 {courseId && !changingCourse && (
                   <>
                     <Segmented
-                      label="Nguồn"
+                      label={tr('Nguồn')}
                       value={kind}
                       options={
                         [
-                          { value: 'lesson', label: 'Một bài học' },
-                          { value: 'document', label: 'Một tài liệu' },
+                          { value: 'lesson', label: tr('Một bài học') },
+                          { value: 'document', label: tr('Một tài liệu') },
                         ] as const
                       }
                       onChange={(v) => {
@@ -283,11 +296,11 @@ export default function GenerateFlashcardsScreen() {
                       }}
                     />
                     {list.isLoading ? (
-                      <LoadingState rows={3} height={52} label="Đang tải danh sách" />
+                      <LoadingState rows={3} height={52} label={tr('Đang tải danh sách')} />
                     ) : !list.data ? (
                       <ErrorState
-                        title="Không tải được danh sách"
-                        description={errorText(list.error, 'Vui lòng thử lại.')}
+                        title={tr('Không tải được danh sách')}
+                        description={errorText(list.error, tr('Vui lòng thử lại.'))}
                         onRetry={() => void list.refetch()}
                       />
                     ) : sources.length === 0 ? (
@@ -295,13 +308,13 @@ export default function GenerateFlashcardsScreen() {
                         compact
                         title={
                           kind === 'lesson'
-                            ? 'Khoá này chưa có bài học'
-                            : 'Khoá này chưa có tài liệu đọc được'
+                            ? tr('Khoá này chưa có bài học')
+                            : tr('Khoá này chưa có tài liệu đọc được')
                         }
                       />
                     ) : (
                       <ChoiceList
-                        label={kind === 'lesson' ? 'Bài học' : 'Tài liệu'}
+                        label={kind === 'lesson' ? tr('Bài học') : tr('Tài liệu')}
                         value={chosen}
                         options={sources.map((x) => ({ value: x.id, label: x.label }))}
                         onChange={setSourceId}
@@ -318,7 +331,7 @@ export default function GenerateFlashcardsScreen() {
       {state === 'running' && (
         <ActionBar>
           <Button
-            label="Dừng"
+            label={tr('Dừng')}
             variant="secondary"
             size="lg"
             style={{ flex: 1 }}
@@ -332,19 +345,19 @@ export default function GenerateFlashcardsScreen() {
           <View style={{ flex: 1, gap: space.sm }}>
             {formError && <InlineError>{formError}</InlineError>}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-              <Txt variant="smallStrong">Tối đa</Txt>
+              <Txt variant="smallStrong">{tr('Tối đa')}</Txt>
               <View style={{ flex: 1 }}>
                 <Segmented
-                  label="Số thẻ tối đa"
+                  label={tr('Số thẻ tối đa')}
                   value={count}
                   options={COUNTS}
                   onChange={setCount}
                 />
               </View>
-              <Txt variant="smallStrong">thẻ</Txt>
+              <Txt variant="smallStrong">{tr('thẻ')}</Txt>
             </View>
             <Button
-              label={costLabel('Tạo thẻ bằng AI', 'FLASHCARDS')}
+              label={costLabel(tr('Tạo thẻ bằng AI'), 'FLASHCARDS')}
               icon="sparkles"
               size="lg"
               fullWidth

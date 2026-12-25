@@ -1,4 +1,5 @@
 import type { ExerciseRead, SubmitExerciseInput } from '@/contracts';
+import { tr } from '@/i18n';
 
 export type Question = ExerciseRead['questions'][number];
 export type QuestionType = Question['type'];
@@ -29,7 +30,8 @@ export function describeCorrect(q: Question, correct: unknown): string | null {
     const opt = q.options.find((o) => o.id === c.optionId);
     return opt ? `${opt.label}. ${opt.content}` : null;
   }
-  if (q.type === 'TRUE_FALSE' && typeof c.value === 'boolean') return c.value ? 'Đúng' : 'Sai';
+  if (q.type === 'TRUE_FALSE' && typeof c.value === 'boolean')
+    return c.value ? tr('Đúng') : tr('Sai');
   if (Array.isArray(c.acceptable)) {
     const list = c.acceptable.filter((x): x is string => typeof x === 'string');
     return list.length > 0 ? list.join(' · ') : null;
@@ -67,7 +69,7 @@ export function describeGiven(q: Question, a: Answer | undefined): string | null
     const opt = q.options.find((o) => o.id === a.optionId);
     return opt ? `${opt.label}. ${opt.content}` : null;
   }
-  if (a.type === 'TRUE_FALSE') return a.value ? 'Đúng' : 'Sai';
+  if (a.type === 'TRUE_FALSE') return a.value ? tr('Đúng') : tr('Sai');
   if (a.type === 'MATCHING') return pairsText(a.pairs);
   if (a.type === 'ORDERING') return orderText(a.order);
   return a.text;

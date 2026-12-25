@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { useEffect } from 'react';
 import type { CoursePath } from '@/contracts';
+import { language } from '@/i18n';
 import { nextLessonId } from '@/features/learning/path/path-logic';
 
 /** Module Android ở `modules/learn-widget`; iOS và Expo Go không có nên là null. */
@@ -21,6 +22,7 @@ export function useWidgetSync(
   const json =
     overview &&
     JSON.stringify({
+      lang: language,
       streak: overview.activeStreak,
       lastStudyDay: overview.lastStudyDay ?? '',
       due,

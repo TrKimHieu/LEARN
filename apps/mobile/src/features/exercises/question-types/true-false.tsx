@@ -6,13 +6,14 @@ import { correctValue } from '../answers';
 import { markOf } from '../verdict';
 import { Option } from './choice';
 import type { QuestionInputProps, QuestionTypeModule } from './types';
+import { tr } from '@/i18n';
 
 function Input({ index, question, value, onChange, verdict }: QuestionInputProps) {
   const p = usePalette();
   return (
     <View
       accessibilityRole="radiogroup"
-      accessibilityLabel={`Câu ${index}`}
+      accessibilityLabel={tr('Câu {0}', index)}
       style={{ flexDirection: 'row', gap: space.sm }}
     >
       {[true, false].map((v) => {
@@ -23,13 +24,13 @@ function Input({ index, question, value, onChange, verdict }: QuestionInputProps
             <Option
               selected={selected}
               mark={mark}
-              label={v ? 'Đúng' : 'Sai'}
+              label={v ? tr('Đúng') : tr('Sai')}
               onPress={() => onChange({ type: 'TRUE_FALSE', questionId: question.id, value: v })}
               center
             >
               {/* Đã chấm thì chỉ còn dấu đúng/sai của kết quả, tránh hai dấu ngược nhau trên một ô. */}
               {!mark && <Icon name={v ? 'check' : 'x'} size={16} color={p.fgSubtle} />}
-              <Txt variant="bodyStrong">{v ? 'Đúng' : 'Sai'}</Txt>
+              <Txt variant="bodyStrong">{v ? tr('Đúng') : tr('Sai')}</Txt>
             </Option>
           </View>
         );

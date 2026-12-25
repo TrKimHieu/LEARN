@@ -1,13 +1,16 @@
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '@/lib/insets';
 import { useKeyboardOpen } from '@/components/keyboard-frame';
 import { LogoMark } from '@/components/mascot';
-import { InlineError, Txt } from '@/components/ui';
+import { Icon, InlineError, Txt } from '@/components/ui';
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { authModeFor } from '@/features/navigation/screen-modes';
 import { contentWidth, useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { languageName, tr } from '@/i18n';
+import { routes } from '@/lib/routes';
 
 /**
  * Khung chung của các màn đăng nhập/đăng ký/quên mật khẩu. `action`: nút chính, ghim dưới đáy nên
@@ -54,9 +57,18 @@ export function AuthShell({
             <View style={[styles.pane, split && styles.paneSplit]}>
               <View style={styles.brand}>
                 <LogoMark size={32} />
-                <Txt variant="heading" style={{ letterSpacing: 1.5 }}>
+                <Txt variant="heading" style={{ letterSpacing: 1.5, flex: 1 }}>
                   LEARN
                 </Txt>
+                <Pressable
+                  onPress={() => router.push(routes.language)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${tr('Ngôn ngữ')}, ${languageName}`}
+                  style={styles.language}
+                >
+                  <Icon name="globe" size={20} color={p.fg} />
+                  <Txt variant="smallStrong">{languageName}</Txt>
+                </Pressable>
               </View>
               {split && <TitleBlock title={title} description={description} />}
             </View>
@@ -139,5 +151,6 @@ const styles = StyleSheet.create({
   paneSplit: { flex: 1 },
   link: { minHeight: 44, justifyContent: 'center' },
   links: { marginTop: 'auto' },
+  language: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.xs },
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

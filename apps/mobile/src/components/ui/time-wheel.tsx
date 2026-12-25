@@ -13,6 +13,7 @@ import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { usePalette } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
 import { Txt } from './text';
+import { tr } from '@/i18n';
 
 const ITEM = 48;
 /** Số hàng nhìn thấy ở trên và dưới hàng đang chọn. */
@@ -56,7 +57,7 @@ export function TimeWheel({
       style={styles.root}
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel="Chọn giờ"
+      accessibilityLabel={tr('Chọn giờ')}
       accessibilityValue={{ text: hourText(hours[index]!) }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) =>

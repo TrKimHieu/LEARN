@@ -23,6 +23,7 @@ import { useStudyStats } from '@/features/study/study-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** Tab Tiến độ: hôm nay, nhiệm vụ, tuần này, chỗ cần ôn. Tiến độ theo khoá ở tab Khoá. */
 export default function ProgressScreen() {
@@ -47,8 +48,8 @@ export default function ProgressScreen() {
       {stats.isLoading && <Skeleton height={240} />}
       {stats.isError && !stats.data && (
         <ErrorState
-          title="Không tải được thống kê"
-          description={errorText(stats.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được thống kê')}
+          description={errorText(stats.error, tr('Vui lòng thử lại.'))}
           detail={errorDetail(stats.error)}
           onRetry={() => void stats.refetch()}
         />
@@ -56,7 +57,7 @@ export default function ProgressScreen() {
       {stats.data && !next.empty && (
         <>
           <View>
-            <SectionTitle title="7 ngày qua" />
+            <SectionTitle title={tr('7 ngày qua')} />
             <View style={{ gap: space.md }}>
               <WeeklyActivityCard
                 days={stats.data.days}
@@ -66,7 +67,7 @@ export default function ProgressScreen() {
               {totalLessons > 0 && (
                 <Card style={{ gap: space.sm }}>
                   <Txt variant="smallStrong">
-                    {`Đã thuộc ${stats.data.masteredLessons}/${totalLessons} bài`}
+                    {tr('Đã thuộc {0}/{1} bài', stats.data.masteredLessons, totalLessons)}
                   </Txt>
                   <ProgressBar value={stats.data.masteredLessons} max={totalLessons} height={8} />
                 </Card>
@@ -77,7 +78,7 @@ export default function ProgressScreen() {
           <MenuGroup>
             <MenuItem
               icon="clock"
-              label="Lịch sử làm bài"
+              label={tr('Lịch sử làm bài')}
               onPress={() => router.push(routes.history)}
             />
           </MenuGroup>

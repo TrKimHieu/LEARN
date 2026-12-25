@@ -3,6 +3,7 @@ import { Button, Txt } from '@/components/ui';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { SlideIn } from './motion';
+import { tr } from '@/i18n';
 
 /** Thanh báo vừa xoá, kèm nút hoàn tác. Đi cùng `useUndoable`. */
 export function UndoBar({ label, onUndo }: { label: string; onUndo: () => void }) {
@@ -13,7 +14,7 @@ export function UndoBar({ label, onUndo }: { label: string; onUndo: () => void }
         <Txt variant="smallStrong" style={{ flex: 1 }}>
           {label}
         </Txt>
-        <Button label="Hoàn tác" variant="ghost" onPress={onUndo} />
+        <Button label={tr('Hoàn tác')} variant="ghost" onPress={onUndo} />
       </View>
     </SlideIn>
   );

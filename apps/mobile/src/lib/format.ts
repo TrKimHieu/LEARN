@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /**
  * Định dạng hiển thị — cùng nguyên tắc với `apps/web/src/lib/format.ts`: mốc gần thì nói
  * "3 giờ trước", xa hơn một tuần thì hiện ngày.
@@ -16,7 +17,7 @@ function pad(n: number) {
 export function dateLabel(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+  return tr('{0}/{1}/{2}', d.getDate(), d.getMonth() + 1, d.getFullYear());
 }
 
 /** "sau 3 ngày" · "vừa xong" · "3 phút trước" · "hôm qua" · "12/9/2026". Chuỗi rỗng nếu ngày không hợp lệ. */
@@ -28,17 +29,17 @@ export function relativeTime(iso: string, now: Date = new Date()): string {
 
   // Tương lai quá một phút là mốc sắp tới; ít hơn thì chỉ là đồng hồ lệch.
   if (diff <= -MINUTE) {
-    if (-diff < HOUR) return `sau ${Math.round(-diff / MINUTE)} phút`;
-    if (-diff < DAY) return `sau ${Math.round(-diff / HOUR)} giờ`;
-    if (-diff < 7 * DAY) return `sau ${Math.round(-diff / DAY)} ngày`;
+    if (-diff < HOUR) return tr('sau {0} phút', Math.round(-diff / MINUTE));
+    if (-diff < DAY) return tr('sau {0} giờ', Math.round(-diff / HOUR));
+    if (-diff < 7 * DAY) return tr('sau {0} ngày', Math.round(-diff / DAY));
     return dateLabel(iso);
   }
-  if (diff < MINUTE) return 'vừa xong';
-  if (diff < HOUR) return `${Math.floor(diff / MINUTE)} phút trước`;
-  if (diff < DAY) return `${Math.floor(diff / HOUR)} giờ trước`;
+  if (diff < MINUTE) return tr('vừa xong');
+  if (diff < HOUR) return tr('{0} phút trước', Math.floor(diff / MINUTE));
+  if (diff < DAY) return tr('{0} giờ trước', Math.floor(diff / HOUR));
   const days = Math.floor(diff / DAY);
-  if (days === 1) return 'hôm qua';
-  if (days < 7) return `${days} ngày trước`;
+  if (days === 1) return tr('hôm qua');
+  if (days < 7) return tr('{0} ngày trước', days);
   return dateLabel(iso);
 }
 

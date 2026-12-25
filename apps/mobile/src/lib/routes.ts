@@ -33,6 +33,7 @@ export const routes = {
   credits: '/credits' as Href,
   creditOrder: (orderId: string): Href => `/credits/${orderId}` as Href,
   storage: '/storage' as Href,
+  language: '/language' as Href,
   changePassword: '/settings-password' as Href,
   deleteAccount: '/delete-account' as Href,
   me: '/me' as Href,

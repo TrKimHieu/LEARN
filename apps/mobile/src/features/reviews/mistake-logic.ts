@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /** Bài đang "nứt" (strength < 0,5) của lộ trình, yếu nhất trước — gợi ý ôn ở tab Ôn tập. */
 export function crackedLessons<T extends { id: string; title: string; strength: number | null }>(
   path: { units: readonly { lessons: readonly T[] }[] } | undefined,
@@ -10,6 +11,6 @@ export function crackedLessons<T extends { id: string; title: string; strength: 
 
 /** Một dòng tổng kết phiên luyện lỗi sai. */
 export function mistakeSummary(done: readonly { resolved: boolean }[]): string {
-  if (done.length === 0) return 'Chưa luyện câu nào';
-  return `Đã luyện ${done.length} câu · xong ${done.filter((d) => d.resolved).length} câu`;
+  if (done.length === 0) return tr('Chưa luyện câu nào');
+  return tr('Đã luyện {0} câu · xong {1} câu', done.length, done.filter((d) => d.resolved).length);
 }

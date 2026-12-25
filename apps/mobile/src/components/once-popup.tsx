@@ -4,6 +4,7 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Icon, type IconName, Txt } from '@/components/ui';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 const key = (id: string) => `learn.notice.${id}`;
 
@@ -64,7 +65,7 @@ export function OncePopup({
               {message}
             </Txt>
           </ScrollView>
-          <Button label="Đã hiểu" fullWidth onPress={close} />
+          <Button label={tr('Đã hiểu')} fullWidth onPress={close} />
         </View>
       </View>
     </Modal>

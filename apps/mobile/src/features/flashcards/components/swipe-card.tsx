@@ -15,9 +15,12 @@ import { TIMING } from '@/theme/motion';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { swipeGrade, type Grade } from '../review-session';
+import { tr } from '@/i18n';
+import { directionSign } from '@/i18n/direction';
 
 /**
- * Bọc một thẻ để vuốt chấm: phải = Thuộc, trái = Chưa thuộc. Dùng chung cho ôn bộ thẻ và ôn đến hạn.
+ * Bọc một thẻ để vuốt chấm: phải = Thuộc, trái = Chưa thuộc. Giao diện phải sang trái thì ngược lại,
+ * cùng phía với nút. Dùng chung cho ôn bộ thẻ và ôn đến hạn.
  * `resetKey` đổi (sang thẻ mới, lượt chấm lỗi) thì thẻ về giữa.
  */
 export function SwipeCard({
@@ -54,7 +57,7 @@ export function SwipeCard({
     onDeactivate: (e) => {
       'worklet';
       if (leaving.get()) return;
-      const picked = e.canceled ? null : swipeGrade(e.translationX);
+      const picked = e.canceled ? null : swipeGrade(e.translationX * directionSign);
       if (!picked) {
         dx.set(withTiming(0, TIMING.base));
         return;
@@ -62,7 +65,7 @@ export function SwipeCard({
       // Thẻ bay ra theo hướng vuốt rồi mới chấm.
       leaving.set(true);
       dx.set(
-        withTiming(picked === 'GOOD' ? 600 : -600, TIMING.fast, () => {
+        withTiming((picked === 'GOOD' ? 600 : -600) * directionSign, TIMING.fast, () => {
           scheduleOnRN(onSwipe, picked);
         }),
       );
@@ -89,10 +92,10 @@ export function SwipeCard({
   }));
   // Nhãn hiện dần theo hướng vuốt để người dùng biết thả tay sẽ chấm gì.
   const good = useAnimatedStyle(() => ({
-    opacity: interpolate(dx.get(), [0, 96], [0, 1], Extrapolation.CLAMP),
+    opacity: interpolate(dx.get() * directionSign, [0, 96], [0, 1], Extrapolation.CLAMP),
   }));
   const again = useAnimatedStyle(() => ({
-    opacity: interpolate(dx.get(), [-96, 0], [1, 0], Extrapolation.CLAMP),
+    opacity: interpolate(dx.get() * directionSign, [-96, 0], [1, 0], Extrapolation.CLAMP),
   }));
 
   return (
@@ -109,7 +112,7 @@ export function SwipeCard({
         >
           <Icon name="check" size={18} color={p.ok} />
           <Txt variant="bodyStrong" style={{ color: p.ok }}>
-            Thuộc
+            {tr('Thuộc')}
           </Txt>
         </Animated.View>
         <Animated.View
@@ -122,7 +125,7 @@ export function SwipeCard({
         >
           <Icon name="x" size={18} color={p.bad} />
           <Txt variant="bodyStrong" style={{ color: p.bad }}>
-            Chưa thuộc
+            {tr('Chưa thuộc')}
           </Txt>
         </Animated.View>
       </Animated.View>

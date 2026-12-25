@@ -1,0 +1,11 @@
+<resources>
+  <string name="learn_widget_name">زنجیرهٔ یادگیری</string>
+  <string name="learn_widget_streak_done">زنجیرهٔ %1$d روزه، امروز یاد گرفتید</string>
+  <string name="learn_widget_streak_open">زنجیرهٔ %1$d روزه، امروز هنوز نه</string>
+  <string name="learn_widget_done">یادگیری امروز انجام شد!</string>
+  <string name="learn_widget_review">وقت مرور است!</string>
+  <string name="learn_widget_learn">یک درس تازه!</string>
+  <string name="learn_widget_late">زنجیره‌تان دارد قطع می‌شود!</string>
+  <string name="learn_widget_lost">دلمان تنگ شده!</string>
+  <string name="learn_widget_due">%1$d پرسش برای مرور</string>
+</resources>

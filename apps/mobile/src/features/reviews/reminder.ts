@@ -11,6 +11,7 @@ import {
 import { useAuth } from '@/features/auth/auth-context';
 import { registerPushToken } from '@/features/notifications/push-registration';
 import { cancelReminders, hasServerReviewPush, REMINDER_DAYS, reminderId } from './server-push';
+import { tr } from '@/i18n';
 
 export { setServerReviewPush } from './server-push';
 
@@ -86,18 +87,18 @@ export function studyReminderText(
   // Không trách móc (phản mục tiêu của spec): chỉ nói chuỗi còn giữ được.
   if (streakAtRisk > 0) {
     return {
-      title: `Giữ chuỗi ${streakAtRisk} ngày`,
+      title: tr('Giữ chuỗi {0} ngày', streakAtRisk),
       body:
         remaining.length > 0
           ? remaining.join(' · ')
-          : 'Ôn vài thẻ hoặc làm một bài luyện tập để giữ chuỗi.',
+          : tr('Ôn vài thẻ hoặc làm một bài luyện tập để giữ chuỗi.'),
     };
   }
   if (remaining.length === 0) return null;
-  return { title: `Còn ${remaining.length} việc hôm nay`, body: remaining.join(' · ') };
+  return { title: tr('Còn {0} việc hôm nay', remaining.length), body: remaining.join(' · ') };
 }
 
-const GENERIC = { title: 'Đến giờ học', body: 'Mở LEARN để xem việc hôm nay.' };
+const GENERIC = { title: tr('Đến giờ học'), body: tr('Mở LEARN để xem việc hôm nay.') };
 let lastSync: [remaining: string[], now: undefined, streakAtRisk: number, hour: number] | null =
   null;
 

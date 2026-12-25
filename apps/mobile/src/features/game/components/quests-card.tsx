@@ -6,6 +6,8 @@ import type { NextUp } from '@/features/learning/path/use-next-up';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { useClaimQuest, useGame } from '../game-api';
+import { tr } from '@/i18n';
+import { serverText } from '@/i18n/server-text';
 
 /** Nhiệm vụ hôm nay: chạm là đi làm. Số phút học đã có ở vòng tròn phía trên nên không nhắc lại. */
 export function QuestsCard({ next }: { next: NextUp }) {
@@ -26,23 +28,24 @@ export function QuestsCard({ next }: { next: NextUp }) {
     code === 'REVIEW_10' ? router.navigate('/practice' as Href) : router.push(next.practice);
   return (
     <View>
-      <SectionTitle title="Nhiệm vụ hôm nay" />
+      <SectionTitle title={tr('Nhiệm vụ hôm nay')} />
       <Card style={{ gap: space.sm }}>
         {quests.map((q) => {
           const done = q.progress >= q.target;
+          const title = serverText(q.title) ?? q.title;
           return (
             <Pressable
               key={q.code}
               onPress={() => open(q.code)}
               disabled={done}
               accessibilityRole="button"
-              accessibilityLabel={`${q.title}: ${done ? 'đã xong' : `${q.progress} trên ${q.target}`}`}
+              accessibilityLabel={`${title}: ${done ? tr('đã xong') : tr('{0} trên {1}', q.progress, q.target)}`}
               style={styles.row}
             >
               <View style={{ flex: 1, gap: space.xs }}>
                 <View style={styles.title}>
                   <Txt variant="smallStrong" style={{ flex: 1 }}>
-                    {q.title}
+                    {title}
                   </Txt>
                   {!done && <Txt variant="small" tone="subtle">{`${q.progress}/${q.target}`}</Txt>}
                 </View>

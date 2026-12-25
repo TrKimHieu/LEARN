@@ -2,6 +2,7 @@ import { findTerms, type Concept } from '@learn/contracts';
 import { useState } from 'react';
 import type { TextProps } from 'react-native';
 import { Sheet, Txt } from '@/components/ui';
+import { tr } from '@/i18n';
 
 /** Câu chữ có thuật ngữ gạch chân chấm; chạm vào thì mở định nghĩa (spec §4 1.4). */
 export function TermText({
@@ -25,7 +26,7 @@ export function TermText({
             <Txt
               variant={rest.variant}
               accessibilityRole="link"
-              accessibilityHint="Xem định nghĩa"
+              accessibilityHint={tr('Xem định nghĩa')}
               onPress={() => setOpen(h.concept)}
               style={{ textDecorationLine: 'underline', textDecorationStyle: 'dotted' }}
             >

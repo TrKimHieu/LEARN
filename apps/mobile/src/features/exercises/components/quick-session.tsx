@@ -37,6 +37,7 @@ import { isMilestone } from '../verdict';
 import { ActionBar } from './action-bar';
 import { QuestionStage } from './question-stage';
 import { VerdictPanel } from './verdict-panel';
+import { tr } from '@/i18n';
 
 const MAX_DURATION_MS = 3_600_000;
 
@@ -105,7 +106,7 @@ export function QuickSession({
       Keyboard.dismiss();
       playFeedback(result.isCorrect ? (isMilestone(nextStreak) ? 'streak' : 'correct') : 'wrong');
     } catch (err) {
-      setError(errorText(err, 'Không kiểm tra được, vui lòng thử lại.'));
+      setError(errorText(err, tr('Không kiểm tra được, vui lòng thử lại.')));
     }
   }
 
@@ -121,7 +122,7 @@ export function QuickSession({
       void markTodayDone(kv, `exercise:${data.id}`);
       onFinished(res, s.firstAnswers, { bestStreak: s.bestStreak, durationMs: durationMs.current });
     } catch (err) {
-      setError(errorText(err, 'Nộp bài thất bại, vui lòng thử lại.'));
+      setError(errorText(err, tr('Nộp bài thất bại, vui lòng thử lại.')));
     }
   }
 
@@ -142,18 +143,18 @@ export function QuickSession({
     return (
       <Screen width="reading">
         <EmptyState
-          title="Bài tập này chưa có câu hỏi"
-          description="Tạo lại bài học để có bài tập."
+          title={tr('Bài tập này chưa có câu hỏi')}
+          description={tr('Tạo lại bài học để có bài tập.')}
         />
       </Screen>
     );
   }
   const top = (
     <SessionTop
-      progress={{ done, total, label: `Đã làm ${done} trên ${total} câu` }}
+      progress={{ done, total, label: tr('Đã làm {0} trên {1} câu', done, total) }}
       combo={streak}
     >
-      {onMenu && <IconButton icon="more" label="Thêm" onPress={() => onMenu(dirty)} />}
+      {onMenu && <IconButton icon="more" label={tr('Thêm')} onPress={() => onMenu(dirty)} />}
     </SessionTop>
   );
   if (!question) {
@@ -164,10 +165,10 @@ export function QuickSession({
           {error ? (
             <View style={{ gap: space.md }}>
               <InlineError>{error}</InlineError>
-              <Button label="Thử lại" onPress={() => void finish(state)} />
+              <Button label={tr('Thử lại')} onPress={() => void finish(state)} />
             </View>
           ) : (
-            <LoadingState rows={2} height={120} label="Đang nộp bài" />
+            <LoadingState rows={2} height={120} label={tr('Đang nộp bài')} />
           )}
         </Screen>
       </View>
@@ -209,7 +210,7 @@ export function QuickSession({
           <View style={{ gap: space.sm }}>
             <InlineError>{error}</InlineError>
             <Button
-              label="Thử lại"
+              label={tr('Thử lại')}
               variant="secondary"
               size="sm"
               onPress={() => void runCheck()}
@@ -236,8 +237,8 @@ export function QuickSession({
             <View style={[styles.source, { backgroundColor: p.panel }]}>
               <Txt variant="caption" tone="subtle">
                 {verdict.result.source.page !== null
-                  ? `Nguồn · trang ${verdict.result.source.page}`
-                  : 'Nguồn'}
+                  ? tr('Nguồn · trang {0}', verdict.result.source.page)
+                  : tr('Nguồn')}
               </Txt>
               <Txt variant="small" numberOfLines={3}>
                 {verdict.result.source.quote.replace(/^#+\s*/gm, '')}
@@ -246,7 +247,7 @@ export function QuickSession({
           )}
           {verdict ? (
             <Button
-              label={verdict.result.isCorrect ? 'Tiếp' : 'Hiểu rồi'}
+              label={verdict.result.isCorrect ? tr('Tiếp') : tr('Hiểu rồi')}
               variant={verdict.result.isCorrect ? 'ok' : 'bad'}
               size="lg"
               fullWidth
@@ -254,7 +255,7 @@ export function QuickSession({
             />
           ) : (
             <Button
-              label="Kiểm tra"
+              label={tr('Kiểm tra')}
               size="lg"
               fullWidth
               loading={check.isPending}

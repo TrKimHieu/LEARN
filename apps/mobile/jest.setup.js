@@ -3,7 +3,11 @@
 process.env.EXPO_PUBLIC_API_URL = 'https://api.test';
 
 // Sentry là cổng ra ngoài (mã native, gửi mạng): test không bao giờ chạy bản thật.
-jest.mock('@sentry/react-native', () => ({ init: jest.fn(), captureException: jest.fn(), nativeCrash: jest.fn() }));
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  captureException: jest.fn(),
+  nativeCrash: jest.fn(),
+}));
 
 // Kho và âm thanh native: test dùng bản giả ở ranh giới, không chạm mã native.
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -26,3 +30,15 @@ jest.mock('expo-background-task', () => ({
   registerTaskAsync: jest.fn(async () => undefined),
   unregisterTaskAsync: jest.fn(async () => undefined),
 }));
+
+// Lựa chọn ngôn ngữ đọc đồng bộ từ kho native: test chạy bằng tiếng Việt, kho giữ trong bộ nhớ.
+jest.mock('expo-sqlite/kv-store', () => {
+  const store = new Map();
+  return {
+    __esModule: true,
+    default: {
+      getItemSync: (key) => store.get(key) ?? null,
+      setItemSync: (key, value) => void store.set(key, value),
+    },
+  };
+});

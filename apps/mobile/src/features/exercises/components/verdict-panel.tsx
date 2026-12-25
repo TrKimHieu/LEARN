@@ -7,6 +7,7 @@ import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import type { Question } from '../answers';
 import { isMilestone, praise } from '../verdict';
+import { tr } from '@/i18n';
 
 /** Phản hồi ngay sau khi chấm một câu: lời khen hoặc đáp án đúng, kèm giải thích. */
 export function VerdictPanel({
@@ -42,14 +43,18 @@ export function VerdictPanel({
             style={styles.inline}
             accessible
             accessibilityLabel={
-              milestone ? `Chính xác, ${praise(turn, streak)}` : correct ? 'Chính xác' : 'Chưa đúng'
+              milestone
+                ? tr('Chính xác, {0}', praise(turn, streak))
+                : correct
+                  ? tr('Chính xác')
+                  : tr('Chưa đúng')
             }
           >
             <PopIn style={[styles.disc, { backgroundColor: color }]}>
               <Icon name={correct ? 'check' : 'x'} size={18} color={p.panel} weight="bold" />
             </PopIn>
             <Txt variant="title" style={{ color, flexShrink: 1 }}>
-              {correct ? praise(turn, streak) : 'Chưa đúng'}
+              {correct ? praise(turn, streak) : tr('Chưa đúng')}
             </Txt>
           </View>
           {badge}
@@ -59,7 +64,7 @@ export function VerdictPanel({
       {actionError && <InlineError>{actionError}</InlineError>}
       {correctText && (
         <Txt variant="bodyStrong" numberOfLines={4}>
-          {`Đáp án: ${correctText}`}
+          {tr('Đáp án: {0}', correctText)}
         </Txt>
       )}
       {explanation && (

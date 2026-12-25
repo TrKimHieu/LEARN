@@ -28,6 +28,7 @@ import { routes } from '@/lib/routes';
 import { matchesSearch } from '@/lib/text-search';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /**
  * Tab Thẻ (G7 §5.5): nhắc thẻ nháp, danh sách bộ thẻ. Tạo bộ thẻ và sinh thẻ AI là hai nút ở đáy.
@@ -57,38 +58,43 @@ export default function DecksScreen() {
             {active && (job === 'running' || job === 'failed') && (
               <AiRow
                 icon={job === 'failed' ? 'alert' : 'sparkles'}
-                label={job === 'failed' ? 'Chưa tạo được thẻ' : 'Đang tạo thẻ'}
+                label={job === 'failed' ? tr('Chưa tạo được thẻ') : tr('Đang tạo thẻ')}
                 onPress={() => router.push(routes.generateCards)}
               />
             )}
             {draftCount > 0 && (
               <AiRow
                 icon="sparkles"
-                label={`${draftCount} thẻ AI đang chờ duyệt`}
+                label={tr('{0} thẻ AI đang chờ duyệt', draftCount)}
                 onPress={() => router.push(routes.drafts())}
               />
             )}
 
             {decks.isLoading ? (
-              <LoadingState rows={3} height={72} label="Đang tải bộ thẻ" />
+              <LoadingState rows={3} height={72} label={tr('Đang tải bộ thẻ')} />
             ) : !decks.data ? (
               <ErrorState
-                title="Không tải được danh sách bộ thẻ"
-                description={errorText(decks.error, 'Vui lòng thử lại.')}
+                title={tr('Không tải được danh sách bộ thẻ')}
+                description={errorText(decks.error, tr('Vui lòng thử lại.'))}
                 onRetry={() => decks.refetch()}
               />
             ) : !list.length ? (
-              <EmptyState title="Chưa có bộ thẻ nào" />
+              <EmptyState title={tr('Chưa có bộ thẻ nào')} />
             ) : shown.length === 0 ? (
-              <EmptyState compact title="Không có kết quả" />
+              <EmptyState compact title={tr('Không có kết quả')} />
             ) : null}
-            <SearchField label="Tìm bộ thẻ" count={list.length} value={query} onChange={setQuery} />
+            <SearchField
+              label={tr('Tìm bộ thẻ')}
+              count={list.length}
+              value={query}
+              onChange={setQuery}
+            />
           </>
         }
         renderItem={(d) => (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Mở bộ thẻ ${d.title}`}
+            accessibilityLabel={tr('Mở bộ thẻ {0}', d.title)}
             onPress={() => router.push(routes.deck(d.id))}
           >
             <Card>
@@ -102,7 +108,7 @@ export default function DecksScreen() {
                   </Txt>
                   <Txt variant="caption" tone="subtle">
                     {cardCountLabel(d.cardCount)}
-                    {d.dueCount > 0 ? ` · ${d.dueCount} đến hạn` : ''}
+                    {d.dueCount > 0 ? ` · ${tr('{0} đến hạn', d.dueCount)}` : ''}
                   </Txt>
                 </View>
                 <Icon name="chevron-right" size={18} color={p.fgSubtle} />
@@ -114,14 +120,14 @@ export default function DecksScreen() {
 
       <ActionBar inTabs>
         <Button
-          label="Bộ thẻ mới"
+          label={tr('Bộ thẻ mới')}
           variant="secondary"
           style={{ flex: 1 }}
           onPress={() => setCreating(true)}
         />
         <Button
-          label="Tạo bằng AI"
-          accessibilityLabel="Tạo thẻ bằng AI"
+          label={tr('Tạo bằng AI')}
+          accessibilityLabel={tr('Tạo thẻ bằng AI')}
           style={{ flex: 1 }}
           onPress={() => router.push(routes.generateCards)}
         />

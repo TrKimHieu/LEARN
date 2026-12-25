@@ -1,4 +1,5 @@
 import type { CoursePath } from '@learn/contracts';
+import { serverText } from '@/i18n/server-text';
 
 /**
  * Khoá đang học (spec G6): khoá trong prefs nếu còn đọc được, không thì khoá sửa gần nhất.
@@ -76,7 +77,7 @@ export function bannerUnit(path: CoursePath): BannerUnit | null {
   if (!u) return null;
   return {
     unitIndex: k + 1,
-    title: u.title,
+    title: serverText(u.title) ?? u.title,
     lessonIndex: Math.max(1, u.lessons.findIndex((l) => l.id === next) + 1),
     lessonCount: u.lessons.length,
     guidebookMd: u.guidebookMd ?? null,

@@ -7,6 +7,7 @@ import { Button } from './button';
 import { PopIn } from './pop-in';
 import { ProgressBar } from './surface';
 import { Txt } from './text';
+import { tr } from '@/i18n';
 
 const EDGE = 4;
 
@@ -48,7 +49,9 @@ export function UnitDivider({
         )}
         {missing > 0 && (
           <Txt variant="small" tone="subtle" style={styles.center} accessibilityLiveRegion="polite">
-            {retrying ? `Đang tạo nốt ${missing} bài…` : `Còn ${missing} bài chưa tạo được`}
+            {retrying
+              ? tr('Đang tạo nốt {0} bài…', missing)
+              : tr('Còn {0} bài chưa tạo được', missing)}
           </Txt>
         )}
         {retrying && (
@@ -56,7 +59,7 @@ export function UnitDivider({
             value={Math.max(4, progress)}
             max={100}
             height={8}
-            label="Tiến độ tạo các bài còn thiếu"
+            label={tr('Tiến độ tạo các bài còn thiếu')}
           />
         )}
         {error && !retrying && (
@@ -66,7 +69,7 @@ export function UnitDivider({
         )}
         {missing > 0 && !retrying && onRetry && (
           <Button
-            label="Tạo lại"
+            label={tr('Tạo lại')}
             icon="retry"
             size="sm"
             variant="secondary"
@@ -85,7 +88,7 @@ export function UnitHeader({
   title,
   status,
   onGenerate,
-  generateLabel = 'Tạo chương này',
+  generateLabel = tr('Tạo chương này'),
   generating = false,
   error,
   generation,
@@ -123,22 +126,22 @@ export function UnitHeader({
           {busy ? (
             <>
               <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
-                {waiting ? 'Đang chờ đến lượt…' : 'Đang tạo bài…'}
+                {waiting ? tr('Đang chờ đến lượt…') : tr('Đang tạo bài…')}
               </Txt>
               <ProgressBar
                 value={Math.max(4, generation?.progress ?? 0)}
                 max={100}
                 height={8}
-                label={`Tiến độ tạo ${title}`}
+                label={tr('Tiến độ tạo {0}', title)}
               />
             </>
           ) : stuck ? (
             <Txt variant="small" tone="subtle">
-              Tạo quá lâu
+              {tr('Tạo quá lâu')}
             </Txt>
           ) : status === 'FAILED' ? (
             <Txt variant="small" tone="subtle">
-              Tạo lỗi
+              {tr('Tạo lỗi')}
             </Txt>
           ) : null}
           {reason && !busy && (
@@ -154,7 +157,7 @@ export function UnitHeader({
         )}
         {askGenerate && (
           <Button
-            label={retry ? 'Thử lại' : generateLabel}
+            label={retry ? tr('Thử lại') : generateLabel}
             size="sm"
             fullWidth
             variant="secondary"

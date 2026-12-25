@@ -31,9 +31,10 @@ import { relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** Bảng chia sẻ của iOS có mục lưu ảnh, của Android thì không. */
-const SAVE_LABEL = Platform.OS === 'ios' ? 'Lưu hoặc gửi mã QR' : 'Gửi mã QR';
+const SAVE_LABEL = Platform.OS === 'ios' ? tr('Lưu hoặc gửi mã QR') : tr('Gửi mã QR');
 
 /** Một đơn nạp: mã QR và thông tin chuyển khoản, tự đổi sang "đã nạp" khi tiền về. */
 export default function CreditOrderScreen() {
@@ -60,15 +61,15 @@ export default function CreditOrderScreen() {
   if (order.isLoading)
     return (
       <Screen width="reading">
-        <LoadingState rows={2} height={160} label="Đang tải đơn nạp" />
+        <LoadingState rows={2} height={160} label={tr('Đang tải đơn nạp')} />
       </Screen>
     );
   if (!order.data)
     return (
       <Screen width="reading">
         <ErrorState
-          title="Không tải được đơn nạp"
-          description={errorText(order.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được đơn nạp')}
+          description={errorText(order.error, tr('Vui lòng thử lại.'))}
           detail={errorDetail(order.error)}
           onRetry={() => void order.refetch()}
         />
@@ -83,24 +84,24 @@ export default function CreditOrderScreen() {
           <View style={styles.center} accessibilityLiveRegion="polite">
             <Mascot state={paid ? 'celebrate' : 'idle'} size={96} />
             <Txt variant="heading">
-              {paid ? `Đã nạp ${creditText(o.credits)}` : 'Đơn nạp đã hết hạn'}
+              {paid ? tr('Đã nạp {0}', creditText(o.credits)) : tr('Đơn nạp đã hết hạn')}
             </Txt>
             <Txt tone="subtle" style={{ textAlign: 'center' }}>
               {paid
-                ? balance !== undefined && `Số dư: ${creditText(balance)}`
+                ? balance !== undefined && tr('Số dư: {0}', creditText(balance))
                 : o.mode === 'live' &&
-                  'Đã chuyển đúng số tiền và nội dung thì credit vẫn được cộng khi tiền về.'}
+                  tr('Đã chuyển đúng số tiền và nội dung thì credit vẫn được cộng khi tiền về.')}
             </Txt>
           </View>
           {!paid && o.mode === 'live' && (
             <Card padded={false}>
-              <Detail label="Mã đơn" value={o.code} copy={o.code} />
+              <Detail label={tr('Mã đơn')} value={o.code} copy={o.code} />
             </Card>
           )}
         </Screen>
         <ActionBar>
           <Button
-            label={paid ? 'Xong' : 'Tạo đơn mới'}
+            label={paid ? tr('Xong') : tr('Tạo đơn mới')}
             size="lg"
             style={{ flex: 1 }}
             onPress={() => {
@@ -138,7 +139,7 @@ export default function CreditOrderScreen() {
           {t &&
             (qrFailed ? (
               <Button
-                label="Tải lại mã QR"
+                label={tr('Tải lại mã QR')}
                 icon="retry"
                 variant="secondary"
                 onPress={() => setQrFailed(false)}
@@ -148,7 +149,7 @@ export default function CreditOrderScreen() {
                 source={{ uri: t.qrUrl }}
                 style={styles.qr}
                 resizeMode="contain"
-                accessibilityLabel="Mã QR chuyển khoản"
+                accessibilityLabel={tr('Mã QR chuyển khoản')}
                 onError={() => setQrFailed(true)}
               />
             ))}
@@ -158,41 +159,44 @@ export default function CreditOrderScreen() {
             accessibilityLiveRegion="polite"
             style={{ textAlign: 'center' }}
           >
-            {`${t ? 'Đang chờ tiền về… ' : ''}Đơn hết hạn ${relativeTime(o.expiresAt)}`}
+            {t ? `${tr('Đang chờ tiền về…')} ` : ''}
+            {tr('Đơn hết hạn {0}', relativeTime(o.expiresAt))}
           </Txt>
         </Card>
         {t && (
           <Card padded={false}>
-            <Detail label="Chuyển tới" value={`${t.bankName} · ${t.accountName}`} />
+            <Detail label={tr('Chuyển tới')} value={`${t.bankName} · ${t.accountName}`} />
             <Divider />
-            <Detail label="Số tài khoản" value={t.accountNumber} copy={t.accountNumber} />
+            <Detail label={tr('Số tài khoản')} value={t.accountNumber} copy={t.accountNumber} />
             <Divider />
-            <Detail label="Số tiền" value={vnd(o.amountVnd)} copy={String(o.amountVnd)} />
+            <Detail label={tr('Số tiền')} value={vnd(o.amountVnd)} copy={String(o.amountVnd)} />
             <Divider />
-            <Detail label="Nội dung" value={t.content} copy={t.content} />
+            <Detail label={tr('Nội dung')} value={t.content} copy={t.content} />
           </Card>
         )}
         {t ? (
           <OncePopup
             id="credit-transfer"
             icon="alert"
-            title="Chuyển đúng số tiền và nội dung"
-            message="Sai một trong hai thì credit không được cộng tự động."
+            title={tr('Chuyển đúng số tiền và nội dung')}
+            message={tr('Sai một trong hai thì credit không được cộng tự động.')}
           />
         ) : (
           <OncePopup
             id="credit-demo"
             icon="coins"
-            title="Chế độ thử nghiệm"
-            message="Nạp credit ở đây không có giao dịch thật, bạn không bị trừ tiền."
+            title={tr('Chế độ thử nghiệm')}
+            message={tr('Nạp credit ở đây không có giao dịch thật, bạn không bị trừ tiền.')}
           />
         )}
       </Screen>
       <ActionBar>
         <View style={{ flex: 1, gap: space.sm }}>
-          {saveFailed && <InlineError>Chưa lấy được mã QR, vui lòng thử lại.</InlineError>}
+          {saveFailed && <InlineError>{tr('Chưa lấy được mã QR, vui lòng thử lại.')}</InlineError>}
           {demo.isError && (
-            <InlineError>{errorText(demo.error, 'Không nạp được, vui lòng thử lại.')}</InlineError>
+            <InlineError>
+              {errorText(demo.error, tr('Không nạp được, vui lòng thử lại.'))}
+            </InlineError>
           )}
           {t ? (
             <Button
@@ -205,7 +209,7 @@ export default function CreditOrderScreen() {
             />
           ) : (
             <Button
-              label="Nạp thử"
+              label={tr('Nạp thử')}
               icon="coins"
               size="lg"
               fullWidth
@@ -232,8 +236,8 @@ function Detail({ label, value, copy }: { label: string; value: string; copy?: s
     <Pressable
       disabled={!copy}
       accessibilityRole={copy ? 'button' : 'text'}
-      accessibilityLabel={copy ? `Sao chép ${label.toLowerCase()}` : `${label}: ${value}`}
-      accessibilityValue={copy ? { text: copied ? 'Đã chép' : value } : undefined}
+      accessibilityLabel={copy ? tr('Sao chép {0}', label.toLowerCase()) : `${label}: ${value}`}
+      accessibilityValue={copy ? { text: copied ? tr('Đã chép') : value } : undefined}
       onPress={() =>
         void Clipboard.setStringAsync(copy!).then(() => {
           playFeedback('select');
@@ -250,7 +254,7 @@ function Detail({ label, value, copy }: { label: string; value: string; copy?: s
       </View>
       {copied && (
         <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
-          Đã chép
+          {tr('Đã chép')}
         </Txt>
       )}
       {copy && <Icon name={copied ? 'check' : 'copy'} size={20} color={p.fg} />}

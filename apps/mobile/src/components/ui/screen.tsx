@@ -7,7 +7,7 @@ import {
   type ScrollViewInstance,
   type ScrollViewProps,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '@/lib/insets';
 import { usePalette } from '@/theme/theme';
 import { contentWidth, useLayout } from '@/theme/layout';
 import { space } from '@/theme/tokens';

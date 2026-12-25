@@ -4,7 +4,13 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useOffline } from '@/features/offline/offline-provider';
 import { apiFetch } from '@/lib/api-client';
 import type { SourceFile } from '@/lib/db/stores';
-import { deleteSourceCopy, reattachSource, sourceStatus, type SourceStatus } from '@/lib/source-files';
+import {
+  deleteSourceCopy,
+  reattachSource,
+  sourceStatus,
+  type SourceStatus,
+} from '@/lib/source-files';
+import { tr } from '@/i18n';
 
 export type LocalSource = SourceFile & { status: SourceStatus };
 
@@ -24,7 +30,7 @@ export function useReattachSource() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (rec: SourceFile): Promise<SourceFile | null> => {
-      if (!sources) throw new Error('Chưa mở được dữ liệu trên máy.');
+      if (!sources) throw new Error(tr('Chưa mở được dữ liệu trên máy.'));
       // Android: để picker trả content:// vì Expo Go chặn đọc bản sao trong cache của
       // DocumentPicker (expo/expo#54988) — luồng này đọc tệp để tính SHA-256 ngay sau khi chọn.
       const res = await DocumentPicker.getDocumentAsync({
@@ -33,7 +39,12 @@ export function useReattachSource() {
       });
       const asset = res.canceled ? null : res.assets?.[0];
       if (!asset) return null;
-      return reattachSource({ store: sources.store, dbName: sources.dbName, rec, pickedUri: asset.uri });
+      return reattachSource({
+        store: sources.store,
+        dbName: sources.dbName,
+        rec,
+        pickedUri: asset.uri,
+      });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['source-files'] }),
   });
@@ -44,7 +55,7 @@ export function useDeleteSource() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (rec: SourceFile) => {
-      if (!sources) throw new Error('Chưa mở được dữ liệu trên máy.');
+      if (!sources) throw new Error(tr('Chưa mở được dữ liệu trên máy.'));
       await deleteSourceCopy(sources.store, rec);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['source-files'] }),

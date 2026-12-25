@@ -3,11 +3,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Badge, ProgressBar, Txt } from '@/components/ui';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 type Unit = CoursePath['units'][number];
 
 export function unitProgress(u: Unit): string {
-  return u.status === 'READY' ? `${u.completedCount}/${u.lessonCount} bài` : 'Chưa có bài';
+  return u.status === 'READY'
+    ? tr('{0}/{1} bài', u.completedCount, u.lessonCount)
+    : tr('Chưa có bài');
 }
 
 /** Danh sách chương kèm tiến độ; chạm một chương thì lộ trình nhảy tới đó. */
@@ -28,7 +31,10 @@ export function UnitList({
           key={u.id}
           onPress={() => onPick(k)}
           accessibilityRole="button"
-          accessibilityLabel={`Chương ${k + 1}: ${u.title}, ${unitProgress(u)}${k === current ? ', đang học' : ''}`}
+          accessibilityLabel={
+            tr('Chương {0}: {1}, {2}', k + 1, u.title, unitProgress(u)) +
+            (k === current ? `, ${tr('đang học')}` : '')
+          }
           style={({ pressed }) => [
             styles.row,
             {
@@ -39,9 +45,11 @@ export function UnitList({
         >
           <View style={styles.head}>
             <Txt variant="bodyStrong" style={{ flex: 1 }}>
-              {u.title === `Chương ${k + 1}` ? u.title : `Chương ${k + 1} · ${u.title}`}
+              {u.title === tr('Chương {0}', k + 1)
+                ? u.title
+                : `${tr('Chương {0}', k + 1)} · ${u.title}`}
             </Txt>
-            {k === current && <Badge label="Đang học" />}
+            {k === current && <Badge label={tr('Đang học')} />}
           </View>
           <Txt variant="caption" tone="subtle">
             {unitProgress(u)}
@@ -50,7 +58,7 @@ export function UnitList({
             value={u.completedCount}
             max={Math.max(1, u.lessonCount)}
             height={8}
-            label={`Tiến độ ${u.title}`}
+            label={tr('Tiến độ {0}', u.title)}
           />
         </Pressable>
       ))}

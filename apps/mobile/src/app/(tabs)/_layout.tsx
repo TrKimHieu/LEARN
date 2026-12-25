@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Pressable, type PressableProps } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { directionSign } from '@/i18n/direction';
+import { useSafeAreaInsets } from '@/lib/insets';
 import { Icon, Txt } from '@/components/ui';
 import { useReviewTotal } from '@/features/reviews/use-review-total';
 import { HIDDEN_TABS, TABS } from '@/features/navigation/tabs';
@@ -46,7 +47,7 @@ export default function TabsLayout() {
                       height: 17,
                       fontSize: 10,
                       lineHeight: 16,
-                      transform: [{ translateX: 8 }, { translateY: -3 }],
+                      transform: [{ translateX: 8 * directionSign }, { translateY: -3 }],
                     },
                   }
                 : {}),

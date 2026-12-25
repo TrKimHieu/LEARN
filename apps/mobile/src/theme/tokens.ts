@@ -2,6 +2,9 @@
  * Native roles sampled from the current website — ADR 002 supersedes old monochrome ADR 001.
  * Body/secondary/button contrast is checked in tokens.test.ts. No sibling source import.
  */
+import type { TextStyle } from 'react-native';
+import { language } from '@/i18n';
+
 export type Palette = {
   scheme: 'light' | 'dark';
   app: string;
@@ -147,15 +150,25 @@ export const dark: Palette = {
   overlay: 'rgba(0,0,0,0.5)',
 };
 
+type Face = Pick<TextStyle, 'fontFamily' | 'fontWeight'>;
+
+/** Inter và Plus Jakarta Sans không có chữ Ả Rập, Do Thái, Ba Tư, Nhật: dùng font hệ thống để còn nét đậm. */
+const systemFont = ['ar', 'he', 'fa', 'ja'].includes(language);
+const face = (fontFamily: string, fontWeight: Face['fontWeight']): Face =>
+  systemFont ? { fontWeight } : { fontFamily };
+
 /** Inter cho giao diện và bài đọc, Plus Jakarta Sans cho tiêu đề — cùng website (ADR 002). Nạp trong `fonts.ts`. */
 export const font = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
-  displaySemibold: 'PlusJakartaSans_600SemiBold',
-  displayBold: 'PlusJakartaSans_700Bold',
-} as const;
+  regular: face('Inter_400Regular', '400'),
+  medium: face('Inter_500Medium', '500'),
+  semibold: face('Inter_600SemiBold', '600'),
+  bold: face('Inter_700Bold', '700'),
+  displaySemibold: face('PlusJakartaSans_600SemiBold', '600'),
+  displayBold: face('PlusJakartaSans_700Bold', '700'),
+};
+
+/** Giãn chữ làm đứt nét nối của chữ Ả Rập. */
+export const tracking = (value: number) => (systemFont ? 0 : value);
 
 /** Bóng thẻ như web `--sh-card` (tông tối gần như tắt, viền gánh việc tách lớp). */
 export const shadow = {
@@ -174,14 +187,14 @@ export const radius = { control: 14, card: 20, panel: 24, pill: 9999 } as const;
 /** Chữ nhỏ nhất 14px cho nội dung đọc — NFR-UX-07 của LEARN; 12–13px chỉ cho nhãn phụ. */
 /** Dòng của title/display cao hơn thường lệ: Android phóng chữ to không tuyến tính, dòng thấp thì mất dấu nặng. */
 export const text = {
-  display: { fontFamily: font.displayBold, fontSize: 30, lineHeight: 42, letterSpacing: -0.5 },
-  title: { fontFamily: font.displayBold, fontSize: 24, lineHeight: 34, letterSpacing: -0.3 },
-  heading: { fontFamily: font.displaySemibold, fontSize: 18, lineHeight: 27 },
-  body: { fontFamily: font.regular, fontSize: 16, lineHeight: 24 },
-  bodyStrong: { fontFamily: font.semibold, fontSize: 16, lineHeight: 24 },
-  small: { fontFamily: font.regular, fontSize: 14, lineHeight: 20 },
-  smallStrong: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20 },
-  caption: { fontFamily: font.medium, fontSize: 12, lineHeight: 16 },
+  display: { ...font.displayBold, fontSize: 30, lineHeight: 42, letterSpacing: tracking(-0.5) },
+  title: { ...font.displayBold, fontSize: 24, lineHeight: 34, letterSpacing: tracking(-0.3) },
+  heading: { ...font.displaySemibold, fontSize: 18, lineHeight: 27 },
+  body: { ...font.regular, fontSize: 16, lineHeight: 24 },
+  bodyStrong: { ...font.semibold, fontSize: 16, lineHeight: 24 },
+  small: { ...font.regular, fontSize: 14, lineHeight: 20 },
+  smallStrong: { ...font.semibold, fontSize: 14, lineHeight: 20 },
+  caption: { ...font.medium, fontSize: 12, lineHeight: 16 },
 } as const;
 
 export type TextVariant = keyof typeof text;

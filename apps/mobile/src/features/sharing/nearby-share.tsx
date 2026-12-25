@@ -14,14 +14,17 @@ import {
   shareTokenFromDevice,
   shareTokenFromUrl,
 } from './nearby-packet';
+import { tr } from '@/i18n';
 
 type Ble = typeof import('munim-bluetooth');
 // Nạp muộn: web và Jest không có module native.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ble = (): Ble | null => (Platform.OS === 'web' ? null : require('munim-bluetooth'));
 
-const OFF_TEXT = 'Chưa bật được Bluetooth. Hãy bật Bluetooth và cho phép quyền "Thiết bị ở gần".';
-const NO_ADVERTISE = 'Máy này không chia sẻ ở gần được. Hãy dùng Gửi link.';
+const OFF_TEXT = tr(
+  'Chưa bật được Bluetooth. Hãy bật Bluetooth và cho phép quyền "Thiết bị ở gần".',
+);
+const NO_ADVERTISE = tr('Máy này không chia sẻ ở gần được. Hãy dùng Gửi link.');
 // Thư viện im lặng khi máy không có bộ phát BLE: không có sự kiện nào sau chừng này thì báo lỗi.
 const START_TIMEOUT_MS = 5000;
 // Dò lâu chừng này mà chưa thấy máy nào thì nói rõ, không để vòng xoay quay mãi.
@@ -29,11 +32,11 @@ const QUIET_MS = 15000;
 
 /** Xin quyền và kiểm Bluetooth đang bật; trả về module hoặc ném lỗi có lời nhắn cho người dùng. */
 async function readyBle(perms: ('scan' | 'advertise' | 'connect')[]): Promise<Ble> {
-  if (isRunningInExpoGo()) throw new Error('Chia sẻ ở gần cần bản cài đặt đầy đủ của app.');
+  if (isRunningInExpoGo()) throw new Error(tr('Chia sẻ ở gần cần bản cài đặt đầy đủ của app.'));
   const b = ble();
   if (!b || !(await b.requestBluetoothPermission(perms))) throw new Error(OFF_TEXT);
   if (!(await b.isBluetoothEnabled()) && !(await b.requestEnable().catch(() => false)))
-    throw new Error('Bluetooth đang tắt. Hãy bật Bluetooth rồi thử lại.');
+    throw new Error(tr('Bluetooth đang tắt. Hãy bật Bluetooth rồi thử lại.'));
   return b;
 }
 
@@ -89,7 +92,7 @@ export function useNearbySend(url: string | null, ensureUrl: () => Promise<strin
     setState('starting');
     // Chưa có link thì tạo; `url` mới về là effect bên trên bắt đầu phát.
     ensureUrl().catch((e) => {
-      setError(errorText(e, 'Chưa tạo được link chia sẻ, vui lòng thử lại.'));
+      setError(errorText(e, tr('Chưa tạo được link chia sẻ, vui lòng thử lại.')));
       stop();
     });
   };
@@ -127,7 +130,7 @@ function useNearbyTokens() {
           }),
           b.addEventListener('scanFailed', () => {
             setScanning(false);
-            setError('Không dò được Bluetooth. Tắt rồi bật lại Bluetooth và thử lại.');
+            setError(tr('Không dò được Bluetooth. Tắt rồi bật lại Bluetooth và thử lại.'));
           }),
         );
         b.startScan({ serviceUUIDs: [NEARBY_SERVICE_UUID], scanMode: 'lowLatency' });
@@ -162,10 +165,10 @@ function FoundCourse({ token }: { token: string }) {
         <>
           <Txt variant="bodyStrong">{preview.data.title}</Txt>
           <Txt variant="small" tone="subtle">
-            {`${preview.data.ownerName} · ${preview.data.lessonCount} bài`}
+            {tr('{0} · {1} bài', preview.data.ownerName, preview.data.lessonCount)}
           </Txt>
           <Button
-            label="Nhận khoá học"
+            label={tr('Nhận khoá học')}
             onPress={() => router.push(`/share/${token}` as Href)}
             style={{ alignSelf: 'flex-start' }}
           />
@@ -173,11 +176,14 @@ function FoundCourse({ token }: { token: string }) {
       ) : preview.isError ? (
         <InlineError>
           {isNotFound(preview.error)
-            ? 'Thấy một máy đang chia sẻ, nhưng link đã tắt hoặc đã đổi.'
-            : errorText(preview.error, 'Thấy một máy đang chia sẻ, nhưng không tải được khoá học.')}
+            ? tr('Thấy một máy đang chia sẻ, nhưng link đã tắt hoặc đã đổi.')
+            : errorText(
+                preview.error,
+                tr('Thấy một máy đang chia sẻ, nhưng không tải được khoá học.'),
+              )}
         </InlineError>
       ) : (
-        <Txt variant="body">Thấy một máy đang chia sẻ, đang tải khoá học…</Txt>
+        <Txt variant="body">{tr('Thấy một máy đang chia sẻ, đang tải khoá học…')}</Txt>
       )}
     </Card>
   );
@@ -199,7 +205,7 @@ export function NearbyReceive() {
   return (
     <View style={{ flexGrow: 1, gap: space.md }}>
       {error ? (
-        <ErrorState title="Chưa dò được máy ở gần" description={error} onRetry={retry} />
+        <ErrorState title={tr('Chưa dò được máy ở gần')} description={error} onRetry={retry} />
       ) : (
         tokens.length === 0 && (
           <View
@@ -207,11 +213,11 @@ export function NearbyReceive() {
           >
             <ActivityIndicator size="large" color={p.fg} />
             <Txt variant="heading" accessibilityLiveRegion="polite">
-              {scanning ? 'Đang tìm máy ở gần…' : 'Đang bật Bluetooth…'}
+              {scanning ? tr('Đang tìm máy ở gần…') : tr('Đang bật Bluetooth…')}
             </Txt>
             {quiet && (
               <Txt tone="muted" style={{ textAlign: 'center' }}>
-                Chưa thấy máy nào. Người gửi cần mở khoá học, vào Chia sẻ rồi bấm Ở gần.
+                {tr('Chưa thấy máy nào. Người gửi cần mở khoá học, vào Chia sẻ rồi bấm Ở gần.')}
               </Txt>
             )}
           </View>

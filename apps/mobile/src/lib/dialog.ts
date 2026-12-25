@@ -1,4 +1,5 @@
 import { Alert, Platform } from 'react-native';
+import { tr } from '@/i18n';
 
 /**
  * Hộp xác nhận cho hành động có hậu quả (xoá, huỷ gói, đăng xuất mọi nơi). Native: `Alert` của hệ
@@ -8,7 +9,7 @@ export function confirmAction({
   title,
   message,
   confirmLabel,
-  cancelLabel = 'Huỷ',
+  cancelLabel = tr('Huỷ'),
   destructive = true,
 }: {
   title: string;
@@ -18,7 +19,9 @@ export function confirmAction({
   destructive?: boolean;
 }): Promise<boolean> {
   if (Platform.OS === 'web') {
-    return Promise.resolve(globalThis.confirm?.(message ? `${title}\n\n${message}` : title) ?? false);
+    return Promise.resolve(
+      globalThis.confirm?.(message ? `${title}\n\n${message}` : title) ?? false,
+    );
   }
   return new Promise((resolve) => {
     Alert.alert(
@@ -26,7 +29,11 @@ export function confirmAction({
       message,
       [
         { text: cancelLabel, style: 'cancel', onPress: () => resolve(false) },
-        { text: confirmLabel, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
+        {
+          text: confirmLabel,
+          style: destructive ? 'destructive' : 'default',
+          onPress: () => resolve(true),
+        },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },
     );

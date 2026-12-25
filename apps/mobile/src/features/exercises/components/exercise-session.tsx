@@ -18,6 +18,7 @@ import { ActionBar } from './action-bar';
 import { ExercisePicker } from './exercise-picker';
 import { QuestionCard } from './question-card';
 import { type NextLesson, ResultView } from './result-view';
+import { tr } from '@/i18n';
 
 function haptic(kind: Haptics.NotificationFeedbackType) {
   if (Platform.OS !== 'web') void Haptics.notificationAsync(kind).catch(() => undefined);
@@ -79,7 +80,7 @@ export function ExerciseSession({
       // Đưa người học tới đúng câu còn thiếu và đánh dấu tại chỗ.
       const at = data.questions.findIndex((q) => !isAnswered(q));
       const first = data.questions[at];
-      setSubmitError(`Câu ${at + 1} chưa được trả lời. Trả lời hết rồi mới nộp được.`);
+      setSubmitError(tr('Câu {0} chưa được trả lời. Trả lời hết rồi mới nộp được.', at + 1));
       if (first) {
         setMissingId(first.id);
         const y = listY.current + (questionY.current.get(first.id) ?? 0);
@@ -107,7 +108,7 @@ export function ExerciseSession({
       if (!res.passed) haptic(Haptics.NotificationFeedbackType.Warning);
       scrollTop();
     } catch (err) {
-      setSubmitError(errorText(err, 'Nộp bài thất bại, vui lòng thử lại.'));
+      setSubmitError(errorText(err, tr('Nộp bài thất bại, vui lòng thử lại.')));
     }
   }
 
@@ -147,12 +148,12 @@ export function ExerciseSession({
         <View style={{ gap: space.sm }}>
           <Txt variant="small" tone="subtle">
             {data.exercises.length > 1 && position >= 0
-              ? `Bài tập ${position + 1}/${data.exercises.length}`
-              : 'Bài tập'}
-            {` · ${total} câu, cần ${data.passScore} điểm để qua`}
+              ? tr('Bài tập {0}/{1}', position + 1, data.exercises.length)
+              : tr('Bài tập')}
+            {` · ${tr('{0} câu, cần {1} điểm để qua', total, data.passScore)}`}
           </Txt>
           <Txt variant="display" accessibilityRole="header">
-            {data.title ?? 'Bài tập'}
+            {data.title ?? tr('Bài tập')}
           </Txt>
           {data.instruction && (
             <Txt variant="body" tone="subtle">
@@ -163,8 +164,12 @@ export function ExerciseSession({
             <View style={styles.inline}>
               <Icon name="trophy" size={14} color={p.fgSubtle} />
               <Txt variant="small" tone="subtle">
-                Điểm cao nhất trước đó: {data.bestSubmission.score}/{data.bestSubmission.maxScore}{' '}
-                (lần {data.bestSubmission.attemptNo})
+                {tr(
+                  'Điểm cao nhất trước đó: {0}/{1} (lần {2})',
+                  data.bestSubmission.score,
+                  data.bestSubmission.maxScore,
+                  data.bestSubmission.attemptNo,
+                )}
               </Txt>
             </View>
           )}
@@ -189,8 +194,8 @@ export function ExerciseSession({
         {queued && (
           <Notice icon="check">
             {pendingCount > 0
-              ? 'Đã lưu bài làm. App sẽ tự nộp khi có mạng; xem điểm ở tab Tiến độ sau đó.'
-              : 'Đã gửi bài làm. Xem điểm ở tab Tiến độ.'}
+              ? tr('Đã lưu bài làm. App sẽ tự nộp khi có mạng; xem điểm ở tab Tiến độ sau đó.')
+              : tr('Đã gửi bài làm. Xem điểm ở tab Tiến độ.')}
           </Notice>
         )}
       </Screen>
@@ -199,13 +204,13 @@ export function ExerciseSession({
         <View style={{ flex: 1, gap: 6 }}>
           <Txt variant="caption" tone="subtle">
             {answered < total
-              ? `Đã trả lời ${answered}/${total}, còn ${total - answered} câu`
-              : 'Đã trả lời hết, sẵn sàng nộp'}
+              ? tr('Đã trả lời {0}/{1}, còn {2} câu', answered, total, total - answered)
+              : tr('Đã trả lời hết, sẵn sàng nộp')}
           </Txt>
           <ProgressBar
             value={answered}
             max={total}
-            label={`Đã trả lời ${answered} trên ${total} câu`}
+            label={tr('Đã trả lời {0} trên {1} câu', answered, total)}
           />
         </View>
         {/* Mất mạng vẫn nộp được: lượt nộp vào hàng chờ với Idempotency-Key (LEARN_backend#7). */}
@@ -213,13 +218,13 @@ export function ExerciseSession({
           label={
             queued
               ? pendingCount > 0
-                ? 'Đã lưu, chờ mạng'
-                : 'Đã gửi'
+                ? tr('Đã lưu, chờ mạng')
+                : tr('Đã gửi')
               : submit.isPending
-                ? 'Đang nộp…'
+                ? tr('Đang nộp…')
                 : online || gradesOffline
-                  ? 'Nộp bài'
-                  : 'Lưu để nộp sau'
+                  ? tr('Nộp bài')
+                  : tr('Lưu để nộp sau')
           }
           loading={submit.isPending}
           disabled={queued}
