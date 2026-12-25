@@ -15,7 +15,6 @@ export type Layout = {
   shortHeight: boolean;
   /** Số cột danh sách thẻ, tính theo chỗ còn lại sau rail để mỗi cột rộng cỡ 300 trở lên. */
   columns: 1 | 2 | 3;
-  statColumns: 2 | 4;
   gutter: number;
 };
 
@@ -32,7 +31,6 @@ export function layoutFor(width: number, height: number): Layout {
     landscape: width > height,
     shortHeight: height < 480,
     columns: width >= 1100 ? 3 : width >= 720 ? 2 : 1,
-    statColumns: windowClass === 'compact' ? 2 : 4,
     gutter: windowClass === 'expanded' ? space.xxl : windowClass === 'medium' ? space.xl : space.lg,
   };
 }

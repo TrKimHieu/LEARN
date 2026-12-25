@@ -69,11 +69,8 @@ describe('createKvPersister', () => {
 });
 
 describe('shouldPersistQuery', () => {
-  it('chặn meta, admin và lỗi; nhận success', () => {
+  it('chặn meta và lỗi; nhận success', () => {
     expect(shouldPersistQuery({ queryKey: ['meta'], state: { status: 'success' } })).toBe(false);
-    expect(shouldPersistQuery({ queryKey: ['admin', 'x'], state: { status: 'success' } })).toBe(
-      false,
-    );
     expect(shouldPersistQuery({ queryKey: ['courses'], state: { status: 'error' } })).toBe(false);
     expect(shouldPersistQuery({ queryKey: ['courses'], state: { status: 'success' } })).toBe(true);
   });

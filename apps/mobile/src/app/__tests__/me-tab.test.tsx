@@ -80,10 +80,9 @@ it('điều khoản và quyền riêng tư mở thẳng trang web, không qua m�
   expect(open).toHaveBeenLastCalledWith(expect.stringMatching(/\/privacy$/));
 });
 
-it('Quản trị chỉ hiện với ADMIN', () => {
-  expect(buttons(render(), 'Quản trị')).toHaveLength(0);
+it('ADMIN đăng nhập cũng không có lối vào quản trị: việc đó chỉ làm trên web', () => {
   mockRole = 'ADMIN';
-  expect(buttons(render(), 'Quản trị').length).toBeGreaterThan(0);
+  expect(buttons(render(), 'Quản trị')).toHaveLength(0);
 });
 
 it('Đăng xuất đi qua useEndSession', () => {

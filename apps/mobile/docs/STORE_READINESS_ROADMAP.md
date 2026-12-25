@@ -40,7 +40,6 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Thông báo | `src/app/notifications.tsx`, `src/features/notifications/push-registration.ts` | [MOCK/PARTIAL] | Chưa cấu hình APNs/FCM credentials |
 | Bảng giá | `src/app/pricing.tsx` | [MOCK/PARTIAL] | Chỉ xem, không mua trong app; backend Stripe trả 501 khi không có key |
 | Quản lý dung lượng | `src/app/storage.tsx` | [DONE] | |
-| Admin | `src/app/admin/**` | [DONE] | Ẩn theo role, server chặn bằng RolesGuard |
 | Offline / mất server | `src/components/offline-pill.tsx`, `server-connection-screen.tsx` | [DONE] | Tải khoá về máy, chấm trên máy, hàng chờ gửi; đã gỡ chế độ Testing |
 | Điều khoản sử dụng (ToS) | `apps/web/src/app/terms/page.tsx`, `src/app/settings.tsx`, `(auth)/register.tsx` | [DONE] | Bản nháp, cần duyệt nội dung pháp lý (2026-12-14) |
 | Consent / analytics | — | N/A | Không thấy SDK tracking |
@@ -71,7 +70,7 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | Android permissions | Mặc định Expo | Rà `POST_NOTIFICATIONS`, loại quyền thừa bằng `android.blockedPermissions` |
 | Export compliance | `usesNonExemptEncryption: false` | OK |
 | Privacy Manifest (iOS) / Data safety (Play) | Chưa có | Khai `privacyManifests` trong `app.json` (AsyncStorage/UserDefaults API reasons), điền Data safety form |
-| UGC (bạn bè, chia sẻ khoá học/deck) — Apple 1.2 | Có báo cáo, chặn, admin gỡ/khoá, EULA trong `/terms` | Quy trình trực xử lý báo cáo ≤24h (con người) |
+| UGC (bạn bè, chia sẻ khoá học/deck) — Apple 1.2 | Có báo cáo, chặn, admin gỡ/khoá trên web, EULA trong `/terms` | Quy trình trực xử lý báo cáo ≤24h (con người) |
 | Thanh toán số (Apple 3.1.1, Play Billing) | Chỉ xem gói, không mua | Giữ "không mua, không link ra ngoài" hoặc tích hợp IAP. Không được dẫn tới Stripe từ app |
 
 ### 2.2 Tài nguyên & cấu hình release
@@ -93,7 +92,6 @@ Ngày audit: 2026-12-14. Phạm vi: `apps/mobile` (+ phần backend/web liên qu
 | --- | --- | --- |
 | Mất mạng / lỗi server | Có `OfflinePill`, `ServerConnectionScreen`, cache SQLite 7 ngày, outbox | Nghiệm thu máy thật (checklist R2) |
 | Tài khoản demo cho reviewer | Chưa có trên production | Tạo tài khoản seed trên backend production, điền App Review Information / Play App access |
-| Admin UI | Ẩn theo role | OK |
 
 ## 3. Store-Ready Roadmap
 

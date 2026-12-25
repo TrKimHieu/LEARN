@@ -1,4 +1,4 @@
-import type { CreditOrder, CreditTransaction } from '@/contracts';
+import type { CreditTransaction } from '@/contracts';
 import { language, tr } from '@/i18n';
 
 const [GROUP, DECIMAL, MILLION] =
@@ -35,9 +35,3 @@ export function transactionTitle(t: Pick<CreditTransaction, 'type' | 'note'>): s
   if (t.note === 'WELCOME') return tr('Quà tài khoản mới');
   return t.note ? tr('Điều chỉnh: {0}', t.note) : tr('Điều chỉnh');
 }
-
-export const ORDER_STATUS: Record<CreditOrder['status'], string> = {
-  PENDING: tr('Chờ chuyển khoản'),
-  PAID: tr('Đã nạp'),
-  EXPIRED: tr('Hết hạn'),
-};

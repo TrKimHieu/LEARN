@@ -10,10 +10,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-function pad(n: number) {
-  return n < 10 ? `0${n}` : String(n);
-}
-
 export function dateLabel(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
@@ -41,13 +37,6 @@ export function relativeTime(iso: string, now: Date = new Date()): string {
   if (days === 1) return tr('hôm qua');
   if (days < 7) return tr('{0} ngày trước', days);
   return dateLabel(iso);
-}
-
-/** Mốc đầy đủ tới phút — cho chỗ cần chính xác. */
-export function absoluteTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
 export function formatSize(bytes: number): string {

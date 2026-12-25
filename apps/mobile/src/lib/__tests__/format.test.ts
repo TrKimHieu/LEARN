@@ -1,4 +1,4 @@
-import { absoluteTime, dateLabel, formatSize, humanizeCode, relativeTime } from '../format';
+import { dateLabel, formatSize, humanizeCode, relativeTime } from '../format';
 
 describe('relativeTime', () => {
   const now = new Date('2026-09-30T12:00:00Z');
@@ -26,7 +26,6 @@ describe('relativeTime', () => {
 
   it('chuỗi ngày hỏng trả rỗng, không in "Invalid Date"', () => {
     expect(relativeTime('không phải ngày', now)).toBe('');
-    expect(absoluteTime('x')).toBe('');
     expect(dateLabel('x')).toBe('');
   });
 });

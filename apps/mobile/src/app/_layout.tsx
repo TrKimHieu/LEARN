@@ -115,7 +115,6 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
  */
 function RootNavigator() {
   const { status, retry, user, pendingEmail } = useAuth();
-  const isAdmin = user?.role === 'ADMIN';
   const p = usePalette();
   const signedIn = status === 'authed';
   // Email chưa xác minh: chỉ vào được màn nhập mã.
@@ -255,16 +254,8 @@ function RootNavigator() {
             options={{ presentation: 'modal', title: tr('Sửa bài học') }}
           />
         </Stack.Protected>
-        {/* Quản trị rút gọn: lớp UX — server chặn thật bằng RolesGuard. */}
         {/* Ngoài mọi guard: người chưa đọc được tiếng Việt phải đổi được ngôn ngữ trước khi đăng nhập. */}
         <Stack.Screen name="language" options={{ title: tr('Ngôn ngữ') }} />
-        <Stack.Protected guard={authed && isAdmin} redirectTo={entry}>
-          <Stack.Screen name="admin/index" options={{ title: tr('Quản trị') }} />
-          <Stack.Screen name="admin/ai-jobs/index" options={{ title: tr('AI Job') }} />
-          <Stack.Screen name="admin/directory" options={{ title: tr('Danh bạ và nạp credit') }} />
-          <Stack.Screen name="admin/reports" options={{ title: tr('Báo cáo vi phạm') }} />
-          <Stack.Screen name="admin/ai-jobs/[jobId]" options={{ title: tr('AI Job') }} />
-        </Stack.Protected>
         <Stack.Protected guard={needsVerify} redirectTo={entry}>
           <Stack.Screen name="verify-email" options={{ headerShown: false }} />
         </Stack.Protected>

@@ -2,11 +2,11 @@
  * E2E trên BẢN WEB của app (`npm run web`, cổng 8081) với API + worker thật của LEARN.
  *
  *   npm run e2e                    # mọi luồng
- *   npm run e2e -- learner admin   # chọn luồng: learner | create | admin
+ *   npm run e2e -- learner  # chọn luồng: learner | create
  *
  * Cần một API đang chạy ở :4000 — đơn giản nhất là `npm run mock` (API mock của repo này); hoặc backend
  * LEARN thật: Docker + `npm run dev:api` + worker `LLM_MODE=mock` (luồng `create` sinh bài bằng AI) —
- * và `npm run web` ở repo này. Tài khoản demo/admin là dữ liệu seed dev
+ * và `npm run web` ở repo này. Tài khoản demo là dữ liệu seed dev
  * của LEARN. Ảnh chụp + báo cáo axe ghi vào `e2e/out/` (không commit).
  *
  * Không thay kiểm thử trên điện thoại thật — xem checklist trong docs/testing.md.
@@ -18,7 +18,6 @@ import { chromium } from 'playwright';
 const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:8081';
 const OUT = new URL('./out/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const DEMO = { email: 'demo@learn.ai', password: 'Demo@12345' };
-const ADMIN = { email: 'admin@learn.ai', password: 'Admin@12345' };
 mkdirSync(OUT, { recursive: true });
 
 const failures = [];
@@ -99,7 +98,6 @@ async function learner(browser) {
     await shot(page, `${scheme}-08-progress`);
     await tab(page, 'Cài đặt');
     await shot(page, `${scheme}-09-settings`);
-    if (await page.getByText('Quản trị', { exact: true }).count()) failures.push('learner thấy tab Quản trị');
     failures.push(...errors.map((e) => `learner/${scheme} ${e}`));
     await close();
   }
@@ -138,31 +136,7 @@ async function create(browser) {
   await close();
 }
 
-/** Quản trị rút gọn: chỉ ADMIN thấy tab; xem số liệu và danh sách AI Job. */
-async function admin(browser) {
-  console.log('admin');
-  const { page, errors, close } = await newPage(browser, 'light');
-  await login(page, ADMIN);
-  await page.getByText('Tổng quan', { exact: true }).first().waitFor({ timeout: 15000 });
-  await tab(page, 'Quản trị');
-  await page.getByText('Chi phí LLM 7 ngày').waitFor({ timeout: 15000 });
-  await shot(page, 'admin-01-metrics');
-  await page.getByRole('button', { name: 'AI Job' }).click();
-  await page.getByRole('radiogroup', { name: 'Lọc theo trạng thái' }).waitFor({ timeout: 15000 });
-  await page.getByRole('radio', { name: 'Tất cả' }).click();
-  await page.waitForTimeout(1500);
-  await shot(page, 'admin-02-ai-jobs');
-  const first = page.getByRole('button', { name: /Tạo bài học|Trích xuất|Tạo lại/ }).first();
-  if (await first.count()) {
-    await first.click();
-    await page.getByText('Lịch sử thao tác admin').waitFor({ timeout: 15000 });
-    await shot(page, 'admin-03-ai-job');
-  }
-  failures.push(...errors.map((e) => `admin ${e}`));
-  await close();
-}
-
-const FLOWS = { learner, create, admin };
+const FLOWS = { learner, create };
 const chosen = process.argv.slice(2).filter((a) => a in FLOWS);
 const browser = await chromium.launch();
 try {

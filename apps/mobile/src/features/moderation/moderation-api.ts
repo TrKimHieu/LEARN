@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AdminReportList, BlockedUsers, CreateReportInput, ResolveReportInput } from '@/contracts';
+import type { BlockedUsers, CreateReportInput } from '@/contracts';
 import { apiFetch } from '@/lib/api-client';
 
 const BLOCKS = ['blocks'] as const;
-const ADMIN_REPORTS = ['admin', 'reports'] as const;
 
 export function useReport() {
   return useMutation({
@@ -31,16 +30,3 @@ function useBlockMutation(method: 'POST' | 'DELETE') {
 
 export const useBlockUser = () => useBlockMutation('POST');
 export const useUnblockUser = () => useBlockMutation('DELETE');
-
-export function useAdminReports() {
-  return useQuery({ queryKey: ADMIN_REPORTS, queryFn: ({ signal }) => apiFetch<AdminReportList>('/api/v1/admin/reports', { signal }) });
-}
-
-export function useResolveReport() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, ...body }: ResolveReportInput & { id: string }) =>
-      apiFetch(`/api/v1/admin/reports/${id}/resolve`, { method: 'POST', body }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ADMIN_REPORTS }),
-  });
-}
