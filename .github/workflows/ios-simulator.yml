@@ -72,10 +72,8 @@ jobs:
       - name: Mở app trên Simulator
         run: |
           npm run mock > ios-out/mock.log 2>&1 &
-          UDID=$(xcrun simctl list devices available -j | node -e '
-            const { devices } = JSON.parse(require("fs").readFileSync(0));
-            const all = Object.values(devices).flat();
-            console.log(all.find((d) => d.name.startsWith("iPhone 17")).udid);')
+          # iPhone 11 có tai thỏ: máy cần kiểm khi xoay ngang.
+          UDID=$(xcrun simctl create learn-iphone11 com.apple.CoreSimulator.SimDeviceType.iPhone-11)
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
@@ -85,13 +83,13 @@ jobs:
           xcrun simctl io "$UDID" screenshot ios-out/launch.png
           # Tiến trình phải còn sống: app thoát ngay sau khi mở thì bước này đỏ.
           xcrun simctl spawn "$UDID" launchctl list | grep com.learnapp.mobile
-      - name: Đăng nhập và đi qua các tab (Maestro)
+      - name: Đăng nhập rồi xoay ngang hai chiều (Maestro)
         env:
           # Máy Intel của GitHub chậm: mặc định 2 phút không đủ để Maestro khởi động driver.
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 600000
         run: |
           curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.14.0 bash
-          ~/.maestro/bin/maestro --device "$UDID" test .maestro/01-login-tabs.yaml \
+          ~/.maestro/bin/maestro --device "$UDID" test .maestro/08-landscape.yaml \
             -e EMAIL=demo@learn.ai -e PASSWORD=Demo@12345 --debug-output ios-out/maestro
       - name: Thu log
         if: always()

@@ -1,0 +1,20 @@
+appId: com.learnapp.mobile
+name: Xoay ngang hai chiều, tai thỏ ở hai bên
+---
+- launchApp
+- runFlow: subflows/login.yaml
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- takeScreenshot: ios-out/landscape-left-home
+- tapOn: "Khoá"
+- waitForAnimationToEnd
+- takeScreenshot: ios-out/landscape-left-courses
+- setOrientation: LANDSCAPE_RIGHT
+- waitForAnimationToEnd
+- takeScreenshot: ios-out/landscape-right-courses
+- tapOn: "Học"
+- waitForAnimationToEnd
+- takeScreenshot: ios-out/landscape-right-home
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- takeScreenshot: ios-out/portrait-home
