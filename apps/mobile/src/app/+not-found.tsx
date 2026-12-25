@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /**
  * Đường dẫn không tồn tại (deep link cũ, bài học đã xoá) — như `apps/web/src/app/not-found.tsx`.
@@ -27,15 +28,15 @@ export default function NotFoundScreen() {
         backgroundColor: p.app,
       }}
     >
-      <Stack.Screen options={{ title: 'Không tìm thấy' }} />
+      <Stack.Screen options={{ title: tr('Không tìm thấy') }} />
       <Mascot state="confused" size={88} />
       <Txt variant="title" style={{ textAlign: 'center' }}>
-        Không tìm thấy trang này
+        {tr('Không tìm thấy trang này')}
       </Txt>
       <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
-        Đường dẫn có thể đã cũ, hoặc nội dung đã bị xoá.
+        {tr('Đường dẫn có thể đã cũ, hoặc nội dung đã bị xoá.')}
       </Txt>
-      <Button label="Về trang Học" icon="home" onPress={() => router.replace('/')} />
+      <Button label={tr('Về trang Học')} icon="home" onPress={() => router.replace('/')} />
     </View>
   );
 }

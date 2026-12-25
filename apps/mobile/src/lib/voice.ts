@@ -6,7 +6,7 @@ import { langOf, toSpeakable } from './speech';
 const LISTEN_MS = 12_000;
 
 /** Đọc to rồi mới xong. Máy không có giọng đọc hoặc không báo kết thúc thì hết giờ chờ cũng đi tiếp. */
-export function say(text: string): Promise<void> {
+export function say(text: string, lang?: string): Promise<void> {
   const t = toSpeakable(text);
   if (!t) return Promise.resolve();
   return new Promise((resolve) => {
@@ -16,12 +16,12 @@ export function say(text: string): Promise<void> {
       resolve();
     }
     void Speech.stop();
-    Speech.speak(t, { language: langOf(t), onDone: done, onStopped: done, onError: done });
+    Speech.speak(t, { language: lang ?? langOf(t), onDone: done, onStopped: done, onError: done });
   });
 }
 
 /** Nghe một câu. Im lặng thì trả chuỗi rỗng; máy không nghe được (mất mạng, thiếu ngôn ngữ) thì ném lỗi. */
-export function listenOnce(lang: 'vi-VN' | 'en-US'): Promise<string> {
+export function listenOnce(lang: string): Promise<string> {
   const mod = recognition();
   if (!mod) return Promise.reject(new Error('unavailable'));
   return new Promise((resolve, reject) => {

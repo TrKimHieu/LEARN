@@ -17,6 +17,7 @@ import { apiFetch, ApiClientError } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { creditText } from './credit-text';
 import { routes } from '@/lib/routes';
+import { tr } from '@/i18n';
 
 const CREDITS = ['credits'];
 const ORDER_POLL_MS = 4000;
@@ -39,10 +40,10 @@ export function useAfterSpend() {
     void refreshCredits(client);
     if (!(error instanceof ApiClientError) || error.code !== 'INSUFFICIENT_CREDITS') return;
     void confirmAction({
-      title: 'Không đủ credit',
+      title: tr('Không đủ credit'),
       message: error.message,
-      confirmLabel: 'Nạp credit',
-      cancelLabel: 'Để sau',
+      confirmLabel: tr('Nạp credit'),
+      cancelLabel: tr('Để sau'),
       destructive: false,
     }).then((ok) => ok && router.push(routes.credits));
   };

@@ -8,6 +8,7 @@ import { playFeedback } from '@/lib/feedback';
 import { routes } from '@/lib/routes';
 import { findBookmark, useBookmarks, useRemoveBookmark, useSaveBookmark } from '../study-api';
 import { SaveSheet, type SaveTarget } from './save-sheet';
+import { tr } from '@/i18n';
 
 /** Hai nút cạnh kết quả một câu: lưu (một chạm) và báo lỗi. Lỗi mạng báo qua `onError`. */
 export function QuestionActions({
@@ -41,7 +42,9 @@ export function QuestionActions({
         onError(
           errorText(
             e,
-            saved ? 'Chưa bỏ lưu được, vui lòng thử lại.' : 'Chưa lưu được, vui lòng thử lại.',
+            saved
+              ? tr('Chưa bỏ lưu được, vui lòng thử lại.')
+              : tr('Chưa lưu được, vui lòng thử lại.'),
           ),
         ),
     };
@@ -53,13 +56,13 @@ export function QuestionActions({
     <View style={styles.row}>
       <IconButton
         icon="bookmark"
-        label={on ? 'Bỏ lưu câu này' : 'Lưu câu này'}
+        label={on ? tr('Bỏ lưu câu này') : tr('Lưu câu này')}
         filled={on}
         onPress={toggle}
       />
       <IconButton
         icon="flag"
-        label="Báo lỗi câu này"
+        label={tr('Báo lỗi câu này')}
         onPress={() => router.push(routes.reportQuestion(lessonId, question.prompt))}
       />
       <SaveSheet target={sheet} onClose={() => setSheet(null)} />

@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { errorText } from '@/lib/api-client';
 import { authMessage, emailError, fieldErrorsFrom } from '@/lib/form-errors';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 const FIELDS = ['email', 'password'] as const;
 type FieldName = (typeof FIELDS)[number];
@@ -47,25 +48,25 @@ export default function LoginScreen() {
       // Stack.Protected tự chuyển vào app khi trạng thái thành `authed`.
       await login(parsed.data);
     } catch (err) {
-      setError(errorText(err, 'Không kết nối được máy chủ, vui lòng thử lại.'));
+      setError(errorText(err, tr('Không kết nối được máy chủ, vui lòng thử lại.')));
       setSubmitting(false);
     }
   }
 
   return (
     <AuthShell
-      title="Chào mừng trở lại"
+      title={tr('Chào mừng trở lại')}
       links={
         <AuthLink
-          lead="Chưa có tài khoản?"
-          label="Đăng ký"
+          lead={tr('Chưa có tài khoản?')}
+          label={tr('Đăng ký')}
           onPress={() => router.replace({ pathname: '/register', params: { email: email.trim() } })}
         />
       }
       error={error}
       action={
         <Button
-          label={submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
+          label={submitting ? tr('Đang đăng nhập…') : tr('Đăng nhập')}
           iconRight={submitting ? undefined : 'arrow-right'}
           size="lg"
           fullWidth
@@ -77,14 +78,14 @@ export default function LoginScreen() {
       <View style={{ gap: space.lg }}>
         <Field
           ref={refs.email}
-          label="Email"
+          label={tr('Email')}
           value={email}
           onChangeText={(v) => {
             setEmail(v);
             clearError('email');
           }}
           error={fieldError.email}
-          placeholder="ban@vidu.com"
+          placeholder={tr('ban@vidu.com')}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -96,7 +97,7 @@ export default function LoginScreen() {
         />
         <PasswordField
           ref={refs.password}
-          label="Mật khẩu"
+          label={tr('Mật khẩu')}
           value={password}
           onChangeText={(v) => {
             setPassword(v);
@@ -111,7 +112,7 @@ export default function LoginScreen() {
         />
         <View style={{ alignSelf: 'flex-end' }}>
           <AuthLink
-            label="Quên mật khẩu?"
+            label={tr('Quên mật khẩu?')}
             onPress={() =>
               router.push({ pathname: '/forgot-password', params: { email: email.trim() } })
             }

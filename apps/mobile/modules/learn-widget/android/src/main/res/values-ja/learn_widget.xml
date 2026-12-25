@@ -1,0 +1,11 @@
+<resources>
+  <string name="learn_widget_name">連続学習</string>
+  <string name="learn_widget_streak_done">%1$d日連続、今日は学習済み</string>
+  <string name="learn_widget_streak_open">%1$d日連続、今日はまだ</string>
+  <string name="learn_widget_done">今日は学習済み！</string>
+  <string name="learn_widget_review">復習しよう！</string>
+  <string name="learn_widget_learn">新しいレッスンへ！</string>
+  <string name="learn_widget_late">連続記録が途切れそう！</string>
+  <string name="learn_widget_lost">待っています！</string>
+  <string name="learn_widget_due">復習する問題%1$d問</string>
+</resources>

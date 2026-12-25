@@ -18,3 +18,19 @@ it('không chắc thì không đoán', () => {
   expect(parseCommand('thời tiết hôm nay')).toBeNull();
   expect(parseCommand('thuộctính')).toBeNull();
 });
+
+test.each([
+  ['en', 'No, not yet', 'AGAIN'],
+  ['en', 'I knew it', 'GOOD'],
+  ['fr', 'Non, pas encore', 'AGAIN'],
+  ['fr', 'Oui', 'GOOD'],
+  ['ja', 'まだ覚えていない', 'AGAIN'],
+  ['ja', 'はい、覚えました', 'GOOD'],
+  ['ar', 'لا أعرف', 'AGAIN'],
+  ['ar', 'نعم', 'GOOD'],
+  ['he', 'לא יודע', 'AGAIN'],
+  ['he', 'כן', 'GOOD'],
+  ['fa', 'نمی\u200cدانم', 'AGAIN'],
+  ['fa', 'بله', 'GOOD'],
+  ['fa', 'توقف', 'STOP'],
+] as const)('%s: %s → %s', (lang, spoken, want) => expect(parseCommand(spoken, lang)).toBe(want));

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, type StyleProp, View, type ViewStyle } from 'react-native';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { usePalette } from '@/theme/theme';
+import { directionSign } from '@/i18n/direction';
 
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
 
@@ -40,7 +41,10 @@ export function SlideIn({
     <Animated.View
       style={[
         style,
-        { opacity: fade ? t : 1, transform: [{ translateX: from(x) }, { translateY: from(y) }] },
+        {
+          opacity: fade ? t : 1,
+          transform: [{ translateX: from(x * directionSign) }, { translateY: from(y) }],
+        },
       ]}
     >
       {children}

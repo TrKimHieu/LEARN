@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Button, Field, IconTile, Sheet, SHEET_CLOSE_MS, TileRow } from '@/components/ui';
 import type { useImport } from '../use-import';
+import { tr } from '@/i18n';
 
 const SOURCES = [
-  { key: 'file', text: 'Tệp', label: 'Tệp hoặc Google Drive', icon: 'file' },
-  { key: 'library', text: 'Ảnh', label: 'Thư viện ảnh', icon: 'image' },
-  { key: 'camera', text: 'Chụp', label: 'Chụp ảnh', icon: 'camera' },
-  { key: 'link', text: 'Link', label: 'Link bài viết', icon: 'link' },
+  { key: 'file', text: tr('Tệp'), label: tr('Tệp hoặc Google Drive'), icon: 'file' },
+  { key: 'library', text: tr('Ảnh'), label: tr('Thư viện ảnh'), icon: 'image' },
+  { key: 'camera', text: tr('Chụp'), label: tr('Chụp ảnh'), icon: 'camera' },
+  { key: 'link', text: tr('Link'), label: tr('Link bài viết'), icon: 'link' },
 ] as const;
 
 /** Dán cả link hay chỉ gõ tên miền đều được; `http://` nâng lên `https://` vì máy chủ chỉ đọc HTTPS. */
@@ -59,7 +60,7 @@ export function SourceSheet({
       {link !== null && (
         <>
           <Field
-            label="Link bài viết"
+            label={tr('Link bài viết')}
             value={link}
             onChangeText={setLink}
             placeholder="https://"
@@ -69,7 +70,7 @@ export function SourceSheet({
             autoFocus
           />
           <Button
-            label="Đọc bài viết"
+            label={tr('Đọc bài viết')}
             fullWidth
             disabled={!articleUrl(link)}
             onPress={() => afterClose(() => imp.startUrl(articleUrl(link)!))}

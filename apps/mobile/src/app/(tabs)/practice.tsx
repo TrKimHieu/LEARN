@@ -27,6 +27,7 @@ import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 const CRACKED_SHOWN = 3;
 
@@ -78,47 +79,49 @@ export default function PracticeTab() {
         }
       >
         {chain.length > 0 ? (
-          <Txt variant="title" accessibilityRole="header">{`Hôm nay cần ôn ${total} mục`}</Txt>
+          <Txt variant="title" accessibilityRole="header">
+            {tr('Hôm nay cần ôn {0} mục', total)}
+          </Txt>
         ) : unknown.some((q) => q.isLoading) ? (
-          <LoadingState rows={3} height={64} label="Đang tải phần ôn tập" />
+          <LoadingState rows={3} height={64} label={tr('Đang tải phần ôn tập')} />
         ) : unknown.length > 0 ? (
           <ErrorState
-            title="Không tải được phần ôn tập"
-            description={errorText(unknown.find((q) => q.error)?.error, 'Vui lòng thử lại.')}
+            title={tr('Không tải được phần ôn tập')}
+            description={errorText(unknown.find((q) => q.error)?.error, tr('Vui lòng thử lại.'))}
             onRetry={() => unknown.forEach((q) => void q.refetch())}
           />
         ) : (
           <EmptyState
-            title="Hôm nay bạn ôn xong rồi"
-            action={{ label: 'Học bài tiếp', onPress: () => router.push('/') }}
+            title={tr('Hôm nay bạn ôn xong rồi')}
+            action={{ label: tr('Học bài tiếp'), onPress: () => router.push('/') }}
           />
         )}
         {/* Chỉ hiện phần đang có việc: mục 0 câu chỉ dẫn tới màn trống. */}
         {(mistakeCount > 0 || questions > 0 || cardCount > 0) && (
           <View>
-            <SectionTitle title="Chọn riêng" />
+            <SectionTitle title={tr('Chọn riêng')} />
             <View style={{ gap: space.md }}>
               {mistakeCount > 0 && (
                 <Entry
                   icon="alert"
-                  title="Lỗi sai"
-                  hint={`${mistakeCount} câu`}
+                  title={tr('Lỗi sai')}
+                  hint={tr('{0} câu', mistakeCount)}
                   href={routes.mistakes}
                 />
               )}
               {questions > 0 && (
                 <Entry
                   icon="target"
-                  title="Câu hỏi đến hạn"
-                  hint={`${questions} câu`}
+                  title={tr('Câu hỏi đến hạn')}
+                  hint={tr('{0} câu', questions)}
                   href={routes.review}
                 />
               )}
               {cardCount > 0 && (
                 <Entry
                   icon="layers"
-                  title="Thẻ đến hạn"
-                  hint={`${cardCount} thẻ`}
+                  title={tr('Thẻ đến hạn')}
+                  hint={tr('{0} thẻ', cardCount)}
                   href={routes.deckReview()}
                 />
               )}
@@ -127,7 +130,7 @@ export default function PracticeTab() {
         )}
         {cracked.length > 0 && path.data && (
           <View>
-            <SectionTitle title="Bài cần ôn lại" />
+            <SectionTitle title={tr('Bài cần ôn lại')} />
             <View style={{ gap: space.md }}>
               {cracked.map((l) => (
                 <Entry
@@ -144,7 +147,7 @@ export default function PracticeTab() {
       {chain.length > 0 && (
         <ActionBar inTabs>
           <Button
-            label="Ôn ngay"
+            label={tr('Ôn ngay')}
             size="lg"
             style={{ flex: 1 }}
             onPress={() => router.push(stepHref(chain[0]!, chain.slice(1)))}

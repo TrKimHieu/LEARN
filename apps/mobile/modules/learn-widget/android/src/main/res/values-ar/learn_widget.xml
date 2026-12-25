@@ -1,0 +1,11 @@
+<resources>
+  <string name="learn_widget_name">سلسلة التعلم</string>
+  <string name="learn_widget_streak_done">سلسلة الأيام: %1$d، تعلمت اليوم</string>
+  <string name="learn_widget_streak_open">سلسلة الأيام: %1$d، لم تتعلم اليوم بعد</string>
+  <string name="learn_widget_done">أنهيت تعلم اليوم!</string>
+  <string name="learn_widget_review">حان وقت المراجعة!</string>
+  <string name="learn_widget_learn">ابدأ درسًا جديدًا!</string>
+  <string name="learn_widget_late">سلسلتك على وشك الانقطاع!</string>
+  <string name="learn_widget_lost">اشتقنا إليك!</string>
+  <string name="learn_widget_due">أسئلة للمراجعة: %1$d</string>
+</resources>

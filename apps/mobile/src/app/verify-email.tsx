@@ -8,6 +8,7 @@ import { AuthLink, AuthShell } from '@/features/auth/components/auth-shell';
 import { ResendCode } from '@/features/auth/components/resend-code';
 import { apiFetch, errorText } from '@/lib/api-client';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** Sau đăng ký (hoặc tài khoản cũ chưa xác minh): nhập mã 6 số máy chủ gửi qua email. */
 export default function VerifyEmailScreen() {
@@ -23,7 +24,7 @@ export default function VerifyEmailScreen() {
     setFailure(null);
     const parsed = verifyEmailSchema.safeParse({ email, code: value });
     if (!parsed.success) {
-      setFieldError('Mã gồm 6 chữ số.');
+      setFieldError(tr('Mã gồm 6 chữ số.'));
       return;
     }
     setPending(true);
@@ -46,8 +47,12 @@ export default function VerifyEmailScreen() {
 
   return (
     <AuthShell
-      title="Xác minh email"
-      description={`Nhập mã 6 số đã gửi tới ${email || 'email của bạn'}.`}
+      title={tr('Xác minh email')}
+      description={
+        email
+          ? tr('Nhập mã 6 số đã gửi tới {0}.', email)
+          : tr('Nhập mã 6 số đã gửi tới email của bạn.')
+      }
       links={
         <>
           <ResendCode
@@ -56,16 +61,16 @@ export default function VerifyEmailScreen() {
             }
           />
           {pendingEmail ? (
-            <AuthLink lead="Sai email?" label="Dùng email khác" onPress={onOtherEmail} />
+            <AuthLink lead="Sai email?" label={tr('Dùng email khác')} onPress={onOtherEmail} />
           ) : (
-            <AuthLink lead="Sai email?" label="Đăng xuất" onPress={() => void logout()} />
+            <AuthLink lead="Sai email?" label={tr('Đăng xuất')} onPress={() => void logout()} />
           )}
         </>
       }
-      error={failure ? errorText(failure, 'Chưa xác minh được, vui lòng thử lại.') : null}
+      error={failure ? errorText(failure, tr('Chưa xác minh được, vui lòng thử lại.')) : null}
       action={
         <Button
-          label={pending ? 'Đang xác minh…' : 'Xác minh'}
+          label={pending ? tr('Đang xác minh…') : tr('Xác minh')}
           size="lg"
           fullWidth
           loading={pending}
@@ -75,7 +80,7 @@ export default function VerifyEmailScreen() {
     >
       <View style={{ gap: space.lg }}>
         <Field
-          label="Mã xác minh"
+          label={tr('Mã xác minh')}
           value={code}
           onChangeText={(v) => {
             const next = v.replace(/\D/g, '').slice(0, 6);

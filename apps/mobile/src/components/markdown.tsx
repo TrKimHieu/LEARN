@@ -12,6 +12,7 @@ import {
 import { citeParts } from '@/lib/citations';
 import { usePalette } from '@/theme/theme';
 import { font, radius, space, type Palette } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /**
  * Nội dung bài học (Markdown) → component native.
@@ -77,7 +78,7 @@ function CitedText({ text, s }: { text: string; s: S }): React.ReactNode {
         key={i}
         style={s.cite}
         accessibilityRole="button"
-        accessibilityLabel={`Nguồn ${part}`}
+        accessibilityLabel={tr('Nguồn {0}', part)}
         onPress={() => onCite(part)}
         suppressHighlighting
       >
@@ -169,7 +170,7 @@ function Block({ token, s, p }: { token: Token; s: S; p: Palette }): React.React
           horizontal
           focusable
           tabIndex={0}
-          aria-label="Đoạn code"
+          aria-label={tr('Đoạn code')}
           style={s.codeBlock}
           contentContainerStyle={{ padding: space.md }}
         >
@@ -195,7 +196,7 @@ function Block({ token, s, p }: { token: Token; s: S; p: Palette }): React.React
           horizontal
           focusable
           tabIndex={0}
-          aria-label="Bảng"
+          aria-label={tr('Bảng')}
           style={s.table}
           contentContainerStyle={{ flexGrow: 1 }}
         >
@@ -284,7 +285,7 @@ function Inline({
       case 'image':
         return (
           <Text key={i} style={{ fontStyle: 'italic' }}>
-            [Hình: {(t as Tokens.Image).text}]
+            {tr('[Hình: {0}]', (t as Tokens.Image).text)}
           </Text>
         );
       case 'text':
@@ -309,21 +310,21 @@ function Inline({
 function makeStyles(p: Palette) {
   return StyleSheet.create({
     // Bài đọc: cỡ lớn hơn, dòng thưa hơn chữ giao diện (ADR 014 của LEARN).
-    p: { fontFamily: font.regular, fontSize: 17, lineHeight: 27, color: p.fg },
-    h1: { fontFamily: font.bold, fontSize: 24, lineHeight: 34, color: p.fg, marginTop: space.md },
-    h2: { fontFamily: font.bold, fontSize: 21, lineHeight: 28, color: p.fg, marginTop: space.md },
+    p: { ...font.regular, fontSize: 17, lineHeight: 27, color: p.fg },
+    h1: { ...font.bold, fontSize: 24, lineHeight: 34, color: p.fg, marginTop: space.md },
+    h2: { ...font.bold, fontSize: 21, lineHeight: 28, color: p.fg, marginTop: space.md },
     h3: {
-      fontFamily: font.semibold,
+      ...font.semibold,
       fontSize: 18,
       lineHeight: 25,
       color: p.fg,
       marginTop: space.sm,
     },
-    strong: { fontFamily: font.bold },
+    strong: { ...font.bold },
     em: { fontStyle: 'italic' },
     del: { textDecorationLine: 'line-through' },
-    link: { textDecorationLine: 'underline', fontFamily: font.semibold },
-    cite: { fontFamily: font.semibold, fontSize: 13, color: p.primary, backgroundColor: p.muted },
+    link: { textDecorationLine: 'underline', ...font.semibold },
+    cite: { ...font.semibold, fontSize: 13, color: p.primary, backgroundColor: p.muted },
     codespan: { fontFamily: MONO, fontSize: 15, backgroundColor: p.muted, color: p.fg },
     codeBlock: { backgroundColor: p.muted, borderRadius: radius.control },
     codeText: { fontFamily: MONO, fontSize: 14, lineHeight: 21, color: p.fg },
@@ -343,11 +344,11 @@ function makeStyles(p: Palette) {
       flexGrow: 1,
       width: 160,
       padding: space.sm,
-      fontFamily: font.regular,
+      ...font.regular,
       fontSize: 15,
       lineHeight: 21,
       color: p.fg,
     },
-    th: { fontFamily: font.semibold },
+    th: { ...font.semibold },
   });
 }

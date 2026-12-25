@@ -5,6 +5,7 @@ import { space } from '@/theme/tokens';
 import { useLessons, useReorderLessons } from '../learning-api';
 import { useCoursePath } from '../path/path-api';
 import { LessonPath } from './lesson-path';
+import { tr } from '@/i18n';
 
 /** Lộ trình bài học của khoá, kèm đổi thứ tự bằng mũi tên. */
 export function CourseLessons({
@@ -51,24 +52,24 @@ export function CourseLessons({
     <>
       {Boolean(reorderError) && (
         <InlineError style={{ marginBottom: space.md }}>
-          {errorText(reorderError, 'Không sắp xếp lại được, vui lòng thử lại.')}
+          {errorText(reorderError, tr('Không sắp xếp lại được, vui lòng thử lại.'))}
         </InlineError>
       )}
-      {lessons.isLoading && <LoadingState rows={3} height={64} label="Đang tải bài học" />}
+      {lessons.isLoading && <LoadingState rows={3} height={64} label={tr('Đang tải bài học')} />}
       {!lessons.data && !lessons.isLoading && (
         <ErrorState
-          title="Không tải được bài học"
-          description={errorText(lessons.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được bài học')}
+          description={errorText(lessons.error, tr('Vui lòng thử lại.'))}
           onRetry={() => void lessons.refetch()}
         />
       )}
       {lessons.data && list.length === 0 && (
         <EmptyState
-          title="Chưa có bài học nào"
+          title={tr('Chưa có bài học nào')}
           action={
             canEdit && onOpenDocuments
               ? {
-                  label: hasExtractedDoc ? 'Tạo bài học' : 'Thêm tài liệu',
+                  label: hasExtractedDoc ? tr('Tạo bài học') : tr('Thêm tài liệu'),
                   onPress: onOpenDocuments,
                 }
               : undefined

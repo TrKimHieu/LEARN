@@ -15,6 +15,7 @@ import {
 } from './sharing-api';
 import { useNearbySend } from './nearby-share';
 import { useNfcWrite } from './nfc-share';
+import { tr } from '@/i18n';
 
 /** Link chia sẻ của khoá. Tách khỏi bảng vì nút "Gửi link" ghim ở đáy màn, ngoài vùng cuộn. */
 export function useShareLinkSender(courseId: string, courseTitle: string, enabled: boolean) {
@@ -26,14 +27,14 @@ export function useShareLinkSender(courseId: string, courseTitle: string, enable
     // Chưa biết đã có link chưa thì hỏi trước: tạo mới sẽ làm link cũ hết hiệu lực.
     const known = link.data ?? (await link.refetch({ throwOnError: true })).data;
     const made = known?.link ?? (await createLink.mutateAsync(undefined)).link;
-    if (!made) throw new Error('Chưa tạo được link chia sẻ, vui lòng thử lại.');
+    if (!made) throw new Error(tr('Chưa tạo được link chia sẻ, vui lòng thử lại.'));
     return made.url;
   };
   const send = async () => {
     setError(null);
     try {
       const to = await ensureUrl();
-      await Share.share({ message: `Khoá học "${courseTitle}" trên LEARN:\n${to}` });
+      await Share.share({ message: tr('Khoá học "{0}" trên LEARN:\n{1}', courseTitle, to) });
     } catch (e) {
       setError(e);
     }
@@ -66,9 +67,9 @@ export function SharePanel({
   const error = remove.error ?? revokeLink.error;
   const turnOffLink = async () => {
     const ok = await confirmAction({
-      title: 'Tắt link chia sẻ?',
-      message: 'Ai chưa mở link sẽ không vào được nữa. Người đang học vẫn học tiếp.',
-      confirmLabel: 'Tắt link',
+      title: tr('Tắt link chia sẻ?'),
+      message: tr('Ai chưa mở link sẽ không vào được nữa. Người đang học vẫn học tiếp.'),
+      confirmLabel: tr('Tắt link'),
     });
     if (!ok) return;
     nearby.stop();
@@ -76,11 +77,11 @@ export function SharePanel({
   };
   const removeMember = async (userId: string, name: string) => {
     const ok = await confirmAction({
-      title: `Gỡ ${name}?`,
+      title: tr('Gỡ {0}?', name),
       message: url
-        ? 'Link chia sẻ còn bật nên người này vẫn vào lại được. Muốn chặn hẳn thì tắt link.'
-        : 'Người này sẽ không mở được khoá học nữa.',
-      confirmLabel: 'Gỡ',
+        ? tr('Link chia sẻ còn bật nên người này vẫn vào lại được. Muốn chặn hẳn thì tắt link.')
+        : tr('Người này sẽ không mở được khoá học nữa.'),
+      confirmLabel: tr('Gỡ'),
     });
     if (ok) remove.mutate(userId);
   };
@@ -91,8 +92,8 @@ export function SharePanel({
         {nearby.available && (
           <IconTile
             icon={nearby.state === 'on' ? 'stop' : 'bluetooth'}
-            text={nearby.state === 'on' ? 'Dừng' : 'Ở gần'}
-            label={nearby.state === 'on' ? 'Dừng chia sẻ ở gần' : 'Chia sẻ ở gần'}
+            text={nearby.state === 'on' ? tr('Dừng') : tr('Ở gần')}
+            label={nearby.state === 'on' ? tr('Dừng chia sẻ ở gần') : tr('Chia sẻ ở gần')}
             active={nearby.state === 'on'}
             busy={nearby.state === 'starting'}
             onPress={nearby.toggle}
@@ -101,8 +102,8 @@ export function SharePanel({
         {nfc.available && (
           <IconTile
             icon={nfc.state === 'waiting' ? 'stop' : 'nfc'}
-            text={nfc.state === 'waiting' ? 'Huỷ' : 'Thẻ NFC'}
-            label={nfc.state === 'waiting' ? 'Huỷ ghi thẻ' : 'Ghi vào thẻ NFC'}
+            text={nfc.state === 'waiting' ? tr('Huỷ') : tr('Thẻ NFC')}
+            label={nfc.state === 'waiting' ? tr('Huỷ ghi thẻ') : tr('Ghi vào thẻ NFC')}
             active={nfc.state === 'waiting'}
             onPress={nfc.toggle}
           />
@@ -110,28 +111,29 @@ export function SharePanel({
       </TileRow>
       {nfc.state === 'waiting' && (
         <Txt variant="small" tone="subtle" accessibilityLiveRegion="polite">
-          Chạm thẻ NFC vào mặt sau máy và giữ yên.
+          {tr('Chạm thẻ NFC vào mặt sau máy và giữ yên.')}
         </Txt>
       )}
       {nfc.state === 'done' && (
         <OncePopup
           icon="nfc"
-          title="Đã ghi thẻ"
-          message="Ai chạm thẻ này bằng máy Android có LEARN sẽ mở khoá học."
+          title={tr('Đã ghi thẻ')}
+          message={tr('Ai chạm thẻ này bằng máy Android có LEARN sẽ mở khoá học.')}
         />
       )}
       {[nearby.error, nfc.error].map((e, i) => e && <InlineError key={i}>{e}</InlineError>)}
       {Boolean(error) && (
-        <InlineError>{errorText(error, 'Không thực hiện được, vui lòng thử lại.')}</InlineError>
+        <InlineError>{errorText(error, tr('Không thực hiện được, vui lòng thử lại.'))}</InlineError>
       )}
 
       <View style={styles.row}>
         <Txt variant="bodyStrong" style={{ flex: 1 }}>
-          {`Người đang học${members.data ? ` (${members.data.members.length})` : ''}`}
+          {tr('Người đang học')}
+          {members.data ? ` (${members.data.members.length})` : ''}
         </Txt>
         {url && (
           <Button
-            label="Tắt link"
+            label={tr('Tắt link')}
             size="sm"
             variant="ghost"
             loading={revokeLink.isPending}
@@ -141,13 +143,13 @@ export function SharePanel({
       </View>
       {members.data?.members.length === 0 && (
         <Txt variant="small" tone="subtle">
-          Chưa có ai tham gia.
+          {tr('Chưa có ai tham gia.')}
         </Txt>
       )}
       {!members.data && !members.isLoading && (
         <ErrorState
-          title="Không tải được danh sách người học"
-          description={errorText(members.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được danh sách người học')}
+          description={errorText(members.error, tr('Vui lòng thử lại.'))}
           onRetry={() => void members.refetch()}
         />
       )}
@@ -157,10 +159,10 @@ export function SharePanel({
             {m.displayName}
           </Txt>
           <Button
-            label="Gỡ"
+            label={tr('Gỡ')}
             size="sm"
             variant="ghost"
-            accessibilityLabel={`Gỡ ${m.displayName} khỏi khoá học`}
+            accessibilityLabel={tr('Gỡ {0} khỏi khoá học', m.displayName)}
             disabled={remove.isPending}
             onPress={() => void removeMember(m.userId, m.displayName)}
           />

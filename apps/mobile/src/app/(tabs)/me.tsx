@@ -16,6 +16,7 @@ import { routes } from '@/lib/routes';
 import { APP_VERSION, useServerMeta } from '@/lib/server-meta';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { languageName, tr } from '@/i18n';
 
 /** Tab Hồ sơ: thông báo, tài khoản, cài đặt. Mỗi hàng mở một màn con. */
 export default function MeScreen() {
@@ -30,7 +31,7 @@ export default function MeScreen() {
     <Screen width="reading" topInset>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Hồ sơ ${user?.displayName ?? ''}`.trim()}
+        accessibilityLabel={tr('Hồ sơ {0}', user?.displayName ?? '').trim()}
         onPress={() => router.push(routes.account)}
       >
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -50,46 +51,56 @@ export default function MeScreen() {
       <Card>
         <LinkRow
           icon="bell"
-          label="Thông báo"
-          note={unread > 0 ? `${unread} chưa đọc` : undefined}
+          label={tr('Thông báo')}
+          note={unread > 0 ? tr('{0} chưa đọc', unread) : undefined}
           onPress={() => router.push('/notifications' as Href)}
         />
         <LinkRow
           icon="coins"
-          label="Credit"
-          note={credits ? `Còn ${dots(credits.balance)}` : undefined}
+          label={tr('Credit')}
+          note={credits ? tr('Còn {0}', dots(credits.balance)) : undefined}
           onPress={() => router.push(routes.credits)}
         />
-        <LinkRow icon="bookmark" label="Đã lưu" onPress={() => router.push(routes.saved)} />
+        <LinkRow icon="bookmark" label={tr('Đã lưu')} onPress={() => router.push(routes.saved)} />
         <ReminderToggle />
         <SoundToggle />
         {canPinWidget() && (
-          <LinkRow icon="plus" label="Thêm widget ra màn hình chính" onPress={pinWidget} />
+          <LinkRow icon="plus" label={tr('Thêm widget ra màn hình chính')} onPress={pinWidget} />
         )}
       </Card>
 
       <ThemePicker />
 
       <Card>
-        <LinkRow icon="download" label="Dung lượng" onPress={() => router.push(routes.storage)} />
+        <LinkRow
+          icon="globe"
+          label={tr('Ngôn ngữ')}
+          note={languageName}
+          onPress={() => router.push(routes.language)}
+        />
+        <LinkRow
+          icon="download"
+          label={tr('Dung lượng')}
+          onPress={() => router.push(routes.storage)}
+        />
         <LinkRow
           icon="file"
-          label="Điều khoản sử dụng"
+          label={tr('Điều khoản sử dụng')}
           onPress={() => void Linking.openURL(`${config.apiUrl}/terms`)}
         />
         <LinkRow
           icon="file"
-          label="Chính sách quyền riêng tư"
+          label={tr('Chính sách quyền riêng tư')}
           onPress={() => void Linking.openURL(`${config.apiUrl}/privacy`)}
         />
         {/* Server vẫn chặn thật bằng RolesGuard; đây chỉ ẩn lối vào. */}
         {user?.role === 'ADMIN' && (
-          <LinkRow icon="shield" label="Quản trị" onPress={() => router.push(routes.admin)} />
+          <LinkRow icon="shield" label={tr('Quản trị')} onPress={() => router.push(routes.admin)} />
         )}
       </Card>
 
       <Button
-        label="Đăng xuất"
+        label={tr('Đăng xuất')}
         icon="logout"
         variant="secondary"
         fullWidth
@@ -100,13 +111,13 @@ export default function MeScreen() {
         <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
           {/* Người dùng production không cần biết địa chỉ máy chủ; dev/preview cần để biết đang trỏ đâu. */}
           {config.environment === 'production'
-            ? `Ứng dụng ${APP_VERSION}`
-            : `Ứng dụng ${APP_VERSION} · Máy chủ ${config.apiUrl}`}
+            ? tr('Ứng dụng {0}', APP_VERSION)
+            : tr('Ứng dụng {0} · Máy chủ {1}', APP_VERSION, config.apiUrl)}
         </Txt>
         {/* Chỉ người phát triển cần biết schema lệch — app và máy chủ build từ hai commit khác nhau của `packages/contracts`. */}
         {__DEV__ && contractsDiffer && meta && (
           <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
-            Contracts khác máy chủ ({meta.contractsHash})
+            {tr('Contracts khác máy chủ ({0})', meta.contractsHash)}
           </Txt>
         )}
       </View>

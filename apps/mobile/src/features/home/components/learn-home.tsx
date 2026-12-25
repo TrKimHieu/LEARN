@@ -12,7 +12,7 @@ import {
   type NativeSyntheticEvent,
   type ScrollViewInstance,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from '@/lib/insets';
 import { Markdown, useMarkdown } from '@/components/markdown';
 import { Mascot, type MascotState } from '@/components/mascot';
 import {
@@ -68,6 +68,9 @@ import { CourseSwitcher } from './course-switcher';
 import { LearnTopBar } from './learn-top-bar';
 import { UnitBanner } from './unit-banner';
 import { UnitList, unitProgress } from './unit-list';
+import { tr } from '@/i18n';
+import { directionSign } from '@/i18n/direction';
+import { dateLabel } from '@/lib/format';
 
 /** Độ lệch ngang tối đa của lộ trình uốn cong. */
 const SWING = 72;
@@ -205,7 +208,7 @@ export function LearnHome() {
               status={
                 shownIndex === learning!.unitIndex - 1
                   ? undefined
-                  : `Chương ${shownIndex + 1} · ${unitProgress(shown)}`
+                  : tr('Chương {0} · {1}', shownIndex + 1, unitProgress(shown))
               }
               onOpen={() => setListing(true)}
               onGuide={
@@ -231,37 +234,37 @@ export function LearnHome() {
       >
         <UpdateNotice />
         {patchPrefs.isError && (
-          <InlineError>Không đổi được khoá đang học, vui lòng thử lại.</InlineError>
+          <InlineError>{tr('Không đổi được khoá đang học, vui lòng thử lại.')}</InlineError>
         )}
         {!courses.data && !courses.isLoading ? (
           <ErrorState
-            title="Không tải được khoá học"
-            description={errorText(courses.error, 'Vui lòng thử lại.')}
+            title={tr('Không tải được khoá học')}
+            description={errorText(courses.error, tr('Vui lòng thử lại.'))}
             onRetry={() => void courses.refetch()}
           />
         ) : empty ? (
           <EmptyState
-            title="Bắt đầu bằng một tài liệu bạn đang cần học"
+            title={tr('Bắt đầu bằng một tài liệu bạn đang cần học')}
             action={{
-              label: 'Chọn tài liệu',
+              label: tr('Chọn tài liệu'),
               icon: 'upload',
               onPress: () => router.push(routes.newCourse),
             }}
           />
         ) : (gone ? !courses.isFetching : activeId && !path.data && !path.isLoading) ? (
           <ErrorState
-            title="Không tải được lộ trình"
-            description={errorText(path.error, 'Vui lòng thử lại.')}
+            title={tr('Không tải được lộ trình')}
+            description={errorText(path.error, tr('Vui lòng thử lại.'))}
             onRetry={() => void path.refetch()}
           />
         ) : !path.data ? (
-          <View accessible accessibilityLabel="Đang tải lộ trình" style={{ gap: space.lg }}>
+          <View accessible accessibilityLabel={tr('Đang tải lộ trình')} style={{ gap: space.lg }}>
             <Skeleton height={72} />
             <Skeleton height={260} />
           </View>
         ) : path.data.units.every((u) => u.lessons.length === 0) ? (
           viewer ? (
-            <EmptyState title="Chủ khoá chưa tạo bài học nào" />
+            <EmptyState title={tr('Chủ khoá chưa tạo bài học nào')} />
           ) : (
             <FirstLessons key={path.data.courseId} courseId={path.data.courseId} />
           )
@@ -284,7 +287,7 @@ export function LearnHome() {
           activeId={activeId}
           onPick={pickCourse}
         />
-        <Sheet open={listing} onClose={() => setListing(false)} title="Các chương">
+        <Sheet open={listing} onClose={() => setListing(false)} title={tr('Các chương')}>
           {listing && units && (
             <UnitList units={units} current={(learning?.unitIndex ?? 1) - 1} onPick={jump} />
           )}
@@ -306,7 +309,7 @@ function useFreshUnits(path: CoursePath): ReadonlySet<string> {
     before.current = new Map(path.units.map((u) => [u.id, u.status]));
     if (!done.length) return;
     setFresh(new Set(done.map((u) => u.id)));
-    AccessibilityInfo.announceForAccessibility(`${done[0]!.title} đã sẵn sàng`);
+    AccessibilityInfo.announceForAccessibility(tr('{0} đã sẵn sàng', done[0]!.title));
   }, [path]);
   useEffect(() => {
     if (!fresh.size) return;
@@ -338,7 +341,7 @@ const PathView = memo(function PathView({
   const costLabel = useCostLabel();
   const failed = (unitId: string) =>
     generate.isError && generate.variables === unitId
-      ? errorText(generate.error, 'Không tạo được, thử lại sau.')
+      ? errorText(generate.error, tr('Không tạo được, thử lại sau.'))
       : null;
   const next = nextLessonId(path);
   const fresh = useFreshUnits(path);
@@ -353,10 +356,10 @@ const PathView = memo(function PathView({
           <Mascot state="celebrate" size={MASCOT} />
           <View style={styles.row}>
             <Icon name="trophy" size={22} color={p.fg} weight="fill" />
-            <Txt variant="heading">Đã thuộc tài liệu</Txt>
+            <Txt variant="heading">{tr('Đã thuộc tài liệu')}</Txt>
           </View>
           <Txt variant="caption" tone="subtle">
-            {new Date(path.masteredAt).toLocaleDateString('vi-VN')}
+            {dateLabel(path.masteredAt)}
           </Txt>
         </Card>
       )}
@@ -371,7 +374,7 @@ const PathView = memo(function PathView({
             <PopIn style={styles.celebrate}>
               <Mascot state="celebrate" size={MASCOT} />
               <Txt variant="heading" accessibilityLiveRegion="polite">
-                {`${u.title} đã sẵn sàng`}
+                {tr('{0} đã sẵn sàng', u.title)}
               </Txt>
             </PopIn>
           )}
@@ -399,7 +402,7 @@ const PathView = memo(function PathView({
               onGenerate={
                 u.id === 'default' || !canGenerate ? undefined : () => generate.mutate(u.id)
               }
-              generateLabel={costLabel('Tạo chương', 'UNIT')}
+              generateLabel={costLabel(tr('Tạo chương'), 'UNIT')}
               generating={generate.isPending && generate.variables === u.id}
               generation={u.generation}
               error={failed(u.id)}
@@ -418,7 +421,9 @@ const PathView = memo(function PathView({
                 })}
               >
                 <PopIn style={styles.nodeRow} active={fresh.has(u.id)} delay={i * 120}>
-                  <View style={[styles.node, { transform: [{ translateX: shift }] }]}>
+                  <View
+                    style={[styles.node, { transform: [{ translateX: shift * directionSign }] }]}
+                  >
                     <LessonNode
                       kind={nodeKind(l.strength, isNext)}
                       position={position}
@@ -462,7 +467,7 @@ function PathMascot({ state, side }: { state: MascotState; side: 'left' | 'right
     <Pressable
       onPress={() => setPoked(true)}
       accessibilityRole="button"
-      accessibilityLabel="Linh vật"
+      accessibilityLabel={tr('Linh vật')}
       style={[styles.mascot, side === 'left' ? { left: space.lg } : { right: space.lg }]}
     >
       <Mascot state={poked ? 'excited' : state} size={MASCOT} paused={!focused} />
@@ -487,8 +492,8 @@ function FirstLessons({ courseId }: { courseId: string }) {
   if (!list) {
     return (
       <ErrorState
-        title="Không tải được tài liệu của khoá"
-        description={errorText(docs.error, 'Vui lòng thử lại.')}
+        title={tr('Không tải được tài liệu của khoá')}
+        description={errorText(docs.error, tr('Vui lòng thử lại.'))}
         onRetry={() => void docs.refetch()}
       />
     );
@@ -496,9 +501,9 @@ function FirstLessons({ courseId }: { courseId: string }) {
   if (list.every((d) => d.status === 'FAILED')) {
     return (
       <EmptyState
-        title="Khoá chưa có tài liệu nào đọc được"
+        title={tr('Khoá chưa có tài liệu nào đọc được')}
         action={{
-          label: 'Thêm tài liệu',
+          label: tr('Thêm tài liệu'),
           icon: 'upload',
           onPress: () => router.push(routes.addDocument(courseId)),
         }}
@@ -525,7 +530,11 @@ function FirstLessons({ courseId }: { courseId: string }) {
 function GuideSheet({ guide, onClose }: { guide: Guide | null; onClose: () => void }) {
   const { tokens } = useMarkdown(guide?.md ?? '');
   return (
-    <Sheet open={guide !== null} onClose={onClose} title={guide ? `Tóm tắt: ${guide.title}` : ''}>
+    <Sheet
+      open={guide !== null}
+      onClose={onClose}
+      title={guide ? tr('Tóm tắt: {0}', guide.title) : ''}
+    >
       <Markdown tokens={tokens} />
     </Sheet>
   );

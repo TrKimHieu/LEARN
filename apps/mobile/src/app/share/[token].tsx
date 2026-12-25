@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
 import { useIsOnline } from '@/lib/offline/network';
 import { useJoinShare } from '@/features/sharing/sharing-api';
 import { errorText, isNotFound } from '@/lib/api-client';
+import { tr } from '@/i18n';
 
 /** Mở link chia sẻ: thêm khoá vào danh sách rồi thay bằng màn khoá học (giống web). */
 export default function ShareLinkScreen() {
@@ -34,21 +35,21 @@ export default function ShareLinkScreen() {
     <Screen>
       {isNotFound(join.error) ? (
         <EmptyState
-          title="Link không còn hiệu lực"
-          description="Chủ khoá học có thể đã tắt link, tạo link mới hoặc xoá khoá học."
+          title={tr('Link không còn hiệu lực')}
+          description={tr('Chủ khoá học có thể đã tắt link, tạo link mới hoặc xoá khoá học.')}
           action={{
-            label: 'Về khoá học của tôi',
+            label: tr('Về khoá học của tôi'),
             onPress: () => router.replace('/'),
           }}
         />
       ) : join.isError ? (
         <ErrorState
-          title="Không mở được khoá học"
-          description={errorText(join.error, 'Vui lòng thử lại.')}
+          title={tr('Không mở được khoá học')}
+          description={errorText(join.error, tr('Vui lòng thử lại.'))}
           onRetry={run}
         />
       ) : (
-        <LoadingState label="Đang thêm khoá học vào danh sách của bạn" />
+        <LoadingState label={tr('Đang thêm khoá học vào danh sách của bạn')} />
       )}
     </Screen>
   );

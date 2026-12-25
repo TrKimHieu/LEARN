@@ -21,6 +21,7 @@ import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { mistakeSummary } from '../mistake-logic';
 import { usePracticeMistake } from '../mistakes-api';
+import { tr } from '@/i18n';
 
 /**
  * Luyện kho lỗi sai (G4, spec G6 "Ôn tập"): từng câu một, chấm ngay. Câu khép khi server báo `resolved`
@@ -49,9 +50,9 @@ export function MistakesSession({
   if (!item && items.length > 0) {
     return (
       <SessionDone
-        title="Xong phiên luyện lỗi sai"
+        title={tr('Xong phiên luyện lỗi sai')}
         description={mistakeSummary(done)}
-        action={finishAction(nextStep, { label: 'Về Ôn tập', onPress: () => router.back() })}
+        action={finishAction(nextStep, { label: tr('Về Ôn tập'), onPress: () => router.back() })}
       />
     );
   }
@@ -59,9 +60,9 @@ export function MistakesSession({
     return (
       <Screen width="reading">
         <EmptyState
-          title="Không còn lỗi sai nào"
+          title={tr('Không còn lỗi sai nào')}
           description={mistakeSummary(done)}
-          action={finishAction(nextStep, { label: 'Về Ôn tập', onPress: () => router.back() })}
+          action={finishAction(nextStep, { label: tr('Về Ôn tập'), onPress: () => router.back() })}
         />
       </Screen>
     );
@@ -85,7 +86,7 @@ export function MistakesSession({
     } catch (err) {
       // Câu đã rời kho lỗi sai (bài bị tạo lại, luyện xong ở máy khác): gửi lại cũng vậy.
       if (isNotFound(err)) advance();
-      else setError(errorText(err, 'Không kiểm tra được, vui lòng thử lại.'));
+      else setError(errorText(err, tr('Không kiểm tra được, vui lòng thử lại.')));
     }
   }
 
@@ -111,14 +112,14 @@ export function MistakesSession({
         progress={{
           done: index + (verdict ? 1 : 0),
           total: items.length,
-          label: `Đã ôn ${index + (verdict ? 1 : 0)} trên ${items.length} câu`,
+          label: tr('Đã ôn {0} trên {1} câu', index + (verdict ? 1 : 0), items.length),
         }}
         position={`${index + 1}/${items.length}`}
         combo={streak}
       />
       <Screen width="reading">
         <Txt variant="caption" tone="subtle">
-          {`${item.courseTitle} · ${item.lessonTitle} · sai ${item.wrongCount} lần`}
+          {tr('{0} · {1} · sai {2} lần', item.courseTitle, item.lessonTitle, item.wrongCount)}
         </Txt>
         <View
           pointerEvents={verdict ? 'none' : 'auto'}
@@ -155,12 +156,12 @@ export function MistakesSession({
               streak={streak}
               correctText={correctText}
               explanation={verdict.explanation}
-              badge={verdict.resolved && <Badge label="Đã xong" icon="check" />}
+              badge={verdict.resolved && <Badge label={tr('Đã xong')} icon="check" />}
             />
           )}
           {verdict ? (
             <Button
-              label={verdict.isCorrect ? 'Tiếp' : 'Hiểu rồi'}
+              label={verdict.isCorrect ? tr('Tiếp') : tr('Hiểu rồi')}
               variant={verdict.isCorrect ? 'ok' : 'bad'}
               size="lg"
               fullWidth
@@ -168,7 +169,7 @@ export function MistakesSession({
             />
           ) : (
             <Button
-              label="Kiểm tra"
+              label={tr('Kiểm tra')}
               size="lg"
               fullWidth
               loading={practice.isPending}

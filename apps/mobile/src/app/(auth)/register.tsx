@@ -9,9 +9,13 @@ import { errorText } from '@/lib/api-client';
 import { config } from '@/lib/config';
 import { authMessage, emailError, fieldErrorsFrom } from '@/lib/form-errors';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 const FIELDS = ['displayName', 'email', 'password'] as const;
 type FieldName = (typeof FIELDS)[number];
+
+/** Câu có hai link ở giữa: cắt tại chỗ đặt link để mỗi ngôn ngữ giữ trật tự từ của mình. */
+const agree = tr('Khi tạo tài khoản, bạn đồng ý với {0} và {1}.').split(/\{\d\}/);
 
 export default function RegisterScreen() {
   const { register } = useAuth();
@@ -53,25 +57,25 @@ export default function RegisterScreen() {
     try {
       await register(parsed.data);
     } catch (err) {
-      setError(errorText(err, 'Không tạo được tài khoản, vui lòng thử lại.'));
+      setError(errorText(err, tr('Không tạo được tài khoản, vui lòng thử lại.')));
       setSubmitting(false);
     }
   }
 
   return (
     <AuthShell
-      title="Tạo tài khoản"
+      title={tr('Tạo tài khoản')}
       links={
         <AuthLink
-          lead="Đã có tài khoản?"
-          label="Đăng nhập"
+          lead={tr('Đã có tài khoản?')}
+          label={tr('Đăng nhập')}
           onPress={() => router.replace({ pathname: '/login', params: { email: email.trim() } })}
         />
       }
       error={error}
       action={
         <Button
-          label={submitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
+          label={submitting ? tr('Đang tạo tài khoản…') : tr('Tạo tài khoản')}
           size="lg"
           fullWidth
           loading={submitting}
@@ -82,14 +86,14 @@ export default function RegisterScreen() {
       <View style={{ gap: space.lg }}>
         <Field
           ref={refs.displayName}
-          label="Tên hiển thị"
+          label={tr('Tên hiển thị')}
           value={displayName}
           onChangeText={(v) => {
             setDisplayName(v);
             clearError('displayName');
           }}
           error={fieldError.displayName}
-          placeholder="Nguyễn Văn A"
+          placeholder={tr('Nguyễn Văn A')}
           autoComplete="name"
           textContentType="name"
           returnKeyType="next"
@@ -98,14 +102,14 @@ export default function RegisterScreen() {
         />
         <Field
           ref={refs.email}
-          label="Email"
+          label={tr('Email')}
           value={email}
           onChangeText={(v) => {
             setEmail(v);
             clearError('email');
           }}
           error={fieldError.email}
-          placeholder="ban@vidu.com"
+          placeholder={tr('ban@vidu.com')}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -117,8 +121,8 @@ export default function RegisterScreen() {
         />
         <PasswordField
           ref={refs.password}
-          label="Mật khẩu"
-          hint="Ít nhất 8 ký tự."
+          label={tr('Mật khẩu')}
+          hint={tr('Ít nhất 8 ký tự.')}
           value={password}
           onChangeText={(v) => {
             setPassword(v);
@@ -132,25 +136,25 @@ export default function RegisterScreen() {
           onSubmitEditing={() => void onSubmit()}
         />
         <Txt variant="caption" tone="subtle">
-          Khi tạo tài khoản, bạn đồng ý với{' '}
+          {agree[0]}
           <Txt
             variant="caption"
             accessibilityRole="link"
             style={{ textDecorationLine: 'underline' }}
             onPress={() => void Linking.openURL(`${config.apiUrl}/terms`)}
           >
-            Điều khoản sử dụng
-          </Txt>{' '}
-          và{' '}
+            {tr('Điều khoản sử dụng')}
+          </Txt>
+          {agree[1]}
           <Txt
             variant="caption"
             accessibilityRole="link"
             style={{ textDecorationLine: 'underline' }}
             onPress={() => void Linking.openURL(`${config.apiUrl}/privacy`)}
           >
-            Chính sách quyền riêng tư
+            {tr('Chính sách quyền riêng tư')}
           </Txt>
-          .
+          {agree[2]}
         </Txt>
       </View>
     </AuthShell>

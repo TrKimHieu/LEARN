@@ -18,6 +18,7 @@ import { errorText } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { matchesSearch } from '@/lib/text-search';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** Bảng thuật ngữ của khoá theo chương, tạo bộ thẻ một chạm (spec §4 1.3, 3.3). */
 export default function ConceptsScreen() {
@@ -39,23 +40,25 @@ export default function ConceptsScreen() {
         header={
           <>
             <SearchField
-              label="Tìm thuật ngữ"
+              label={tr('Tìm thuật ngữ')}
               count={all.length}
               value={query}
               onChange={setQuery}
             />
-            {concepts.isLoading && <LoadingState rows={4} height={72} label="Đang tải thuật ngữ" />}
+            {concepts.isLoading && (
+              <LoadingState rows={4} height={72} label={tr('Đang tải thuật ngữ')} />
+            )}
             {!concepts.data && !concepts.isLoading && (
               <ErrorState
-                title="Không tải được thuật ngữ"
-                description={errorText(concepts.error, 'Vui lòng thử lại.')}
+                title={tr('Không tải được thuật ngữ')}
+                description={errorText(concepts.error, tr('Vui lòng thử lại.'))}
                 onRetry={() => void concepts.refetch()}
               />
             )}
             {concepts.data && shown.length === 0 && (
               <EmptyState
                 compact={all.length > 0}
-                title={all.length ? 'Không có kết quả' : 'Khoá này chưa có thuật ngữ'}
+                title={all.length ? tr('Không có kết quả') : tr('Khoá này chưa có thuật ngữ')}
               />
             )}
           </>
@@ -71,7 +74,9 @@ export default function ConceptsScreen() {
               <Txt variant="smallStrong">{c.term}</Txt>
               <Txt variant="small">{c.definition}</Txt>
               {c.aliases.length > 0 && (
-                <Txt variant="caption" tone="subtle">{`Còn gọi: ${c.aliases.join(', ')}`}</Txt>
+                <Txt variant="caption" tone="subtle">
+                  {tr('Còn gọi: {0}', c.aliases.join(', '))}
+                </Txt>
               )}
             </Card>
           </View>
@@ -82,11 +87,11 @@ export default function ConceptsScreen() {
           <View style={{ flex: 1, gap: space.sm }}>
             {makeDeck.error && (
               <InlineError>
-                {errorText(makeDeck.error, 'Không tạo được bộ thẻ, vui lòng thử lại.')}
+                {errorText(makeDeck.error, tr('Không tạo được bộ thẻ, vui lòng thử lại.'))}
               </InlineError>
             )}
             <Button
-              label={`Tạo bộ thẻ từ ${all.length} thuật ngữ`}
+              label={tr('Tạo bộ thẻ từ {0} thuật ngữ', all.length)}
               icon="layers"
               size="lg"
               fullWidth

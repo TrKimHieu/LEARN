@@ -8,6 +8,7 @@ import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import type { BarCourse } from './learn-top-bar';
+import { tr } from '@/i18n';
 
 /**
  * Bảng đổi khoá: chỉ đổi khoá đang học và "Thêm tài liệu" vào khoá đó (2 chạm từ màn Học).
@@ -34,7 +35,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
     router.push(href);
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Khoá của bạn">
+    <Sheet open={open} onClose={onClose} title={tr('Khoá của bạn')}>
       {sorted.map((c) => {
         const on = c.id === activeId;
         return (
@@ -46,7 +47,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
               }}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={on ? `${c.title}, đang học` : c.title}
+              accessibilityLabel={on ? tr('{0}, đang học', c.title) : c.title}
               style={[
                 styles.row,
                 {
@@ -77,7 +78,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
       })}
       {active && (
         <Button
-          label="Thêm tài liệu"
+          label={tr('Thêm tài liệu')}
           icon="upload"
           size="lg"
           fullWidth

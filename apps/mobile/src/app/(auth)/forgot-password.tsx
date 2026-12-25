@@ -10,6 +10,7 @@ import { ResendCode } from '@/features/auth/components/resend-code';
 import { errorText } from '@/lib/api-client';
 import { emailError } from '@/lib/form-errors';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /**
  * Quên mật khẩu — FR-AUTH-07 bước 1. Máy chủ trả cùng một câu cho mọi email (không lộ email nào
@@ -54,18 +55,18 @@ export default function ForgotPasswordScreen() {
 
   return (
     <AuthShell
-      title="Quên mật khẩu"
+      title={tr('Quên mật khẩu')}
       links={
         <AuthLink
-          lead="Nhớ ra mật khẩu rồi?"
-          label="Đăng nhập"
+          lead={tr('Nhớ ra mật khẩu rồi?')}
+          label={tr('Đăng nhập')}
           onPress={() => router.replace({ pathname: '/login', params: { email: email.trim() } })}
         />
       }
-      error={error ? errorText(error, 'Không gửi được yêu cầu, vui lòng thử lại.') : null}
+      error={error ? errorText(error, tr('Không gửi được yêu cầu, vui lòng thử lại.')) : null}
       action={
         <Button
-          label={submitting ? 'Đang gửi…' : 'Gửi mã đặt lại'}
+          label={submitting ? tr('Đang gửi…') : tr('Gửi mã đặt lại')}
           size="lg"
           fullWidth
           loading={submitting}
@@ -75,7 +76,7 @@ export default function ForgotPasswordScreen() {
     >
       <View style={{ gap: space.lg }}>
         <Field
-          label="Email"
+          label={tr('Email')}
           value={email}
           onChangeText={(v) => {
             setEmail(v);
@@ -83,7 +84,7 @@ export default function ForgotPasswordScreen() {
           }}
           error={fieldError ?? undefined}
           autoFocus={!email}
-          placeholder="ban@vidu.com"
+          placeholder={tr('ban@vidu.com')}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -124,12 +125,12 @@ function ResetWithCode({
     const parsed = resetPasswordWithCodeSchema.safeParse({ email, code, newPassword: password });
     if (!parsed.success) {
       const errors = {
-        code: code.length === 6 ? undefined : 'Mã gồm 6 chữ số.',
+        code: code.length === 6 ? undefined : tr('Mã gồm 6 chữ số.'),
         password:
           password.length < 8
-            ? 'Mật khẩu cần ít nhất 8 ký tự.'
+            ? tr('Mật khẩu cần ít nhất 8 ký tự.')
             : password.length > 72
-              ? 'Mật khẩu tối đa 72 ký tự.'
+              ? tr('Mật khẩu tối đa 72 ký tự.')
               : undefined,
       };
       setFieldError(errors);
@@ -157,11 +158,11 @@ function ResetWithCode({
   if (done) {
     return (
       <AuthShell
-        title="Đã đặt lại mật khẩu"
-        description="Đăng nhập bằng mật khẩu mới."
+        title={tr('Đã đặt lại mật khẩu')}
+        description={tr('Đăng nhập bằng mật khẩu mới.')}
         action={
           <Button
-            label="Đăng nhập"
+            label={tr('Đăng nhập')}
             size="lg"
             fullWidth
             onPress={() => router.replace({ pathname: '/login', params: { email } })}
@@ -173,20 +174,22 @@ function ResetWithCode({
 
   return (
     <AuthShell
-      title="Nhập mã đặt lại"
-      description={`Nếu ${email} có tài khoản, mã 6 số đã được gửi tới đó.`}
+      title={tr('Nhập mã đặt lại')}
+      description={tr('Nếu {0} có tài khoản, mã 6 số đã được gửi tới đó.', email)}
       links={
         <>
           <ResendCode onResend={onResend} />
-          <AuthLink lead="Sai email?" label="Sửa email" onPress={onEditEmail} />
+          <AuthLink lead="Sai email?" label={tr('Sửa email')} onPress={onEditEmail} />
         </>
       }
       error={
-        reset.error ? errorText(reset.error, 'Chưa đặt lại được mật khẩu, vui lòng thử lại.') : null
+        reset.error
+          ? errorText(reset.error, tr('Chưa đặt lại được mật khẩu, vui lòng thử lại.'))
+          : null
       }
       action={
         <Button
-          label={busy ? 'Đang lưu…' : 'Đặt mật khẩu mới'}
+          label={busy ? tr('Đang lưu…') : tr('Đặt mật khẩu mới')}
           size="lg"
           fullWidth
           loading={busy}
@@ -197,7 +200,7 @@ function ResetWithCode({
       <View style={{ gap: space.lg }}>
         <Field
           ref={codeRef}
-          label="Mã trong thư"
+          label={tr('Mã trong thư')}
           value={code}
           onChangeText={(v) => {
             const next = v.replace(/\D/g, '').slice(0, 6);
@@ -215,14 +218,14 @@ function ResetWithCode({
         />
         <PasswordField
           ref={passwordRef}
-          label="Mật khẩu mới"
+          label={tr('Mật khẩu mới')}
           value={password}
           onChangeText={(v) => {
             setPassword(v);
             setFieldError((e) => ({ ...e, password: undefined }));
           }}
           error={fieldError.password}
-          hint="Ít nhất 8 ký tự."
+          hint={tr('Ít nhất 8 ký tự.')}
           autoComplete="new-password"
           textContentType="newPassword"
           returnKeyType="go"

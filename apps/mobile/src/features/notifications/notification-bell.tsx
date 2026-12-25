@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { IconButton, Txt } from '@/components/ui';
 import { usePalette } from '@/theme/theme';
 import { useNotifications } from './notifications-api';
+import { tr } from '@/i18n';
 
 /** Chuông cạnh nút tài khoản: số thông báo chưa đọc, mở màn Thông báo. */
 export function NotificationBell() {
@@ -12,7 +13,7 @@ export function NotificationBell() {
     <View>
       <IconButton
         icon="bell"
-        label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
+        label={unread ? tr('Thông báo, {0} chưa đọc', unread) : tr('Thông báo')}
         onPress={() => router.push('/notifications' as Href)}
       />
       {unread > 0 && (

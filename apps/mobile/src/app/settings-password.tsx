@@ -11,6 +11,7 @@ import {
 } from '@/features/auth/change-password';
 import { ActionBar } from '@/features/exercises/components/action-bar';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 const EMPTY: ChangePasswordFields = { current: '', next: '', confirm: '' };
 
@@ -40,12 +41,12 @@ export default function ChangePasswordScreen() {
       });
       await storeSession(data);
       setFields(EMPTY);
-      Alert.alert('Đã đổi mật khẩu', 'Các thiết bị khác đã đăng xuất.', [
-        { text: 'Xong', onPress: () => router.back() },
+      Alert.alert(tr('Đã đổi mật khẩu'), tr('Các thiết bị khác đã đăng xuất.'), [
+        { text: tr('Xong'), onPress: () => router.back() },
       ]);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401)
-        setErrors({ current: errorText(err, 'Mật khẩu hiện tại không đúng.') });
+        setErrors({ current: errorText(err, tr('Mật khẩu hiện tại không đúng.')) });
       else setFailure(err);
     } finally {
       setPending(false);
@@ -57,7 +58,7 @@ export default function ChangePasswordScreen() {
       <Screen width="reading">
         <View style={{ gap: space.lg }}>
           <PasswordField
-            label="Mật khẩu hiện tại"
+            label={tr('Mật khẩu hiện tại')}
             value={fields.current}
             onChangeText={set('current')}
             error={errors.current}
@@ -68,7 +69,7 @@ export default function ChangePasswordScreen() {
           />
           <PasswordField
             ref={nextRef}
-            label="Mật khẩu mới"
+            label={tr('Mật khẩu mới')}
             value={fields.next}
             onChangeText={set('next')}
             error={errors.next}
@@ -79,7 +80,7 @@ export default function ChangePasswordScreen() {
           />
           <PasswordField
             ref={confirmRef}
-            label="Nhập lại mật khẩu mới"
+            label={tr('Nhập lại mật khẩu mới')}
             value={fields.confirm}
             onChangeText={set('confirm')}
             error={errors.confirm}
@@ -90,14 +91,14 @@ export default function ChangePasswordScreen() {
           />
           {Boolean(failure) && (
             <InlineError>
-              {errorText(failure, 'Chưa đổi được mật khẩu, vui lòng thử lại.')}
+              {errorText(failure, tr('Chưa đổi được mật khẩu, vui lòng thử lại.'))}
             </InlineError>
           )}
         </View>
       </Screen>
       <ActionBar>
         <Button
-          label="Đổi mật khẩu"
+          label={tr('Đổi mật khẩu')}
           size="lg"
           style={{ flex: 1 }}
           loading={pending}

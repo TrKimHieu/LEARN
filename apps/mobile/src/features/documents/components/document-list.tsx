@@ -27,13 +27,15 @@ import { formatSize, humanizeCode, relativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
+import { serverText } from '@/i18n/server-text';
 
 const STATUS_LABEL: Record<string, string> = {
-  PENDING: 'Chờ tải lên',
-  UPLOADED: 'Đã tải lên',
-  EXTRACTING: 'Đang trích xuất',
-  EXTRACTED: 'Đã trích xuất',
-  FAILED: 'Lỗi',
+  PENDING: tr('Chờ tải lên'),
+  UPLOADED: tr('Đã tải lên'),
+  EXTRACTING: tr('Đang trích xuất'),
+  EXTRACTED: tr('Đã trích xuất'),
+  FAILED: tr('Lỗi'),
 };
 
 /**
@@ -53,12 +55,12 @@ export function DocumentList({
   error: unknown;
   onRetry: () => void;
 }) {
-  if (isLoading) return <LoadingState rows={2} height={56} label="Đang tải tài liệu" />;
+  if (isLoading) return <LoadingState rows={2} height={56} label={tr('Đang tải tài liệu')} />;
   if (error) {
     return (
       <ErrorState
-        title="Không tải được tài liệu"
-        description={errorText(error, 'Vui lòng thử lại.')}
+        title={tr('Không tải được tài liệu')}
+        description={errorText(error, tr('Vui lòng thử lại.'))}
         onRetry={onRetry}
       />
     );
@@ -67,7 +69,7 @@ export function DocumentList({
   if (documents.length === 0) {
     return (
       <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
-        Chưa có tài liệu nào trong khoá này.
+        {tr('Chưa có tài liệu nào trong khoá này.')}
       </Txt>
     );
   }
@@ -111,9 +113,9 @@ function DocumentRow({
   const onDelete = async () => {
     setOpen(false);
     const ok = await confirmAction({
-      title: 'Xoá tài liệu này?',
-      message: 'Tài liệu và bản gốc lưu trên máy (nếu có) sẽ bị xoá.',
-      confirmLabel: 'Xoá',
+      title: tr('Xoá tài liệu này?'),
+      message: tr('Tài liệu và bản gốc lưu trên máy (nếu có) sẽ bị xoá.'),
+      confirmLabel: tr('Xoá'),
     });
     if (ok) remove.mutate(doc.id);
   };
@@ -121,7 +123,7 @@ function DocumentRow({
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Tài liệu ${doc.filename}`}
+        accessibilityLabel={tr('Tài liệu {0}', doc.filename)}
         onPress={() => setOpen(true)}
         style={({ pressed }) => ({ padding: space.md, gap: space.sm, opacity: pressed ? 0.6 : 1 })}
       >
@@ -146,18 +148,20 @@ function DocumentRow({
             />
           )}
         </View>
-        {failed && doc.errorMessage && <InlineError>{doc.errorMessage}</InlineError>}
+        {failed && doc.errorMessage && (
+          <InlineError>{serverText(doc.errorMessage) ?? tr('Không đọc được tệp này.')}</InlineError>
+        )}
         {missing && (
           <Txt variant="caption" tone="subtle">
-            Tệp gốc không còn trên máy này
+            {tr('Tệp gốc không còn trên máy này')}
           </Txt>
         )}
         {reattach.error && (
-          <InlineError>{errorText(reattach.error, 'Không gắn lại được tệp.')}</InlineError>
+          <InlineError>{errorText(reattach.error, tr('Không gắn lại được tệp.'))}</InlineError>
         )}
         {remove.error && (
           <InlineError>
-            {errorText(remove.error, 'Không xoá được tài liệu, vui lòng thử lại.')}
+            {errorText(remove.error, tr('Không xoá được tài liệu, vui lòng thử lại.'))}
           </InlineError>
         )}
       </Pressable>
@@ -169,7 +173,7 @@ function DocumentRow({
           {doc.status === 'EXTRACTED' && (
             <MenuItem
               icon="sparkles"
-              label="Tạo thẻ"
+              label={tr('Tạo thẻ')}
               onPress={() => {
                 setOpen(false);
                 router.push(routes.generateCardsFrom(courseId, 'document', doc.id));
@@ -179,7 +183,7 @@ function DocumentRow({
           {missing && (
             <MenuItem
               icon="upload"
-              label="Gắn lại tệp"
+              label={tr('Gắn lại tệp')}
               disabled={reattach.isPending}
               onPress={() => {
                 setOpen(false);
@@ -191,7 +195,7 @@ function DocumentRow({
         <MenuGroup>
           <MenuItem
             icon="trash"
-            label="Xoá tài liệu"
+            label={tr('Xoá tài liệu')}
             tone="bad"
             disabled={remove.isPending}
             onPress={() => void onDelete()}

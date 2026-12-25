@@ -38,6 +38,7 @@ import { routes } from '@/lib/routes';
 import { confirmDiscard } from '@/lib/use-unsaved';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** W2: duyệt Thẻ nháp: sửa, bỏ bớt, chấp nhận vào bộ có sẵn hoặc bộ mới. */
 export default function DraftsScreen() {
@@ -56,10 +57,10 @@ export default function DraftsScreen() {
   // Chưa gõ thì lấy tên bài vừa sinh, không có thì tên khoá: khỏi gõ, và không ra một loạt bộ trùng tên.
   const [typed, setNewTitle] = useState<string | null>(null);
   const source =
-    title ?? courses.data?.courses.find((c) => c.id === list[0]?.courseId)?.title ?? 'Thẻ AI';
+    title ?? courses.data?.courses.find((c) => c.id === list[0]?.courseId)?.title ?? tr('Thẻ AI');
   const newTitle = typed ?? source.slice(0, CARD_LIMITS.title);
   const deck = decks.data?.decks.find((k) => k.id === target);
-  const targetLabel = deck?.title ?? `Bộ mới: ${newTitle.trim()}`;
+  const targetLabel = deck?.title ?? tr('Bộ mới: {0}', newTitle.trim());
   const [error, setError] = useState<string | null>(null);
   const selected = new Set(
     [...selectAll(list.map((d) => d.id))].filter((id) => !unselected.has(id)),
@@ -78,32 +79,32 @@ export default function DraftsScreen() {
       if (
         rest.length > 0 &&
         (await confirmAction({
-          title: `Xoá ${rest.length} thẻ không chọn?`,
-          message: 'Giữ lại thì các thẻ này vẫn chờ duyệt.',
-          confirmLabel: 'Xoá',
-          cancelLabel: 'Giữ lại',
+          title: tr('Xoá {0} thẻ không chọn?', rest.length),
+          message: tr('Giữ lại thì các thẻ này vẫn chờ duyệt.'),
+          confirmLabel: tr('Xoá'),
+          cancelLabel: tr('Giữ lại'),
         }))
       )
         // Xoá sót thì thẻ vẫn nằm ở mục chờ duyệt, xoá lại được.
         await Promise.allSettled(rest.map((d) => discard.mutateAsync(d.id)));
       router.replace(routes.deck(res.deckId));
     } catch (e) {
-      setError(errorText(e, 'Không thêm được thẻ, vui lòng thử lại.'));
+      setError(errorText(e, tr('Không thêm được thẻ, vui lòng thử lại.')));
     }
   }
 
   if (drafts.isLoading)
     return (
       <Screen width="reading">
-        <LoadingState rows={3} height={72} label="Đang tải thẻ vừa tạo" />
+        <LoadingState rows={3} height={72} label={tr('Đang tải thẻ vừa tạo')} />
       </Screen>
     );
   if (!drafts.data) {
     return (
       <Screen width="reading">
         <ErrorState
-          title="Không tải được thẻ vừa tạo"
-          description={errorText(drafts.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được thẻ vừa tạo')}
+          description={errorText(drafts.error, tr('Vui lòng thử lại.'))}
           onRetry={() => drafts.refetch()}
         />
       </Screen>
@@ -113,9 +114,9 @@ export default function DraftsScreen() {
     return (
       <Screen width="reading">
         <EmptyState
-          title="Không còn thẻ nào chờ duyệt"
+          title={tr('Không còn thẻ nào chờ duyệt')}
           action={{
-            label: 'Tạo thẻ bằng AI',
+            label: tr('Tạo thẻ bằng AI'),
             onPress: () => router.replace(routes.generateCards),
           }}
         />
@@ -128,7 +129,7 @@ export default function DraftsScreen() {
       <Screen width="reading">
         {list.length > 1 && (
           <Button
-            label={selected.size === list.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+            label={selected.size === list.length ? tr('Bỏ chọn tất cả') : tr('Chọn tất cả')}
             variant="ghost"
             style={{ alignSelf: 'flex-end' }}
             onPress={() =>
@@ -154,12 +155,12 @@ export default function DraftsScreen() {
 
         {/* Hỏi sau khi đã xem thẻ, không hỏi lúc vừa sinh xong. */}
         <FeedbackPrompt
-          title="Thẻ AI thế nào?"
+          title={tr('Thẻ AI thế nào?')}
           items={[
             {
               topic: 'FLASHCARD_AI',
               question: 'QUALITY',
-              label: 'Thẻ AI tạo ra có dùng được không?',
+              label: tr('Thẻ AI tạo ra có dùng được không?'),
             },
           ]}
         />
@@ -169,12 +170,12 @@ export default function DraftsScreen() {
           {error && <InlineError>{error}</InlineError>}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Thêm vào ${targetLabel}. Đổi`}
+            accessibilityLabel={tr('Thêm vào {0}. Đổi', targetLabel)}
             onPress={() => setPicking(true)}
             style={styles.target}
           >
             <Txt variant="small" tone="subtle">
-              Thêm vào
+              {tr('Thêm vào')}
             </Txt>
             <Txt variant="smallStrong" numberOfLines={1} style={{ flex: 1, textAlign: 'right' }}>
               {targetLabel}
@@ -191,12 +192,12 @@ export default function DraftsScreen() {
           />
         </View>
       </ActionBar>
-      <Sheet open={picking} onClose={() => setPicking(false)} title="Thêm vào">
+      <Sheet open={picking} onClose={() => setPicking(false)} title={tr('Thêm vào')}>
         <ChoiceList
-          label="Thêm vào"
+          label={tr('Thêm vào')}
           value={target}
           options={[
-            { value: 'new', label: 'Bộ thẻ mới' },
+            { value: 'new', label: tr('Bộ thẻ mới') },
             ...(decks.data?.decks ?? []).map((k) => ({ value: k.id, label: k.title })),
           ]}
           onChange={(v) => {
@@ -208,13 +209,13 @@ export default function DraftsScreen() {
         {target === 'new' && (
           <>
             <Field
-              label="Tên bộ thẻ mới"
+              label={tr('Tên bộ thẻ mới')}
               value={newTitle}
               onChangeText={setNewTitle}
               maxLength={CARD_LIMITS.title}
             />
             <Button
-              label="Xong"
+              label={tr('Xong')}
               fullWidth
               disabled={!newTitle.trim()}
               onPress={() => setPicking(false)}
@@ -253,11 +254,11 @@ function DraftRow({
   }
 
   async function del() {
-    if (!(await confirmAction({ title: 'Xoá thẻ này?', confirmLabel: 'Xoá' }))) return;
+    if (!(await confirmAction({ title: tr('Xoá thẻ này?'), confirmLabel: tr('Xoá') }))) return;
     setMenuOpen(false);
     remove.mutate(draft.id, {
       onSuccess: onDeleted,
-      onError: (x) => setErr(errorText(x, 'Không xoá được thẻ, vui lòng thử lại.')),
+      onError: (x) => setErr(errorText(x, tr('Không xoá được thẻ, vui lòng thử lại.'))),
     });
   }
 
@@ -272,7 +273,7 @@ function DraftRow({
         setEdit(null);
         setErr(null);
       })
-      .catch((x) => setErr(errorText(x, 'Không lưu được thẻ, vui lòng thử lại.')));
+      .catch((x) => setErr(errorText(x, tr('Không lưu được thẻ, vui lòng thử lại.'))));
   }
 
   return (
@@ -281,7 +282,7 @@ function DraftRow({
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked }}
-          accessibilityLabel={`Chọn thẻ ${draft.front}`}
+          accessibilityLabel={tr('Chọn thẻ {0}', draft.front)}
           onPress={onToggle}
           style={styles.pick}
         >
@@ -302,14 +303,14 @@ function DraftRow({
             </Txt>
             {draft.sourceQuote ? (
               <Txt variant="caption" tone="subtle" numberOfLines={3}>
-                Nguồn: “{draft.sourceQuote}”
+                {tr('Nguồn: “{0}”', draft.sourceQuote)}
               </Txt>
             ) : null}
           </View>
         </Pressable>
         <IconButton
           icon="more"
-          label={`Tuỳ chọn thẻ ${draft.front}`}
+          label={tr('Tuỳ chọn thẻ {0}', draft.front)}
           onPress={() => {
             setErr(null);
             setMenuOpen(true);
@@ -318,11 +319,11 @@ function DraftRow({
       </View>
       {err && !menuOpen && <InlineError>{err}</InlineError>}
       {/* Một bảng đổi nội dung: iOS không mở được bảng thứ hai khi bảng đầu đang đóng. */}
-      <Sheet open={menuOpen} onClose={() => void close()} title={edit ? 'Sửa thẻ' : undefined}>
+      <Sheet open={menuOpen} onClose={() => void close()} title={edit ? tr('Sửa thẻ') : undefined}>
         {edit ? (
           <>
             <Field
-              label="Mặt trước"
+              label={tr('Mặt trước')}
               value={edit.front}
               onChangeText={(front) => {
                 setEdit({ ...edit, front });
@@ -332,7 +333,7 @@ function DraftRow({
               hint={counter(edit.front, CARD_LIMITS.front)}
             />
             <Field
-              label="Mặt sau"
+              label={tr('Mặt sau')}
               value={edit.back}
               onChangeText={(back) => {
                 setEdit({ ...edit, back });
@@ -343,7 +344,7 @@ function DraftRow({
             />
             {err && <InlineError>{err}</InlineError>}
             <Button
-              label="Lưu thẻ"
+              label={tr('Lưu thẻ')}
               fullWidth
               loading={patch.isPending}
               onPress={() => void save()}
@@ -354,12 +355,12 @@ function DraftRow({
             <MenuGroup>
               <MenuItem
                 icon="edit"
-                label="Chỉnh sửa"
+                label={tr('Chỉnh sửa')}
                 onPress={() => setEdit({ front: draft.front, back: draft.back })}
               />
               <MenuItem
                 icon="flag"
-                label="Báo cáo"
+                label={tr('Báo cáo')}
                 onPress={() => {
                   setMenuOpen(false);
                   router.push(routes.report('CARD', draft.id));
@@ -369,7 +370,7 @@ function DraftRow({
             <MenuGroup>
               <MenuItem
                 icon="trash"
-                label="Xoá thẻ"
+                label={tr('Xoá thẻ')}
                 tone="bad"
                 disabled={remove.isPending}
                 onPress={() => void del()}

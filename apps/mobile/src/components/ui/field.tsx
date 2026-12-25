@@ -11,6 +11,7 @@ import { usePalette } from '@/theme/theme';
 import { font, radius, space } from '@/theme/tokens';
 import { Icon } from './icon';
 import { Txt } from './text';
+import { tr } from '@/i18n';
 
 /**
  * Ô nhập có nhãn, gợi ý và lỗi ngay dưới ô (NN/g — báo lỗi form đúng chỗ sai). Lỗi có icon + chữ
@@ -63,7 +64,7 @@ export const Field = forwardRef<
             styles.input,
             {
               color: p.fg,
-              fontFamily: mono ? 'monospace' : font.regular,
+              ...(mono ? { fontFamily: 'monospace' } : font.regular),
               fontSize: mono ? 14 : 16,
               textAlignVertical: multiline ? 'top' : 'center',
               paddingVertical: multiline ? space.md : 0,
@@ -107,7 +108,7 @@ export const PasswordField = forwardRef<
         <Pressable
           onPress={() => setVisible((v) => !v)}
           accessibilityRole="button"
-          accessibilityLabel={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+          accessibilityLabel={visible ? tr('Ẩn mật khẩu') : tr('Hiện mật khẩu')}
           hitSlop={8}
           style={styles.eye}
         >

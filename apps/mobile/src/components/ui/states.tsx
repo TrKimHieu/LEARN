@@ -6,6 +6,7 @@ import { Button } from './button';
 import { Icon, type IconName } from './icon';
 import { Skeleton } from './surface';
 import { Txt } from './text';
+import { tr } from '@/i18n';
 
 /**
  * Năm trạng thái bắt buộc của một màn có dữ liệu (AGENTS.md của LEARN): Loading · Empty · Error ·
@@ -90,12 +91,12 @@ export function ErrorState({
       </Txt>
       {detail && (
         <Txt variant="caption" tone="subtle" selectable style={styles.centerText}>
-          Mã yêu cầu: {detail}
+          {tr('Mã yêu cầu: {0}', detail)}
         </Txt>
       )}
       {onRetry && (
         <Button
-          label="Thử lại"
+          label={tr('Thử lại')}
           icon="retry"
           variant="secondary"
           onPress={onRetry}
@@ -145,8 +146,8 @@ export function Notice({
 }
 
 const METRIC_LABEL: Record<string, string> = {
-  COURSES_CREATED: 'khoá học',
-  DOCUMENTS_UPLOADED: 'tài liệu trong tháng',
+  COURSES_CREATED: tr('khoá học'),
+  DOCUMENTS_UPLOADED: tr('tài liệu trong tháng'),
 };
 
 /** Băng cảnh báo 402 QUOTA_EXCEEDED — giới hạn chống lạm dụng, không phải credit. */
@@ -161,14 +162,17 @@ export function QuotaNotice({
   used: number;
   style?: ViewStyle;
 }) {
+  const [before, after] = tr('Bạn đã dùng {0} {1}, đã chạm giới hạn.')
+    .replace('{1}', METRIC_LABEL[metric] ?? metric)
+    .split('{0}');
   return (
     <Notice icon="alert" style={style}>
       <Txt variant="small">
-        Bạn đã dùng{' '}
+        {before}
         <Txt variant="smallStrong">
           {used}/{limit}
-        </Txt>{' '}
-        {METRIC_LABEL[metric] ?? metric}, đã chạm giới hạn.
+        </Txt>
+        {after}
       </Txt>
     </Notice>
   );

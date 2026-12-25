@@ -5,6 +5,7 @@ import { useDueCards } from '@/features/flashcards/flashcards-api';
 import { errorText } from '@/lib/api-client';
 import { useSnapshot } from '@/lib/use-snapshot';
 import { nextReviewHref } from '@/features/reviews/review-chain';
+import { tr } from '@/i18n';
 
 /** `?deck=<id>` ôn một bộ; không có thì "Ôn hôm nay" gom mọi thẻ đến hạn. */
 export default function DeckReviewScreen() {
@@ -15,7 +16,7 @@ export default function DeckReviewScreen() {
   if (!data && (due.isLoading || due.data)) {
     return (
       <Screen width="reading">
-        <LoadingState rows={1} height={220} label="Đang tải thẻ cần ôn" />
+        <LoadingState rows={1} height={220} label={tr('Đang tải thẻ cần ôn')} />
       </Screen>
     );
   }
@@ -23,8 +24,8 @@ export default function DeckReviewScreen() {
     return (
       <Screen width="reading">
         <ErrorState
-          title="Không tải được thẻ cần ôn"
-          description={errorText(due.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được thẻ cần ôn')}
+          description={errorText(due.error, tr('Vui lòng thử lại.'))}
           onRetry={() => due.refetch()}
         />
       </Screen>

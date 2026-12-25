@@ -12,6 +12,7 @@ import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { Txt } from './text';
+import { tr } from '@/i18n';
 
 /** Thẻ giãn hết phần khung còn lại; đây là chiều cao tối thiểu trên máy thấp (thẻ dài cần cao hơn). */
 export const FLIP_CARD_HEIGHT = 240;
@@ -72,7 +73,9 @@ function FlipCardFace({ ref, prompt, answer, source, onFlip }: FlipCardProps) {
     setRevealed(next);
     onFlip?.(next);
     if (Platform.OS !== 'web') {
-      AccessibilityInfo.announceForAccessibility(next ? `Đáp án: ${answer}` : `Câu hỏi: ${prompt}`);
+      AccessibilityInfo.announceForAccessibility(
+        next ? tr('Đáp án: {0}', answer) : tr('Câu hỏi: {0}', prompt),
+      );
     }
   };
 
@@ -89,9 +92,11 @@ function FlipCardFace({ ref, prompt, answer, source, onFlip }: FlipCardProps) {
       accessible={revealed}
       accessibilityRole="button"
       accessibilityLabel={
-        revealed ? `Đáp án: ${answer}${source ? `. Nguồn: ${source}` : ''}` : undefined
+        revealed
+          ? tr('Đáp án: {0}', answer) + (source ? `. ${tr('Nguồn: {0}', source)}` : '')
+          : undefined
       }
-      accessibilityHint="Lật lại xem câu hỏi"
+      accessibilityHint={tr('Lật lại xem câu hỏi')}
       style={{ flexGrow: 1, minHeight: long ? LONG_HEIGHT : FLIP_CARD_HEIGHT }}
     >
       <Animated.View
@@ -103,7 +108,7 @@ function FlipCardFace({ ref, prompt, answer, source, onFlip }: FlipCardProps) {
         {...hiddenWhen(revealed)}
       >
         <Txt variant="caption" tone="subtle" style={styles.text}>
-          Câu hỏi
+          {tr('Câu hỏi')}
         </Txt>
         <Txt
           variant={prompt.length > SHORT_TEXT ? 'bodyStrong' : 'title'}
@@ -124,7 +129,7 @@ function FlipCardFace({ ref, prompt, answer, source, onFlip }: FlipCardProps) {
           {...hiddenWhen(!revealed)}
         >
           <Txt variant="caption" tone="subtle" style={styles.text}>
-            Đáp án
+            {tr('Đáp án')}
           </Txt>
           <Txt
             variant={answer.length > SHORT_TEXT ? 'body' : 'title'}
@@ -136,7 +141,7 @@ function FlipCardFace({ ref, prompt, answer, source, onFlip }: FlipCardProps) {
           </Txt>
           {source ? (
             <Txt variant="caption" tone="subtle" style={styles.text} numberOfLines={4}>
-              Nguồn: “{source}”
+              {tr('Nguồn: “{0}”', source)}
             </Txt>
           ) : null}
         </Animated.View>

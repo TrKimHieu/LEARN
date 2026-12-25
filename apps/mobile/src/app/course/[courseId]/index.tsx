@@ -51,12 +51,13 @@ import { errorDetail, errorText, isNotFound } from '@/lib/api-client';
 import { confirmAction } from '@/lib/dialog';
 import { routes } from '@/lib/routes';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 type Section = 'lessons' | 'documents' | 'share';
 const SECTIONS = [
-  { value: 'lessons', label: 'Bài học' },
-  { value: 'documents', label: 'Tài liệu' },
-  { value: 'share', label: 'Chia sẻ' },
+  { value: 'lessons', label: tr('Bài học') },
+  { value: 'documents', label: tr('Tài liệu') },
+  { value: 'share', label: tr('Chia sẻ') },
 ] as const;
 
 /**
@@ -112,30 +113,31 @@ export default function CourseDetailScreen() {
   const memberCount = members.data?.members.length ?? 0;
   const onDeleteCourse = async () => {
     const ok = await confirmAction({
-      title: 'Xoá khoá học này?',
-      message: `Bài học, bài tập và tài liệu của khoá sẽ bị xoá. Không hoàn tác được.${
-        memberCount > 0
-          ? ` ${memberCount} người đang học sẽ mất quyền truy cập và nhận thông báo.`
-          : ''
-      }`,
-      confirmLabel: 'Xoá khoá học',
+      title: tr('Xoá khoá học này?'),
+      message:
+        tr('Bài học, bài tập và tài liệu của khoá sẽ bị xoá. Không hoàn tác được.') +
+        (memberCount > 0
+          ? ` ${tr('{0} người đang học sẽ mất quyền truy cập và nhận thông báo.', memberCount)}`
+          : ''),
+      confirmLabel: tr('Xoá khoá học'),
     });
     if (ok) deleteCourse.mutate(undefined, { onSuccess: leave });
   };
   const onHideCourse = async () => {
     const ok = await confirmAction({
-      title: 'Ẩn khoá này?',
-      message:
+      title: tr('Ẩn khoá này?'),
+      message: tr(
         'Link chia sẻ bị tắt, người đang học vẫn học được. Mở lại bằng link cũ thì khoá hiện lại.',
-      confirmLabel: 'Ẩn khoá',
+      ),
+      confirmLabel: tr('Ẩn khoá'),
     });
     if (ok) hideCourse.mutate(undefined, { onSuccess: () => router.back() });
   };
   const onLeaveCourse = async () => {
     const ok = await confirmAction({
-      title: 'Rời khoá học này?',
-      message: 'Mở lại link chia sẻ thì khoá quay lại cùng tiến độ.',
-      confirmLabel: 'Rời khoá',
+      title: tr('Rời khoá học này?'),
+      message: tr('Mở lại link chia sẻ thì khoá quay lại cùng tiến độ.'),
+      confirmLabel: tr('Rời khoá'),
     });
     if (ok) leaveCourse.mutate(undefined, { onSuccess: leave });
   };
@@ -145,7 +147,7 @@ export default function CourseDetailScreen() {
   if (course.isLoading) {
     return (
       <Screen>
-        <View accessible accessibilityLabel="Đang tải khoá học" style={{ gap: space.lg }}>
+        <View accessible accessibilityLabel={tr('Đang tải khoá học')} style={{ gap: space.lg }}>
           <Skeleton height={140} />
           <Skeleton height={36} width="70%" />
           <Skeleton height={220} />
@@ -159,9 +161,9 @@ export default function CourseDetailScreen() {
       <Screen>
         <Stack.Screen options={{ headerRight: undefined }} />
         <EmptyState
-          title="Không mở được khoá học"
-          description="Khoá học đã bị chủ sở hữu xoá, hoặc bạn không còn quyền truy cập."
-          action={{ label: 'Quay lại', onPress: () => router.back() }}
+          title={tr('Không mở được khoá học')}
+          description={tr('Khoá học đã bị chủ sở hữu xoá, hoặc bạn không còn quyền truy cập.')}
+          action={{ label: tr('Quay lại'), onPress: () => router.back() }}
         />
       </Screen>
     );
@@ -171,8 +173,8 @@ export default function CourseDetailScreen() {
     return (
       <Screen onRefresh={refresh}>
         <ErrorState
-          title="Không tải được khoá học"
-          description={errorText(course.error, 'Vui lòng thử lại sau ít phút.')}
+          title={tr('Không tải được khoá học')}
+          description={errorText(course.error, tr('Vui lòng thử lại sau ít phút.'))}
           detail={errorDetail(course.error)}
           onRetry={() => void course.refetch()}
         />
@@ -198,7 +200,7 @@ export default function CourseDetailScreen() {
     <>
       {lessonList.length > 0 && (
         <Button
-          label="Thuật ngữ"
+          label={tr('Thuật ngữ')}
           icon="book"
           variant="secondary"
           fullWidth
@@ -217,7 +219,7 @@ export default function CourseDetailScreen() {
 
   const study = (
     <Button
-      label={isActive ? 'Học tiếp' : 'Học khoá này'}
+      label={isActive ? tr('Học tiếp') : tr('Học khoá này')}
       icon="play"
       size="lg"
       fullWidth
@@ -237,7 +239,7 @@ export default function CourseDetailScreen() {
             // Tên đầy đủ nằm ngay dưới; ở đây chỉ cần tên viết tắt.
             title: course.data.code ?? courseCode(course.data.title),
             headerRight: () => (
-              <IconButton icon="more" label="Thêm" onPress={() => setMenuOpen(true)} />
+              <IconButton icon="more" label={tr('Thêm')} onPress={() => setMenuOpen(true)} />
             ),
           }}
         />
@@ -247,14 +249,16 @@ export default function CourseDetailScreen() {
           lessonCount={lessonList.length}
           completedCount={completedCount}
         />
-        {role?.isViewer && <Notice icon="users">{`Của ${course.data.ownerName ?? ''}`}</Notice>}
+        {role?.isViewer && (
+          <Notice icon="users">{tr('Của {0}', course.data.ownerName ?? '')}</Notice>
+        )}
         {role?.hidden && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Notice icon="eye-off" style={{ flex: 1 }}>
-              Đã ẩn
+              {tr('Đã ẩn')}
             </Notice>
             <Button
-              label="Hiện lại"
+              label={tr('Hiện lại')}
               variant="secondary"
               size="sm"
               loading={unhideCourse.isPending}
@@ -263,24 +267,29 @@ export default function CourseDetailScreen() {
           </View>
         )}
         {removeDownload.error && (
-          <InlineError>Không xoá được bản tải, vui lòng thử lại.</InlineError>
+          <InlineError>{tr('Không xoá được bản tải, vui lòng thử lại.')}</InlineError>
         )}
         {removeError && (
           <InlineError>
-            {errorText(removeError, 'Không thực hiện được, vui lòng thử lại.')}
+            {errorText(removeError, tr('Không thực hiện được, vui lòng thử lại.'))}
           </InlineError>
         )}
 
         {role?.canEdit ? (
           <>
-            <Segmented label="Mục" value={section} options={SECTIONS} onChange={switchSection} />
+            <Segmented
+              label={tr('Mục')}
+              value={section}
+              options={SECTIONS}
+              onChange={switchSection}
+            />
 
             {section === 'lessons' && !firstLessons && lessonsView}
 
             {section === 'documents' && (
               <View style={{ gap: space.md }}>
                 <Button
-                  label="Thêm tài liệu"
+                  label={tr('Thêm tài liệu')}
                   icon="upload"
                   variant="secondary"
                   fullWidth
@@ -329,13 +338,13 @@ export default function CourseDetailScreen() {
 
         <FeedbackPrompt
           when={Boolean(role?.canEdit) && section === 'lessons' && completedCount > 0}
-          title="Bài học AI soạn thế nào?"
+          title={tr('Bài học AI soạn thế nào?')}
           items={[
             {
               topic: 'LESSON_GENERATION',
               subjectId: courseId,
               question: 'USEFULNESS',
-              label: 'Bài học có hữu ích không?',
+              label: tr('Bài học có hữu ích không?'),
             },
           ]}
         />
@@ -345,14 +354,14 @@ export default function CourseDetailScreen() {
             {role?.canEdit && (
               <MenuItem
                 icon="edit"
-                label="Đổi ảnh, tên viết tắt"
+                label={tr('Đổi ảnh, tên viết tắt')}
                 onPress={fromMenu(() => setTimeout(() => setEditingLook(true), SHEET_CLOSE_MS))}
               />
             )}
             {role?.canEdit && lessonList.length > 1 && (
               <MenuItem
                 icon="list"
-                label="Sắp xếp bài"
+                label={tr('Sắp xếp bài')}
                 onPress={fromMenu(() => {
                   setSection('lessons');
                   setSorting(true);
@@ -362,14 +371,14 @@ export default function CourseDetailScreen() {
             {downloaded && (
               <MenuItem
                 icon="x"
-                label="Xoá bản tải trên máy"
+                label={tr('Xoá bản tải trên máy')}
                 onPress={fromMenu(() => void onRemoveDownload())}
               />
             )}
             {role?.isViewer && (
               <MenuItem
                 icon="flag"
-                label="Báo cáo vi phạm"
+                label={tr('Báo cáo vi phạm')}
                 onPress={fromMenu(() =>
                   router.push(routes.report('COURSE', courseId, course.data.title)),
                 )}
@@ -379,14 +388,14 @@ export default function CourseDetailScreen() {
               (role?.hidden ? (
                 <MenuItem
                   icon="eye"
-                  label="Hiện lại"
+                  label={tr('Hiện lại')}
                   disabled={unhideCourse.isPending}
                   onPress={fromMenu(() => unhideCourse.mutate())}
                 />
               ) : (
                 <MenuItem
                   icon="eye-off"
-                  label="Ẩn khoá"
+                  label={tr('Ẩn khoá')}
                   disabled={hideCourse.isPending}
                   onPress={fromMenu(() => void onHideCourse())}
                 />
@@ -396,7 +405,7 @@ export default function CourseDetailScreen() {
             {role?.isViewer ? (
               <MenuItem
                 icon="logout"
-                label="Rời khoá học"
+                label={tr('Rời khoá học')}
                 tone="bad"
                 disabled={leaveCourse.isPending}
                 onPress={fromMenu(() => void onLeaveCourse())}
@@ -404,7 +413,7 @@ export default function CourseDetailScreen() {
             ) : (
               <MenuItem
                 icon="trash"
-                label="Xoá khoá học"
+                label={tr('Xoá khoá học')}
                 tone="bad"
                 disabled={deleteCourse.isPending}
                 onPress={fromMenu(() => void onDeleteCourse())}
@@ -423,11 +432,11 @@ export default function CourseDetailScreen() {
           <View style={{ flex: 1, gap: space.sm }}>
             {Boolean(share.error) && (
               <InlineError>
-                {errorText(share.error, 'Không gửi được link, vui lòng thử lại.')}
+                {errorText(share.error, tr('Không gửi được link, vui lòng thử lại.'))}
               </InlineError>
             )}
             <Button
-              label="Gửi link"
+              label={tr('Gửi link')}
               icon="share"
               size="lg"
               fullWidth
@@ -442,7 +451,7 @@ export default function CourseDetailScreen() {
             <View style={{ flex: 1 }}>
               {/* Đang sắp xếp thì nút chính là lối thoát, không giấu trong ⋯. */}
               {sorting && lessonList.length > 1 ? (
-                <Button label="Xong" size="lg" fullWidth onPress={() => setSorting(false)} />
+                <Button label={tr('Xong')} size="lg" fullWidth onPress={() => setSorting(false)} />
               ) : (
                 <CourseDownloadButton courseId={courseId}>{study}</CourseDownloadButton>
               )}

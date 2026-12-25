@@ -9,6 +9,7 @@ import { useIsOnline } from '@/lib/offline/network';
 import { setServerDisconnected, useServerDisconnected } from '@/lib/server-connection';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /**
  * Chỉ che màn khi chưa vào được tài khoản. Đã đăng nhập thì mất mạng hay máy chủ hỏng vẫn học tiếp bằng dữ
@@ -50,7 +51,7 @@ export function ServerConnectionScreen() {
       await check();
     } catch {
       setServerDisconnected(true);
-      setError('Vẫn chưa kết nối được.');
+      setError(tr('Vẫn chưa kết nối được.'));
     } finally {
       setBusy(false);
     }
@@ -77,16 +78,16 @@ export function ServerConnectionScreen() {
         >
           <Mascot state="alerting" size={88} />
           <Txt variant="heading" style={{ textAlign: 'center' }}>
-            Không kết nối được máy chủ
+            {tr('Không kết nối được máy chủ')}
           </Txt>
           <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
-            {error || 'Kiểm tra kết nối Internet rồi thử lại.'}
+            {error || tr('Kiểm tra kết nối Internet rồi thử lại.')}
           </Txt>
         </ScrollView>
         <ActionBar>
           <View style={{ flex: 1 }}>
             <Button
-              label="Thử lại"
+              label={tr('Thử lại')}
               size="lg"
               fullWidth
               onPress={() => void retry()}

@@ -6,6 +6,7 @@ import { ActionBar } from '@/features/exercises/components/action-bar';
 import { useLesson, usePatchLesson } from '@/features/learning/learning-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { useUnsavedGuard } from '@/lib/use-unsaved';
+import { tr } from '@/i18n';
 
 /** Ràng buộc của `patchLessonSchema` trong contracts. */
 const TITLE_MIN = 5;
@@ -63,7 +64,7 @@ export default function EditLessonScreen() {
   if (lesson.isLoading) {
     return (
       <Screen width="reading">
-        <LoadingState rows={3} height={80} label="Đang tải bài học" />
+        <LoadingState rows={3} height={80} label={tr('Đang tải bài học')} />
       </Screen>
     );
   }
@@ -71,8 +72,8 @@ export default function EditLessonScreen() {
     return (
       <Screen width="reading">
         <ErrorState
-          title="Không tải được bài học"
-          description={errorText(lesson.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được bài học')}
+          description={errorText(lesson.error, tr('Vui lòng thử lại.'))}
           detail={errorDetail(lesson.error)}
           onRetry={() => void lesson.refetch()}
         />
@@ -84,25 +85,25 @@ export default function EditLessonScreen() {
     <ModalKeyboardFrame>
       <Screen width="reading">
         <Field
-          label="Tiêu đề"
+          label={tr('Tiêu đề')}
           value={title}
           onChangeText={setTitle}
           maxLength={MAX.title}
-          error={titleTooShort ? `Tiêu đề cần ít nhất ${TITLE_MIN} ký tự.` : undefined}
+          error={titleTooShort ? tr('Tiêu đề cần ít nhất {0} ký tự.', TITLE_MIN) : undefined}
         />
         <Field
-          label="Tóm tắt"
+          label={tr('Tóm tắt')}
           value={summary}
           onChangeText={setSummary}
           maxLength={MAX.summary}
           multiline
         />
         <Field
-          label="Nội dung"
+          label={tr('Nội dung')}
           value={content}
           onChangeText={setContent}
           maxLength={MAX.content}
-          error={contentTooShort ? `Nội dung cần ít nhất ${CONTENT_MIN} ký tự.` : undefined}
+          error={contentTooShort ? tr('Nội dung cần ít nhất {0} ký tự.', CONTENT_MIN) : undefined}
           multiline
           mono
           autoCapitalize="none"
@@ -110,12 +111,14 @@ export default function EditLessonScreen() {
           style={{ minHeight: 320 }}
         />
         {patch.isError && (
-          <InlineError>{errorText(patch.error, 'Không lưu được, vui lòng thử lại.')}</InlineError>
+          <InlineError>
+            {errorText(patch.error, tr('Không lưu được, vui lòng thử lại.'))}
+          </InlineError>
         )}
       </Screen>
       <ActionBar>
         <Button
-          label={patch.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}
+          label={patch.isPending ? tr('Đang lưu…') : tr('Lưu thay đổi')}
           size="lg"
           style={{ flex: 1 }}
           loading={patch.isPending}

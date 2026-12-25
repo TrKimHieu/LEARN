@@ -21,22 +21,23 @@ import { questionTypeOf } from '../question-types/registry';
 import { ActionBar } from './action-bar';
 import { FeedbackPrompt } from '@/features/feedback/feedback-prompt';
 import type { FeedbackItem } from '@/features/feedback/feedback-policy';
+import { tr } from '@/i18n';
 
 /** Cùng bộ câu hỏi với màn luyện tập của web (`practiceFeedbackItems`). */
 function practiceFeedbackItems(lessonId: string): FeedbackItem[] {
   return [
-    { topic: 'LESSON', subjectId: lessonId, question: 'QUALITY', label: 'Nội dung bài học' },
+    { topic: 'LESSON', subjectId: lessonId, question: 'QUALITY', label: tr('Nội dung bài học') },
     {
       topic: 'LESSON',
       subjectId: lessonId,
       question: 'UNDERSTANDING',
-      label: 'Bạn đã nắm được bài chưa?',
+      label: tr('Bạn đã nắm được bài chưa?'),
     },
     {
       topic: 'PRACTICE',
       subjectId: lessonId,
       question: 'QUALITY',
-      label: 'Bài kiểm tra có sát nội dung?',
+      label: tr('Bài kiểm tra có sát nội dung?'),
     },
   ];
 }
@@ -121,29 +122,33 @@ export const ResultView = forwardRef<
           </PopIn>
           <View style={styles.center}>
             <Badge
-              label={`${result.passed ? 'Đạt' : 'Chưa đạt'}${result.pending ? '' : ` · Lần ${result.attemptNo}`}`}
+              label={`${result.passed ? tr('Đạt') : tr('Chưa đạt')}${result.pending ? '' : ` · ${tr('Lần {0}', result.attemptNo)}`}`}
               icon={result.passed ? 'check' : 'alert'}
             />
           </View>
           <PopIn delay={250} style={styles.scoreRow}>
             <Txt
               variant="display"
-              accessibilityLabel={`${result.score} trên ${result.maxScore} điểm`}
+              accessibilityLabel={tr('{0} trên {1} điểm', result.score, result.maxScore)}
               style={{ fontSize: 40, lineHeight: 46, fontVariant: ['tabular-nums'] }}
             >
               {result.score}
               <Txt variant="heading" tone="subtle">
-                {' '}
-                / {result.maxScore} điểm
+                {tr('/ {0} điểm', result.maxScore)}
               </Txt>
             </Txt>
           </PopIn>
           <Txt variant="small" tone="subtle" style={{ textAlign: 'center' }}>
             {result.passed
-              ? `Đúng ${correctCount}/${data.questions.length} câu`
-              : `Đúng ${correctCount}/${data.questions.length} câu. Cần ${data.passScore} điểm để qua.`}
+              ? tr('Đúng {0}/{1} câu', correctCount, data.questions.length)
+              : tr(
+                  'Đúng {0}/{1} câu. Cần {2} điểm để qua.',
+                  correctCount,
+                  data.questions.length,
+                  data.passScore,
+                )}
           </Txt>
-          {result.pending && <Notice icon="clock">Bài nộp đang chờ mạng</Notice>}
+          {result.pending && <Notice icon="clock">{tr('Bài nộp đang chờ mạng')}</Notice>}
           {summary && (
             <Txt variant="caption" tone="subtle" style={{ textAlign: 'center' }}>
               {summary}
@@ -152,19 +157,19 @@ export const ResultView = forwardRef<
           {result.passed && result.lessonCompleted ? (
             <View style={styles.inline}>
               <Icon name="book-check" size={16} color={p.ok} />
-              <Txt variant="smallStrong">Bạn đã hoàn thành cả bài học.</Txt>
+              <Txt variant="smallStrong">{tr('Bạn đã hoàn thành cả bài học.')}</Txt>
             </View>
           ) : (
             result.passed &&
             nextExercise && (
               <Txt variant="small" tone="subtle">
-                Còn bài tập chưa đạt. Đạt hết để hoàn thành bài học.
+                {tr('Còn bài tập chưa đạt. Đạt hết để hoàn thành bài học.')}
               </Txt>
             )
           )}
         </Card>
 
-        <Txt variant="heading">Xem lại từng câu</Txt>
+        <Txt variant="heading">{tr('Xem lại từng câu')}</Txt>
         {data.questions.map((q, i) => {
           const r = byQuestion.get(q.id);
           const isCorrect = r?.isCorrect ?? false;
@@ -176,10 +181,10 @@ export const ResultView = forwardRef<
             <Card key={q.id} emphasis={isCorrect ? 'none' : 'strong'} style={{ gap: space.md }}>
               <View style={styles.reviewHead}>
                 <Txt variant="bodyStrong" style={{ flex: 1 }}>
-                  Câu {i + 1}. {q.prompt}
+                  {tr('Câu {0}. {1}', i + 1, q.prompt)}
                 </Txt>
                 <Badge
-                  label={isCorrect ? 'Đúng' : 'Sai'}
+                  label={isCorrect ? tr('Đúng') : tr('Sai')}
                   icon={isCorrect ? 'check' : 'x'}
                   tone={isCorrect ? 'success' : 'strong'}
                 />
@@ -197,7 +202,7 @@ export const ResultView = forwardRef<
                   {givenText && (
                     <Txt variant="small">
                       <Txt variant="small" tone="subtle">
-                        Bạn trả lời:{' '}
+                        {tr('Bạn trả lời:')}
                       </Txt>
                       {givenText}
                     </Txt>
@@ -205,7 +210,7 @@ export const ResultView = forwardRef<
                   {!isCorrect && correctText && (
                     <Txt variant="small">
                       <Txt variant="small" tone="subtle">
-                        Đáp án đúng:{' '}
+                        {tr('Đáp án đúng:')}
                       </Txt>
                       <Txt variant="smallStrong">{correctText}</Txt>
                     </Txt>
@@ -222,7 +227,9 @@ export const ResultView = forwardRef<
               )}
               {lessonId && (
                 <Button
-                  label={findBookmark(saved, lessonId, q.id) ? 'Đã lưu câu này' : 'Lưu câu này'}
+                  label={
+                    findBookmark(saved, lessonId, q.id) ? tr('Đã lưu câu này') : tr('Lưu câu này')
+                  }
                   icon="bookmark"
                   variant="ghost"
                   size="sm"
@@ -234,7 +241,7 @@ export const ResultView = forwardRef<
           );
         })}
         {lessonId && (
-          <FeedbackPrompt title="Bài này thế nào?" items={practiceFeedbackItems(lessonId)} />
+          <FeedbackPrompt title={tr('Bài này thế nào?')} items={practiceFeedbackItems(lessonId)} />
         )}
       </Screen>
 
@@ -242,7 +249,7 @@ export const ResultView = forwardRef<
         {/* Còn bước tiếp thì hai nút là đủ: nút quay lại đã có trên đầu màn. */}
         {!hasNext && (
           <Button
-            label="Về bài học"
+            label={tr('Về bài học')}
             variant={result.passed ? 'primary' : 'secondary'}
             onPress={() =>
               courseId && lessonId
@@ -253,22 +260,22 @@ export const ResultView = forwardRef<
           />
         )}
         <Button
-          label="Làm lại"
+          label={tr('Làm lại')}
           variant={result.passed ? 'secondary' : 'primary'}
           onPress={onRetry}
           style={{ flex: 1 }}
         />
         {result.passed && nextExercise && (
           <Button
-            label="Bài tập tiếp"
+            label={tr('Bài tập tiếp')}
             style={{ flex: 1 }}
             onPress={() => onOpenExercise(nextExercise.id)}
           />
         )}
         {opensNextLesson && nextLesson && (
           <Button
-            label="Bài học tiếp"
-            accessibilityLabel={`Bài học tiếp theo: ${nextLesson.title}`}
+            label={tr('Bài học tiếp')}
+            accessibilityLabel={tr('Bài học tiếp theo: {0}', nextLesson.title)}
             style={{ flex: 1 }}
             onPress={nextLesson.open}
           />

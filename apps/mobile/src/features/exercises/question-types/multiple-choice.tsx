@@ -6,12 +6,13 @@ import { correctOptionId } from '../answers';
 import { markOf } from '../verdict';
 import { LetterChip, Option } from './choice';
 import type { QuestionInputProps, QuestionReviewProps, QuestionTypeModule } from './types';
+import { tr } from '@/i18n';
 
 function Input({ index, question, value, onChange, verdict }: QuestionInputProps) {
   return (
     <View
       accessibilityRole="radiogroup"
-      accessibilityLabel={`Câu ${index}`}
+      accessibilityLabel={tr('Câu {0}', index)}
       style={{ gap: space.md }}
     >
       {question.options.map((opt) => {
@@ -68,13 +69,13 @@ function Review({ question, given, correct }: QuestionReviewProps) {
               {right && (
                 <View style={styles.inline}>
                   <Icon name="check" size={13} weight="bold" color={p.ok} />
-                  <Txt variant="caption">Đáp án đúng</Txt>
+                  <Txt variant="caption">{tr('Đáp án đúng')}</Txt>
                 </View>
               )}
               {chosen && !right && (
                 <View style={styles.inline}>
                   <Icon name="x" size={13} weight="bold" color={p.bad} />
-                  <Txt variant="caption">Bạn chọn</Txt>
+                  <Txt variant="caption">{tr('Bạn chọn')}</Txt>
                 </View>
               )}
             </View>

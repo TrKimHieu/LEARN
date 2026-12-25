@@ -3,6 +3,7 @@ import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { Icon } from '@/components/ui';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { isRTL } from '@/i18n/direction';
 
 /**
  * Vuốt trái một dòng để xoá. Màn dùng phải cho hoàn tác (`useUndoable`) và có lối xoá khác cho trình đọc
@@ -38,9 +39,10 @@ export function SwipeToDelete({
 const styles = StyleSheet.create({
   action: {
     width: '100%',
-    alignItems: 'flex-end',
+    // Vuốt vẫn theo chiều vật lý, nên thùng rác luôn nằm ở mép phải của máy.
+    alignItems: isRTL ? 'flex-start' : 'flex-end',
     justifyContent: 'center',
-    paddingRight: space.lg,
+    paddingHorizontal: space.lg,
     borderRadius: radius.card,
   },
 });

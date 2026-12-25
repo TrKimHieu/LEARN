@@ -5,6 +5,7 @@ import { nextReviewHref } from '@/features/reviews/review-chain';
 import { useReviewQueue } from '@/features/reviews/reviews-api';
 import { errorDetail, errorText } from '@/lib/api-client';
 import { useSnapshot } from '@/lib/use-snapshot';
+import { tr } from '@/i18n';
 
 export default function ReviewScreen() {
   const next = nextReviewHref(useLocalSearchParams<{ then?: string }>().then);
@@ -14,7 +15,7 @@ export default function ReviewScreen() {
   if (!data && (due.isLoading || due.data)) {
     return (
       <Screen width="reading">
-        <LoadingState rows={2} height={160} label="Đang tải thẻ ôn" />
+        <LoadingState rows={2} height={160} label={tr('Đang tải thẻ ôn')} />
       </Screen>
     );
   }
@@ -23,8 +24,8 @@ export default function ReviewScreen() {
     return (
       <Screen width="reading">
         <ErrorState
-          title="Không tải được thẻ ôn"
-          description={errorText(due.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được thẻ ôn')}
+          description={errorText(due.error, tr('Vui lòng thử lại.'))}
           detail={errorDetail(due.error)}
           onRetry={() => void due.refetch()}
         />

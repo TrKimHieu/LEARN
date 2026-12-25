@@ -5,6 +5,7 @@ import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { confirmRemoveDownload } from './confirm-remove-download';
 import { useCourseDownload, useRemoveDownload } from './downloads-api';
+import { tr } from '@/i18n';
 
 /**
  * Nút tròn tải khoá về máy, đứng cạnh nút chính (`children`). Trạng thái nằm ngay trên icon: viền là
@@ -37,14 +38,14 @@ export function CourseDownloadButton({
               max={100}
               size={30}
               stroke={3}
-              label={`Đang tải ${percent}%`}
+              label={tr('Đang tải {0}%', percent)}
             />
           </View>
         ) : (
           <Pressable
             onPress={() => void onPress()}
             accessibilityRole="button"
-            accessibilityLabel={downloaded ? 'Đã tải về máy. Xoá bản tải' : 'Tải về máy'}
+            accessibilityLabel={downloaded ? tr('Đã tải về máy. Xoá bản tải') : tr('Tải về máy')}
             style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}
           >
             <Icon
@@ -57,10 +58,12 @@ export function CourseDownloadButton({
         )}
       </View>
       {remove.error && downloaded && (
-        <InlineError>Không xoá được bản tải, vui lòng thử lại.</InlineError>
+        <InlineError>{tr('Không xoá được bản tải, vui lòng thử lại.')}</InlineError>
       )}
       {error && percent === null && (
-        <InlineError>{`Không tải được khoá học. ${errorText(error, 'Vui lòng thử lại.')}`}</InlineError>
+        <InlineError>
+          {tr('Không tải được khoá học. {0}', errorText(error, tr('Vui lòng thử lại.')))}
+        </InlineError>
       )}
     </View>
   );

@@ -1,0 +1,11 @@
+<resources>
+  <string name="learn_widget_name">רצף לימוד</string>
+  <string name="learn_widget_streak_done">רצף של %1$d ימים, למדתם היום</string>
+  <string name="learn_widget_streak_open">רצף של %1$d ימים, עוד לא למדתם היום</string>
+  <string name="learn_widget_done">סיימתם להיום!</string>
+  <string name="learn_widget_review">הגיע הזמן לחזור!</string>
+  <string name="learn_widget_learn">לשיעור חדש!</string>
+  <string name="learn_widget_late">הרצף עומד להיקטע!</string>
+  <string name="learn_widget_lost">התגעגענו!</string>
+  <string name="learn_widget_due">%1$d שאלות לחזרה</string>
+</resources>

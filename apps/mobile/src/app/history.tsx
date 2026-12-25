@@ -2,6 +2,7 @@ import { Button, Card, EmptyState, ErrorState, ListScreen, Skeleton } from '@/co
 import { HistoryRow } from '@/features/learning/components/history-list';
 import { useProgressHistoryPages } from '@/features/learning/learning-api';
 import { errorDetail, errorText } from '@/lib/api-client';
+import { tr } from '@/i18n';
 
 const PAGE_SIZE = 10;
 
@@ -24,19 +25,21 @@ export default function HistoryScreen() {
           {history.isLoading && <Skeleton height={240} />}
           {!history.data && !history.isLoading && (
             <ErrorState
-              title="Không tải được lịch sử"
-              description={errorText(history.error, 'Vui lòng thử lại.')}
+              title={tr('Không tải được lịch sử')}
+              description={errorText(history.error, tr('Vui lòng thử lại.'))}
               detail={errorDetail(history.error)}
               onRetry={() => void history.refetch()}
             />
           )}
-          {history.data && items.length === 0 && <EmptyState title="Chưa có lần làm bài nào" />}
+          {history.data && items.length === 0 && (
+            <EmptyState title={tr('Chưa có lần làm bài nào')} />
+          )}
         </>
       }
       footer={
         history.hasNextPage ? (
           <Button
-            label="Xem thêm"
+            label={tr('Xem thêm')}
             variant="secondary"
             loading={history.isFetchingNextPage}
             onPress={() => void history.fetchNextPage()}

@@ -4,6 +4,7 @@ import { InlineError, Txt } from '@/components/ui';
 import { usePatchPrefs, usePrefs } from '@/features/learning/path/path-api';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 const GOALS: UserPrefs['dailyGoalMinutes'][] = [5, 10, 15, 20];
 
@@ -25,7 +26,7 @@ export function GoalPicker({ onPicked }: { onPicked?: () => void }) {
               disabled={!prefs.data}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={`${m} phút mỗi ngày`}
+              accessibilityLabel={tr('{0} phút mỗi ngày', m)}
               style={[
                 styles.goal,
                 {
@@ -38,13 +39,15 @@ export function GoalPicker({ onPicked }: { onPicked?: () => void }) {
                 {m}
               </Txt>
               <Txt variant="caption" tone="subtle">
-                phút
+                {tr('phút')}
               </Txt>
             </Pressable>
           );
         })}
       </View>
-      {patch.isError && <InlineError>Không lưu được mục tiêu, vui lòng thử lại.</InlineError>}
+      {patch.isError && (
+        <InlineError>{tr('Không lưu được mục tiêu, vui lòng thử lại.')}</InlineError>
+      )}
     </View>
   );
 }

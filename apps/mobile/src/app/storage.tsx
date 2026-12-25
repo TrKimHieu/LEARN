@@ -22,6 +22,7 @@ import { confirmAction } from '@/lib/dialog';
 import { formatSize } from '@/lib/format';
 import { totalBytes } from '@/lib/source-files';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 /** Khoá đã tải và bản sao tệp gốc (T1-9). Xoá ở đây không xoá gì trên server. */
 export default function StorageScreen() {
@@ -39,9 +40,9 @@ export default function StorageScreen() {
 
   const onDelete = async (f: LocalSource) => {
     const ok = await confirmAction({
-      title: 'Xoá bản gốc trên máy?',
-      message: 'Tài liệu và bài học vẫn giữ nguyên. Bạn có thể gắn lại tệp sau.',
-      confirmLabel: 'Xoá',
+      title: tr('Xoá bản gốc trên máy?'),
+      message: tr('Tài liệu và bài học vẫn giữ nguyên. Bạn có thể gắn lại tệp sau.'),
+      confirmLabel: tr('Xoá'),
     });
     if (ok) remove.mutate(f);
   };
@@ -50,10 +51,10 @@ export default function StorageScreen() {
     <Screen width="reading" onRefresh={() => Promise.all([local.refetch(), saved.refetch()])}>
       {downloads.length > 0 && (
         <>
-          <Txt variant="heading">Khoá học đã tải</Txt>
+          <Txt variant="heading">{tr('Khoá học đã tải')}</Txt>
           {removeDownload.error && (
             <InlineError>
-              {errorText(removeDownload.error, 'Không xoá được, vui lòng thử lại.')}
+              {errorText(removeDownload.error, tr('Không xoá được, vui lòng thử lại.'))}
             </InlineError>
           )}
           <Card padded={false}>
@@ -70,11 +71,11 @@ export default function StorageScreen() {
                     </Txt>
                   </View>
                   <Button
-                    label="Xoá"
+                    label={tr('Xoá')}
                     variant="ghost"
                     size="sm"
                     icon="trash"
-                    accessibilityLabel={`Xoá bản tải ${d.title}`}
+                    accessibilityLabel={tr('Xoá bản tải {0}', d.title)}
                     loading={removeDownload.isPending && removeDownload.variables === d.courseId}
                     onPress={() => void onDeleteDownload(d.courseId)}
                   />
@@ -85,23 +86,23 @@ export default function StorageScreen() {
         </>
       )}
       {local.isLoading || saved.isLoading ? (
-        <LoadingState rows={3} height={56} label="Đang đọc dung lượng" />
+        <LoadingState rows={3} height={56} label={tr('Đang đọc dung lượng')} />
       ) : error ? (
         <ErrorState
-          title="Không đọc được dữ liệu trên máy"
-          description={errorText(error, 'Vui lòng thử lại.')}
+          title={tr('Không đọc được dữ liệu trên máy')}
+          description={errorText(error, tr('Vui lòng thử lại.'))}
           onRetry={() => void Promise.all([local.refetch(), saved.refetch()])}
         />
       ) : list.length === 0 ? (
-        downloads.length === 0 && <EmptyState title="Chưa có gì trên máy" />
+        downloads.length === 0 && <EmptyState title={tr('Chưa có gì trên máy')} />
       ) : (
         <>
           <Txt variant="heading">
-            Tệp gốc {formatSize(totalBytes(list))} · {list.length} tệp
+            {tr('Tệp gốc {0} · {1} tệp', formatSize(totalBytes(list)), list.length)}
           </Txt>
           {remove.error && (
             <InlineError>
-              {errorText(remove.error, 'Không xoá được, vui lòng thử lại.')}
+              {errorText(remove.error, tr('Không xoá được, vui lòng thử lại.'))}
             </InlineError>
           )}
           <Card padded={false}>
@@ -115,15 +116,15 @@ export default function StorageScreen() {
                     </Txt>
                     <Txt variant="caption" tone="subtle">
                       {formatSize(f.sizeBytes)}
-                      {f.status === 'missing' ? ' · Tệp không còn trên máy' : ''}
+                      {f.status === 'missing' ? ` · ${tr('Tệp không còn trên máy')}` : ''}
                     </Txt>
                   </View>
                   <Button
-                    label="Xoá"
+                    label={tr('Xoá')}
                     variant="ghost"
                     size="sm"
                     icon="trash"
-                    accessibilityLabel={`Xoá bản gốc ${f.filename}`}
+                    accessibilityLabel={tr('Xoá bản gốc {0}', f.filename)}
                     loading={remove.isPending && remove.variables?.documentId === f.documentId}
                     onPress={() => void onDelete(f)}
                   />

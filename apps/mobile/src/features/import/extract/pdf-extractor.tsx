@@ -7,6 +7,7 @@ import { OCR_MIN_CHARS, parseBridgeMessage } from './pdf-bridge';
 import { buildPdfHtml } from './pdf-html';
 import { PDFJS_LIB_SOURCE, PDFJS_WORKER_SOURCE } from './pdfjs-source.generated';
 import { ImportError } from './types';
+import { tr } from '@/i18n';
 
 export type PdfPageRaw = { page: number; text: string; imageDataUrl?: string };
 export type PdfResult = { pageCount: number; pages: PdfPageRaw[] };
@@ -52,7 +53,8 @@ export function usePdfExtractor(): {
         throw new ImportError('UNREADABLE');
       }
       const chunks: string[] = [];
-      for (let i = 0; i < base64.length; i += CHUNK_CHARS) chunks.push(base64.slice(i, i + CHUNK_CHARS));
+      for (let i = 0; i < base64.length; i += CHUNK_CHARS)
+        chunks.push(base64.slice(i, i + CHUNK_CHARS));
 
       let job!: Job;
       const done = new Promise<PdfResult>((resolve, reject) => {
@@ -113,8 +115,8 @@ export function usePdfExtractor(): {
           finish(
             job,
             msg.reason === 'PASSWORD'
-              ? new ImportError('UNREADABLE', 'PDF có mật khẩu. Mở khoá rồi nhập lại.')
-              : new ImportError('UNREADABLE', 'Tệp PDF hỏng hoặc không đọc được.'),
+              ? new ImportError('UNREADABLE', tr('PDF có mật khẩu. Mở khoá rồi nhập lại.'))
+              : new ImportError('UNREADABLE', tr('Tệp PDF hỏng hoặc không đọc được.')),
           );
           break;
       }

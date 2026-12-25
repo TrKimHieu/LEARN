@@ -10,6 +10,7 @@ import { errorText } from '@/lib/api-client';
 import { relativeTime } from '@/lib/format';
 import { usePalette } from '@/theme/theme';
 import { space } from '@/theme/tokens';
+import { tr } from '@/i18n';
 
 export default function NotificationsScreen() {
   const p = usePalette();
@@ -47,15 +48,15 @@ export default function NotificationsScreen() {
 
   return (
     <Screen onRefresh={() => list.refetch()}>
-      {list.isLoading && <LoadingState label="Đang tải thông báo" />}
+      {list.isLoading && <LoadingState label={tr('Đang tải thông báo')} />}
       {!list.data && !list.isLoading && (
         <ErrorState
-          title="Không tải được thông báo"
-          description={errorText(list.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được thông báo')}
+          description={errorText(list.error, tr('Vui lòng thử lại.'))}
           onRetry={() => void list.refetch()}
         />
       )}
-      {list.data && items.length === 0 && <EmptyState title="Chưa có thông báo" />}
+      {list.data && items.length === 0 && <EmptyState title={tr('Chưa có thông báo')} />}
       <View>
         {[...rows.values()].map(({ n, text, href, count, unread }) => {
           return (
@@ -77,7 +78,7 @@ export default function NotificationsScreen() {
                 <Txt variant={unread ? 'bodyStrong' : 'body'}>{text}</Txt>
                 <Txt variant="caption" tone="subtle">
                   {relativeTime(n.createdAt)}
-                  {count > 1 ? ` · ${count} lần` : ''}
+                  {count > 1 ? ` · ${tr('{0} lần', count)}` : ''}
                 </Txt>
               </View>
               {href && <Icon name="chevron-right" size={18} color={p.fgSubtle} />}

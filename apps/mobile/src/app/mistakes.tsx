@@ -5,6 +5,7 @@ import { useMistakes } from '@/features/reviews/mistakes-api';
 import { nextReviewHref } from '@/features/reviews/review-chain';
 import { errorText } from '@/lib/api-client';
 import { useSnapshot } from '@/lib/use-snapshot';
+import { tr } from '@/i18n';
 
 /** Phiên luyện kho lỗi sai. Chụp danh sách lúc mở: câu vừa khép không biến mất giữa phiên. */
 export default function MistakesScreen() {
@@ -17,12 +18,12 @@ export default function MistakesScreen() {
     <Screen width="reading">
       {!mistakes.data && !mistakes.isLoading ? (
         <ErrorState
-          title="Không tải được lỗi sai"
-          description={errorText(mistakes.error, 'Vui lòng thử lại.')}
+          title={tr('Không tải được lỗi sai')}
+          description={errorText(mistakes.error, tr('Vui lòng thử lại.'))}
           onRetry={() => void mistakes.refetch()}
         />
       ) : (
-        <LoadingState rows={2} height={120} label="Đang tải lỗi sai" />
+        <LoadingState rows={2} height={120} label={tr('Đang tải lỗi sai')} />
       )}
     </Screen>
   );

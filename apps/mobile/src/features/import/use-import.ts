@@ -23,6 +23,7 @@ import { planPdfPages } from './extract/pdf-bridge';
 import { usePdfExtractor } from './extract/pdf-extractor';
 import { extractPlain } from './extract/plain';
 import type { Extracted, ExtractedPage } from './extract/types';
+import { tr } from '@/i18n';
 
 export type ImportState =
   | { phase: 'idle' }
@@ -62,8 +63,9 @@ interface Source {
 /** Mỗi ảnh là một trang; server nhận tối đa `LIMITS.maxPages` trang mỗi tài liệu. */
 export const MAX_IMAGES = LIMITS.maxPages;
 
-const OCR_UNAVAILABLE_MESSAGE =
-  'Nhận dạng chữ trong ảnh cần bản cài đặt đầy đủ của app, không chạy trong Expo Go.';
+const OCR_UNAVAILABLE_MESSAGE = tr(
+  'Nhận dạng chữ trong ảnh cần bản cài đặt đầy đủ của app, không chạy trong Expo Go.',
+);
 
 type PickedImage = Pick<ImagePicker.ImagePickerAsset, 'uri' | 'mimeType' | 'fileSize'>;
 
@@ -155,7 +157,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
           if (runRef.current !== run) break;
           const url = raw.pages.find((p) => p.page === n)?.imageDataUrl;
           if (!url) continue;
-          setState({ phase: 'extracting', label: `Nhận dạng trang ${n}/${raw.pageCount}` });
+          setState({ phase: 'extracting', label: tr('Nhận dạng trang {0}/{1}', n, raw.pageCount) });
           const file = await dataUrlToCacheFile(url);
           try {
             merged.push({ page: n, text: await recognizeImage(file) });
@@ -173,7 +175,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
 
   /** Nhận dạng một hoặc nhiều ảnh (chụp, thư viện, hoặc kết quả Android khôi phục) rồi sang bước xem lại. */
   const runImages = useCallback(async (assets: PickedImage[], run: number) => {
-    if (assets.length > MAX_IMAGES) throw new Error(`Chọn tối đa ${MAX_IMAGES} ảnh mỗi lần.`);
+    if (assets.length > MAX_IMAGES) throw new Error(tr('Chọn tối đa {0} ảnh mỗi lần.', MAX_IMAGES));
     if (!isOcrAvailable()) throw new Error(OCR_UNAVAILABLE_MESSAGE);
     // Kiểm từng ảnh trước khi nhận dạng; không cộng dồn vì server cũng chỉ ghi dung lượng một tệp.
     for (const a of assets) assertSize(a.fileSize ?? 0);
@@ -182,7 +184,10 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
       const a = assets[i];
       if (!a) continue;
       if (runRef.current !== run) return;
-      setState({ phase: 'extracting', label: `Đang nhận dạng ảnh ${i + 1}/${assets.length}` });
+      setState({
+        phase: 'extracting',
+        label: tr('Đang nhận dạng ảnh {0}/{1}', i + 1, assets.length),
+      });
       const text = await recognizeImage(a.uri);
       if (runRef.current !== run) return;
       pagesOut.push({ page: i + 1, text: text.trim() });
@@ -191,12 +196,12 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
     if (nonEmpty.length === 0) {
       throw new Error(
         assets.length > 1
-          ? 'Không tìm thấy chữ trong các ảnh đã chọn.'
-          : 'Không tìm thấy chữ trong ảnh này.',
+          ? tr('Không tìm thấy chữ trong các ảnh đã chọn.')
+          : tr('Không tìm thấy chữ trong ảnh này.'),
       );
     }
     const first = assets[0];
-    if (!first) throw new Error('Không đọc được ảnh đã chọn.');
+    if (!first) throw new Error(tr('Không đọc được ảnh đã chọn.'));
     const mime = first.mimeType ?? 'image/jpeg';
     // Bản gốc lưu trên máy chỉ là ảnh đầu tiên (chỉ mục tệp gốc là một tệp cho mỗi tài liệu),
     // nên dung lượng gửi lên server cũng là của đúng ảnh đó.
@@ -218,7 +223,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
       const kind = kindOf(asset.name, asset.mimeType ?? null);
       if (!kind)
         throw new Error(
-          'Chỉ nhập được PDF, Word (.docx), PowerPoint (.pptx), ảnh hoặc tệp văn bản.',
+          tr('Chỉ nhập được PDF, Word (.docx), PowerPoint (.pptx), ảnh hoặc tệp văn bản.'),
         );
       assertSize(asset.size ?? 0);
       const out =
@@ -230,7 +235,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
               ? await extractOffice(asset.uri, kind)
               : await extractPdf(asset.uri, run);
       if (runRef.current === run && !out.pages.some((p) => p.text.trim()))
-        throw new Error('Không tìm thấy chữ trong tệp này.');
+        throw new Error(tr('Không tìm thấy chữ trong tệp này.'));
       return { kind, out };
     },
     [extractPdf],
@@ -260,14 +265,14 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
       for (const asset of assets) {
         setState({
           phase: 'extracting',
-          label: assets.length > 1 ? `Đang đọc ${asset.name}` : 'Đang đọc tệp',
+          label: assets.length > 1 ? tr('Đang đọc {0}', asset.name) : tr('Đang đọc tệp'),
         });
         try {
           read.push({ asset, ...(await readAsset(asset, run)) });
         } catch (e) {
           // Một tệp hỏng không làm mất các tệp đã đọc được.
           if (assets.length === 1) throw e;
-          failed.push(`${asset.name}: ${errorText(e, 'Không đọc được tệp này.')}`);
+          failed.push(`${asset.name}: ${errorText(e, tr('Không đọc được tệp này.'))}`);
         }
         if (runRef.current !== run) return;
       }
@@ -284,7 +289,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
       setState({ phase: 'review' });
     } catch (e) {
       if (runRef.current !== run) return;
-      setState({ phase: 'error', message: errorText(e, 'Không đọc được tệp này.') });
+      setState({ phase: 'error', message: errorText(e, tr('Không đọc được tệp này.')) });
     }
   }, [readAsset, multiple]);
 
@@ -299,7 +304,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
       if (!perm.granted) {
         setState({
           phase: 'error',
-          message: 'Cần quyền Camera để chụp ảnh. Hãy cấp quyền trong Cài đặt.',
+          message: tr('Cần quyền Camera để chụp ảnh. Hãy cấp quyền trong Cài đặt.'),
           needsSettings: perm.canAskAgain === false,
         });
         return;
@@ -314,7 +319,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
       await runImages([asset], run);
     } catch (e) {
       if (runRef.current !== run) return;
-      setState({ phase: 'error', message: errorText(e, 'Không đọc được tệp này.') });
+      setState({ phase: 'error', message: errorText(e, tr('Không đọc được tệp này.')) });
     }
   }, [runImages]);
 
@@ -329,7 +334,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
       if (!perm.granted) {
         setState({
           phase: 'error',
-          message: 'Cần quyền Thư viện ảnh để chọn ảnh. Hãy cấp quyền trong Cài đặt.',
+          message: tr('Cần quyền Thư viện ảnh để chọn ảnh. Hãy cấp quyền trong Cài đặt.'),
           needsSettings: perm.canAskAgain === false,
         });
         return;
@@ -350,7 +355,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
       await runImages(assets, run);
     } catch (e) {
       if (runRef.current !== run) return;
-      setState({ phase: 'error', message: errorText(e, 'Không đọc được tệp này.') });
+      setState({ phase: 'error', message: errorText(e, tr('Không đọc được tệp này.')) });
     }
   }, [runImages]);
 
@@ -359,7 +364,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
     const run = ++runRef.current;
     setError(null);
     setSkippedPages(0);
-    setState({ phase: 'extracting', label: 'Đang đọc bài viết' });
+    setState({ phase: 'extracting', label: tr('Đang đọc bài viết') });
     try {
       const article = await readArticle(url.trim());
       if (runRef.current !== run) return;
@@ -378,7 +383,10 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
       setState({ phase: 'review' });
     } catch (e) {
       if (runRef.current !== run) return;
-      setState({ phase: 'error', message: errorText(e, 'Không đọc được bài viết từ link này.') });
+      setState({
+        phase: 'error',
+        message: errorText(e, tr('Không đọc được bài viết từ link này.')),
+      });
     }
   }, []);
 
@@ -399,7 +407,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
         await runImages(assets, run);
       } catch (e) {
         if (run === 0 || runRef.current !== run) return;
-        setState({ phase: 'error', message: errorText(e, 'Không đọc được tệp này.') });
+        setState({ phase: 'error', message: errorText(e, tr('Không đọc được tệp này.')) });
       }
     })();
   }, [runImages]);
@@ -457,7 +465,7 @@ export function useImport(target: ImportTarget, { multiple = false } = {}) {
       setState({ phase: 'done' });
       sendingRef.current = false;
     } catch (e) {
-      setError(errorText(e, 'Không gửi được. Thử lại.'));
+      setError(errorText(e, tr('Không gửi được. Thử lại.')));
       setState({ phase: 'review' });
       sendingRef.current = false;
     }

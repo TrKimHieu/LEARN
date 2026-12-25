@@ -7,6 +7,7 @@ import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { usePalette } from '@/theme/theme';
 import { font, radius, space } from '@/theme/tokens';
 import type { Mark } from '../verdict';
+import { tr } from '@/i18n';
 
 /** Một lựa chọn bấm được — dùng chung cho các dạng câu hỏi chọn đáp án. */
 export function Option({
@@ -61,7 +62,7 @@ export function Option({
         role="radio"
         aria-checked={selected}
         accessibilityLabel={
-          mark ? `${label}, ${mark === 'ok' ? 'đáp án đúng' : 'bạn chọn sai'}` : label
+          mark ? `${label}, ${mark === 'ok' ? tr('đáp án đúng') : tr('bạn chọn sai')}` : label
         }
         style={({ pressed }) => [
           styles.option,
@@ -112,7 +113,7 @@ export function LetterChip({
         variant="caption"
         style={{
           color: mark ? p.panel : selected ? p.primaryFg : p.fgMuted,
-          fontFamily: font.semibold,
+          ...font.semibold,
         }}
       >
         {children}

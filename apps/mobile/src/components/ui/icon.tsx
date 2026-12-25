@@ -23,6 +23,7 @@ import { EyeSlashIcon } from 'phosphor-react-native/src/icons/EyeSlash';
 import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText';
 import { FireIcon } from 'phosphor-react-native/src/icons/Fire';
 import { GearIcon } from 'phosphor-react-native/src/icons/Gear';
+import { GlobeIcon } from 'phosphor-react-native/src/icons/Globe';
 import { HouseIcon } from 'phosphor-react-native/src/icons/House';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
 import { ListIcon } from 'phosphor-react-native/src/icons/List';
@@ -56,8 +57,9 @@ import { UploadSimpleIcon } from 'phosphor-react-native/src/icons/UploadSimple';
 import { UserIcon } from 'phosphor-react-native/src/icons/User';
 import { WarningIcon } from 'phosphor-react-native/src/icons/Warning';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { usePalette } from '@/theme/theme';
+import { isRTL } from '@/i18n/direction';
 
 /**
  * Bộ icon Phosphor — cùng họ icon với web (`apps/web/src/components/ui/icon.tsx`), cùng tên.
@@ -69,6 +71,7 @@ const ICONS = {
   trend: TrendUpIcon,
   more: DotsThreeIcon,
   settings: GearIcon,
+  globe: GlobeIcon,
   plus: PlusIcon,
   'arrow-right': ArrowRightIcon,
   'arrow-left': ArrowLeftIcon,
@@ -125,6 +128,17 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+/** Icon chỉ hướng đọc: lật khi giao diện phải sang trái. */
+const FLIPS = new Set<IconName>([
+  'arrow-left',
+  'arrow-right',
+  'chevron-right',
+  'logout',
+  'list',
+  'book-check',
+]);
+const styles = StyleSheet.create({ flip: { transform: [{ scaleX: -1 }] } });
+
 export function Icon({
   name,
   size = 20,
@@ -142,7 +156,7 @@ export function Icon({
   const Component = ICONS[name];
   // Icon luôn đi kèm chữ hoặc nhãn riêng — với trình đọc màn hình, hình chỉ là trang trí.
   return (
-    <View aria-hidden>
+    <View aria-hidden style={isRTL && FLIPS.has(name) ? styles.flip : undefined}>
       <Component
         size={size}
         color={color ?? p.fg}

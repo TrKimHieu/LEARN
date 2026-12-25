@@ -1,4 +1,5 @@
 import type { DueFlashcard, ReviewGrade } from '@/contracts';
+import { tr } from '@/i18n';
 
 /** Bốn Mức nhớ lấy thẳng từ contracts, không định nghĩa lại. */
 export type Grade = ReviewGrade;
@@ -23,8 +24,8 @@ export interface SessionState {
 
 /** Hai Mức nhớ, dùng cho mọi phiên ôn thẻ và câu hỏi đến hạn. */
 export const GRADES: readonly { grade: Grade; label: string }[] = [
-  { grade: 'AGAIN', label: 'Chưa thuộc' },
-  { grade: 'GOOD', label: 'Thuộc' },
+  { grade: 'AGAIN', label: tr('Chưa thuộc') },
+  { grade: 'GOOD', label: tr('Thuộc') },
 ];
 
 /** Vuốt đủ xa mới tính: phải = Thuộc, trái = Chưa thuộc. Lịch ôn (SM-2) vẫn do server tính từ AGAIN/GOOD. */

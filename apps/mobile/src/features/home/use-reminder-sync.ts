@@ -2,16 +2,17 @@ import { useEffect } from 'react';
 import { syncStudyReminder } from '@/features/reviews/reminder';
 import { isDone, type TodayTask } from './today-plan';
 import type { useTodayPlan } from './use-today-plan';
+import { tr } from '@/i18n';
 
 /** Một dòng trong thông báo nhắc học. */
 function reminderLabel(task: TodayTask): string {
   switch (task.kind) {
     case 'review':
-      return `${task.dueCount} câu hỏi đến hạn`;
+      return tr('{0} câu hỏi đến hạn', task.dueCount);
     case 'lesson':
-      return `Bài: ${task.title}`;
+      return tr('Bài: {0}', task.title);
     case 'exercise':
-      return `Luyện lại: ${task.lessonTitle}`;
+      return tr('Luyện lại: {0}', task.lessonTitle);
   }
 }
 

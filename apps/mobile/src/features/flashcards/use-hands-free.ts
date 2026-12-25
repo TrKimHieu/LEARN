@@ -7,6 +7,7 @@ import { langOf } from '@/lib/speech';
 import { listenOnce, say, silence } from '@/lib/voice';
 import type { Grade, SessionCard } from './review-session';
 import { parseCommand } from './voice-commands';
+import { locale, tr } from '@/i18n';
 
 const KEEP_AWAKE = 'hands-free-review';
 /** Chờ thẻ trượt vào hoặc lật xong; đổi thẻ và lật thẻ cũng tự ngắt giọng đọc cũ trong lúc này. */
@@ -15,9 +16,9 @@ const SETTLE_MS = 500;
 const MAX_ASK = 3;
 
 const SAY_VERDICT: Record<FlashcardAnswerCheck['verdict'], string> = {
-  match: 'Khớp đáp án.',
-  close: 'Gần đúng.',
-  miss: 'Chưa khớp.',
+  match: tr('Khớp đáp án.'),
+  close: tr('Gần đúng.'),
+  miss: tr('Chưa khớp.'),
 };
 
 export type HandsFreePhase = 'reading' | 'listening' | 'checking';
@@ -63,15 +64,15 @@ export function useHandsFree({
     if (!on || !cardId) return;
     let live = true;
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    const listen = async (lang: 'vi-VN' | 'en-US') => {
+    const listen = async (lang: string) => {
       setPhase('listening');
       const text = await listenOnce(lang);
       if (live) setHeard(text);
       return text;
     };
-    const speak = async (text: string) => {
+    const speak = async (text: string, lang?: string) => {
       setPhase('reading');
-      await say(text);
+      await say(text, lang);
     };
 
     async function run() {
@@ -95,15 +96,15 @@ export function useHandsFree({
         if (!latest.current.revealed) latest.current.flip();
         await wait(SETTLE_MS);
         if (!live) return;
-        if (verdict) await speak(verdict);
+        if (verdict) await speak(verdict, locale);
         if (!live) return;
       }
       await speak(back);
       for (let ask = 0; ask < MAX_ASK; ask++) {
         if (!live) return;
-        await speak('Thuộc hay chưa thuộc?');
+        await speak(tr('Thuộc hay chưa thuộc?'), locale);
         if (!live) return;
-        const command = parseCommand(await listen('vi-VN'));
+        const command = parseCommand(await listen(locale));
         if (!live) return;
         if (command === 'STOP') return setOn(false);
         if (command === 'REPEAT') {
@@ -119,7 +120,7 @@ export function useHandsFree({
     }
     run().catch(() => {
       if (!live) return;
-      setError('Không nhận được giọng nói, vui lòng thử lại.');
+      setError(tr('Không nhận được giọng nói, vui lòng thử lại.'));
       setOn(false);
     });
     return () => {
