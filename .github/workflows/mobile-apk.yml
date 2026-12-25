@@ -10,10 +10,20 @@ jobs:
     env:
       APP_ENV: preview
       EXPO_PUBLIC_API_URL: https://learnwebsite.id.vn
+      GOOGLE_SERVICES_JSON: ${{ github.workspace }}/../google-services.json
     defaults:
       run:
         working-directory: apps/mobile
     steps:
+      # Without this file the APK builds fine but Android never receives push notifications.
+      - name: Write Firebase config
+        run: |
+          if [ -z "$CONTENT" ]; then echo "::error::Missing secret GOOGLE_SERVICES_JSON (staging environment)."; exit 1; fi
+          printf '%s' "$CONTENT" > "$GOOGLE_SERVICES_JSON"
+          jq -e 'any(.client[]; .client_info.android_client_info.package_name == "com.learnapp.mobile")' "$GOOGLE_SERVICES_JSON" > /dev/null
+        working-directory: .
+        env:
+          CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON }}
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
@@ -24,8 +34,13 @@ jobs:
       - run: npm ci
         working-directory: .
       - run: npm run lint && npm run typecheck && npm test && npm run test:tooling
-      # EAS uploads the whole Git repository and installs from the root lockfile.
+      # --local builds on this runner with the EAS keystore, so it does not use the monthly EAS build quota.
       - name: Build signed preview APK
-        run: eas build --platform android --profile preview --non-interactive --wait --json > apk-build.json
+        run: eas build --local --platform android --profile preview --non-interactive --output learn-preview.apk
+      - name: Check Firebase config is inside the APK
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump resources learn-preview.apk > "$RUNNER_TEMP/resources.txt"
+          grep -q "string/google_app_id" "$RUNNER_TEMP/resources.txt"
       - uses: actions/upload-artifact@v4
-        with: { name: apk-build-reference, path: apps/mobile/apk-build.json }
+        with: { name: learn-preview-apk, path: apps/mobile/learn-preview.apk, compression-level: 0 }
