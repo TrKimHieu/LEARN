@@ -21,6 +21,7 @@ const matching: QuestionOutputT = {
   ],
   explanation: 'Theo đoạn mô tả quá trình quang hợp.',
   sourceChunkId: 'c1',
+  sourceQuote: chunk,
 };
 const ordering: QuestionOutputT = {
   type: 'ORDERING',
@@ -28,6 +29,7 @@ const ordering: QuestionOutputT = {
   steps: ['Hấp thụ ánh sáng', 'Chuyển hoá năng lượng', 'Tạo đường'],
   explanation: 'Ánh sáng được hấp thụ trước rồi mới tạo đường.',
   sourceChunkId: 'c1',
+  sourceQuote: chunk,
 };
 const fill: QuestionOutputT = {
   type: 'FILL_BLANK',
@@ -37,6 +39,7 @@ const fill: QuestionOutputT = {
   distractors: ['ty thể', 'nhân'],
   explanation: 'Lục lạp chứa diệp lục, nơi xảy ra quang hợp.',
   sourceChunkId: 'c1',
+  sourceQuote: chunk,
 };
 
 function lesson(questions: QuestionOutputT[]): LessonOutputT {
@@ -114,6 +117,7 @@ describe('bám nguồn (E3)', () => {
       options: ['A', 'B', 'C', 'D'].map((content, i) => ({ content, isCorrect: i === 0 })),
       explanation: 'Đoạn trích nói rõ điều này.',
       sourceChunkId: 'c1',
+      sourceQuote: chunk,
     };
     expect(groundingErrors(lesson([reading]), chunks)).toEqual([]);
     const made = {
@@ -135,9 +139,9 @@ describe('bám nguồn (E3)', () => {
   });
 });
 
-describe('prompt và mock lesson@4', () => {
+describe('prompt và mock lesson@5', () => {
   it('prompt liệt kê dạng mới', () => {
-    expect(LESSON_PROMPT_VERSION).toBe('lesson@4');
+    expect(LESSON_PROMPT_VERSION).toBe('lesson@5');
     const p = lessonPrompt({
       language: 'vi',
       courseTitle: 'Sinh',

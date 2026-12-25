@@ -145,7 +145,7 @@ export class MistakesService {
       isCorrect,
       correctAnswer: publicCorrectAnswer(q),
       explanation: q.explanation,
-      source: sourceOf(chunk),
+      source: sourceOf(chunk, q.sourceQuote),
     };
     const result: PracticeMistakeResult = {
       ...check,

@@ -696,6 +696,7 @@ afterAll(async () => {
             aiJobId: job.id,
             front: `Nháp ${n}`,
             back: `Đáp ${n}`,
+            sourceQuote: `Nguồn ${n}`,
           },
         }),
       );
@@ -761,6 +762,11 @@ afterAll(async () => {
         await call(owner, 'GET', `/decks/${deck.id}/cards`)
       ).json()) as DeckDetailResponse;
       expect(detail.cards.map((c) => c.front).sort()).toEqual(['Nháp 1', 'Nháp 2', 'Nháp 3']);
+      expect(detail.cards.map((c) => c.sourceQuote).sort()).toEqual([
+        'Nguồn 1',
+        'Nguồn 2',
+        'Nguồn 3',
+      ]);
       expect(detail.deck).toMatchObject({ cardCount: 3, newCount: 3, dueCount: 3 });
       expect(await prisma.flashcardDraft.count({ where: { id: { in: ids } } })).toBe(0);
     });

@@ -29,6 +29,8 @@ type FlipCardProps = {
   cardId?: string;
   prompt: string;
   answer: string;
+  /** Câu trong tài liệu nguồn chứng minh mặt sau. */
+  source?: string | null;
   /** Gọi sau mỗi lần lật (`true` = đang hiện đáp án), kể cả khi kích hoạt bằng trình đọc màn hình. */
   onFlip?: (revealed: boolean) => void;
 };
@@ -45,7 +47,7 @@ export function FlipCard(props: FlipCardProps) {
   );
 }
 
-function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
+function FlipCardFace({ ref, prompt, answer, source, onFlip }: FlipCardProps) {
   const p = usePalette();
   const reduced = useReducedMotion();
   const [revealed, setRevealed] = useState(false);
@@ -86,7 +88,9 @@ function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
       onPress={flip}
       accessible={revealed}
       accessibilityRole="button"
-      accessibilityLabel={revealed ? `Đáp án: ${answer}` : undefined}
+      accessibilityLabel={
+        revealed ? `Đáp án: ${answer}${source ? `. Nguồn: ${source}` : ''}` : undefined
+      }
       accessibilityHint="Lật lại xem câu hỏi"
       style={{ flexGrow: 1, minHeight: long ? LONG_HEIGHT : FLIP_CARD_HEIGHT }}
     >
@@ -130,6 +134,11 @@ function FlipCardFace({ ref, prompt, answer, onFlip }: FlipCardProps) {
           >
             {answer}
           </Txt>
+          {source ? (
+            <Txt variant="caption" tone="subtle" style={styles.text} numberOfLines={4}>
+              Nguồn: “{source}”
+            </Txt>
+          ) : null}
         </Animated.View>
       )}
     </Pressable>

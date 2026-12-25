@@ -69,3 +69,12 @@ it('keeps the face-down side away from screen readers after flipping', () => {
   expect(hidden.join('|')).not.toContain('Đáp án');
   expect(shown.join('|')).toContain('A');
 });
+
+it('shows the source quote on the back only', () => {
+  act(() => {
+    tree = create(<FlipCard ref={card} prompt="Q" answer="A" source="Câu trong tài liệu." />);
+  });
+  expect(JSON.stringify(tree.toJSON())).not.toContain('Câu trong tài liệu.');
+  act(() => card.current!.flip());
+  expect(JSON.stringify(tree.toJSON())).toContain('Câu trong tài liệu.');
+});

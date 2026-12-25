@@ -140,6 +140,7 @@ export function CardReviewSession({
             cardId={card.id}
             prompt={card.front}
             answer={card.back}
+            source={card.sourceQuote}
             onFlip={(revealed) => revealed && setS((cur) => reveal(cur))}
           />
           <View style={styles.speaker}>

@@ -17,6 +17,8 @@ if (
 const SOURCE =
   'TCP là giao thức hướng kết nối. Nó đảm bảo dữ liệu đến đúng thứ tự. UDP không đảm bảo thứ tự. HTTP chạy trên TCP. DNS phân giải tên miền thành địa chỉ IP.';
 
+const QUOTE = 'TCP là giao thức hướng kết nối.';
+
 const users: string[] = [];
 const publishers: RecordingPublisher[] = [];
 
@@ -212,9 +214,9 @@ describe('Worker sinh Thẻ nháp', () => {
     const llm = stubLlm(() =>
       JSON.stringify({
         cards: [
-          { front: 'Hợp lệ 1', back: 'Đáp 1' },
+          { front: 'Hợp lệ 1', back: 'Đáp 1', sourceQuote: QUOTE },
           { front: '', back: 'Mặt trước trống' },
-          { front: 'Hợp lệ 2', back: 'Đáp 2' },
+          { front: 'Hợp lệ 2', back: 'Đáp 2', sourceQuote: QUOTE },
         ],
       }),
     );
@@ -241,7 +243,9 @@ describe('Worker sinh Thẻ nháp', () => {
   it('lần đầu sai nhưng lần thử sau đúng: job vẫn thành công', async () => {
     const { data } = await fixture('lesson');
     const llm = stubLlm((call) =>
-      call === 1 ? 'không phải JSON' : JSON.stringify({ cards: [{ front: 'Q', back: 'A' }] }),
+      call === 1
+        ? 'không phải JSON'
+        : JSON.stringify({ cards: [{ front: 'Q', back: 'A', sourceQuote: QUOTE }] }),
     );
     await processorWith(llm).processor.process(data);
     expect(await jobOf(data.aiJobId)).toMatchObject({ status: 'SUCCEEDED' });
@@ -269,7 +273,7 @@ describe('Worker sinh Thẻ nháp', () => {
   it('huỷ giữa lúc đang gọi LLM: giữ CANCELLED và không lưu thẻ nháp nào', async () => {
     const { data } = await fixture('lesson');
     const llm = stubLlm(
-      () => JSON.stringify({ cards: [{ front: 'Q', back: 'A' }] }),
+      () => JSON.stringify({ cards: [{ front: 'Q', back: 'A', sourceQuote: QUOTE }] }),
       async () => {
         await prisma.aIJob.update({ where: { id: data.aiJobId }, data: { status: 'CANCELLED' } });
       },

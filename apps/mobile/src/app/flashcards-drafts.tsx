@@ -300,6 +300,11 @@ function DraftRow({
             <Txt variant="small" tone="subtle">
               {draft.back}
             </Txt>
+            {draft.sourceQuote ? (
+              <Txt variant="caption" tone="subtle" numberOfLines={3}>
+                Nguồn: “{draft.sourceQuote}”
+              </Txt>
+            ) : null}
           </View>
         </Pressable>
         <IconButton

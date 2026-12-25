@@ -3,7 +3,7 @@ import type { DueFlashcard, ReviewGrade } from '@/contracts';
 /** Bốn Mức nhớ lấy thẳng từ contracts, không định nghĩa lại. */
 export type Grade = ReviewGrade;
 
-export type SessionCard = Pick<DueFlashcard, 'id' | 'front' | 'back'>;
+export type SessionCard = Pick<DueFlashcard, 'id' | 'front' | 'back' | 'sourceQuote'>;
 
 /** Mức nhớ đã chọn, chờ máy chủ xác nhận. Giữ nguyên cả key và giờ chấm để gửi lại không bị chấm hai lần. */
 export interface PendingGrade {
