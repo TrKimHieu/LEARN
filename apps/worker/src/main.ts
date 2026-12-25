@@ -18,6 +18,7 @@ import {
 import {
   NotificationPushProcessor,
   type NotificationPushJobData,
+  type PushReceiptJobData,
 } from './processors/notification-push.processor';
 import { ReviewReminderProcessor } from './processors/review-reminder.processor';
 import { closePushQueue } from './common/notify';
@@ -29,6 +30,7 @@ const QUEUE_NAMES = {
   lessonGenerate: 'lesson-generate',
   flashcardGenerate: 'flashcard-generate',
   notificationPush: 'notification-push',
+  pushReceipt: 'push-receipt',
   reviewReminder: 'review-reminder',
 } as const;
 
@@ -76,6 +78,11 @@ async function bootstrap(): Promise<void> {
       QUEUE_NAMES.notificationPush,
       (job) => notificationPush.process(job.data),
       { connection, concurrency: 2 },
+    ),
+    new Worker<PushReceiptJobData>(
+      QUEUE_NAMES.pushReceipt,
+      (job) => notificationPush.receipts(job.data),
+      { connection, concurrency: 1 },
     ),
     new Worker(QUEUE_NAMES.reviewReminder, () => reviewReminder.process(), {
       connection,
