@@ -12,14 +12,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { runner: macos-26, arch: arm64 }
-          - { runner: macos-26-intel, arch: x86_64 }
-    name: ${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
+    # Chỉ chạy máy Intel: cấu hình build của pod loại arm64 trên Simulator (EXCLUDED_ARCHS).
+    name: x86_64
+    runs-on: macos-26-intel
     timeout-minutes: 150
     env:
       # API giả chạy ngay trên runner; chỉ môi trường development mới cho phép http://localhost.
@@ -45,21 +40,35 @@ jobs:
           done
           exit 1
       - run: mkdir -p ios-out && xcodebuild -version
+      # Chỉ sửa workflow hoặc kịch bản Maestro thì dùng lại app đã build, khỏi chờ build lại.
+      - uses: actions/cache/restore@v4
+        id: app
+        with:
+          path: apps/mobile/ios-build/Build/Products/Release-iphonesimulator/LEARN.app
+          key: ios-sim-app-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/app.config.js', 'apps/mobile/metro.config.js', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/modules/**', 'apps/mobile/plugins/**') }}
       - name: Prebuild
+        if: steps.app.outputs.cache-hit != 'true'
         run: npx expo prebuild --platform ios --no-install
       - name: Pod install
+        if: steps.app.outputs.cache-hit != 'true'
         working-directory: apps/mobile/ios
         run: pod install 2>&1 | tee ../ios-out/pod-install.log
       - name: Build Release
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           xcodebuild -workspace ios/LEARN.xcworkspace -scheme LEARN -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath ios-build ARCHS=${{ matrix.arch }} ONLY_ACTIVE_ARCH=NO \
+            -derivedDataPath ios-build ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
             build > ios-out/xcodebuild.log 2>&1 || {
               grep -nE "error:|ld: |Undefined symbol|building for" ios-out/xcodebuild.log | head -60
               tail -40 ios-out/xcodebuild.log
               exit 1
             }
+      - uses: actions/cache/save@v4
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: apps/mobile/ios-build/Build/Products/Release-iphonesimulator/LEARN.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - name: Mở app trên Simulator
         run: |
           npm run mock > ios-out/mock.log 2>&1 &
@@ -85,7 +94,9 @@ jobs:
         if: always()
         run: |
           [ -n "${UDID:-}" ] && xcrun simctl io "$UDID" screenshot ios-out/last.png || true
-          cp -R ~/Library/Logs/DiagnosticReports ios-out/crash 2>/dev/null || true
+          [ -n "${UDID:-}" ] && xcrun simctl spawn "$UDID" log show --last 15m --style compact \
+            --predicate 'process == "LEARN"' > ios-out/app.log 2>&1 || true
+          mkdir -p ios-out/crash && cp ~/Library/Logs/DiagnosticReports/LEARN* ios-out/crash/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'ios-${{ matrix.arch }}', path: apps/mobile/ios-out }
+        with: { name: ios-x86_64, path: apps/mobile/ios-out, include-hidden-files: true }

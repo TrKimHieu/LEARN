@@ -17,8 +17,29 @@ appId: com.learnapp.mobile
           text: "Continue"
           optional: true
 # Đăng nhập nếu đang ở màn đăng nhập; bỏ qua nếu đã đăng nhập sẵn.
+# iOS: nhãn và ô nhập cùng tên; index 1 là phần tử nằm dưới, tức ô nhập.
 - runFlow:
     when:
+      platform: iOS
+      visible: "Chào mừng trở lại"
+    commands:
+      - tapOn:
+          text: "Email"
+          index: 1
+      - inputText: ${EMAIL}
+      - assertVisible: ${EMAIL}
+      - tapOn:
+          text: "Mật khẩu"
+          index: 1
+      - inputText: ${PASSWORD}
+      - tapOn: "Đăng nhập"
+      # Hộp thoại lưu mật khẩu của iOS có thể che màn hình.
+      - tapOn:
+          text: "Not Now"
+          optional: true
+- runFlow:
+    when:
+      platform: Android
       visible: "Chào mừng trở lại"
     commands:
       - tapOn: "Email"
