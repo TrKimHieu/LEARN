@@ -45,7 +45,7 @@ jobs:
         id: app
         with:
           path: apps/mobile/ios-build/Build/Products/Release-iphonesimulator/LEARN.app
-          key: ios-sim-app-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/app.config.js', 'apps/mobile/metro.config.js', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/modules/**', 'apps/mobile/plugins/**') }}
+          key: ios-sim-app-${{ hashFiles('package-lock.json', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/app.config.js', 'apps/mobile/metro.config.js', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/modules/**', 'apps/mobile/plugins/**', 'packages/**') }}
       - name: Prebuild
         if: steps.app.outputs.cache-hit != 'true'
         run: npx expo prebuild --platform ios --no-install
