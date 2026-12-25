@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
+import { useLayout } from '@/theme/layout';
 import { usePalette } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { Txt } from './text';
@@ -16,6 +17,8 @@ import { tr } from '@/i18n';
 
 /** Thẻ giãn hết phần khung còn lại; đây là chiều cao tối thiểu trên máy thấp (thẻ dài cần cao hơn). */
 export const FLIP_CARD_HEIGHT = 240;
+/** Điện thoại xoay ngang, thẻ ngắn: vừa trọn trên thanh nút, không bị che nửa dưới. */
+const SHORT_SCREEN_HEIGHT = 180;
 const LONG_HEIGHT = 480;
 const LONG_TEXT = 180;
 const FLIP_MS = 420;
@@ -66,6 +69,9 @@ function FlipCardFace({ ref, prompt, answer, source, onFlip }: FlipCardProps) {
 
   const long = Math.max(prompt.length, answer.length) > LONG_TEXT;
   const lines = long ? 14 : 7;
+  const { shortHeight } = useLayout();
+  const brief = shortHeight && !source && Math.max(prompt.length, answer.length) <= SHORT_TEXT;
+  const minHeight = long ? LONG_HEIGHT : brief ? SHORT_SCREEN_HEIGHT : FLIP_CARD_HEIGHT;
 
   const flip = () => {
     const next = !revealed;
@@ -97,7 +103,7 @@ function FlipCardFace({ ref, prompt, answer, source, onFlip }: FlipCardProps) {
           : undefined
       }
       accessibilityHint={tr('Lật lại xem câu hỏi')}
-      style={{ flexGrow: 1, minHeight: long ? LONG_HEIGHT : FLIP_CARD_HEIGHT }}
+      style={{ flexGrow: 1, minHeight }}
     >
       <Animated.View
         style={[

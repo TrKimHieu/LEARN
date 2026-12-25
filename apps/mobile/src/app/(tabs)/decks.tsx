@@ -48,7 +48,7 @@ export default function DecksScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ListScreen
-        width="reading"
+        grid
         topInset
         data={shown}
         keyOf={(d) => d.id}

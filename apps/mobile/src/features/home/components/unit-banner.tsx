@@ -11,15 +11,21 @@ export function UnitBanner({
   onOpen,
   onGuide,
   status,
+  compact = false,
 }: {
   unit: BannerUnit;
   onOpen?: () => void;
   onGuide?: () => void;
   status?: string;
+  /** Đứng chung hàng với thanh trên khi màn thấp. */
+  compact?: boolean;
 }) {
   const p = usePalette();
   return (
-    <View style={[styles.shell, { backgroundColor: p.primaryEdge }]} accessibilityRole="summary">
+    <View
+      style={[styles.shell, compact && { flex: 1 }, { backgroundColor: p.primaryEdge }]}
+      accessibilityRole="summary"
+    >
       <View style={[styles.box, { backgroundColor: p.primary }]}>
         <Pressable
           onPress={onOpen}
@@ -28,7 +34,7 @@ export function UnitBanner({
           accessibilityLabel={
             onOpen ? tr('Chương {0}: {1}. Xem các chương', unit.unitIndex, unit.title) : undefined
           }
-          style={styles.main}
+          style={[styles.main, compact && styles.compact]}
         >
           <Txt variant="smallStrong" style={[styles.over, { color: p.primaryFg }]}>
             {status ??
@@ -38,7 +44,11 @@ export function UnitBanner({
                 tr('Bài {0}/{1}', unit.lessonIndex, unit.lessonCount)}
           </Txt>
           <View style={styles.title}>
-            <Txt variant="heading" numberOfLines={2} style={{ color: p.primaryFg, flexShrink: 1 }}>
+            <Txt
+              variant="heading"
+              numberOfLines={compact ? 1 : 2}
+              style={{ color: p.primaryFg, flexShrink: 1 }}
+            >
               {unit.title}
             </Txt>
             {onOpen && <Icon name="chevron-down" size={18} color={p.primaryFg} />}
@@ -66,6 +76,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
   },
   main: { flex: 1, gap: 2, padding: space.lg },
+  compact: { paddingVertical: space.sm },
   over: { textTransform: 'uppercase', opacity: 0.85 },
   title: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   guide: {

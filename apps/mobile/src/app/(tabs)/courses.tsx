@@ -45,6 +45,7 @@ export default function CoursesScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ListScreen
+        grid
         topInset
         data={shown}
         keyOf={(c) => c.id}
@@ -126,6 +127,7 @@ export default function CoursesScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // flexGrow: thẻ cùng hàng trong lưới cao bằng nhau.
+  row: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   badges: { flexDirection: 'row', gap: space.xs },
 });

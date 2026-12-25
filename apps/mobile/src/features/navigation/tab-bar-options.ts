@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 import type { Layout } from '@/theme/layout';
-import type { Palette } from '@/theme/tokens';
+import { space, type Palette } from '@/theme/tokens';
 
 export type TabBarOptions = {
   tabBarPosition: 'bottom' | 'left';
@@ -12,7 +12,7 @@ export type TabBarOptions = {
 
 /**
  * Compact: thanh dock đáy. Medium/expanded (gồm điện thoại xoay ngang): rail bên trái,
- * chừa tai thỏ bằng `insets.left`, không đặt chiều cao cố định.
+ * chừa tai thỏ bằng `insets.left`, không có tai thỏ thì sát mép. Không đặt chiều cao cố định.
  */
 export function tabBarOptionsFor(
   layout: Layout,
@@ -32,6 +32,8 @@ export function tabBarOptionsFor(
         height: 68 + insets.bottom,
         paddingTop: 6,
         paddingBottom: insets.bottom + 6,
+        // Xoay ngang rồi xoay về: bỏ bề rộng tối thiểu của rail, kẻo máy hẹp bị tràn mất tab cuối.
+        minWidth: 0,
       },
     };
   }
@@ -44,7 +46,8 @@ export function tabBarOptionsFor(
       backgroundColor: p.panel,
       borderRightColor: p.line,
       borderRightWidth: 1,
-      paddingLeft: insets.left,
+      paddingStart: insets.left + space.sm,
+      paddingEnd: space.sm,
     },
   };
 }
